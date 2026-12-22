@@ -1,0 +1,16 @@
+{
+  "FileVersion": 3,
+  "EngineAssociation": "5.8",
+  "Category": "Games",
+  "Description": "Dustwake | The Choir District",
+  "Modules": [{"Name":"Dustwake","Type":"Runtime","LoadingPhase":"Default"}],
+  "Plugins": [
+    {"Name":"PythonScriptPlugin","Enabled":true,"TargetAllowList":["Editor"]},
+    {"Name":"EditorScriptingUtilities","Enabled":true,"TargetAllowList":["Editor"]},
+    {"Name":"GeometryScripting","Enabled":true,"TargetAllowList":["Editor"]},
+    {"Name":"OnlineSubsystemNull","Enabled":true},
+    {"Name":"Niagara","Enabled":true},
+    {"Name":"Interchange","Enabled":true},
+    {"Name":"AndroidFileServer","Enabled":false}
+  ]
+}

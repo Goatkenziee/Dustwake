@@ -1,0 +1,97 @@
+// s_walks.cpp: catwalks, railings, stairs, ladders and the footbridge.
+//   kit.sh s_walks            writes every piece
+//   kit.sh s_walks look NAME  writes one piece and takes its pictures
+#include "s_look.inl"
+const int COAT = DARK, RAIL = GREY; const float WIDE = 140, HAND = 106;  // walkway from the wall to its free edge, height of the hand rail
+
+static void grating(Kit& k, float x0, float y0, float x1, float y1, float z, float lift = 0) {  // one panel with its edging
+    k.use(MESH, 0, .6f); Slip s(k, V(x0, y0, z)); V a(x0, y0, z), b(x1, y0, z + lift), c(x1, y1, z + lift * .4f), d(x0, y1, z); k.face(a, b, c, d, true); if (k.level) return;
+    k.use(STEEL, 0, .7f); V p[5] = {a, b, c, d, a}; V m = (a + c) * .5f; for (int i = 0; i < 4; i++) { V u = unit(p[i + 1] - p[i]), in = unit(cross(EZ, u)); if (dot(m - p[i], in) < 0) in = -in; auto h = k.into(axes(p[i], in, EZ, u)); k.prism(span(0, -3, .5f, .1f), 0, len(p[i + 1] - p[i]), 0, {}, 0); }
+}
+static void clip(Kit& k, V p) { if (!k.fine()) return; k.use(STEEL, 0, .7f); k.box(p + V(-2.5f, -3.5f, 0), p + V(2.5f, 3.5f, .4f), 0); nut(k, p + EZ * .4f, EZ, 1.9f); }
+
+// ---------------------------------------------------------------- catwalk: x along the wall, y 0 at the wall, 140 at the free edge, z 0 where you walk
+static void bracket(Kit& k, float x) {
+    k.use(PAINT, COAT, .7f); if (k.level == 2) { k.box(V(x - 1, 0, -20), V(x + 1, WIDE - 8, -14), 0); return; } const bool fine = k.fine();
+    k.box(V(x - 11, 0, -132), V(x + 11, 1.4f, -8), .15f); if (fine) for (float z : {-20.f, -46.f, -96.f, -124.f}) for (float s : {-7.5f, 7.5f}) nut(k, V(x + s, 1.4f, z), EY, 3);
+    for (float s : {-1.f, 1.f}) { angle(k, V(x + s * .5f, 1.4f, -14), V(x + s * .5f, WIDE - 4, -14), EX * s, -EZ, 7, .8f, .12f, 3); angle(k, V(x + s * .5f, 5, -122), V(x + s * .5f, WIDE - 18, -19), EX * s, unit(V(0, .6f, -.8f)), 6, .7f, .12f, 3); }
+    auto h = k.into(axes(V(x - .5f, 0, 0), EY, EZ, EX)); k.prism({{1.4f, -16}, {30, -16}, {12, -40}, {1.4f, -46}}, 0, 1, fine ? .1f : 0); k.prism({{WIDE - 46, -16}, {WIDE - 6, -16}, {WIDE - 8, -26}, {WIDE - 34, -50}, {WIDE - 52, -40}}, 0, 1, fine ? .1f : 0); k.prism({{1.4f, -132}, {16, -122}, {32, -102}, {24, -94}, {1.4f, -100}}, 0, 1, fine ? .1f : 0);
+    if (fine) for (float s : {-1.f, 1.f}) for (P2 p : {P2{10, -18}, P2{22, -18}, P2{WIDE - 38, -18}, P2{WIDE - 24, -18}, P2{WIDE - 12, -18}, P2{12, -114}, P2{22, -106}, P2{WIDE - 34, -31}, P2{WIDE - 25, -24}}) { auto g = k.into(at(p.x, p.y, s > 0 ? 1.6f : -.6f)); stud(k, V(), EZ * s, 1.3f, 6); }
+}
+static void frame(Kit& k, float L) { k.use(PAINT, COAT, .65f); for (float y : {0.f, WIDE}) { float s = y > 0 ? -1.f : 1.f; Slip q(k, V(0, y, 0)); auto h = k.into(axes(V(0, y, -7), EY * s, EZ, EX)); k.prism(k.level == 2 ? rect(1, 14, {.5f, 0}) : channel(14, 6, .8f), 0, L, .12f, {}, k.level == 2 ? 0 : 3); } }
+static void walk(Kit& k) {
+    const float L = 400; Dice d(5); frame(k, L); if (k.level == 2) { k.use(MESH, 0, .6f); k.face(V(0, 0, -.1f), V(L, 0, -.1f), V(L, WIDE, -.1f), V(0, WIDE, -.1f), true); bracket(k, 100); bracket(k, 300); return; }
+    k.use(PAINT, COAT, .7f); for (int i = 0; i <= 4; i++) { float x = clampf(i * 100, 3, L - 3); angle(k, V(x, 1, -3.4f), V(x, WIDE - 1, -3.4f), EX * (i == 4 ? -1.f : 1.f), -EZ, 5, .6f, .08f, 0); } angle(k, V(4, 4, -6), V(196, WIDE - 4, -6), EZ * -1, EX, 4.5f, .5f, 0, 0); angle(k, V(396, 4, -6), V(204, WIDE - 4, -6), EZ * -1, -EX, 4.5f, .5f, 0, 0);
+    for (int i = 0; i < 4; i++) { float a = i * 100 + .7f, b = i * 100 + 99.3f, lift = i == 2 ? .9f : d(0, .35f); grating(k, a, 1.4f, b, WIDE - 1.4f, -.2f, lift); for (float x : {a + 9, b - 9}) for (float y : {9.f, WIDE - 9}) if (!d.odds(.2f)) clip(k, V(x, y, lift * .6f)); }
+    bracket(k, 100); bracket(k, 300); if (k.fine()) { for (float x : {1.4f, L - 1.4f}) for (float z : {-10.f, -4.6f}) nut(k, V(x < 9 ? 6 : L - 6, WIDE, z), EY, 2.4f); k.use(STEEL, 0, .7f); for (float s : {0.f, 1.f}) k.tube({V(0, 16 + s * 5, -17.4f), V(L, 16 + s * 5, -17.4f)}, 1.6f - s * .4f, 7, false, 0); }  // conduits under the walk
+}
+static void corner(Kit& k) {  // walls along x (y 0) and along y (x 0); walks go on at x 140 and at y 140
+    k.use(PAINT, COAT, .65f); auto edge = [&](V a, V b, V in) { auto h = k.into(axes(a - EZ * 7, in, EZ, unit(b - a))); k.prism(k.level == 2 ? rect(1, 14, {.5f, 0}) : channel(14, 6, .8f), 0, len(b - a), .12f); }; edge(V(0, 0, 0), V(WIDE, 0, 0), EY); edge(V(0, WIDE, 0), V(0, 0, 0), EX); edge(V(WIDE, 0, 0), V(WIDE, WIDE, 0), -EX); edge(V(WIDE, WIDE, 0), V(0, WIDE, 0), -EY);
+    if (k.level < 2) { for (float y : {46.f, 94.f}) angle(k, V(1, y, -3.4f), V(WIDE - 1, y, -3.4f), EY, -EZ, 5, .6f, .08f, 0); angle(k, V(2, 2, -15), V(WIDE - 6, WIDE - 6, -15), EZ * -1, unit(V(1, -1, 0)), 7, .8f, .1f); angle(k, V(3, 3, -128), V(WIDE - 22, WIDE - 22, -22), unit(V(1, 1, -1)), unit(V(1, -1, 0)), 7, .8f, .1f); k.box(V(0, 0, -140), V(12, 1.2f, -14), .1f); k.box(V(0, 0, -140), V(1.2f, 12, -14), .1f); k.use(PAINT, RAIL, .7f); railing(k, {V(WIDE + 1, WIDE + 1, 0)}, HAND, V(1e9f), V(1e9f), 2.4f, 12); collar(k, V(WIDE + 1, WIDE + 1, HAND + 1), EZ, 3.2f, 4); }
+    grating(k, 1.4f, 1.4f, WIDE - 1.4f, WIDE - 1.4f, -.2f);
+}
+
+// ---------------------------------------------------------------- railing: stands on the free edge, y points to the drop
+static void toe(Kit& k, float x0, float x1, function<V(V)> f = nullptr) { k.use(PAINT, RAIL, .75f); size_t from = k.v.size(); int n = f && k.level < 2 ? 12 : 1; for (int i = 0; i < n; i++) k.box(V(mix(x0, x1, float(i) / n), .1f, 1), V(mix(x0, x1, float(i + 1) / n), .6f, 13), 0); if (f) k.warp(f, from); }
+static void foot(Kit& k, float x) { if (k.level == 2) return; k.use(PAINT, RAIL, .75f); k.box(V(x - 6, .02f, -13), V(x + 6, 1, 0), .12f); if (k.fine()) for (float s : {-4.2f, 4.2f}) for (float z : {-10.f, -4.f}) nut(k, V(x + s, 1, z), EY, 2.2f); }
+static void fence(Kit& k) { k.use(PAINT, RAIL, .6f); railing(k, {V(100, 3.2f, 0), V(300, 3.2f, 0)}, HAND, V(0, 3.2f, 0), V(400, 3.2f, 0), 2.1f, 12); toe(k, 0, 400); for (float x : {100.f, 300.f}) foot(k, x); }
+static void fence_b(Kit& k) {  // something heavy went through it
+    auto hit = [](V p) { float d = std::fabs(p.x - 216) / 104, w = d < 1 ? (1 - d * d) * (1 - d * d) : 0, z = sat(p.z / HAND); return p + V((216 - p.x) * .10f * w, 62 * w * (.12f + .88f * z), -44 * w * z * z - 6 * w * (1 - z)); };
+    k.use(PAINT, RAIL, .65f); int n = k.fine() ? 34 : k.level == 1 ? 14 : 6; for (float z : {HAND, HAND * .52f}) { float cutoff = z == HAND ? 400.f : 236.f; vector<V> c; for (int i = 0; i <= n; i++) { V p(cutoff * i / n, 3.2f, z); c.push_back(hit(p)); } k.tube(c, z == HAND ? 2.1f : 1.72f, 9); if (z < HAND) { vector<V> e; for (int i = 0; i <= n / 2; i++) { float t = float(i) / (n / 2); V p(mix(400, 262, t), 3.2f, z); e.push_back(hit(p) - EZ * (t * t * 22) + EY * (t * t * 10)); } k.tube(e, 1.72f, 9); } }
+    k.tube({V(100, 3.2f, -12), V(100, 3.2f, HAND)}, 2.1f, 9, false, 0); for (float z : {HAND, HAND * .52f}) collar(k, V(100, 3.2f, z), EX, 2.8f, 6);
+    vector<V> post = {V(300, 3.2f, -12), V(300, 4, 2), V(296, 14, 30), hit(V(298, 3.2f, 70)), hit(V(300, 3.2f, HAND))}; k.tube(k.level == 2 ? vector<V>{post[0], post.back()} : Spline(post, k.fine() ? 5 : 2), 2.1f, 9); toe(k, 0, 400, [&](V p) { float d = std::fabs(p.x - 220) / 90, w = d < 1 ? (1 - d * d) * (1 - d * d) : 0; return p + V(0, 26 * w + 9 * w * p.z / 13, -8 * w); }); for (float x : {100.f, 300.f}) foot(k, x);
+}
+
+// ---------------------------------------------------------------- stair: foot at 0, climbs along x at 45 degrees, meets the walk at x = rise
+static void stair(Kit& k, float H) {
+    const float W = 60, R = 20; const int n = int(H / R + .5f); const bool fine = k.fine(); Dice d{uint32_t(H)}; k.use(PAINT, COAT, .65f);
+    for (float s : {-1.f, 1.f}) { auto h = k.into(axes(V(0, s * W, 0), EX, EZ, EY * s)); Ring web = {{-4.3f, 0}, {24, 0}, {H, H - 24}, {H, H}, {H - 4.3f, H}}; k.prism(web, 0, .9f, fine ? .1f : 0); if (k.level == 2) continue; const float q = std::sqrt(.5f); for (int e = 0; e < 2; e++) { V a = e ? V(-4.3f, 0, 0) : V(24, 0, 0), b = e ? V(H - 4.3f, H, 0) : V(H, H - 24, 0); auto g = k.into(axes(a, EZ, e ? V(q, -q, 0) : V(-q, q, 0), V(q, q, 0))); k.prism(span(.9f, 0, 7, .9f), 0, len(b - a), fine ? .1f : 0); }
+        k.box(V(-14, 0, 0), V(34, 1.2f, 12), .15f); if (fine) for (float x : {-8.f, 28.f}) nut(k, V(x, 1.2f, 8), EY, 3); }
+    for (int i = 1; i < n; i++) { float x = i * R, z = i * R; bool mark = i == 1 || i == n - 1; float tip = fine ? d(-.4f, .4f) : 0; if (k.level == 2) { if (i % 2) continue; k.use(MESH, 0, .6f); k.face(V(x - R, -W, z), V(x + R + 4, -W, z), V(x + R + 4, W, z), V(x - R, W, z), true); continue; }
+        k.use(MESH, 0, .65f); k.face(V(x + 3.6f, -W, z + tip * .5f), V(x + 24, -W, z), V(x + 24, W, z), V(x + 3.6f, W, z + tip), true); k.use(mark ? PAINT : STEEL, mark ? OCHRE : 0, .75f); { auto h = k.into(axes(V(x, -W, z), EZ, EX, EY)); k.prism({{-4, 0}, {.25f, 0}, {.25f, 4}, {-.3f, 4}, {-.3f, .6f}, {-4, .6f}}, 0, 2 * W, fine ? .08f : 0, {}, 0); }
+        if (fine) { k.use(STEEL, 0, .8f); for (int j = 0; j < 14; j++) k.box(V(x + .7f, -W + 6 + j * 8.2f, z + .2f), V(x + 3.4f, -W + 8.4f + j * 8.2f, z + .55f), 0); k.box(V(x + 23.5f, -W, z - 3), V(x + 24, W, z + .1f), 0); for (float s : {-1.f, 1.f}) { k.box(V(x + 1, s * W, z - 5), V(x + 24, s * (W - .6f), z), 0); for (float q : {6.f, 19.f}) nut(k, V(x + q, s * (W + .9f), z - 2.6f), EY * s, 2); } } }
+    k.use(PAINT, RAIL, .6f); for (float s : {-1.f, 1.f}) {
+        const float y = s * (W + 3.2f), T = 92, K = 48; int posts = int((H - 40) / 140 + .5f); for (int i = 0; i <= posts; i++) { float x = mix(14, H - 10, float(i) / posts); k.tube({V(x, y, x - 14), V(x, y, x + T)}, 2.1f, 9, false, 0); if (k.level < 2) { for (float z : {T, K}) collar(k, V(x, y, x + z), V(1, 0, 1), z == T ? 2.8f : 2.3f, 6); if (fine) for (float z : {-8.f, -1.f}) nut(k, V(x, y + s * 2, x + z), EY * s, 2.4f); } }
+        vector<V> c = {V(H - 10, y, H - 10 + T), V(-10, y, -10 + T), V(-22, y, 62), V(-14, y, K - 14), V(H - 10, y, H - 10 + K)}; k.tube(k.level == 2 ? vector<V>{c[0], c[1]} : bend(c, 16, k.steps(6)), 2.05f, 9);
+    }
+    if (k.level < 2) { const float x = H * .56f, z = x - 26; k.use(PAINT, COAT, .7f); for (float s : {-1.f, 1.f}) { angle(k, V(x, s * (W - 1), 0), V(x, s * (W - 1), z + 8), EX, EY * -s, 7, .8f, .1f); k.box(V(x - 6, s * (W - 1) - (s > 0 ? 12 : -4), 0), V(x + 12, s * (W - 1) + (s > 0 ? 4 : -12), 1.2f), .12f); if (fine) for (float q : {-3.f, 9.f}) nut(k, V(x + q, s * (W - 8), 1.2f), EZ, 2.8f); } angle(k, V(x + 1, -W + 2, 26), V(x + 1, W - 2, z - 30), EX, EZ, 5, .6f, .08f); angle(k, V(x + 2, W - 2, 26), V(x + 2, -W + 2, z - 30), EX, EZ, 5, .6f, .08f); if (fine) { V m(x + 6, 0, (z - 4) / 2); stud(k, m, EX, 1.5f, 6); } }
+}
+
+// ---------------------------------------------------------------- ladder with its cage: wall at x 0, the climber's back towards +x
+static void ladder(Kit& k, float H, bool foot_, bool top) {
+    const float X = 22, W = 23; const bool fine = k.fine(); const float up = top ? H + 104 : H; k.use(PAINT, RAIL, .65f); for (float s : {-1.f, 1.f}) { if (k.level == 2) { k.box(V(X - 3, s * W - .6f, 0), V(X + 3, s * W + .6f, up), 0); continue; } k.box(V(X - 3.4f, s * W - .6f, 0), V(X + 3.4f, s * W + .6f, up), .15f); if (foot_) { k.box(V(X - 7, s * W - 6, 0), V(X + 7, s * W + 6, 1), .12f); if (fine) nut(k, V(X, s * (W + 3.4f), 1), EZ, 2.6f); } if (top) k.tube(bend({V(X, s * W, up - 2), V(X, s * W, up + 12), V(X - 40, s * W, up + 12), V(X - 40, s * W, H)}, 12, k.steps(5)), 1.9f, 9, false, 0); }
+    for (float z = 30; z < H + (top ? 1 : -1); z += k.level == 2 ? 60 : 30) { k.use(STEEL, 0, .55f); float b = fine && int(z / 30) % 7 == 4 ? 1.6f : 0; k.tube(fine ? vector<V>{V(X, -W, z), V(X, -8, z - b), V(X, 9, z - b), V(X, W, z)} : vector<V>{V(X, -W, z), V(X, W, z)}, 1.25f, 8, false, 0); for (float s : {-1.f, 1.f}) stud(k, V(X, s * (W + .6f), z), EY * s, 1.7f, 6); } k.use(PAINT, RAIL, .7f); if (k.level == 2) { for (float z = foot_ ? 240 : 60; z <= H + 60; z += 180) k.tube({V(X, -W, z), V(X + 30, -36, z), V(X + 64, -20, z), V(X + 64, 20, z), V(X + 30, 36, z), V(X, W, z)}, 1.4f, 3, false, 0); return; }
+    for (float z = 46; z < H; z += 168) for (float s : {-1.f, 1.f}) { angle(k, V(1, s * (W + .6f), z), V(X + 2, s * (W + .6f), z), EZ, EY * s, 5, .6f, .08f); k.box(V(0, s * W - (s > 0 ? 1 : 9), z - 5), V(1, s * W + (s > 0 ? 9 : 1), z + 10), .1f); if (fine) { nut(k, V(1, s * (W + 6), z + 2.5f), EX, 2.6f); nut(k, V(X, s * (W + 1.2f), z + 2.5f), EY * s, 2.2f); } }
+    Ring o; arc(o, {X + 34, 0}, 35, -78, 78, k.steps(12)); vector<V> hoop = {V(X, -W, 0), V(X + 18, -35.5f, 0)}; for (auto& p : o) hoop.push_back(V(p.x, p.y, 0)); hoop.push_back(V(X + 18, 35.5f, 0)); hoop.push_back(V(X, W, 0)); float z0 = foot_ ? 240 : 24; int hoops = int((H + (top ? 90 : -20) - z0) / 90 + .3f); float zt = z0 + hoops * 90; for (int i = 0; i <= hoops; i++) { auto h = k.into(at(0, 0, z0 + i * 90)); k.sweep(rect(.6f, 5), hoop, false, 0, EZ); if (fine) for (float s : {-1.f, 1.f}) nut(k, V(X + 1, s * (W + 1.2f), 0), EY * s, 2); }
+    for (float a : {-74.f, -37.f, 0.f, 37.f, 74.f}) { float r = a * PI / 180; V p(X + 34 + 34.2f * std::cos(r), 34.2f * std::sin(r), 0), n(-std::cos(r), -std::sin(r), 0); auto h = k.into(axes(p, V(n.y, -n.x, 0), n, EZ)); k.prism(rect(4, .6f, {0, .3f}), z0 - (a == 0 ? 0.f : 3.f), zt + 3, 0); if (fine) for (int i = 0; i <= hoops; i++) stud(k, V(0, .6f, z0 + i * 90), EY, .9f, 5); }
+}
+
+// ---------------------------------------------------------------- footbridge: x 0..1600 on its middle line, z 0 where you walk
+static void footbridge(Kit& k) {
+    const float L = 1600, W = 72, T = 112, B = -24; const int N = 8; const bool fine = k.fine(); Dice d(8); auto sag = [&](V p) { float t = p.x / L; return p - EZ * (7 * 4 * t * (1 - t)); }; size_t from = k.v.size(); float P = L / N;
+    if (k.level == 2) { k.use(PAINT, COAT, .7f); for (float s : {-1.f, 1.f}) for (float z : {T, B}) k.box(V(0, s * W - 3, z - 4), V(L, s * W + 3, z + 4), 0); for (float s : {-1.f, 1.f}) for (int i = 0; i < N; i++) { V a(i * P, s * W, i % 2 ? T : B), b((i + 1) * P, s * W, i % 2 ? B : T); auto h = k.into(lay(a, b, EY)); k.prism(rect(6, 1), 0, len(b - a), 0, {}, 0); } k.use(MESH, 0, .6f); k.face(V(0, -W, 0), V(L, -W, 0), V(L, W, 0), V(0, W, 0), true); return; }
+    for (float s : {-1.f, 1.f}) {
+        k.use(PAINT, COAT, .65f); auto chord = [&](float z, float dir) { for (int i = 0; i < (fine ? N : 2); i++) { float a = L * i / (fine ? N : 2), b = L * (i + 1) / (fine ? N : 2); for (float q : {-1.f, 1.f}) { auto h = k.into(axes(V(a, s * W + q * .6f, z), EY * q, EZ * dir, EX)); k.prism(angle_iron(8, 8, .9f), 0, b - a, fine ? .12f : 0, {}, (i ? 0 : 1) | (i + 1 == (fine ? N : 2) ? 2 : 0)); } } }; chord(T, -1); chord(B, 1);
+        for (int i = 0; i <= N; i++) { float x = clampf(i * P, 5, L - 5); for (float q : {-1.f, 1.f}) angle(k, V(x, s * W + q * .6f, B + 2), V(x, s * W + q * .6f, T - 2), EX * (i == N ? -1.f : 1.f), EY * q, 6, .7f, .1f, 0); auto h = k.into(axes(V(x, s * W - .5f, 0), EX, EZ, -EY)); float w = i == 0 || i == N ? 16 : 24; float o = i == 0 ? 10 : i == N ? -10 : 0; k.prism({{o - w, T - 1}, {o - w + 5, T - 22}, {o + w - 5, T - 22}, {o + w, T - 1}}, -1, 0, fine ? .1f : 0); k.prism({{o - w, B + 1}, {o + w, B + 1}, {o + w - 5, B + 24}, {o - w + 5, B + 24}}, -1, 0, fine ? .1f : 0); if (fine) for (float z : {T - 5, T - 16, B + 5, B + 17}) for (float u : {-.62f, 0.f, .62f}) for (float e : {0.f, 1.f}) stud(k, V(o + u * w, z, e ? .02f : -1.02f), EZ * (e ? 1.f : -1.f), 1.4f, 5); }
+        for (int i = 0; i < N; i++) { V a(i * P + 9, s * W, i % 2 ? T - 12 : B + 12), b((i + 1) * P - 9, s * W, i % 2 ? B + 12 : T - 12); for (float q : {-1.f, 1.f}) angle(k, a + EY * (q * .6f), b + EY * (q * .6f), unit(cross(EY, b - a)), EY * q, 6, .7f, .1f, 3); }
+        k.use(PAINT, RAIL, .55f); { vector<V> c; int n = fine ? N * 2 : N; for (int i = 0; i <= n; i++) c.push_back(V(L * i / n, s * (W - 7) + (fine && i % 2 ? d(-.6f, .6f) : 0), T - 14)); k.tube(c, 1.9f, 9); for (auto& p : c) p.z = 48; k.tube(c, 1.6f, 9); } k.use(PAINT, COAT, .75f); k.box(V(0, s * (W - 3) - .3f, 1), V(L, s * (W - 3) + .3f, 13), 0);
+    }
+    k.use(PAINT, COAT, .7f); for (int i = 0; i <= N; i++) { float x = clampf(i * P, 4, L - 4); auto h = k.into(axes(V(x, -W - 1, -9), EX, EZ, EY)); k.prism(ibeam(14, 8, .7f, .9f), 0, 2 * W + 2, fine ? .1f : 0); } for (float y : {-34.f, 0.f, 34.f}) { auto h = k.into(axes(V(0, y, -4), EY, EZ, EX)); k.prism(rect(1.2f, 7), 0, L, 0, {}, 0); }
+    for (int i = 0; i < N; i++) { float a = i * P + 5, b = (i + 1) * P - 5; angle(k, V(a, i % 2 ? W : -W, B + 1), V(b, i % 2 ? -W : W, B + 1), EZ, unit(V(1, i % 2 ? 1 : -1, 0)), 5, .6f, 0, 0); if (fine && i % 3 == 1) angle(k, V(a, i % 2 ? -W : W, B + 2), V(b, i % 2 ? W : -W, B + 2), EZ, unit(V(1, i % 2 ? -1 : 1, 0)), 5, .6f, 0, 0); }
+    for (int i = 0; i < 2 * N; i++) grating(k, i * P / 2 + .6f, -W + 3, (i + 1) * P / 2 - .6f, W - 3, -.2f, d.odds(.2f) ? d(.4f, 1) : 0); k.warp(sag, from);
+    k.use(IRON, 0, .8f); for (float x : {9.f, L - 9}) for (float s : {-1.f, 1.f}) k.box(V(x - 9, s * W - 11, B - 4), V(x + 9, s * W + 11, B), .3f); if (fine) for (float e : {0.f, 1.f}) { V n = e ? EX : -EX; sign(k, facing(V(e ? L + .8f : -.8f, e ? W - 1.f : -W + 1.f, T - 40) + n * .4f, n), 26, 34, OCHRE, BLACK, {"4", "MEN"}, 8, 1.2f, .3f); }
+}
+
+int main(int argc, char** argv) {
+    Bench make_(argc, argv);
+    make_("s_walk", walk, "catwalk, 400 along x, wall at y 0, free edge at y 140, z 0 where you walk, brackets reach down to -132", {{{V(-150, 420, 120), V(210, 60, -30), 56}, 1100, 760, true, V(150, 70, 0)}, {{V(-120, 330, -330), V(200, 70, -30), 56}, 1100, 760, false}}, 1, "next at x 400");
+    make_("s_walk_corner", corner, "inner corner of two catwalks, walls at x 0 and y 0, walks go on at x 140 and y 140", {{{V(360, 330, 150), V(70, 70, 10), 50}, 900, 700, false}}, 1, "x 140 and y 140");
+    make_("s_railing", fence, "400 along x, stands on the free edge, y towards the drop, posts at 100 and 300", {{{V(-60, -260, 150), V(210, 0, 50), 58}, 1100, 700, true, V(330, -60, 0)}}, 1, "next at x 400");
+    make_("s_railing_b", fence_b, "the same, broken through", {{{V(-60, -260, 170), V(210, 20, 50), 58}, 1100, 700, true, V(330, -60, 0)}});
+    make_("s_stair", [](Kit& k) { stair(k, 600); }, "foot at 0 on its middle line, climbs 600 along x, meets the walk at x 600", {{{V(-330, -520, 190), V(290, 0, 290), 62}, 1000, 1000, true, V(-60, -110, 0)}, {{V(-230, -40, 168), V(120, 0, 130), 60}, 900, 900, false}, {{V(700, -420, 168), V(330, 0, 260), 66}, 900, 900, false}});
+    make_("s_stair_half", [](Kit& k) { stair(k, 540); }, "the same for a rise of 540", {});
+    make_("s_ladder", [](Kit& k) { ladder(k, 540, true, true); }, "wall at x 0, rise 540, hand holds go on to 656", {{{V(420, -330, 190), V(40, 0, 320), 74}, 800, 1200, true, V(110, 40, 0)}, {{V(150, -120, 215), V(30, 0, 250), 70}, 900, 900, false}});
+    make_("s_ladder_run", [](Kit& k) { ladder(k, 540, false, false); }, "the same without foot and top, to stack", {});
+    make_("s_bridge", footbridge, "x 0 to 1600 on its middle line, z 0 where you walk, stands on shoes at -28", {{{V(-260, -560, 40), V(700, 0, 20), 66}, 1500, 760, true, V(300, 0, -5)}, {{V(-190, 10, 165), V(700, 0, 60), 70}, 1100, 800, false}, {{V(300, -420, -420), V(700, 0, 0), 66}, 1100, 760, false}}, 1, "between x 0 and 1600");
+    return 0;
+}

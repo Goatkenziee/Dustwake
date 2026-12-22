@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dustwake · Reclaim</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101414;color:#f4f0e5;font:16px 'Segoe UI',sans-serif}main{width:min(1200px,94vw,calc((100vh - 208px)*1.78));min-width:min(94vw,730px);margin:auto;padding:22px 0 30px}
+header,nav,footer,.row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+strong,small,button{font:600 13px 'Consolas',monospace;letter-spacing:.07em;text-transform:uppercase}
+strong{font:900 20px 'Segoe UI',sans-serif;letter-spacing:.055em}b{color:#ff7441;font:1000 italic 24px Arial;letter-spacing:-1px;margin-right:14px}
+small{color:#9bc0b5}nav{margin:18px 0 10px}button{background:transparent;color:#d0d8d2;border:0;border-bottom:2px solid #334240;padding:10px 14px;cursor:pointer}button:hover,button:focus-visible{color:white;background:#26322f}
+button[aria-pressed=true]{border-color:#78e7c7;color:#78e7c7}video{width:100%;aspect-ratio:16/9;background:#060909;display:block;box-shadow:0 18px 42px #0004}
+footer{padding:14px 0;color:#c1c7bc;font-size:14px}a{color:#90ddc2;text-decoration:none;border-bottom:1px dotted currentColor}span{line-height:1.55}#switch[hidden]{display:none}
+@media(max-width:700px){.row{gap:4px}button{padding:9px 6px;font-size:11px}body{font-size:14px}main{padding-top:14px}}
+</style>
+<main>
+<header><strong><b>///</b>DUSTWAKE</strong><small>Relay 07 &nbsp; / &nbsp; Reclaim &nbsp; &nbsp; 30 fps capture</small></header>
+<nav><div class="row" id="path">
+<button aria-pressed="true">The Borrowed</button><button>Field run</button><button>Hands &amp; posture</button>
+</div><div class="row" id="switch" hidden><button>A · Switchyard</button><button>B · Reclaim</button></div></nav>
+<video id="film" controls playsinline preload="auto" src="Borrowed.mp4"></video>
+<footer><span id="note">First contact. Listen for the two parts of the flare. Scripted inputs with live game audio.</span>
+<div class="row"><a id="raw" href="Borrowed.wav">Stereo WAV</a><a href="../CREDITS.txt">Credits</a></div></footer>
+<small id="info">Captured in Unreal Engine &nbsp; · &nbsp; 1280 × 720</small>
+</main>
+<script>
+const cuts=[['Borrowed','Borrowed'],['PriorAfter','After'],['PriorHands','Hands']]
+const comments=['First contact. Listen for the two parts of the flare. Scripted inputs with live game audio.','Matched inputs from sprint to slide, roll, jump, aim and reload.','A side camera follows the grip, stride and Flux Spine clip.']
+const $=s=>document.getElementById(s),v=$('film'),m=$('switch')
+let route=0,build=1
+function show(i,j){
+ if(i===route&&j===build||(!i&&i===route))return
+ const newRoute=i!==route,wasPlaying=!v.paused,stamp=newRoute||v.ended?0:v.currentTime,rate=v.playbackRate
+ route=i;build=j;m.hidden=!i
+ $('note').textContent=comments[i]
+ $('info').textContent=i?'Press A or B to switch at this point in the run. Each clip uses its own game audio.':'Captured in Unreal Engine   ·   1280 × 720'
+ for(const [group,n] of [[$('path'),i],[m,j]])Array.from(group.children).forEach((b,k)=>b.setAttribute('aria-pressed',String(n===k)))
+ const file=cuts[i][j];$('raw').href=file+'.wav'
+ v.pause();v.src=file+'.mp4';v.currentTime=stamp;v.playbackRate=rate
+ if(wasPlaying)v.play().catch(()=>{})
+}
+Array.from($('path').children).forEach((b,k)=>b.onclick=()=>show(k,1))
+Array.from(m.children).forEach((b,k)=>b.onclick=()=>show(route,k))
+document.addEventListener('keydown',e=>{if(route&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&/^[ab]$/i.test(e.key))show(route,Number(e.key.toLowerCase()==='b'))})
+</script>
+</html>

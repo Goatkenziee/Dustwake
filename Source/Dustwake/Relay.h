@@ -1,0 +1,444 @@
+#pragma once
+#include "CoreMinimal.h"
+#include "GameFramework/Character.h"
+#include "GameFramework/GameModeBase.h"
+#include "GameFramework/HUD.h"
+#include "GameFramework/PlayerController.h"
+#include "GameFramework/SaveGame.h"
+#include "Components/SkeletalMeshComponent.h"
+#include "Studio.h"
+#include "Relay.generated.h"
+class USoundWaveProcedural;
+class IVoiceCapture;
+class ARunner;
+class ASentry;
+class ABoxCache;
+class UAnimSequence;
+class UInstancedStaticMeshComponent;
+class UStaticMesh;
+class UStaticMeshComponent;
+class UMaterialInterface;
+class UPoseableMeshComponent;
+class UCarillonRig;
+struct FStreamableHandle;
+struct FSignalFlight {FVector Origin; float Time; bool Royal;};
+struct FCinderParticle
+{
+    FVector Origin, Speed;
+    float Age, Duration, Size;
+    uint8 Kind;
+};
+
+UCLASS()
+class URelayProfile : public USaveGame
+{
+    GENERATED_BODY()
+public:
+    UPROPERTY() int32 Coils=0;
+    UPROPERTY() int32 RushLevel=0;
+    UPROPERTY() int32 OxideLevel=0;
+    UPROPERTY() int32 Scrip=0;
+    UPROPERTY() int32 Bank=0;
+    UPROPERTY() int32 Freed=0;
+    UPROPERTY() int32 Runs=0;
+    UPROPERTY() int32 Exits=0;
+    UPROPERTY() int32 Story=0;
+    UPROPERTY() int32 Armor=0;
+    UPROPERTY() int32 Pockets=0;
+    UPROPERTY() int32 Dye=0;
+    UPROPERTY() int32 Optic=0;
+    UPROPERTY() int32 Mix=0;
+    UPROPERTY() int32 GunTone=0;
+    UPROPERTY() int32 BootTone=1;
+    UPROPERTY() int32 SignalTone=0;
+    UPROPERTY() int32 Music=1;
+    UPROPERTY() bool First=false;
+};
+
+UCLASS()
+class ARelayMode : public AGameModeBase
+{
+    GENERATED_BODY()
+public:
+    ARelayMode();
+    void InitGame(const FString& MapName,const FString& Options,FString& Error) override;
+    void BeginPlay() override;
+    void Populate();
+    void Tick(float D) override;
+    int32 EmptyTicks=0;
+    bool WasActive=false;
+};
+
+UCLASS()
+class ADistrict : public AActor
+{
+    GENERATED_BODY()
+public:
+    ADistrict();
+    void BeginPlay() override;
+    TMap<FString,UInstancedStaticMeshComponent*> Batches;
+    void BuildCity();
+    void StreamDressing();
+    void DressStreet();
+    TSharedPtr<FStreamableHandle> StreetLoad;
+    void Tick(float Delta) override;
+    void PrimeVfx(); void Emit(FVector A,FVector B,int Effect,int Surface);
+    TArray<FCinderParticle> Cinders;
+    UInstancedStaticMeshComponent* Shards[12]={};
+    TArray<FSignalFlight> Flights;
+    UPROPERTY() TObjectPtr<class UPointLightComponent> LightPool[6];
+    float LightLife[6]={};
+    int LightSlot=0; TSharedPtr<struct FDistrictWind> Gale;
+    void LightAt(FVector Where,FLinearColor Color,float Strength,float Radius,float Life);
+    UFUNCTION(NetMulticast,Reliable) void GreenSignal(FVector At,bool Royal);
+};
+
+UCLASS()
+class ABoxCache : public AActor
+{
+    GENERATED_BODY()
+public:
+    ABoxCache();
+    void BeginPlay() override;
+    UPROPERTY(Replicated) int32 Tier=0;
+    int32 Price() const;
+    FString Label() const;
+    void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& Out) const override;
+};
+
+UCLASS()
+class ASentry : public AActor
+{
+    GENERATED_BODY()
+public:
+    ASentry();
+    void BeginPlay() override;
+    void Tick(float D) override;
+    void Strike(ARunner* Source,float HowMuch);
+    void Listen(FVector At,float Radius);
+    UPROPERTY(Replicated) int32 Grade=0;
+    UPROPERTY(Replicated) int32 Mind=0;
+    UPROPERTY() TObjectPtr<USkeletalMeshComponent> HostBody;
+    UPROPERTY() TArray<TObjectPtr<UAnimSequence>> Strides;
+    UPROPERTY() TObjectPtr<UStaticMeshComponent> Cannon;
+    UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> Coals[2];
+    FVector LastFoot=FVector::ZeroVector;
+    float RecoilTime=0,StepPhase=0,Pace=0,DeathAge=0,Stagger=0,HealthRead=-1,FootClock=0,SteerClock=0;
+    int32 StrideId=-1,StepCount=0;
+    void BodyTick(float Delta);
+    void Disconnect(ARunner* Courier);
+    // Grades 0 and 1 are borrowed people. 2 and 3 are walking bells, and their legs, bell and lamp are what a bullet can strike.
+    UPROPERTY() TObjectPtr<UCarillonRig> Rig;
+    float Height() const {return Grade>=2?1.f:Grade==1?1.12f:1.04f;}
+    float Girth() const {return Grade==3?104.f:Grade==2?80.f:35.f*Height();}
+    float Stand() const {return Grade==3?165.f:Grade==2?122.f:92.f*Height();}
+    FVector Heart() const;                                      // where to aim at it
+    FVector SweepPoint() const;                                 // where it is shouting at this moment
+    float Weak(const FHitResult& Hit,const FVector& Ray) const; // share of a bullet's damage that counts there
+    void Bolt(int32 Points);
+    void Waves(float Delta);
+    UPROPERTY(Replicated) uint8 Mode=0;                         // what the charge will become: 0 shots or flame, 1 the ground toll
+    float Wave=-1,TollWait=2,VolleyClock=0;
+    FVector WaveAt=FVector::ZeroVector;
+    TArray<TWeakObjectPtr<ARunner>> Rung;
+    FVector Socket() const;
+    void Ground();
+    void Dress();
+    UPROPERTY(Replicated) float Hull=80;
+    UPROPERTY(Replicated) float Charge=0;
+    UPROPERTY(Replicated) float Jam=0;
+    UPROPERTY() TObjectPtr<class UPointLightComponent> Eye;
+    float Wait=1, Heard=0, Phase=0, Turn=1;
+    FVector Home,NoisePoint,Drift=FVector::ZeroVector,LockPoint=FVector::ZeroVector;
+    UPROPERTY(Replicated) FVector TargetPoint=FVector::ZeroVector;
+    UPROPERTY(Replicated) float Plume=0;
+    UPROPERTY(Replicated) bool Chasing=false;
+    float SearchDelay=0,VoiceClock=0,TurnHold=0,GlowTime=0,FireTick=0,LockLife=0,FlightBeat=0;
+    bool Rage=false,Warned=false;
+    FVector AimArc=FVector::ZeroVector;
+    UPROPERTY(Replicated) int32 Volley=0;
+
+    void CastJet(float Delta);
+    void Pursue(float Delta);
+    UFUNCTION(NetMulticast,Unreliable) void Spark(FVector From,FVector End,int32 Type);
+    void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& Out) const override;
+};
+
+UCLASS()
+class UTransitMesh : public USkeletalMeshComponent
+{
+    GENERATED_BODY()
+public:
+    void FinalizeBoneTransform() override;
+    void BeginTransition(float Seconds);
+    TArray<FTransform> PreviousPose;
+    double Started=-1.0;
+    float BlendSeconds=.18f;
+    float KneeBlend=0;
+    float ReloadStride=0;
+    TArray<int32> LegMap;
+    float FloorBias[2]={0,0};
+    TArray<int32> Targets;
+    TArray<FQuat> Rest;
+    TArray<FTransform> LocalFrame;
+    void ApplyMovement(ARunner* Runner,TArray<FTransform>& Pose,const FReferenceSkeleton& Skeleton,float Delta);
+    void Settle(TArray<FTransform>& Pose,const FReferenceSkeleton& Skeleton);
+    // Carry.cpp: the reference pose, the recorded rifle stance, and the arms and head laid over whatever the legs do.
+    TArray<FTransform> Bind;
+    TArray<FQuat> Stance,StanceBody;
+    TArray<uint8> Upper;
+    void Study(const FReferenceSkeleton& Skeleton);
+    bool LearnStance(UAnimSequence* Aim,const FReferenceSkeleton& Skeleton);
+    void HoldGun(ARunner* Runner,TArray<FTransform>& Pose,const FReferenceSkeleton& Skeleton);
+    void HostPose(ASentry* Host,TArray<FTransform>& Pose,const FReferenceSkeleton& Skeleton,float Delta);
+    float Lift=0,Arms=0,Slump=0;
+    float CrouchWeight=0, SprintWeight=0, GroundWeight=0;
+};
+
+UCLASS()
+class ARunner : public ACharacter
+{
+    GENERATED_BODY()
+public:
+    ARunner(const FObjectInitializer& ObjectInitializer);
+    void BeginPlay() override;
+    void CalcCamera(float Dt,FMinimalViewInfo& View) override;
+    void Tick(float D) override;
+    void EndPlay(const EEndPlayReason::Type Reason) override;
+    void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& Out) const override;
+    void Appearance();
+    void BuildGuns();
+    void PlaceParts(bool Near);
+    void PoseArms(const FVector& Eye,const FQuat& View);
+    FVector Seen(FVector P) const;
+    FVector MuzzleAt() const;
+    void PlayVoice(const TArray<uint8>& Buffer);
+    void TakeHit(float Points,ARunner* From);
+    void Finish(bool Success);
+    UFUNCTION(NetMulticast,Reliable) void RelayCue(int32 Event,FVector Point);
+    UFUNCTION(Server,Reliable) void Assist(bool HeldDown);
+    UPROPERTY(Replicated) float Fading=0;
+    UPROPERTY(Replicated) float Recovery=0;
+    UPROPERTY(Replicated) int32 Buffer=0;
+    UPROPERTY(Replicated) bool Spent=false;
+    TWeakObjectPtr<ARunner> Helping;
+    TWeakObjectPtr<ARunner> Helper;
+    ARunner* CanReach() const;
+    bool RescueTick(float Dt);
+    void BeaconTick(float Dt);
+    UPROPERTY() TObjectPtr<USceneComponent> Beacon;
+    UPROPERTY() TObjectPtr<class UPointLightComponent> WarningLight;
+    FVector Launch;
+    float BeaconTime=0,Invulnerable=0,Fracture=0,Channel=0;
+    float RecentShot=0;
+    void Shatter(FVector Point,float Size);
+    void BreakLink();
+    void SendNoise(float Radius);
+    void ActivateLift();
+    void StartFire();
+    void DoInteract();
+    int32 LiftHere() const;
+    ABoxCache* Near() const;
+
+    UFUNCTION(Server,Reliable) void Enter(int32 Suit,int32 Pack,int32 Color,int32 Crew,int32 Task,bool HotDrop);
+    UFUNCTION(Server,Reliable) void Act(int32 What);
+    UFUNCTION(Server,Unreliable) void Trigger(FRotator Facing,bool Shoulder,bool OnLeft);
+    UFUNCTION(Server,Reliable) void MovementFlags(bool Fast,bool Focus);
+    UFUNCTION(NetMulticast,Unreliable) void Shot(FVector Target,int32 Index,int32 Sample,int32 Surface,bool Indoor);
+    // A pull always originates on the authoritative pawn.
+    UFUNCTION(Server,Reliable) void Reel(bool Hook);
+    UPROPERTY(Replicated) FVector ReelOrigin=FVector::ZeroVector;
+    UPROPERTY(Replicated) FVector ReelGoal=FVector::ZeroVector;
+    UPROPERTY(Replicated) float ReelSpan=0;
+    UPROPERTY(Replicated) float ReelTime=0;
+    UPROPERTY(Replicated) float ReelCooldown=0;
+    UPROPERTY(Replicated) bool CableOut=false;
+    UPROPERTY(Replicated) int32 Stations=0;
+    UPROPERTY(Replicated) int32 Carried=0;
+    ASentry* Disconnectable() const;
+    UPROPERTY(Replicated) int32 Kit=0;
+    UPROPERTY(Replicated) int32 Calibre=0;
+    float CheckLine=0,JumpQueue=0,ReelBlend=0;
+    bool HookReady=false,ShowTether=false;
+    FVector HookSpot=FVector::ZeroVector;
+    bool PickPoint(bool Hook,FVector& Out) const;
+    void ReelTick(float Delta);
+    int32 PostHere() const;
+    int32 Chamber() const {return Kit==1?4:Kit==2?5:Tool;}
+    int32 Tune() const {return Kit==1?(Calibre&3):Kit==2?((Calibre>>2)&3):0;}
+    int GunId() const {return Kit?4+Kit:Timmy()?3:Tool==3?4:Tool;}
+    float LoadSpan() const;
+    float LoadPhase() const;
+    float CoilSeat() const;
+    int32 MagSize() const;
+    float Barrel() const;
+    int32 LastSample=-1;
+    UFUNCTION(Client,Reliable) void Message(const FString& Text,int32 Cue);
+    UFUNCTION(Client,Reliable) void Debrief(bool Survived,int32 Worth,int32 Count,int32 Frags,bool Job,int32 Signals,int32 People);
+    UFUNCTION(Server,Unreliable) void Radio(const TArray<uint8>& Data);
+    UFUNCTION(Client,Unreliable) void Receive(ARunner* Sender,const TArray<uint8>& Data);
+    UFUNCTION() void OnRep_Active();
+    UFUNCTION(Client,Reliable) void Arrive(FVector Start);
+    UPROPERTY(ReplicatedUsing=OnRep_Active) bool Active=false;
+    UPROPERTY(Replicated) int32 CrewId=0;
+    UPROPERTY(Replicated) int32 SuitColor=0;
+    UPROPERTY(Replicated) int32 Tool=3;
+    UPROPERTY(Replicated) int32 Hp=100;
+    UPROPERTY(Replicated) int32 Maximum=100;
+    UPROPERTY(Replicated) int32 Magazine=24;
+    UPROPERTY(Replicated) int32 Reserve=120;
+    UPROPERTY(Replicated) int32 Packs=2;
+    UPROPERTY(Replicated) int32 Cargo=0;
+    UPROPERTY(Replicated) int32 Value=0;
+    UPROPERTY(Replicated) int32 Capacity=6;
+    UPROPERTY(Replicated) int32 Kills=0;
+    UPROPERTY(Replicated) int32 ContractId=0;
+    UPROPERTY(Replicated) bool Boss=false;
+    UPROPERTY(Replicated) bool Archive=false;
+    UPROPERTY(Replicated) bool FastRun=false;
+    UPROPERTY(Replicated) bool Aiming=false;
+    UPROPERTY(Replicated) float TimeLeft=360;
+    UPROPERTY(Replicated) float Reload=0;
+    UPROPERTY(Replicated) float Lift=0;
+    UPROPERTY(Replicated) float Scan=0;
+    UPROPERTY(Replicated) float Pulse=0;
+    UPROPERTY(Replicated) float Stamina=100;
+    UPROPERTY(Replicated) float Heal=0;
+    void SuitLights();
+    int32 OldLights=-1;
+    void OutfitColors();
+    float LandingClock=0, TakeoffClock=0, TurnLoad=0, Drape=0, LastBodyYaw=0, Backlag=0;
+    bool WasAir=false, HasYaw=false;
+    int32 CompassSlot=0;
+    float HeadingAge=0;
+    UPROPERTY() TObjectPtr<USceneComponent> Held;
+    UPROPERTY() TObjectPtr<class UPointLightComponent> Flare;
+    float Lean=0,RunBlend=0;
+    FRotator PreviousEye;
+    FVector2D Drift=FVector2D::ZeroVector;
+    UPROPERTY() TObjectPtr<USceneComponent> ViewGear;
+    UPROPERTY() TObjectPtr<UAudioComponent> VoiceOut;
+    UPROPERTY() TObjectPtr<USoundWaveProcedural> VoiceWave;
+    UPROPERTY() TArray<TObjectPtr<UAnimSequence>> Clips;
+    int32 OldLook=-1,OldGun=-1,Playing=-1,Called=0;
+    int32 HitKind=0; // 0 it landed, 1 somewhere that matters, 2 the last one
+    float Kick=0,Muzzle=0,DamageGlow=0,FlashHit=0,Step=0,AimEase=0,WeaponReady=0,SignalBudget=0;
+    // The gun in the hands. Index 0 is the one everybody sees, 1 the one in front of its owner's eyes.
+    UPROPERTY() TArray<TObjectPtr<UStaticMesh>> Racks;
+    UPROPERTY() TObjectPtr<UStaticMeshComponent> Shell[2];
+    UPROPERTY() TObjectPtr<UStaticMeshComponent> MagPart[2];
+    UPROPERTY() TObjectPtr<UStaticMeshComponent> KnobPart[2];
+    UPROPERTY() TObjectPtr<UStaticMeshComponent> CoilPart[2];
+    UPROPERTY() TObjectPtr<UStaticMeshComponent> Gems[8];
+    UPROPERTY() TObjectPtr<UPoseableMeshComponent> Arms;
+    UPROPERTY() TObjectPtr<UMaterialInterface> Glass;
+    UPROPERTY(Replicated) float Skid=0;
+    UPROPERTY(Replicated) float Tumble=0;
+    UPROPERTY(Replicated) FVector DodgeAxis=FVector::ForwardVector;
+    UFUNCTION(Server,Reliable) void Dodge(FVector Direction);
+    float RollCooldown=0, LastTumble=0, TravelPhase=0, HipDip=0, WallClock=0;
+    float SpeedBlend=0, RollBank=0;
+    FVector ViewOrigin() const;
+    void Kinetics(float Delta);
+    void AnimateBody(float Delta);
+    void FitLoadout();
+    float RollPhase() const {return FMath::Clamp(1.f-Tumble/.83f,0.f,1.f);}
+    bool IsRolling() const {return Tumble>.001f;}
+    bool Dodging() const {return Tumble>.18f&&Tumble<.715f;}
+    UPROPERTY(Replicated) FVector SkidDir=FVector::ForwardVector;
+    int32 FootCycle=0; FDWStride Feel;
+    float SlideBlend=0, SlideReady=0, LastSkid=0;
+    float CrouchBlend=0;
+    float WrenHeat=0, Recess=0, Inspect=0, LandOffset=0, LastZ=0, RollImpulse=0, DrawPulse=0;
+    int32 RunIndex=0;
+    double NextWren=0;
+    UPROPERTY(Replicated) bool Signature=true;
+    UPROPERTY(Replicated) bool RelayDrive=false;
+    UPROPERTY(Replicated) int32 ChargeHits=0;
+    bool Timmy() const {return !Kit&&Tool==3&&Signature;}
+    int AnimalStage() const {return FMath::Clamp(ChargeHits/8,0,3);}
+    float FireGap() const;
+    void SignalDrive();
+    // The Cinder fires in threes. The server owns the second and third round.
+    int32 BurstLeft=0;
+    float BurstClock=0;
+    bool BurstShoulder=false,BurstLefty=false;
+    void Discharge(FRotator Facing,bool Shoulder,bool OnLeft);
+    void BurstTick(float Delta);
+    float Rise=0, SidePull=0, KickSpeed=0, StrafeLoad=0, LastLateral=0, StrafeSpeed=0, Brace=0;
+    float Spread() const;
+    FRotator HeldAim() const;
+    bool Checking=false;
+    int32 Rounds[6]={24,6,8,30,32,12};
+    int32 Stock[6]={120,42,56,180,160,60};
+    bool ThirdPerson=true,Left=false,Zoom=false;
+    bool MetGoal() const;
+};
+UCLASS()
+class ARelayPilot : public APlayerController
+{
+    GENERATED_BODY()
+public:
+    void BeginPlay() override;
+    void EndPlay(const EEndPlayReason::Type Reason) override;
+    void PostProcessInput(float D,bool Paused) override;
+    void PlayerTick(float D) override;
+    void Commit();
+    void Page(int32 Next);
+    void Pick(int32 Item);
+    void PushToTalk(bool On);
+    void MixMusic(float D);
+    void PlayLocal(const FString& Name,float Volume=1,float Pitch=1);
+    void LoadTheme(int32 Index);
+    void Audition(int32 Id);
+    UPROPERTY() TObjectPtr<URelayProfile> Profile;
+    UPROPERTY() TObjectPtr<UAudioComponent> Music;
+    UPROPERTY() TObjectPtr<UAudioComponent> Rhythm;
+    TSharedPtr<IVoiceCapture> Mic;
+    TArray<uint8> PendingVoice;
+    UPROPERTY() TObjectPtr<class UWrenTrack> CloseTrack;
+    bool OldTake=false;
+    void PreviewField(int32 Group);
+    void AudioCheck(ARunner* R);
+    float PreviewLength=0;
+    int32 FieldGroup=0,Bench=1; FDWDesk Deck;
+    FVector PingPoint=FVector::ZeroVector;
+    float PingTime=0;
+    int32 BenchGun=1;
+    bool WasFiring=false;
+    int32 ListenSerial=0,SelectedVoice=3;
+    bool Pad=false;
+    int32 ItemFocus=0,NavIndex=0;
+    float RollBuffer=0,SlideBuffer=0;
+    void CrownTest(ARunner* R,float Delta);
+    bool Hunt=false;
+    TWeakObjectPtr<ASentry> TestBoss;
+    float MixDip=0,DemoVoice=0;
+    bool HoldingAid=false;
+    int32 DemoStep=0;
+    float DemoElapsed=0;
+    int32 Screen=1,Choice=0,Crew=0,FocusMenu=-1,LastTheme=-1;
+    int32 Earned=0,Recovered=0,Fragged=0;
+    bool Success=false,Completed=false,Talk=false,ShowMap=false,ShowBag=false,WasFast=false,WasZoom=false,Muted=false;
+    FString Notice;
+    float NoticeTime=0,PendingViewSave=0,FireTimer=0,WaitInput=0,RadioLamp=0,Intensity=0;
+};
+
+UCLASS()
+class ARelayHUD : public AHUD
+{
+    GENERATED_BODY()
+public:
+    void DrawHUD() override;
+    UPROPERTY() TObjectPtr<UTexture2D> TitleArt;
+    UPROPERTY() TObjectPtr<UFont> FontDW;
+    float S=1,W=0,H=0;
+    ARelayPilot* Pilot=nullptr;
+    void Label(const FString& Text,float X,float Y,float Size,FLinearColor Color,bool Center=false);
+    void Plate(float X,float Y,float Width,float Height,FLinearColor Color);
+    void Stroke(float X,float Y,float U,float V,FLinearColor Color,float T=2);
+    void Button(int32 Id,const FString& Text,float X,float Y,float Width,bool Hot=false);
+    void Lobby();
+    void Field(ARunner* R);
+    void Scope(float Weight);
+};

@@ -1,0 +1,46 @@
+DUSTWAKE   /   SWITCHYARD    |    WINDOWS DEVELOPMENT BUILD
+
+Open Compare.html for the two matched camera sequences, or play C-String.mp4.
+All clips are uninterrupted scripted play with the engine stereo mix.
+Each MP4 contains 437 video frames at 30 fps. Native WAVs are 48 kHz stereo.
+The two prior clips are from Works. After and Hands were captured during
+the camera pass. Their route uses TIMMY II and never uses C String. The
+last build adds a 3D cable, remote shot playback and test aiming changes.
+The C String recording is from the final executable with high detail on.
+Enemy paths and exact shot counts can vary between runs.
+
+REAL-TIME MEASUREMENTS   /   1280 x 720   /   D3D11   /   OFFSCREEN
+
+Run                Mean fps   95% frame ms   Worst ms   Shots / played
+Works field           44.99          29.34      36.51       23 / 23
+Switchyard field      46.92          26.96      36.17       23 / 23
+C String              58.27          25.85      32.76       22 / 22
+Camera stress         51.65          25.74      33.72       23 / 23
+
+These short tests exclude startup and have no frame cap. They do not
+establish sustained 60 fps or player preference. The mixer counted each
+report once. No audio underrun or starvation warning in the timed logs.
+Other prompts, volume balance and device latency still need listening tests.
+
+PLAY CHECKS
+
+Campaign route recovered three items and completed an actual lift in 56.90 s.
+The demonstration climbs a 108 cm pallet and hooks onto two container roofs.
+The C String capture logged 20 reports played, including 15 machine hits.
+OXIDE returned to 12 rounds on reload. Switching back preserved RUSH-9 ammo.
+Grip solver reach residual rounded to 0.000 cm in the three captured runs.
+This checks wrist position only. Fingers and sleeves can still intersect.
+
+An isolated test used 12 test coils to buy all six upgrades. Animal RUSH-9
+fired 20 rounds in one second at a fixed 60 Hz. All three relays paid once
+despite repeat presses. Cancelling a pull worked. The test forced both win
+and loss to isolate bank and loss logic, then round-tripped the profile
+in memory. This differs from the natural campaign lift run above.
+
+Two local processes agreed on both kits, both levels, guest landing and
+first relay credit. The network test had rendering and audio disabled.
+Remote presentation, real controllers, larger squads, internet latency,
+PS5 and a production economy remain unverified. This is a Windows test build.
+
+The editable sources, licenses and limitations are described in the parent
+folder in Switchyard.md and CREDITS.txt.

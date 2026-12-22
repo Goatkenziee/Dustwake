@@ -1,0 +1,863 @@
+#include "ChoirMix.h"
+#include "WrenTrack.h"
+#include "Airwave.h"
+#include "VoiceModule.h"
+#include "GameFramework/PlayerInput.h"
+#include "UnrealClient.h"
+#include "InputKeyEventArgs.h"
+#include "AudioMixerBlueprintLibrary.h"
+#include "Sound/SoundWaveProcedural.h"
+#include "Kismet/KismetSystemLibrary.h"
+#if !UE_BUILD_SHIPPING
+#include "Components/PoseableMeshComponent.h"
+#include "Plates.inl"
+#endif
+
+static FString ProfileName(){
+    FString Tag;
+    FParse::Value(FCommandLine::Get(),TEXT("Courier="),Tag);
+    return FString(TEXT("DustwakeV2"))+FPaths::MakeValidFileName(Tag.Left(20));
+}
+void ARelayPilot::BeginPlay(){
+    Super::BeginPlay();
+    if(FParse::Param(FCommandLine::Get(),TEXT("DustwakeTest"))&&FParse::Param(FCommandLine::Get(),TEXT("DustwakeReel"))){
+        FApp::SetFixedDeltaTime(1./30.);FApp::SetUseFixedTimeStep(true);
+    }
+    if(!IsLocalController())return;
+    // Unreal binds F5 to a debug render pass in Development builds.
+    if(PlayerInput)PlayerInput->DebugExecBindings.RemoveAll([](const FKeyBind& B){
+        return B.Key==EKeys::F5||B.Key==EKeys::F6||B.Key==EKeys::F7||B.Key==EKeys::F8;
+    });
+    if(UGameplayStatics::DoesSaveGameExist(ProfileName(),0))Profile=Cast<URelayProfile>(UGameplayStatics::LoadGameFromSlot(ProfileName(),0));
+    if(!Profile){Profile=NewObject<URelayProfile>(this);Profile->First=false;}
+    if(FParse::Param(FCommandLine::Get(),TEXT("DustwakeTest")))Profile=NewObject<URelayProfile>(this);
+    Deck.Load(ProfileName(),FParse::Param(FCommandLine::Get(),TEXT("DustwakeTest")));
+    if(GetWorld()->GetAudioDevice().IsValid()){
+        CloseTrack=NewObject<UWrenTrack>(this);
+        if(CloseTrack->OpenBank()){
+            CloseTrack->RegisterComponent();
+            CloseTrack->Start();
+        }else UE_LOG(LogTemp,Warning,TEXT("WREN bank unavailable. Using legacy voices."));
+    }
+    Profile->GunTone=FMath::Clamp(Profile->GunTone,0,2);
+    Profile->SignalTone=FMath::Clamp(Profile->SignalTone,0,2);
+    Profile->BootTone=FMath::Clamp(Profile->BootTone,0,2);
+    Page(1);LoadTheme(0);
+    UE_LOG(LogTemp,Display,TEXT("DUSTWAKE pilot ready. NetMode %d"),(int)GetNetMode());
+}
+void ARelayPilot::Commit(){
+    PendingViewSave=0;
+    if(Profile&&!FParse::Param(FCommandLine::Get(),TEXT("DustwakeTest")))UGameplayStatics::SaveGameToSlot(Profile,ProfileName(),0);
+}
+void ARelayPilot::EndPlay(const EEndPlayReason::Type Reason){
+    if(PendingViewSave>0)Commit();
+    if(CloseTrack)CloseTrack->Stop();
+    PushToTalk(false);Super::EndPlay(Reason);
+}
+void ARelayPilot::LoadTheme(int32 Index){
+    if(LastTheme==Index)return;
+    LastTheme=Index;
+    if(Music)Music->FadeOut(1.65f,0);
+    auto* Wave=DW::Audio(Index?TEXT("Surge"):TEXT("Drift"));
+    if(Wave){
+        Music=UGameplayStatics::SpawnSound2D(this,Wave,.01f,1,0,nullptr,false,false);
+        if(Music)Music->FadeIn(1.7f,Profile->Music?.32f:0.f);
+    }
+}
+void ARelayPilot::PlayLocal(const FString& Key,float Volume,float Pitch){
+    if(auto* Sound=DW::Audio(Key))UGameplayStatics::PlaySound2D(this,Sound,Volume,Pitch);
+}
+void ARelayPilot::MixMusic(float D){
+    if(!Profile)return;
+    auto* R=Cast<ARunner>(GetPawn());
+    if(R&&R->Active&&Screen==0&&GetNetMode()!=NM_DedicatedServer){
+        if(CloseTrack&&CloseTrack->HasStudio()){
+            R->Feel.AirClock-=D;
+            if(R->Feel.AirClock<=0){
+                const FVector Feet=R->GetActorLocation();
+                const bool Covered=GetWorld()->LineTraceTestByChannel(Feet,Feet+FVector(0,0,2600),ECC_Visibility,FCollisionQueryParams(NAME_None,false,R));
+                const int Serial=R->Feel.Gust++%4;
+                const float Direction=GetControlRotation().RotateVector(FVector::RightVector).Y;
+                CloseTrack->Clip(436+Serial,Covered?.078f:.147f,-.23f*Direction,0,Covered);
+                R->Feel.AirClock=8.39f;
+            }
+            Deck.RoomClock-=D;
+            if(Deck.RoomClock<=0){CloseTrack->Clip(248+Deck.Track[7],R->Fading>0?.037f:R->Aiming?.042f:.067f);Deck.RoomClock=6.71f;}
+        }else if(!Rhythm){
+            if(auto* Air=DW::Audio(TEXT("FoundryAir"))){
+                Rhythm=UGameplayStatics::SpawnSound2D(this,Air,.0001f,1.f,0,nullptr,false,false);
+                if(Rhythm)Rhythm->FadeIn(.81f,.123f);
+            }
+        }else Rhythm->SetVolumeMultiplier(R->Fading>0?.064f:R->Aiming?.085f:.123f);
+    }else if(Rhythm){Rhythm->FadeOut(.42f,0.f);Rhythm=nullptr;}
+    Intensity=FMath::Max(0.f,Intensity-D);
+    if(R&&R->Active&&(R->DamageGlow>.2||R->Lift>0||R->TimeLeft<60))Intensity=24.f;
+    if(Screen!=3&&Screen!=6)LoadTheme(R&&R->Active&&Intensity>0?1:0);
+    MixDip=FMath::Max(0.f,MixDip-D);DemoVoice=FMath::Max(0.f,DemoVoice-D);
+    if(Music)Music->SetVolumeMultiplier((Profile->Music==0||Screen==6?0.f:Screen==3?.125f:Screen==0?.135f:.28f)*(1.f-.52f*FMath::Min(1.f,MixDip/.18f)));
+}
+void ARelayPilot::Audition(int32 Id){
+    const int Serial=++ListenSerial, Room=FMath::Clamp(Profile->Mix,0,4);
+    if(CloseTrack)CloseTrack->ResetTrack();
+    SelectedVoice=Id;FieldGroup=0;
+    if(Id==3){
+        const bool Hot=Bench==2&&!OldTake;
+        const int Count=Room==4?1:Hot?11:8;
+        PreviewLength=DemoVoice=Count==1?1.43f:3.4f;
+        for(int j=0;j<=Count;++j){
+            FTimerHandle Handle;
+            GetWorldTimerManager().SetTimer(Handle,FTimerDelegate::CreateWeakLambda(this,[this,Serial,Room,j,Count](){
+                if(Screen!=3||ListenSerial!=Serial)return;
+                if(j<Count)ChoirMix::Play(this,nullptr,3,j,Room==1,Room==4?0:Room,Serial);
+                else if(Room<2&&(OldTake||!CloseTrack||!CloseTrack->ReloadSound()))PlayLocal(TEXT("Seat3"),.48f,1.f);
+            }),j==0?.014f:j==Count?1.43f:.658f+(Hot?.04472f:DW::Period(3))*(j-1),false);
+        }
+        return;
+    }
+    const float First=Id==0?.81f:Id==1?.92f:.86f;
+    const float Last=First+(Id==0?.147f:DW::Period(Id)+.036f);
+    PreviewLength=DemoVoice=Last+2.14f;
+    for(int j=0;j<4;++j){
+        FTimerHandle Handle;
+        GetWorldTimerManager().SetTimer(Handle,FTimerDelegate::CreateWeakLambda(this,[this,Serial,Room,Id,j](){
+            if(Screen!=3||ListenSerial!=Serial)return;
+            if(j<3)ChoirMix::Play(this,nullptr,Id,j,Room==1,Room,Serial);
+            else if(Room<2||Room==4)PlayLocal(FString(Room==4?TEXT("Latch"):TEXT("Seat"))+FString::FromInt(Id),.44f,1.f);
+        }),j==0?.014f:j==1?First:j==2?Last:Last+.46f,false);
+    }
+}
+void ARelayPilot::Page(int32 Next){
+    if(HoldingAid){if(auto* C=Cast<ARunner>(GetPawn()))C->Assist(false);HoldingAid=false;}
+    if(CloseTrack)CloseTrack->ResetTrack();
+    WasFiring=false;
+    Deck.RoomClock=0;
+    if(Next==3){FieldGroup=0;SelectedVoice=3;}
+    if(Next==1||Next==4)PingTime=0;
+    DemoVoice=0;ListenSerial++;Screen=Next;ItemFocus=NavIndex=0;RollBuffer=SlideBuffer=0;WaitInput=.18f;FocusMenu=-1;ShowBag=ShowMap=false;PushToTalk(false);
+    bShowMouseCursor=Next!=0;
+    if(Next){
+        FInputModeGameAndUI Mode;Mode.SetHideCursorDuringCapture(false);Mode.SetLockMouseToViewportBehavior(EMouseLockMode::DoNotLock);SetInputMode(Mode);
+    }else{FInputModeGameOnly Mode;SetInputMode(Mode);}
+    if(auto* R=Cast<ARunner>(GetPawn())){if(WasFast||WasZoom)R->MovementFlags(false,false);WasFast=WasZoom=false;R->Zoom=false;R->StopJumping();R->UnCrouch();}
+}
+void ARelayPilot::Pick(int32 Item){
+    const bool LiveSound=Item>=40&&Item<=48&&(Screen==0||Screen==3);
+    if(!Profile||(WaitInput>0&&!LiveSound))return;
+    if(Item>=50){Deck.Click(this,Item);return;}
+    if(!LiveSound)WaitInput=.16f;
+    auto* R=Cast<ARunner>(GetPawn());
+    if((Item==0||Item==36)&&R){
+        if(R->Active){Page(0);return;}
+        Hunt=Item==36&&GetNetMode()==NM_Standalone;
+        if(!R->Active){R->Enter(Profile->Armor,Profile->Pockets,(Profile->Dye&3)|(Deck.Rank<<2)|(Deck.Pack<<4)|((Profile->RushLevel&3)<<6)|((Profile->OxideLevel&3)<<8),Crew,Profile->Story,Hunt);SetControlRotation(FRotator::ZeroRotator);}
+        R->ThirdPerson=Hunt||!Profile->First;Page(0);return;
+    }
+    switch(Item){
+        case 1: Page(1);return;
+        case 2: Page(2);return;
+        case 3: Page(3);return;
+        case 40:case 41:case 42:case 43:case 44:case 45:case 46:case 47:case 48:{
+            const int Row=(Item-40)/3,Column=(Item-40)%3;
+            if(!Row){
+                OldTake=false;Profile->GunTone=Column;
+                if(Profile->Mix>1)Profile->Mix=0;
+            }else if(Row==1)Profile->BootTone=Column;
+            else Profile->SignalTone=Column;
+            if(Screen==3)PreviewField(Row);
+            else {
+                const TCHAR* Names[]={TEXT("Snap"),TEXT("Anvil"),TEXT("Veil"),TEXT("Scout"),TEXT("Ranger"),TEXT("Hauler"),TEXT("Signal"),TEXT("Thunder"),TEXT("Twins")};
+                Notice=FString(Row==0?TEXT("Gunfire    /    "):Row==1?TEXT("Boots    /    "):TEXT("Flare    /    "))+Names[Item-40];NoticeTime=1.52f;
+            }
+            break;
+        }
+        case 49:PreviewField(FieldGroup);return;
+        case 4: Crew=(Crew+1)%3;return;
+        case 5: UKismetSystemLibrary::QuitGame(this,this,EQuitPreference::Quit,false);return;
+        case 6: if(R)R->Act(99);return;
+        case 7: Profile->Dye=(Profile->Dye+1)%3;break;
+        case 8: Profile->Optic=(Profile->Optic+1)%3;break;
+        case 9: Profile->Scrip+=Profile->Bank;Profile->Bank=0;break;
+        case 10: if(Profile->Armor<3&&Profile->Scrip>=155){Profile->Scrip-=155;Profile->Armor++;}break;
+        case 11: if(Profile->Pockets<3&&Profile->Scrip>=100){Profile->Scrip-=100;Profile->Pockets++;}break;
+        case 12: Profile->First=!Profile->First;break;
+        case 13: Profile->Mix=(FMath::Clamp(Profile->Mix,0,4)+1)%5;Audition(SelectedVoice);break;
+        case 30: case 31: case 32: case 33: case 34: Profile->Mix=Item-30;Audition(SelectedVoice);break;
+        case 35: Bench=1;OldTake=false;Audition(3);return;
+        case 14: case 15: case 16: Audition(Item-14);return;
+        case 17: case 18: Profile->Music=1;LoadTheme(Item-17);break;
+        case 19: Profile->Music=!Profile->Music;break;
+        case 20: Page(6);return;
+        case 21: Muted=!Muted;return;
+        case 22: if(GetNetMode()==NM_Standalone)UGameplayStatics::OpenLevel(this,TEXT("Choir"),true,TEXT("listen"));return;
+    }
+    Commit();
+}
+void ARelayPilot::PostProcessInput(float D,bool Paused){
+    Super::PostProcessInput(D,Paused);
+    auto* R=Cast<ARunner>(GetPawn());
+    if(!IsLocalController()||!Profile||!R)return;
+    auto Tap=[&](FKey K){return WasInputKeyJustPressed(K);};
+    auto Down=[&](FKey K){return IsInputKeyDown(K);};
+    const bool South=Tap(EKeys::Gamepad_FaceButton_Bottom),East=Tap(EKeys::Gamepad_FaceButton_Right);
+    const bool West=Tap(EKeys::Gamepad_FaceButton_Left),North=Tap(EKeys::Gamepad_FaceButton_Top);
+    const bool Start=Tap(EKeys::Gamepad_Special_Right);
+    const bool Prev=Tap(EKeys::Gamepad_DPad_Up)||Tap(EKeys::Gamepad_DPad_Left);
+    const bool Next=Tap(EKeys::Gamepad_DPad_Down)||Tap(EKeys::Gamepad_DPad_Right);
+    if(South||East||West||North||Start||Prev||Next)Pad=true;
+    if(Tap(EKeys::LeftMouseButton)||Tap(EKeys::W)||Tap(EKeys::Enter)||Tap(EKeys::P))Pad=false;
+    if(Screen==0||Screen==3){
+        if(Tap(EKeys::F5))Pick(40+(Profile->GunTone+1)%3);
+        if(Tap(EKeys::F6))Pick(43+(Profile->BootTone+1)%3);
+        if(Tap(EKeys::F7))Pick(46+(Profile->SignalTone+1)%3);
+    }
+    if(Tap(EKeys::F8)&&(Screen==0||Screen==3)){
+        OldTake=!OldTake;
+        if(Screen==3)Audition(3);
+        else{Notice=OldTake?TEXT("WREN   /   0.5 layered sound"):TEXT("WREN   /   field recordings");NoticeTime=1.55f;}
+    }
+    if(Screen==6||Screen==7){
+        if(WaitInput>0)return;
+        TArray<int32,TInlineAllocator<32>> Items;
+        if(Screen==7)Items={90,91,92,93,94,95};
+        else{
+            for(int k=60;k<69;k++)Items.Add(k);
+            for(int k=70;k<=85;k++)Items.Add(k);
+            if(Deck.Row<2)Items.Add(86);
+            Items.Add(87);Items.Add(88);Items.Add(1);
+        }
+        NavIndex=(NavIndex+Items.Num()+int(Next)-int(Prev))%Items.Num();ItemFocus=Items[NavIndex];
+        if(East||Tap(EKeys::Escape)){Page(Screen==7?2:1);return;}
+        if(Tap(EKeys::LeftMouseButton)&&FocusMenu>=0){Pick(FocusMenu);return;}
+        if(South){Pick(ItemFocus);return;}
+        if(Screen==7){if(Tap(EKeys::Enter))Pick(94);if(Tap(EKeys::R))Pick(92);return;}
+        if(Tap(EKeys::Enter))Pick(79);
+        if(Tap(EKeys::SpaceBar))Pick(88);
+        if(Tap(EKeys::A))Pick(77);
+        if(Tap(EKeys::B))Pick(78);
+        if(Tap(EKeys::F))Pick(80);
+        if(Tap(EKeys::Left))Pick(70+(Deck.Index+5)%6);
+        if(Tap(EKeys::Right))Pick(70+(Deck.Index+1)%6);
+        return;
+    }
+    if(Screen){
+        TArray<int,TInlineAllocator<26>> List;
+        switch(Screen){
+            case 1:List={0,36,2,50,20,5};break;
+            case 2:List={9,7,10,11,8,12,51,52,1};break;
+            case 3:List={40,41,42,43,44,45,46,47,48,49,35,15,16,14,13,19,17,18,1};break;
+            case 4:List={0,2,1};break;
+            case 5:List={0,19,21,6};break;
+            default:List={4,22,1};break;
+        }
+        if(GetNetMode()!=NM_Standalone){List.Remove(36);List.Remove(22);}
+        NavIndex=(NavIndex+List.Num()+int(Next)-int(Prev))%List.Num();
+        ItemFocus=List[NavIndex];
+        if(South){Pick(ItemFocus);return;}
+        if(East||Start){Pick(Screen==5?0:1);return;}
+        if(Screen==1){
+            if(Tap(EKeys::Six))BenchGun=1;
+            if(Tap(EKeys::Seven))BenchGun=2;
+            int& Level=BenchGun==1?Profile->RushLevel:Profile->OxideLevel;
+            if(Tap(EKeys::U)&&Level>=0&&Level<3&&Profile->Coils>Level){
+                Profile->Coils-=Level+1;++Level;Commit();PlayLocal(TEXT("Seat0"),.44f);
+                UE_LOG(LogTemp,Display,TEXT("WIRE bench=%d tier=%d bank=%d"),BenchGun,Level,Profile->Coils);
+            }
+        }
+        if(Screen==1&&Tap(EKeys::L)){Pick(50);return;}
+        if(Screen==3&&(Tap(EKeys::Enter)||North)){Pick(49);return;}
+        if(Screen==1&&GetNetMode()==NM_Standalone&&(Tap(EKeys::H)||North)){Pick(36);return;}
+        if(Screen==3&&(Tap(EKeys::J)||Tap(EKeys::Five)||Tap(EKeys::Gamepad_RightShoulder))){
+            Bench=Tap(EKeys::Five)?0:Bench==2?1:2;
+            OldTake=false;Audition(3);return;
+        }
+        if(Screen==3&&(Tap(EKeys::One)||Tap(EKeys::Two)||Tap(EKeys::Three)||Tap(EKeys::Four)))Pick(Tap(EKeys::One)?35:Tap(EKeys::Two)?15:Tap(EKeys::Three)?16:14);
+        else if(Screen==3&&Tap(EKeys::SpaceBar))Pick(13);
+        else if(Tap(EKeys::LeftMouseButton)&&FocusMenu>=0)Pick(FocusMenu);
+        else if(Tap(EKeys::Enter))Pick(Screen==1||Screen==5?0:1);
+        else if(Tap(EKeys::Escape)||Tap(EKeys::P))Pick(Screen==5?0:1);
+        return;
+    }
+    if(!R->Active)return;
+    if(Tap(EKeys::Escape)||Tap(EKeys::P)||Start){Page(5);return;}
+    float DX=0,DY=0;GetInputMouseDelta(DX,DY);
+    auto Stick=[this](FKey H,FKey V,float Dead){
+        FVector2D Raw(GetInputAnalogKeyState(H),GetInputAnalogKeyState(V));
+        const float Size=Raw.Size();
+        if(Size<=Dead)return FVector2D::ZeroVector;
+        return Raw.GetSafeNormal()*FMath::Clamp((Size-Dead)/(1.f-Dead),0.f,1.f);
+    };
+    auto Walk=Stick(EKeys::Gamepad_LeftX,EKeys::Gamepad_LeftY,.13f);
+    auto Look=Stick(EKeys::Gamepad_RightX,EKeys::Gamepad_RightY,.12f);
+    const bool AimPad=Down(EKeys::Gamepad_LeftTrigger)||GetInputAnalogKeyState(EKeys::Gamepad_LeftTriggerAxis)>.22f;
+    const bool FirePad=Down(EKeys::Gamepad_RightTrigger)||GetInputAnalogKeyState(EKeys::Gamepad_RightTriggerAxis)>.18f;
+    if(!Walk.IsNearlyZero()||!Look.IsNearlyZero()||FirePad||AimPad)Pad=true;
+    if(FMath::Abs(DX)+FMath::Abs(DY)>.2f)Pad=false;
+    const bool Fallen=R->Fading>0;
+    const bool NearAlly=!Fallen&&R->CrewId&&R->CanReach();
+    const bool Aid=Fallen?(Down(EKeys::F)||Down(EKeys::Gamepad_DPad_Up)):((Down(EKeys::E)||Down(EKeys::Gamepad_FaceButton_Left))&&NearAlly);
+    if(Aid!=HoldingAid){R->Assist(Aid);HoldingAid=Aid;}
+    FVector Move((Down(EKeys::W)?1:0)-(Down(EKeys::S)?1:0)+Walk.Y,(Down(EKeys::D)?1:0)-(Down(EKeys::A)?1:0)+Walk.X,0);
+    Move=Move.GetClampedToMaxSize(1);
+    const bool PressFire=Tap(EKeys::LeftMouseButton)||Down(EKeys::LeftMouseButton)||FirePad;
+    const bool Crouching=Down(EKeys::C)||Down(EKeys::LeftControl)||Down(EKeys::Gamepad_RightThumbstick);
+    const bool WantsSprint=Down(EKeys::LeftShift)||Down(EKeys::Gamepad_LeftThumbstick);
+    bool Focus=!Fallen&&!Aid&&!R->IsRolling()&&R->Skid<=0&&R->Reload<=0&&(Down(EKeys::RightMouseButton)||AimPad);
+    const float Factor=FMath::Lerp(.135f,.077f,R->AimEase);
+    const float PadRate=FMath::Lerp(227.f,103.f,R->AimEase)*FMath::Min(D,.046f)*(.34f+.66f*Look.Size());
+    FRotator Face=GetControlRotation();Face.Yaw+=DX*Factor+Look.X*PadRate;
+    Face.Pitch=FMath::Clamp(FRotator::NormalizeAxis(Face.Pitch)+DY*Factor+Look.Y*PadRate*.78,-81.,81.);
+    SetControlRotation(Face);
+    if((Tap(EKeys::X)||Tap(EKeys::Gamepad_DPad_Left))&&!Fallen&&!Aid)R->Reel(true);
+    if(R->ReelTime>0){
+        R->Zoom=R->Checking=WasFast=WasZoom=WasFiring=false;
+        RollBuffer=SlideBuffer=R->JumpQueue=0;R->StopJumping();return;
+    }
+    const FVector Desired=FRotator(0,Face.Yaw,0).RotateVector(Move);
+    RollBuffer=FMath::Max(0.f,RollBuffer-D);SlideBuffer=FMath::Max(0.f,SlideBuffer-D);
+    if(!Fallen&&!Aid){
+        if(East||Tap(EKeys::LeftAlt))RollBuffer=.21f;
+        if((Tap(EKeys::C)||Tap(EKeys::LeftControl)||Tap(EKeys::Gamepad_RightThumbstick))&&(WasFast||WantsSprint))SlideBuffer=.29f;
+        if(RollBuffer>0&&R->RollCooldown<=0&&R->Skid<.21f&&R->GetCharacterMovement()->IsMovingOnGround()){
+            R->Dodge(Desired.IsNearlyZero()?FRotator(0,Face.Yaw,0).Vector():Desired.GetSafeNormal());
+            RollBuffer=SlideBuffer=0;
+        }else if(SlideBuffer>0&&!R->IsRolling()&&R->GetVelocity().Size2D()>508&&R->GetCharacterMovement()->IsMovingOnGround()){
+            R->Act(5);SlideBuffer=0;
+        }
+    }
+    const bool Roll=R->IsRolling(),Slide=R->Skid>0;
+    const bool QueuedSlide=SlideBuffer>0&&!Roll&&!Slide&&WantsSprint&&Move.X>.15&&R->Stamina>=18&&!Focus&&!PressFire;
+    if(!Aid){
+        FVector Input=Desired;
+        if(Roll&&!Fallen){
+            // Commit through impact and turn out under the player's stick during recovery.
+            const double Steer=FMath::SmoothStep(.64f,1.f,R->RollPhase());
+            Input=Desired.IsNearlyZero()?R->DodgeAxis:(R->DodgeAxis+Desired*(.82*Steer)).GetSafeNormal2D();
+        }
+        else if(Slide&&!Fallen)Input=(R->SkidDir+Desired*.34).GetSafeNormal();
+        R->AddMovementInput(Input.GetSafeNormal(),Input.Size());
+    }
+    Focus=Focus&&!Slide&&!Roll;R->Zoom=Focus;
+    const bool Fast=!Fallen&&!Aid&&!Roll&&!Slide&&Move.X>.15&&WantsSprint&&(!Crouching||QueuedSlide)&&!Focus&&!PressFire&&R->Stamina>(WasFast?0:18);
+    if(WasFast!=Fast||Focus!=WasZoom){WasFast=Fast;WasZoom=Focus;R->MovementFlags(Fast,Focus);}
+    // A dodge owns the movement and firing inputs, but do not discard
+    // look controls during it. Coalesce view saves outside the push-in.
+    if(!Fallen&&!Aid){
+        if(Tap(EKeys::V)||Tap(EKeys::Gamepad_DPad_Down)){
+            R->ThirdPerson=!R->ThirdPerson;Profile->First=!R->ThirdPerson;
+            PendingViewSave=.92f;
+        }
+        if(Tap(EKeys::B)||Tap(EKeys::Gamepad_RightShoulder))R->Left=!R->Left;
+    }
+    if(Fallen||Aid||Roll){
+        R->StopJumping();if(Fallen||Roll)R->Crouch();R->Zoom=false;ShowMap=ShowBag=WasFiring=false;R->Checking=false;
+        if(Talk)PushToTalk(false);
+        return;
+    }
+    R->JumpQueue=FMath::Max(0.f,R->JumpQueue-D);
+    if((Tap(EKeys::SpaceBar)||South)&&!Slide)R->JumpQueue=.145f;
+    if(R->JumpQueue>0&&R->GetCharacterMovement()->IsMovingOnGround()&&!Slide){
+        R->JumpQueue=0;
+        FVector Ledge;
+        if(Move.X>.17&&!R->bIsCrouched&&R->PickPoint(false,Ledge)){R->Reel(false);return;}
+        R->Jump();
+    }else if(!Down(EKeys::SpaceBar)&&!Down(EKeys::Gamepad_FaceButton_Bottom))R->StopJumping();
+    if((Crouching&&!QueuedSlide)||Slide)R->Crouch();else R->UnCrouch();
+    if(Tap(EKeys::G))Pick(8);
+    if((Tap(EKeys::Z)||Tap(EKeys::MiddleMouseButton))&&PlayerCameraManager){
+        FHitResult Aim;
+        const FVector From=PlayerCameraManager->GetCameraLocation();
+        const FVector To=From+PlayerCameraManager->GetCameraRotation().Vector()*18000.;
+        if(GetWorld()->LineTraceSingleByChannel(Aim,From,To,ECC_Visibility,FCollisionQueryParams(NAME_None,false,R))){
+            PingPoint=Aim.ImpactPoint;PingTime=7.f;
+            if(CloseTrack)CloseTrack->Clip(193,.38f);
+        }
+    }
+    const bool Use=West&&(R->Near()||R->LiftHere()||R->PostHere()>=0||R->Disconnectable());
+    if((Tap(EKeys::E)||Use)&&!NearAlly)R->Act(1);
+    if(Tap(EKeys::Q)||Tap(EKeys::Gamepad_LeftShoulder))R->Act(2);
+    if(Tap(EKeys::F)||Tap(EKeys::Gamepad_DPad_Up))R->Act(3);
+    if(Tap(EKeys::R)||(West&&!Use&&!NearAlly))R->Act(4);
+    R->Checking=Down(EKeys::I);
+    if(Tap(EKeys::One))R->Act(13);
+    if(Tap(EKeys::Five))R->Act(15);
+    if(Tap(EKeys::Six))R->Act(17);
+    if(Tap(EKeys::Seven))R->Act(18);
+    if(Tap(EKeys::J)||(Tap(EKeys::Gamepad_Special_Left)&&Down(EKeys::Gamepad_RightShoulder)))R->Act(16);
+    if(Tap(EKeys::Four))R->Act(10);
+    if(Tap(EKeys::Two))R->Act(11);
+    if(Tap(EKeys::Three))R->Act(12);
+    if(North||Tap(EKeys::Gamepad_DPad_Right)||Tap(EKeys::MouseScrollUp)||Tap(EKeys::MouseScrollDown)){
+        const int Order[]={3,1,2,0,4,5};
+        int i=0;while(i<5&&Order[i]!=R->Chamber())++i;
+        const int Slot=Order[(i+(North||Tap(EKeys::Gamepad_DPad_Right)||Tap(EKeys::MouseScrollDown)?1:5))%6];
+        R->Act(Slot>=4?13+Slot:10+Slot);
+    }
+    ShowMap=Down(EKeys::M)||Down(EKeys::Gamepad_Special_Left);ShowBag=Down(EKeys::Tab);
+    if(Tap(EKeys::T)&&GetNetMode()!=NM_Standalone)PushToTalk(true);
+    if(Talk&&!Down(EKeys::T))PushToTalk(false);
+    if(Tap(EKeys::Y))Muted=!Muted;
+    const bool Firing=WaitInput<=0&&!ShowMap&&PressFire;
+    if(Firing&&FireTimer<=0&&R->Reload<=0&&R->Heal<=0){
+        // Preserve fractional-frame timing while held. A fresh press never borrows time from idle.
+        const float Carry=R->Tool==3&&WasFiring?FMath::Max(FireTimer,-.038f):0.f;
+        R->StartFire();
+        FireTimer=R->FireGap()+Carry;Intensity=14;
+    }
+    WasFiring=Firing&&R->Reload<=0&&R->Heal<=0;
+}
+void ARelayPilot::PlayerTick(float D){
+    Super::PlayerTick(D);
+    if(!IsLocalController()||!Profile)return;
+    if(PendingViewSave>0&&(PendingViewSave-=D)<=0)Commit();
+    PingTime=FMath::Max(0.f,PingTime-D);NoticeTime-=D;WaitInput-=D;FireTimer-=D;RadioLamp-=D;MixMusic(D);
+    auto* R=Cast<ARunner>(GetPawn());
+    if(CloseTrack&&CloseTrack->InReload&&Screen!=3&&R&&(!R->Active||R->Tool!=3||R->Reload<=0||R->Fading>0))CloseTrack->CancelReload();
+#if !UE_BUILD_SHIPPING
+    // Isolated test playback using the ordinary controller input path. Run with -DustwakeTest.
+    if(FParse::Param(FCommandLine::Get(),TEXT("DustwakeTest"))&&R){
+        DemoElapsed+=D;
+        if(FParse::Param(FCommandLine::Get(),TEXT("WireProof"))){
+            if(DemoElapsed*10.f>=float(DemoStep+1)){
+                const int T=++DemoStep;
+                auto TestKey=[this,T](FKey K,int At,int HeldFor=1){
+                    if(T==At||T==At+HeldFor)InputKey(FInputKeyEventArgs(nullptr,FInputDeviceId::CreateFromInternalId(0),K,T==At?IE_Pressed:IE_Released,T==At?1.f:0.f,false,FPlatformTime::Cycles64()));
+                };
+                if(T==2){Profile->Coils=12;Profile->Music=0;}
+                TestKey(EKeys::Six,5);TestKey(EKeys::U,7);TestKey(EKeys::U,9);TestKey(EKeys::U,11);
+                TestKey(EKeys::Seven,13);TestKey(EKeys::U,15);TestKey(EKeys::U,17);TestKey(EKeys::U,19);TestKey(EKeys::U,21);
+                if(T==24)Pick(0);
+                TestKey(EKeys::Six,29);
+                if(T>=32&&T<122){
+                    const int Id=T<56?0:T<88?1:2;
+                    SetControlRotation((Airwave::Tower(Id)+FVector(0,0,148)-R->ViewOrigin()).Rotation());
+                }
+                for(int Start:{35,67,99}){
+                    TestKey(EKeys::X,Start);TestKey(EKeys::E,Start+16);TestKey(EKeys::E,Start+18);
+                }
+                TestKey(EKeys::LeftMouseButton,122,10);TestKey(EKeys::Seven,135);
+                TestKey(EKeys::LeftMouseButton,141,10);TestKey(EKeys::Six,154);
+                if(T==31||T==121||T==133||T==152||T==158)UE_LOG(LogTemp,Display,TEXT("PROOF t=%d kit=%d rank=%d gap=%.5f mag=%d stations=%d worth=%d"),T,R->Kit,R->Tune(),R->FireGap(),R->Magazine,R->Stations,R->Value);
+                if(T==159){
+                    R->Finish(true);
+                    TArray<uint8> Save;
+                    UGameplayStatics::SaveGameToMemory(Profile,Save);
+                    auto* Loaded=Cast<URelayProfile>(UGameplayStatics::LoadGameFromMemory(Save));
+                    if(Loaded)UE_LOG(LogTemp,Display,TEXT("PROOF bank=%d rush=%d oxide=%d worth=%d"),Loaded->Coils,Loaded->RushLevel,Loaded->OxideLevel,Loaded->Bank);
+                }
+                if(T==164)Pick(0);
+                if(T>=167&&T<=184)SetControlRotation(FRotator(0,-18,0));
+                TestKey(EKeys::X,170);TestKey(EKeys::X,174);
+                if(T==179)UE_LOG(LogTemp,Display,TEXT("PROOF cancel=%d cooldown=%.2f"),int(!R->CableOut&&R->ReelTime==0),R->ReelCooldown);
+                if(T==186){R->Stations=3;R->Finish(false);}
+                if(T==191){
+                    UE_LOG(LogTemp,Display,TEXT("PROOF lost bank=%d"),Profile->Coils);
+                    FPlatformMisc::RequestExit(false);
+                }
+            }
+            return;
+        }
+        if(FParse::Param(FCommandLine::Get(),TEXT("GunPass"))){
+            if(DemoElapsed*10.f>=float(DemoStep+1)){
+                int N=++DemoStep;
+                if(N==2){Profile->First=false;Profile->Music=0;}
+                if(N==5)Pick(0);
+                int k=(N-12)/33,t=(N-12)%33;
+                if(N>=12&&k<4){
+                    if(t==0){R->Act(k==3?13:10+k);SetControlRotation(FRotator(-9,0,0));}
+                    if(t==7)R->StartFire();
+                    if(t==13)R->Act(4);
+                    if(t==32)UE_LOG(LogTemp,Display,TEXT("GUNPASS tool=%d ammo=%d reserve=%d reload=%.2f"),R->Tool,R->Magazine,R->Reserve,R->Reload);
+                }
+                if(N>=147)FPlatformMisc::RequestExit(false);
+            }
+            return;
+        }
+        if(FParse::Param(FCommandLine::Get(),TEXT("LabLink"))){
+            if(!IsLocalController())return;
+            const bool Host=HasAuthority();
+            if(DemoElapsed>.75f&&DemoStep==0){
+                Profile->RushLevel=2;Profile->OxideLevel=3;Deck.Rank=Host?3:2;Deck.Pack=Host?1:0;Pick(0);DemoStep=1;
+            }
+            if(DemoElapsed>2&&DemoStep==1&&R->Active){R->Act(16);DemoStep=2;}
+            if(DemoElapsed>3&&DemoStep==2&&R->Active){R->Dodge(FVector(1,0,0));DemoStep=3;}
+            if(DemoElapsed>4&&DemoStep>=3){
+                int Rep=0;int Mask=0;
+                for(TActorIterator<ARunner> I(GetWorld());I;++I)if(I->Active&&I->RelayDrive){
+                    ++Rep;Mask|=1<<I->AnimalStage();
+                }
+                if((Mask==12&&Rep==2)||DemoElapsed>16){
+                    if(DemoStep==3)UE_LOG(LogTemp,Display,TEXT("LABLINK host=%d localTier=%d peers=%d tierMask=%d rate=%.5f"),int(Host),R->AnimalStage(),Rep,Mask,R->FireGap());
+                    DemoStep=4;
+                }
+            }
+            if(DemoElapsed>4.5f&&R->Kit==0&&R->Active)R->Act(Host?17:18);
+            if(!Host&&DemoElapsed>5&&DemoElapsed<7){
+                SetControlRotation((Airwave::Tower(0)+FVector(0,0,148)-R->ViewOrigin()).Rotation());
+                static bool Launch=false;
+                if(!Launch&&DemoElapsed>5.4f){R->Reel(true);Launch=true;}
+            }
+            if(!Host&&DemoElapsed>7.3&&DemoElapsed<7.55&&!R->Stations)R->Act(1);
+            if(DemoElapsed>(Host?12.:9.)){
+                static bool Seen=false;
+                if(!Seen)for(TActorIterator<ARunner> I(GetWorld());I;++I)if(I->Active)
+                    UE_LOG(LogTemp,Display,TEXT("WIRENET host=%d kit=%d rank=%d medal=%d pos=%s"),int(Host),I->Kit,I->Tune(),I->Stations,*I->GetActorLocation().ToCompactString());
+                Seen=true;
+            }
+            if(DemoElapsed>(Host?18:11))FPlatformMisc::RequestExit(false);
+            return;
+        }
+        if(FParse::Param(FCommandLine::Get(),TEXT("DustwakePlates"))){ShootPlates(this,R,D);return;}
+        if(FParse::Param(FCommandLine::Get(),TEXT("StudioReview"))){Deck.Test(this);return;}
+        if(FParse::Param(FCommandLine::Get(),TEXT("FieldQA"))){AudioCheck(R);return;}
+        if(FParse::Param(FCommandLine::Get(),TEXT("CrownTest"))){CrownTest(R,D);return;}
+        if(FParse::Param(FCommandLine::Get(),TEXT("DustwakeShoulder"))){
+            if(DemoElapsed*10.f>=float(DemoStep+1)){
+                ++DemoStep;
+                auto Key=[this](FKey K,bool On){InputKey(FInputKeyEventArgs(nullptr,FInputDeviceId::CreateFromInternalId(0),K,On?IE_Pressed:IE_Released,On?1.f:0.f,false,FPlatformTime::Cycles64()));};
+                auto View=[this,R](const TCHAR* Name){
+                    UE_LOG(LogTemp,Display,TEXT("SHOULDER %s fov=%.1f body=%d mag=%d old=%d"),Name,PlayerCameraManager->GetFOVAngle(),R->GetMesh()->IsVisible(),R->Magazine,OldTake);
+                    FScreenshotRequest::RequestScreenshot(FString(Name),false,false);
+                };
+                if(DemoStep==1){Profile->Music=0;Profile->First=true;}
+                if(DemoStep==5)Pick(0);
+                if(DemoStep==11)Key(EKeys::V,true);
+                if(DemoStep==12)Key(EKeys::V,false);
+                if(DemoStep==18){View(TEXT("Wide"));Key(EKeys::RightMouseButton,true);}
+                if(DemoStep==24){View(TEXT("Close"));Key(EKeys::LeftMouseButton,true);}
+                if(DemoStep==28){View(TEXT("ShoulderBurst"));Key(EKeys::LeftMouseButton,false);}
+                if(DemoStep==31)Key(EKeys::B,true);
+                if(DemoStep==32)Key(EKeys::B,false);
+                if(DemoStep==37){View(TEXT("Reverse"));Key(EKeys::F8,true);}
+                if(DemoStep==38)Key(EKeys::F8,false);
+                if(DemoStep==41){View(TEXT("Older"));Key(EKeys::F8,true);}
+                if(DemoStep==42)Key(EKeys::F8,false);
+                if(DemoStep==44){View(TEXT("Newer"));Key(EKeys::RightMouseButton,false);Key(EKeys::R,true);}
+                if(DemoStep==45)Key(EKeys::R,false);
+                if(DemoStep==48){UE_LOG(LogTemp,Display,TEXT("SHOULDER reload=%d"),CloseTrack&&CloseTrack->InReload);Key(EKeys::Four,true);}
+                if(DemoStep==49)Key(EKeys::Four,false);
+                if(DemoStep==52){
+                    UE_LOG(LogTemp,Display,TEXT("SHOULDER cancelled=%d equip=%d"),CloseTrack&&!CloseTrack->InReload,R->Tool);
+                    FPlatformMisc::RequestExit(false);
+                }
+            }
+            return;
+        }
+        if(FParse::Param(FCommandLine::Get(),TEXT("DustwakeCadence"))){
+            if(DemoElapsed*10.f>=float(DemoStep+1)){
+                ++DemoStep;
+                auto Key=[this](FKey K,bool On){InputKey(FInputKeyEventArgs(nullptr,FInputDeviceId::CreateFromInternalId(0),K,On?IE_Pressed:IE_Released,On?1.f:0.f,false,FPlatformTime::Cycles64()));};
+                if(DemoStep==1){Profile->Music=0;Profile->First=true;if(FParse::Param(FCommandLine::Get(),TEXT("PeakTest")))Deck.Rank=3;}
+                if(DemoStep==4)Pick(0);
+                if(DemoStep==7&&Deck.Rank==3)R->Act(16);
+                if(DemoStep==10){SetControlRotation(FRotator(32,0,0));Key(EKeys::RightMouseButton,true);}
+                if(DemoStep==15)Key(EKeys::LeftMouseButton,true);
+                if(DemoStep==35)Key(EKeys::LeftMouseButton,false);
+                if(DemoStep==43){
+                    UE_LOG(LogTemp,Display,TEXT("CADENCE mag=%d queued=%d played=%d rise=%.3f side=%.3f"),R->Magazine,CloseTrack?CloseTrack->QueuedCount():-1,CloseTrack?CloseTrack->PlayedCount():-1,R->Rise,R->SidePull);
+                    FPlatformMisc::RequestExit(false);
+                }
+            }
+            return;
+        }
+        if(FParse::Param(FCommandLine::Get(),TEXT("DustwakePair"))&&GetNetMode()==NM_Standalone){
+            if(DemoElapsed*10.f>=float(DemoStep+1)){
+                ++DemoStep;
+                if(DemoStep==2){Profile->Music=0;Page(3);}
+                if(DemoStep==9)UAudioMixerBlueprintLibrary::StartRecordingOutput(this,18.f);
+                if(DemoStep==15||DemoStep==55||DemoStep==95||DemoStep==135){
+                    OldTake=DemoStep==15||DemoStep==95;
+                    Profile->Mix=DemoStep>=95?1:0;
+                    Audition(3);
+                }
+                if(DemoStep==170){
+                    UAudioMixerBlueprintLibrary::StopRecordingOutput(this,EAudioRecordingExportType::WavFile,TEXT("WrenPair"),TEXT(""));
+                    UE_LOG(LogTemp,Display,TEXT("WREN PAIR queued=%d played=%d"),CloseTrack?CloseTrack->QueuedCount():-1,CloseTrack?CloseTrack->PlayedCount():-1);
+                }
+                if(DemoStep==181)FPlatformMisc::RequestExit(false);
+            }
+            return;
+        }
+        if(FParse::Param(FCommandLine::Get(),TEXT("DustwakeStudio"))&&GetNetMode()==NM_Standalone){
+            const int N=int(DemoElapsed*2);
+            if(N>DemoStep){
+                ++DemoStep;
+                if(DemoStep==1){Profile->Music=0;Page(3);}
+                if(DemoStep==2)UAudioMixerBlueprintLibrary::StartRecordingOutput(this,23.f);
+                if(DemoStep>=3&&DemoStep<=35&&(DemoStep-3)%8==0){
+                    Profile->Mix=(DemoStep-3)/8;
+                    Audition(3);
+                    UE_LOG(LogTemp,Display,TEXT("NIGHT studio perspective=%d"),Profile->Mix);
+                }
+                if(DemoStep==6)FScreenshotRequest::RequestScreenshot(TEXT("StudioWren"),false,false);
+                if(DemoStep==40)UAudioMixerBlueprintLibrary::StopRecordingOutput(this,EAudioRecordingExportType::WavFile,TEXT("WrenStudio"),TEXT(""));
+                if(DemoStep==43)FPlatformMisc::RequestExit(false);
+            }
+            return;
+        }
+        if(FParse::Param(FCommandLine::Get(),TEXT("DustwakeMixTest"))&&GetNetMode()==NM_Standalone){
+            const int Step=int(DemoElapsed*2);
+            if(Step>DemoStep){
+                ++DemoStep;
+                if(DemoStep==1){
+                    Profile->Music=0;Page(3);
+                    // Maintain a continuous submix clock in the offline recording during silent gaps.
+                    if(auto* Floor=DW::Audio(TEXT("Drift")))UGameplayStatics::PlaySound2D(this,Floor,.00018f);
+                }
+                if(DemoStep==3)UAudioMixerBlueprintLibrary::StartRecordingOutput(this,44.f);
+                const int Cues[]={4,0,1,2,3,0,1,0,1};
+                if(DemoStep>=4&&(DemoStep-4)%9==0){
+                    int n=(DemoStep-4)/9;
+                    if(n<9){Profile->Mix=Cues[n];Audition(n<5?0:n<7?1:2);}
+                }
+                if(DemoStep==15)FScreenshotRequest::RequestScreenshot(TEXT("Studio"),false,false);
+                if(DemoStep==85)UAudioMixerBlueprintLibrary::StopRecordingOutput(this,EAudioRecordingExportType::WavFile,TEXT("Room04"),TEXT(""));
+                if(DemoStep==89)FPlatformMisc::RequestExit(false);
+            }
+            return;
+        }
+        if(FParse::Param(FCommandLine::Get(),TEXT("DustwakeBeaconTest"))&&GetNetMode()==NM_Standalone){
+            if(int(DemoElapsed*2)>DemoStep){
+                ++DemoStep;
+                if(DemoStep==3){Crew=1;Pick(0);}
+                if(DemoStep==6){
+                    auto* Courier=GetWorld()->SpawnActor<ARunner>(FVector(-7000,-400,122),FRotator::ZeroRotator);
+                    if(Courier){
+                        Courier->Enter(0,0,1,1,0,false);Courier->TeleportTo(FVector(-7100,177,105),FRotator::ZeroRotator);
+                        Courier->TakeHit(155,nullptr);
+                    }
+                }
+                if(DemoStep==8)SetControlRotation(FRotator(29,2,0));
+                if(DemoStep==10)FScreenshotRequest::RequestScreenshot(TEXT("Redline"),false,false);
+                if(DemoStep==13)SetControlRotation(FRotator(0,0,0));
+                if(DemoStep==14)FScreenshotRequest::RequestScreenshot(TEXT("Crew"),false,false);
+                if(DemoStep==45){
+                    for(TActorIterator<ARunner> It(GetWorld());It;++It)if(*It!=R)UE_LOG(LogTemp,Display,TEXT("CHOIR timeout active=%d down=%.1f"),int(It->Active),It->Fading);
+                    FPlatformMisc::RequestExit(false);
+                }
+            }
+            return;
+        }
+        if(FParse::Param(FCommandLine::Get(),TEXT("DustwakeSpaces"))&&GetNetMode()==NM_Standalone){
+            if(int(DemoElapsed*2)>DemoStep){
+                ++DemoStep;
+                if(DemoStep==3)Pick(0);
+                if(DemoStep==6||DemoStep==14)R->StartFire();
+                if(DemoStep==10)R->TeleportTo(FVector(-6920,2730,119),FRotator::ZeroRotator);
+                if(DemoStep==17)FScreenshotRequest::RequestScreenshot(TEXT("Factory"),false,false);
+                if(DemoStep==18)R->TeleportTo(FVector(-10400,0,119),FRotator::ZeroRotator);
+                if(DemoStep==20||DemoStep==24){
+                    FVector P=DemoStep==20?FVector(-5530,0,116):FVector(-8200,-754,116);
+                    auto* Actor=GetWorld()->SpawnActor<ARunner>(P,FRotator::ZeroRotator);
+                    if(Actor){Actor->Shot(P+FVector(720,0,0),0,1,0,false);Actor->SetLifeSpan(1.8f);}
+                }
+                if(DemoStep==29)FPlatformMisc::RequestExit(false);
+            }
+            return;
+        }
+        if(FParse::Param(FCommandLine::Get(),TEXT("DustwakeRescue"))){
+            const bool Party=GetNetMode()!=NM_Standalone;
+            int N=int(DemoElapsed*2);
+            if(N>DemoStep){
+                ++DemoStep;
+                if(DemoStep==3){Crew=1;Pick(0);}
+                if(!Party&&DemoStep==7)R->TakeHit(23,nullptr);
+                if(!Party&&DemoStep==8)FScreenshotRequest::RequestScreenshot(TEXT("Broken"),false,false);
+                if(!Party&&DemoStep==10)R->TakeHit(120,nullptr);
+                if(!Party&&DemoStep==13)FScreenshotRequest::RequestScreenshot(TEXT("Downed"),false,false);
+                if(!Party&&(DemoStep==14||DemoStep==25)){
+                    bool Press=DemoStep==14;
+                    InputKey(FInputKeyEventArgs(nullptr,FInputDeviceId::CreateFromInternalId(0),EKeys::F,Press?IE_Pressed:IE_Released,Press?1.f:0.f,false,FPlatformTime::Cycles64()));
+                }
+                if(Party&&GetNetMode()==NM_ListenServer&&DemoStep==23){
+                    for(TActorIterator<ARunner> It(GetWorld());It;++It)if(It->Active&&*It!=R){
+                        R->TeleportTo(It->GetActorLocation()+FVector(148,20,68),FRotator::ZeroRotator);
+                        R->TakeHit(180,nullptr);break;
+                    }
+                }
+                if(Party&&GetNetMode()==NM_Client&&DemoStep>9&&DemoStep<27&&R->CanReach()&&!R->Recovery)R->Assist(true);
+                if(DemoStep==(Party?38:26))UE_LOG(LogTemp,Display,TEXT("CHOIR rescue test down=%.1f spent=%d active=%d hp=%d"),R->Fading,int(R->Spent),int(R->Active),R->Hp);
+                if(DemoStep==(Party?(GetNetMode()==NM_Client?40:56):28))FPlatformMisc::RequestExit(false);
+            }
+            return;
+        }
+        const bool MixTest=GetNetMode()==NM_Standalone&&FParse::Param(FCommandLine::Get(),TEXT("DustwakeBounce"));
+        if(DemoStep>=14&&GetNetMode()==NM_Standalone&&FParse::Param(FCommandLine::Get(),TEXT("DustwakeRoute"))){
+            // Walk the perimeter and call a lift through regular movement and interact actions.
+            const FVector Position=R->GetActorLocation();
+            if(DemoElapsed>60||Screen==4){
+                UE_LOG(LogTemp,Display,TEXT("DUSTWAKE route completed success=%d items=%d contract=%d elapsed=%.2f"),Success,Recovered,Completed,DemoElapsed);
+                FPlatformMisc::RequestExit(false);
+                return;
+            }
+            FVector Dest=Position.Y<9220?FVector(-9670,9330,96):FVector(-1900,9330,96);
+            SetControlRotation((Dest-Position).Rotation());
+            if(!R->LiftHere()){
+                R->AddMovementInput((Dest-Position).GetSafeNormal2D());
+                if(R->Near())R->Act(1);
+            }else if(!R->Lift)R->Act(1);
+            if(R->Hp<=60&&R->Packs&&!R->Heal)R->Act(3);
+            if(!R->Pulse&&DemoElapsed>13)R->Act(2);
+            if(FMath::FloorToInt(DemoElapsed)>DemoStep-7){
+                DemoStep++;
+                UE_LOG(LogTemp,Display,TEXT("DUSTWAKE walking %s HP=%d cargo=%d lift=%.1f"),*Position.ToString(),R->Hp,R->Cargo,R->Lift);
+            }
+            return;
+        }
+        const bool Reel=FParse::Param(FCommandLine::Get(),TEXT("DustwakeReel"));
+        const bool Showcase=Reel||FParse::Param(FCommandLine::Get(),TEXT("DustwakeTour"));
+        if(Showcase&&R->Active&&DemoElapsed>10.35f){
+            const float T=DemoElapsed-10.35f;
+            const float Pan=FMath::SmoothStep(0.f,1.25f,T)-FMath::SmoothStep(1.48f,3.8f,T);
+            SetControlRotation(FRotator(-4.8*Pan+2.1*FMath::SmoothStep(2.f,3.65f,T),37*Pan,0));
+        }
+        const bool Night=FParse::Param(FCommandLine::Get(),TEXT("DustwakeWren"));
+        if(Reel&&!Night&&DemoElapsed>4.55f&&DemoElapsed<14.48f){
+            FScreenshotRequest::RequestScreenshot(FString::Printf(TEXT("Reel_%06llu"),(uint64)GFrameCounter),false,false);
+        }
+        if(Night){
+            if(Reel&&DemoElapsed>.85f&&DemoElapsed<9.89f)FScreenshotRequest::RequestScreenshot(FString::Printf(TEXT("Night_%06llu"),(uint64)GFrameCounter),false,false);
+            if(DemoElapsed>2.55f){
+                const float T=DemoElapsed;
+                const float Pan=FMath::SmoothStep(2.55f,3.67f,T)-FMath::SmoothStep(3.74f,4.47f,T);
+                const float End=FMath::SmoothStep(8.08f,9.83f,T);
+                SetControlRotation(FRotator(-1.-2.6f*Pan+End*4.,-13*Pan+End*20,0));
+            }
+            if(DemoElapsed>2.f&&DemoElapsed<2.52f)SetControlRotation(FRotator(-1,0,0));
+            const int Cue=FMath::FloorToInt(DemoElapsed*4);
+            if(Cue>DemoStep){
+                ++DemoStep;
+                auto Hit=[this](FKey K,bool On){InputKey(FInputKeyEventArgs(nullptr,FInputDeviceId::CreateFromInternalId(0),K,On?IE_Pressed:IE_Released,On?1.f:0.f,false,FPlatformTime::Cycles64()));};
+                auto View=[this,R,Reel](const TCHAR* Name){
+                    const FVector Palm=R->Feel.Left.GetLocation();
+                    UE_LOG(LogTemp,Display,TEXT("NIGHT %s tool=%d mag=%d load=%.3f fov=%.1f hand=%s"),Name,R->Tool,R->Magazine,R->Reload,PlayerCameraManager->GetFOVAngle(),*Palm.ToString());
+                    if(!Reel)FScreenshotRequest::RequestScreenshot(FString(Name),false,false);
+                };
+                switch(DemoStep){
+                case 1:if(MixTest){Profile->Music=0;UAudioMixerBlueprintLibrary::StartRecordingOutput(this,12.f);}break;
+                case 2:Profile->First=true;Pick(0);break;
+                case 7:View(TEXT("Ready"));Hit(EKeys::W,true);Hit(EKeys::LeftShift,true);break;
+                case 9:Hit(EKeys::C,true);break;
+                case 10:View(TEXT("Slide"));Hit(EKeys::C,false);Hit(EKeys::LeftShift,false);Hit(EKeys::W,false);break;
+                case 12:Hit(EKeys::I,true);break;
+                case 15:View(TEXT("Inspect"));Hit(EKeys::I,false);break;
+                case 17:Hit(EKeys::LeftMouseButton,true);break;
+                case 20:View(TEXT("Burst"));Hit(EKeys::LeftMouseButton,false);Hit(EKeys::R,true);break;
+                case 21:Hit(EKeys::R,false);View(TEXT("Unlock"));break;
+                case 23:View(TEXT("Fetch"));break;
+                case 25:View(TEXT("Feed"));break;
+                case 26:View(TEXT("Seat"));break;
+                case 28:View(TEXT("Restored"));Hit(EKeys::RightMouseButton,true);break;
+                case 30:View(TEXT("Lens"));Hit(EKeys::LeftMouseButton,true);break;
+                case 32:Hit(EKeys::RightMouseButton,false);Hit(EKeys::LeftMouseButton,false);break;
+                case 34:Hit(EKeys::Four,true);break;
+                case 35:Hit(EKeys::Four,false);break;
+                case 37:View(TEXT("Legacy"));Hit(EKeys::One,true);break;
+                case 38:Hit(EKeys::One,false);break;
+                case 40:View(TEXT("Switch"));if(MixTest)UAudioMixerBlueprintLibrary::StopRecordingOutput(this,EAudioRecordingExportType::WavFile,TEXT("WrenTake"),TEXT(""));break;
+                case 41:FPlatformMisc::RequestExit(false);break;
+                }
+            }
+            return;
+        }
+        const int Stage=FMath::FloorToInt(DemoElapsed*2);
+        if(Stage>DemoStep){
+            DemoStep++;
+            auto Key=[this](FKey K,bool On){
+                InputKey(FInputKeyEventArgs(nullptr,FInputDeviceId::CreateFromInternalId(0),K,On?IE_Pressed:IE_Released,On?1.f:0.f,false,FPlatformTime::Cycles64()));
+            };
+            auto Capture=[this,R,Reel](const TCHAR* Name){
+                UE_LOG(LogTemp,Display,TEXT("DUSTWAKE QA %s page=%d active=%d third=%d mag=%d cargo=%d pos=%s"),Name,Screen,R->Active,R->ThirdPerson,R->Magazine,R->Cargo,*R->GetActorLocation().ToString());
+                if(R->Active){
+                    auto* M=R->GetMesh();
+                    UE_LOG(LogTemp,Display,TEXT("QA actor frame %llu head=%s mesh=%s extent=%s visible=%d"),(uint64)GFrameCounter,
+                        *R->GetActorTransform().InverseTransformPosition(M->GetSocketLocation(TEXT("head"))).ToString(),
+                        *M->GetComponentScale().ToString(),*M->Bounds.BoxExtent.ToString(),int(M->IsVisible()));
+                }
+                if(!Reel&&!FParse::Param(FCommandLine::Get(),TEXT("nullrhi")))FScreenshotRequest::RequestScreenshot(FString(Name),false,false);
+            };
+            switch(DemoStep){
+            case 1: if(MixTest)UAudioMixerBlueprintLibrary::StartRecordingOutput(this,15.f);break;
+            case 3: Capture(TEXT("Home"));break;
+            case 4: Pick(3);break;
+            case 5: Capture(TEXT("Sound"));Pick(35);break;
+            case 7: Pick(1);break;
+            case 8: Key(EKeys::Enter,true);break;
+            case 9: Key(EKeys::Enter,false);break;
+            case 11: Capture(TEXT("Shoulder"));Key(EKeys::W,true);break;
+            case 13: Capture(TEXT("Stride"));break;
+            case 14: Key(EKeys::W,false);Key(EKeys::E,true);if(FParse::Param(FCommandLine::Get(),TEXT("DustwakeRoute")))Key(EKeys::LeftShift,true);break;
+            case 15: Key(EKeys::E,false);
+                if(FParse::Param(FCommandLine::Get(),TEXT("DustwakeSurvey")))Key(EKeys::C,true);
+                else Key(EKeys::V,true);
+                break;
+            case 16: if(FParse::Param(FCommandLine::Get(),TEXT("DustwakeSurvey"))){Capture(TEXT("Crouch"));Key(EKeys::C,false);Key(EKeys::V,true);}Key(EKeys::V,false);break;
+            case 17: Capture(TEXT("First"));Key(EKeys::LeftMouseButton,true);break;
+            case 18: Key(EKeys::LeftMouseButton,false);Key(EKeys::RightMouseButton,true);break;
+            case 20: Capture(TEXT("Focus"));Key(EKeys::RightMouseButton,false);Key(EKeys::R,true);break;
+            case 21: Capture(TEXT("Drop"));Key(EKeys::R,false);if(Showcase)Key(EKeys::D,true);else Key(EKeys::M,true);break;
+            case 22: Capture(TEXT("Map"));break;
+            case 23: Capture(TEXT("Lock"));Key(EKeys::M,false);Key(EKeys::D,false);if(Showcase)Key(EKeys::W,true);break;
+            case 24: Key(EKeys::Two,true);break;
+            case 25: Key(EKeys::Two,false);Key(EKeys::W,false);if(Showcase)Key(EKeys::Q,true);break;
+            case 26: Capture(TEXT("Knell"));Key(EKeys::Three,true);break;
+            case 27: Key(EKeys::Three,false);if(Showcase){Key(EKeys::Q,false);Key(EKeys::A,true);}break;
+            case 28: Capture(TEXT("Vespers"));Key(EKeys::A,false);break;
+            case 29: if(MixTest)UAudioMixerBlueprintLibrary::StopRecordingOutput(this,EAudioRecordingExportType::WavFile,TEXT("RaidTest"),TEXT(""));break;
+            case 30: if(GetNetMode()!=NM_ListenServer)FPlatformMisc::RequestExit(false);break;
+            case 65: FPlatformMisc::RequestExit(false);break;
+            }
+        }
+    }
+#endif
+    if(!Talk||!Mic||!R)return;
+    if(Screen||!R->Active||!IsInputKeyDown(EKeys::T)){PushToTalk(false);return;}
+    uint32 Bytes=0;
+    if(Mic->GetCaptureState(Bytes)==EVoiceCaptureState::Ok&&Bytes>0&&Bytes<64000){
+        TArray<uint8> Data;Data.SetNumUninitialized(Bytes);
+        uint32 Read=0;Mic->GetVoiceData(Data.GetData(),Bytes,Read);
+        PendingVoice.Append(Data.GetData(),FMath::Min(Bytes,Read));
+        while(PendingVoice.Num()>=640){
+            TArray<uint8> Frame;Frame.Append(PendingVoice.GetData(),640);R->Radio(Frame);
+            PendingVoice.RemoveAt(0,640,EAllowShrinking::No);
+        }
+    }
+}
+void ARelayPilot::PushToTalk(bool On){
+    if(!On){
+        if(Mic){Mic->Stop();Mic.Reset();}Talk=false;PendingVoice.Reset();return;
+    }
+    if(Talk||GetNetMode()==NM_Standalone)return;
+    Mic=FVoiceModule::Get().CreateVoiceCapture(TEXT(""),16000,1);
+    Talk=Mic&&Mic->Start();
+    if(!Talk){Notice=TEXT("No microphone available");NoticeTime=3;Mic.Reset();}
+}
+void ARunner::Radio_Implementation(const TArray<uint8>& Data){
+    if(Data.Num()!=640||!Active||SignalBudget>6500)return;
+    SignalBudget+=640;
+    for(TActorIterator<ARunner> I(GetWorld());I;++I){
+        if(*I!=this&&I->Active&&DW::Flat(*I,GetActorLocation())<2600)I->Receive(this,Data);
+    }
+}
+void ARunner::Receive_Implementation(ARunner* Sender,const TArray<uint8>& Data){
+    auto* PC=Cast<ARelayPilot>(GetController());
+    if(!PC||PC->Muted||!IsValid(Sender)||Data.Num()!=640)return;
+    PC->RadioLamp=.24;Sender->PlayVoice(Data);
+}
+void ARunner::PlayVoice(const TArray<uint8>& Samples){
+    if(!VoiceWave){
+        VoiceWave=NewObject<USoundWaveProcedural>(this);
+        VoiceWave->SetSampleRate(16000);VoiceWave->NumChannels=1;
+        VoiceWave->Duration=INDEFINITELY_LOOPING_DURATION;VoiceWave->bLooping=false;
+        VoiceOut=NewObject<UAudioComponent>(this);VoiceOut->SetupAttachment(RootComponent);
+        VoiceOut->bAutoActivate=false;VoiceOut->bOverrideAttenuation=true;
+        auto& Att=VoiceOut->AttenuationOverrides;Att.bAttenuate=true;Att.bSpatialize=true;
+        Att.AttenuationShapeExtents=FVector(300,0,0);Att.FalloffDistance=2300;
+        VoiceOut->SetSound(VoiceWave);VoiceOut->RegisterComponent();
+    }
+    if(VoiceWave->GetAvailableAudioByteCount()>11000)VoiceWave->ResetAudio();
+    VoiceWave->QueueAudio(Samples.GetData(),Samples.Num());
+    if(!VoiceOut->IsPlaying())VoiceOut->Play();
+}
+
+
+#include "Studio.inl"

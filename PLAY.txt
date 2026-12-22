@@ -1,0 +1,63 @@
+DUSTWAKE     /     RECLAIM     /     UNREAL ENGINE 5.8     /     WINDOWS
+
+Keep this folder together. Launch Dustwake.exe and press Enter.
+Switchyard and the 0.9 backup stay separate. This build has its own saves.
+
+THE BORROWED
+The grid conquered the last cities by running on human brains. Nine minds
+remain on this line. Some are copied into more than one host. Get one
+copy of each onto the last train. Vena is inside the Bellmother.
+
+Walk straight ahead. When Mara closes in, tap Q within 10 metres. Face
+her, get within 2.5 metres and tap E before the jam expires. Leave with
+the memory or keep going for more. A quiet disconnect pays 135 SC.
+
+Or press 6 to draw RUSH-9. Aim high and fire short bursts. A green flare
+gives away the position. Its overhead crack means the core is ready.
+Press E on the core to recover a mind and 95 SC. Wardens and Bellmother
+require combat. Q can interrupt their attacks.
+
+M shows the roster and both lifts. Reach a mint lift, tap E and hold the
+area for ten seconds. Only extraction saves a mind. First rescue of each
+name earns a coil and 60 SC in upgrade credit. Free all nine for 350 extra.
+The first contract accepts one recovered mind or three salvage items.
+
+DEAD AIR     /     OPTIONAL ROOFTOP ROUTE
+Look a little left of the main street at the first rooftop loop. When
+[X] and a distance appear, tap X. On the roof, tap E. Turn right toward
+the next loop and follow the blue marks on M. Each transmitter pays once
+per courier per run. The calls award 80, 120 and 220 SC in any order,
+plus one coil each. Take any number to a mint lift, tap E and hold the
+area for ten seconds. Dying loses unbanked coils. This side job runs
+alongside the original salvage contracts. The normal campaign continues.
+
+X        C String. Tap again to release early. Uses 18 stamina.
+         Aim at clear ledges and flat landings up to 33 m away.
+         Only solid surfaces count. Decorative ledges can be too thin.
+Space    Jump. Walk toward a low edge and tap Space for ledge assist.
+         Try the strapped maintenance pallet to the right of the start.
+WASD     Move. Shift sprints. C slides during sprint. Ctrl crouches.
+Alt      Roll. Q scans. F uses a patch. E interacts. M shows the map.
+V        Change view. B swaps shoulder. I inspects in first person.
+Mouse    Left fires, right aims. R reloads. G changes the sight.
+Gamepad  D-pad left uses C String. D-pad right cycles weapon slots.
+         D-pad down changes view. The weapon bench uses keyboard keys.
+
+1    TIMMY II    J toggles Flux Spine. Hits build Animal rank.
+2    KNELL       Scattergun.
+3    VESPERS     Precision rifle.
+4    CINDER      Service rifle.
+5    WREN        Shares ammunition with TIMMY II.
+6    RUSH-9      Fast automatic. 32 to 38 rounds. About 900 to 1200 rpm.
+7    OXIDE       Heavy carbine. 12 to 18 rounds. About 254 to 309 rpm.
+
+On the title screen, press 6 or 7 to select a weapon for tuning, then U
+to spend coils. Levels 2, 3 and A cost 1, 2 and 3 coils respectively.
+Each step improves rate, magazine capacity and recoil control. Start
+with TIMMY II and press 6 or 7 in the raid to draw the upgraded gun.
+
+Watch the Borrowed.cmd runs the encounter in Unreal without
+saving game progress. Review/Compare.html plays the unedited captures.
+Select Field run or Hands & posture and press A or B to switch builds.
+Review/Results.txt explains the tests. CREDITS.txt lists recording and
+art sources. Use Join.cmd only with the same build on a trusted network.

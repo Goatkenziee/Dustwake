@@ -1,0 +1,42 @@
+# Unreal and Visual Studio output
+Binaries/
+Build/
+Saved/
+Intermediate/
+DerivedDataCache/
+Builds/
+.vs/
+*.sln
+*.slnx
+*.pdb
+*.blend1
+__pycache__/
+Content/Developers/
+
+# Epic Games' own files. setup.ps1 copies them out of the engine; publishing them is not allowed.
+Content/Characters/
+Content/Variant_Combat/
+
+# Older pieces with mannequin geometry and unused costume files
+Content/Relay/Foundry/SK_Transit.uasset
+Content/Relay/Foundry/SM_Gauntlet.uasset
+Content/Relay/Foundry/SK_Line*.uasset
+Content/Relay/Foundry/SK_Sparrow*.uasset
+Content/Wardrobe/*
+!Content/Wardrobe/Depot.dws
+!Content/Wardrobe/Station.dws
+Art/Foundry/Transit.fbx
+Art/Foundry/Fitted.fbx
+Art/Foundry/Gauntlet.fbx
+Art/Foundry/Hands.fbx
+Art/Handling/fingers.npz
+Art/Shift/gaunt.npz
+
+# Downloaded sources, see Art/World/supply.py
+Supply/
+
+# Written by Art/World and rebuilt often. Goes in when the map is finished.
+Content/Cecilia/
+
+# New sound bank, still being made by Art/Milestone1/Sound
+Content/FieldTakes/Foundry.dwpcm

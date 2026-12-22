@@ -1,0 +1,589 @@
+DUSTWAKE    /    RECLAIM
+
+The Borrowed head, harness and twin emitter are original models.
+Editable source is in Art/Reclaim. The body and rifle and death animation
+sequences reuse the existing Transit rig and Unreal mannequin content.
+Retain the original content notices and Unreal project restrictions.
+
+Resonance.dwpcm contains four launch and four burst designs made by
+editing N_30P, K_22P, N_26P, P_18P, C_31P, U_19P, C_27P, P_30P and U_14P
+from The Free Firearm Sound Library by Ben Jaszczak, Brian Nelson,
+Kevin Heras and Matthew Nanney under Creative Commons Attribution 4.0.
+https://lpc.opengameart.org/content/the-free-firearm-sound-library
+https://creativecommons.org/licenses/by/4.0/
+Edits include timing, pitch, filtering, layering and delayed reflections.
+They are designed sounds derived from recordings, not recordings of flares.
+Keep these notices with the game. Private development handoff only.
+
+DUSTWAKE    /    SWITCHYARD
+
+RUSH-9, OXIDE and the C String cable pack are original Blender models.
+The receiver cradle and surface atlas extend the Works designs below.
+See Art/Switchyard/forge.py and Switchyard.blend in the private project.
+C String is a gameplay traversal system. The in-flight line is drawn in
+screen space. The relay fixtures and service pallet are authored in C++.
+
+RUSH-9 uses P_18P, P_30P, G_20P and P_16P. OXIDE uses U_14P, W_29P,
+E_25P, N_30P and P_30P. The Free Firearm Sound Library by Ben Jaszczak,
+Brian Nelson, Kevin Heras and Matthew Nanney, CC BY 4.0.
+https://lpc.opengameart.org/content/the-free-firearm-sound-library
+https://creativecommons.org/licenses/by/4.0/
+The edits in Art/Switchyard/timbre.py change pitch, EQ, gain and timing,
+and combine stereo takes. They are adaptations of the credited recordings.
+The action, room layers, impacts and remote gunfire reuse Dustwake audio.
+Keep these credits and the following notices with the review footage.
+
+DUSTWAKE    /    WORKS    /    ASSETS AND ADAPTATIONS
+
+WEAPONS AND COURIER
+Cinder C7, Knell K9, Vespers V8, TIMMY II's side trim and the courier
+radio shell are original hard-surface designs modelled for Dustwake with
+Blender Python. The source scene, geometry recipes, UV layout and lettering
+live in Art/Works. The moving magazine, slide, hands, TIMMY II core and
+Flux Spine use the existing Dustwake assets listed below. The four weapons
+share the first-person hand performance. The marks are baked into the art.
+The enamel surface uses the existing CC0 Metal Plate 02 maps by Rob Tuytel.
+https://polyhaven.com/a/metal_plate_02
+
+Tender extends the existing courier's uniform with a fitted utility belt,
+drop pouches, knee pads, webbing and clasps. The underlying EMT jacket
+and trousers are by elvaerwyn and punkduck and the boots are by Mindfront
+(MakeHuman, CC BY 4.0). The licensing and original URLs are repeated in
+the clothing section. Retain those notices with every redistribution.
+https://creativecommons.org/licenses/by/4.0/
+
+LOADING BAY
+Poly Haven glTF meshes and PBR maps, CC0 1.0. The original files can be
+found under Art/Works. dock.py assembles the scene, bakes transforms,
+batches surfaces and reduces texture resolution for the runtime archive.
+PierreB3D       https://polyhaven.com/a/cement_bag
+Mutanzom3D      https://polyhaven.com/a/hand_truck
+Galo Benivegna  https://polyhaven.com/a/industrial_pastic_container
+Mateusz Sadek   https://polyhaven.com/a/metal_toolbox
+Jorge Camacho   https://polyhaven.com/a/modular_industrial_pipes_01
+Jack Mava       https://polyhaven.com/a/old_military_crate
+James Ray Cock  https://polyhaven.com/a/wooden_crate_01
+https://polyhaven.com/license
+https://creativecommons.org/publicdomain/zero/1.0/
+
+NEW LOCAL WEAPON REPORTS
+Free Firearm Sound Library by Ben Jaszczak, Brian Nelson, Kevin Heras
+and Matthew Nanney, CC0 1.0. 14 source WAVs preserved in Art/Works/Sound.
+https://opengameart.org/content/the-free-firearm-sound-library
+
+Works.dwpcm contains 60 edits from those recordings. They include overlapping
+cuts, shared low frequencies, speed changes, EQ, compression and field
+reflections. Knell uses one K_22P transient twice at different speeds.
+See Art/Works/reports.py for the exact times, edits and gains and
+Art/Works/Sources.csv for the file hashes. The sampler uses these slots.
+
+448-463  TIMMY II follow-up attacks from G_35P and P_18P.
+464-471  TIMMY II openers from P_30P, G_20P and P_16P.
+472-479  Low layers from N_30P, K_22P, U_14P and N_26P.
+480-487  Cinder from C_31P, C_27P, U_14P and U_19P, with low layers.
+488-495  Knell from N_30P, K_22P and N_26P, with G_35P and P_30P.
+496-503  Vespers from W_29P, E_25P and U_14P, with low layers and P_30P.
+504-507  TIMMY II outdoor reflections from P_30P.
+
+The new bank is for local firing. Earlier selectable layers, action, impacts,
+remote shots and movement recordings retain the sources listed below.
+Historical slot descriptions below describe the earlier banks.
+
+DUSTWAKE    /    INTAKE    /    SOURCES
+
+MOTION
+The forward running cycles are adapted from subject 09, trials 08 and 09,
+in the Carnegie Mellon University Graphics Lab Motion Capture Database.
+The data was obtained from mocap.cs.cmu.edu. The database was created
+with funding from NSF EIA-0196217. The archive makes these motions free
+for all uses. These are adapted runs, not weapon performances.
+https://mocap.cs.cmu.edu/
+https://mocap.cs.cmu.edu/search.php?subjectnumber=9
+https://mocap.cs.cmu.edu/subjects/09/09.asf
+https://mocap.cs.cmu.edu/subjects/09/09_08.amc
+https://mocap.cs.cmu.edu/subjects/09/09_09.amc
+
+INTAKE STRUCTURES
+Poly Haven, CC0 1.0. The source glTF, binary geometry and 1K maps are
+archived in Art/Shoulder. These are adapted and batched for the runtime.
+James Ray Cock
+https://polyhaven.com/a/modular_factory_facade
+https://polyhaven.com/a/modular_electricity_poles
+https://polyhaven.com/a/utility_box_01
+Timothy3D
+https://polyhaven.com/a/overhead_crane
+https://polyhaven.com/license
+https://creativecommons.org/publicdomain/zero/1.0/
+
+DUSTWAKE    /    WEAPON AND MOVEMENT TEST    /    SOURCES
+
+New game audio in Art/Handling/receiver.py and Content/FieldTakes/Handling.dwpcm
+uses the CC0 1.0 Free Firearm Sound Library by Ben Jaszczak, Brian Nelson,
+Kevin Heras and Matthew Nanney. These are edited game cues. The studio choices,
+mechanical sounds, wall returns, boots and ambience retain earlier sources below.
+https://opengameart.org/content/the-free-firearm-sound-library
+https://creativecommons.org/publicdomain/zero/1.0/
+
+Mixer slots and original WAV names
+448-463    P_22P and P_34P, 16 short slices of two recorded bursts
+464-471    G_31P, C_28P and D_32P, eight longer report edits
+472-479    M_26P, T_27P, O_21P and M_21P, filtered body layers
+480-488    C_28P, D_32P, O_21P, M_21P, T_27P and M_26P with the above
+           body layers, three variations for each of the other three tools
+
+All names end in .wav. M_21P comes from Art/Weather/Sources. The other eight
+takes are in Art/Handling. These 41 edits use retiming, filtering and mixing.
+They are not 41 separate recordings. No new recording session was commissioned.
+
+TIMMY II and Flux Spine use Rob Tuytel's Metal Plate 02 from Poly Haven.
+https://polyhaven.com/a/metal_plate_02    CC0 1.0    https://polyhaven.com/license
+The original diffuse, normal and packed maps are in Art/Handling. armours.py
+builds the material atlas with contour wear, colour masks and baked occlusion.
+The original receiver is the local Blender model in Art/Shift. The new fitted
+collar is original. The skin weights in fingers.npz come from the Epic template
+Manny mesh. They remain subject to the Epic terms. The existing clothing,
+animations, denim surface and Kenney particle pack retain the credits below.
+The game uses the existing rig and animation library. No additional Fab pack,
+motion capture, music or commercial sound library was acquired for this pass.
+
+DUSTWAKE     /     CHOIR DISTRICT     /     CROSSWIND
+
+This build adds five Poly Haven models, three wind recordings and new edits of
+existing audio sources. The earlier credits below still apply to shared assets.
+This is original game sound design using licensed inputs. Layered edits of one
+take are not independent recording sessions.
+
+MODELS AND TEXTURES    Poly Haven   CC0 1.0   https://polyhaven.com/license
+The glTF sources include PBR textures. Runtime changes include mesh transforms,
+texture resizing, normal conversion and channel packing. The names are also
+the folder names under Art/Weather in the development project.
+
+portable_generator          James Ray Cock
+https://polyhaven.com/a/portable_generator
+barrel_03                   Serhii Khromov
+https://polyhaven.com/a/barrel_03
+industrial_storage_cart     Jule Bielitz
+https://polyhaven.com/a/industrial_storage_cart
+power_box_01                Rico Cilliers and Yann Kervran
+https://polyhaven.com/a/power_box_01
+concrete_road_barrier_02    Amal Kumar
+https://polyhaven.com/a/concrete_road_barrier_02
+
+Source reference only, unused in the playable scene
+modular_electric_cables     Kuutti Siitonen
+https://polyhaven.com/a/modular_electric_cables
+
+AUDIO    New sampler assignments in Art/Weather/weatherbank.py
+CC0 1.0   https://creativecommons.org/publicdomain/zero/1.0/
+
+408-415   Short reports from C_29P and G_33P with a second layer drawn from
+416-423   Low body from M_21P, X_39P, H_21P and B_24P.
+424-427   Longer decay from those same takes.
+444-447   Separate report edits from X_39P, M_21P, H_21P and B_24P.
+          The Free Firearm Sound Library by Ben Jaszczak, Brian Nelson,
+          Kevin Heras and Matthew Nanney. Stereo WAV source recordings.
+          https://lpc.opengameart.org/content/the-free-firearm-sound-library
+
+428-435   Hard impacts and debris. Kenney Impact Sounds, gravel from
+          felix.blume 779885 and JoanCalsina 867596, credited below.
+436-439   Four overlapping wind beds. Edited from these Freesound HQ MP3
+          previews, with filtering, retiming, level changes and crossfades.
+          Heavy gusts of wind by SamsterBirdies
+          https://freesound.org/people/SamsterBirdies/sounds/565140/
+          Wind through trees by kyles
+          https://freesound.org/people/kyles/sounds/454358/
+          New Mexico village, metal roof by felix.blume
+          https://freesound.org/people/felix.blume/sounds/667755/
+
+440-443   Machinery. Filmscore 823069 and JoanCalsina 867596 with the
+          existing Dustwake h_Burn edit. See original source list below.
+
+DUSTWAKE     /     CHOIR DISTRICT     /     PLAYTEST SOURCES
+
+This playtest uses the existing courier and the licensed clips listed below.
+No new Fab pack was imported. No recordings, meshes or animation from another
+extraction shooter are included. The audio is edited game sound design.
+The cues include reused layers and different cuts of the same take.
+
+PLAYTEST RECORDINGS AND EDITS
+Numbers below are sampler slots. Art/Feel/takes.py lists cuts, rates, filters
+and relative gains. Art/Production/session.py lists the underlying studio edits.
+
+366-371   mikeask, Breathing Tired, CC0 1.0
+https://opengameart.org/content/breathing-tired
+Six cuts of one file, including an overlapping edit. Filtered and retimed.
+
+372-375   Clothing and gear. Canvas and Cargo from the existing Dustwake
+          session. These are designed textures using shoe and hardware
+          recordings, including Kenney. No new jacket session was recorded.
+376-379   Boot scuffs cut from slots 169-174. Gravel by felix.blume,
+          Freesound 779885, CC0. Also used in grit strikes.
+380-383   Weighted foot and landing layers. Hauler, Run and Cargo1.
+          Patrol uses fedsmoker 208531. The sprint and surface layers
+          include sturmankin 272301, IENBA 834027 and bassimat 838910.
+          Freesound CC0. See individual links below.
+384-387   Mechanical action. Wren Catch 28-31 and Seat0-2.
+388-395   Body and decay from G_31 at 0.310 s, N_30 at 1.697 s, M_26 at
+400-403   1.138 s and C_28 at 0.611 s. Also used for transient layers.
+          Free Firearm Sound Library, CC0 1.0. Ben Jaszczak, Brian Nelson,
+          Kevin Heras and Matthew Nanney. See original link below.
+396-399   Ejection and hard impact. Kenney Impact Sounds 1.0, CC0 1.0.
+          Plate_light, Metal_medium, Tin_medium and Metal_heavy.
+404-407   Seating clicks. Wren Catch, Seat and Kenney Metal_light.
+          The earlier mechanical beds include the credited Freesound
+          recordings 725403 and 674748 and Kenney Impact Sounds.
+          The OpenAIR kiln response in the earlier mixes is CC BY 4.0.
+          Authors and adaptation notes are included below.
+
+The matched tests use the default Deep bore report and Patrol boot choices.
+TIMMY II and Flux Spine use separate geometry from the original Dustwake
+model. Art/Feel/split.py separates the existing model into the receiver
+and clip. No premium weapon, performance capture or commissioned audio
+was purchased. Unreal template rifle and mannequin content remains under
+the applicable Epic terms. Quaternius animation and MakeHuman garments,
+boots, backpack and their adaptations are credited below.
+CC0 1.0   https://creativecommons.org/publicdomain/zero/1.0/
+
+EARLIER SESSION CREDITS AND LICENSES
+
+DUSTWAKE    /    CHOIR DISTRICT    /    PRODUCTION BRANCH
+
+AUDIO STUDIO
+The new 48 kHz stereo bank contains 160 cues from the existing credited
+libraries. The six TIMMY II reports include fresh cuts from the Free
+Firearm Sound Library two-channel G_31, C_28, D_32, N_30, M_26 and U_19
+recordings and layers from the Field, Hunt and Wren sessions below.
+Other edits draw on the previously credited boot, field, industrial,
+equipment, fireworks, machine and Kenney impact recordings. Edits include
+trimming, retiming, filtering, saturation, layering and stereo placement.
+The sound selector offers six designs for each of nine sound families.
+Source material and intermediate layers recur in multiple designs.
+The additional environment clusters reuse the project's credited meshes.
+The extra Niagara fragments use Epic's existing combat template effect.
+This private development build contains no newly purchased Fab assets.
+
+CREDITS CARRIED FORWARD
+DUSTWAKE    /    THE CHOIR DISTRICT    /    0.9
+Credits for the Windows game and the Choir District mix study
+
+SHIFT 09   /   TIMMY II
+
+EMT Uniform Jacket Male and EMT Uniform Pants Male
+elvaerwyn + punkduck, MakeHuman Community
+https://static.makehumancommunity.org/assets/assetpacks/suits03.html
+
+Shoes Biker Boots Male
+Mindfront (Sweden), MakeHuman Community
+https://static.makehumancommunity.org/assets/assetpacks/shoes03.html
+
+The three source clothing meshes above are licensed under Creative Commons
+Attribution 4.0 International (CC BY 4.0).
+https://creativecommons.org/licenses/by/4.0/
+Dustwake adaptations include changes in fit and proportions, triangulation,
+UV handling, new material zones and joint weights to follow the courier's
+pose. Added harness, equipment and Epic mannequin hand geometry are separate
+contributions. The authors of the garments do not endorse this project.
+
+TIMMY II and Flux Spine are Dustwake designs. Their close sound uses new
+layers and timing made with the recorded takes credited under FIELD
+RECORDINGS and RECORDINGS AND FOLEY. No ARC Raiders models, recordings
+or game files are included.
+
+The new Hunt bank retimes machine calls and equipment from the credited
+Bellmother session. Armor strikes use new edits of 767058 and 184935.
+
+FIELD RECORDINGS   /   0.8
+
+This edition contains 160 additional stereo edits, including variants of
+the same source takes. Source recordings are credited below. Cues are
+cut, retimed, filtered, layered and mixed for this game. Short and long
+responses include the credited OpenAIR kiln impulse response.
+
+Free Firearm Sound Library, 96 kHz source WAVs
+G_31, G_35, G_20, C_28, C_27, T_27, R_35, T_17, D_32, K_22, B_24,
+U_19, N_30, M_26, A_42, V_27, W_29. See RECORDINGS AND FOLEY below.
+Other sources include the Wren session catches, felix.blume gravel
+footsteps and the Kenney Impact Sounds bell, all credited below.
+
+Boot and firework sources from Freesound, edited from HQ MP3 previews.
+CC0 1.0   https://creativecommons.org/publicdomain/zero/1.0/
+
+
+Freesound - boot steps on concrete foley by fedsmoker
+https://freesound.org/people/fedsmoker/sounds/208531/
+
+Freesound - concrete_17c_boots_run.wav by sturmankin
+https://freesound.org/people/sturmankin/sounds/272301/
+
+Freesound - Footsteps On Tile by IENBA
+https://freesound.org/people/IENBA/sounds/834027/
+
+Freesound - Walking up to Metal Stairs - Biennale Exhibition Venice 2025 by bassimat
+https://freesound.org/people/bassimat/sounds/838910/
+
+Freesound - Firework Launch (1) by LukaCafuka
+https://freesound.org/people/LukaCafuka/sounds/750684/
+
+Freesound - July 4th 2024, raw recordings 10 by FOSSarts
+https://freesound.org/people/FOSSarts/sounds/750690/
+
+BELLMOTHER   /   0.7
+
+Quaternius, Universal Animation Library (CC0 1.0)
+https://quaternius.com/packs/universalanimationlibrary.html
+GLB mirror https://github.com/Seyamalam/blood-league-kickoff/blob/main/public/assets/vendor/quaternius/universal-animation-library.glb
+Roll, Sprint_Loop, Crouch_Idle_Loop and Crouch_Fwd_Loop were sampled,
+retargeted and blended with the courier's existing Unreal animations.
+
+Kenney, Particle Pack 1.1 (CC0 1.0)
+https://kenney.nl/assets/particle-pack
+https://opengameart.org/content/particle-pack-80-sprites
+smoke_05, star_07 and spark_04 were tinted and animated in Unreal.
+PNG mirror https://github.com/euuuuuuan/hollowmere-public/tree/main/public/textures/fx
+
+Machine calls and fire use the following field recordings (CC0 1.0)
+Thobias_Groove, Flame explosion
+https://freesound.org/people/Thobias_Groove/sounds/273718/
+qubodup, Epic Metal Gate
+https://freesound.org/people/qubodup/sounds/184935/
+qubodup, Factory Warning Buzzer
+https://freesound.org/people/qubodup/sounds/832414/
+greysound, Fire Hall Siren
+https://freesound.org/people/greysound/sounds/769552/
+ThabzMalik, Metal gate opening and closing
+https://freesound.org/people/ThabzMalik/sounds/767058/
+https://creativecommons.org/publicdomain/zero/1.0/
+
+Source edits include trimming, pitch, EQ, layering and convolution with
+the OpenAIR kiln recording credited below. Movement uses the existing
+cloth and impact recordings. The call preview is an arranged sequence.
+The licenses for the project and the other assets remain separate.
+
+
+WREN   /   0.6
+
+Wren session. Stereo edits from the CC0 Free Firearm Sound Library
+(P_30, P_34, P_22, K_22 and K_17), the handling and reload recordings
+credited below, and the OpenAIR Hoffmann kiln response credited below.
+The performance edits use EQ, resampling, stereo width adjustments,
+timing edits and convolution. Dustwake runs the sampler in WrenTrack.cpp.
+No assets, recordings or code were taken from ARC Raiders.
+
+WREN   /   0.5
+
+Hands and motion
+“fps animated smg” by DJMaesen
+https://sketchfab.com/3d-models/fps-animated-smg-ea3dad7478624495a5a46f40127b0579
+Creative Commons Attribution 4.0 International
+https://creativecommons.org/licenses/by/4.0/
+Arm and animation adaptation via Operation Steel Tide, animated_reload_arms.glb
+https://github.com/cktang88/3d-fps/tree/main/public/assets/models/weapons
+The hand mesh was cropped and fitted to Dustwake. A selected sequence was baked to FBX,
+retimed, paired with new textile sleeves and coupled to a separate animated prop.
+Wren's fictional housing, sight, gauge and moving parts were made for this build.
+
+Additional handling recordings by serøutōnin--deprivəd
+https://freesound.org/people/ser%C3%B8ut%C5%8Dnin--depriv%C9%99d/sounds/725403/
+https://freesound.org/people/ser%C3%B8ut%C5%8Dnin--depriv%C9%99d/sounds/674748/
+CC0 1.0 | https://creativecommons.org/publicdomain/zero/1.0/
+Cut and retimed from the available HQ MP3s. Wren attacks use the CC0 Free
+Firearm Sound Library credited below, with new edits from 96 kHz stereo WAVs.
+
+District ambience, machines, movement and sentry cues
+These recordings were edited from Freesound HQ MP3s under CC0 1.0
+https://creativecommons.org/publicdomain/zero/1.0/
+Hydraulic Truck Brakes by Filmscore
+https://freesound.org/people/Filmscore/sounds/823069/
+Parking lot metal elevator sounds by JoanCalsina
+https://freesound.org/people/JoanCalsina/sounds/867596/
+Outdoor factory hum and birds by JW_Audio
+https://freesound.org/people/JW_Audio/sounds/798045/
+Factory Ambience by JWS24
+https://freesound.org/people/JWS24/sounds/790753/
+Footsteps on Gravel by Colonnades
+https://freesound.org/people/Colonnades/sounds/856190/
+Footsteps wearing walking shoes on gravel by felix.blume
+https://freesound.org/people/felix.blume/sounds/779885/
+
+New Poly Haven surfaces
+Metal Plate 02 by Rob Tuytel | https://polyhaven.com/a/metal_plate_02
+Metal Plate 04 by Amal Kumar | https://polyhaven.com/a/metal_plate_04
+CC0 1.0 | https://polyhaven.com/license
+Color, DirectX normal and packed AO, roughness and metal maps, 2K.
+Color adjusted in Unreal with separate material instances.
+
+MUSIC
+Please keep these credits with the game and paste them into the description of
+videos featuring this music, including gameplay uploads and trailers.
+
+"Decoherence" by Scott Buckley | www.scottbuckley.com.au
+https://www.scottbuckley.com.au/library/decoherence/
+"Resonance" by Scott Buckley | www.scottbuckley.com.au
+https://www.scottbuckley.com.au/library/resonance/
+Both licensed under Creative Commons Attribution 4.0 International
+https://creativecommons.org/licenses/by/4.0/
+Dustwake uses edited excerpts with adjusted levels, fades, loops and transitions.
+The Listening Room previews have the score muted.
+
+RECORDINGS AND FOLEY
+The Free Firearm Sound Library, Ben Jaszczak, Brian Nelson, Kevin Heras and Matthew Nanney
+https://lpc.opengameart.org/content/the-free-firearm-sound-library
+Impact Sounds 1.0 by Kenney | https://kenney.nl/assets/impact-sounds
+Both released under CC0 | https://creativecommons.org/publicdomain/zero/1.0/
+Edited, resampled, filtered and layered for the game and mix study.
+
+The music and recordings are nonexclusive. The artists do not endorse this game.
+No audio from ARC Raiders, Fab, BOOM Library or Sonniss is included.
+The music switch in Listening Room or Field Radio disables music for gameplay.
+
+ACOUSTICS
+Hoffmann Lime Kiln, Langcliffe, UK, 2017. Positions 1, 2 and 5.
+Jack Smith, Juan García, Hashim Riaz and Pau Rosell
+www.openairlib.net | Audiolab, University of York
+https://www.openair.hosted.york.ac.uk/?page_id=518
+https://webfiles.york.ac.uk/OPENAIR/IRs/hoffmann-lime-kiln-langcliffeuk/
+Creative Commons Attribution 4.0 International
+https://creativecommons.org/licenses/by/4.0/
+Decoded, filtered, time-scaled and convolved with edited recordings for
+the Dustwake game and the Listening Room previews. Retain this credit when
+sharing the recordings. The creators do not endorse Dustwake.
+
+ENGINE AND TEMPLATE ASSETS
+Unreal Engine 5.8 template Variant_Combat / NS_Damage supplies the Niagara burst.
+Dustwake uses Unreal Engine. Unreal is a trademark or registered trademark of Epic
+Games, Inc. in the United States of America and elsewhere.
+Unreal Engine, Copyright 1998 - 2026, Epic Games, Inc. All rights reserved.
+The project adapts the Unreal templates for the mannequin, character animation,
+vehicle and equipment. Dustwake's courier outfit, glove, equipment housings and
+industrial modules use custom modeling. Epic assets are subject to the Unreal
+Engine license. Keep the editable project and source art private.
+https://www.unrealengine.com/eula/unreal
+
+SURVIVAL GUITAR BACKPACK
+"Survival Guitar Backpack" by Berk Gedik, CC BY 4.0
+https://sketchfab.com/3d-models/survival-guitar-backpack-799f8c4511f84fab8c3f12887f7e6b36
+https://creativecommons.org/licenses/by/4.0/
+OBJ and textures via LearnOpenGL, Joey de Vries
+https://github.com/JoeyDeVries/LearnOpenGL/tree/master/resources/objects/backpack
+Converted, adapted materials, scaled, reduced and fitted to the courier.
+Please include the backpack credit and license when sharing footage of it.
+
+FLIGHT HELMET
+Flight Helmet, public domain via the Khronos glTF Sample Assets collection.
+https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/FlightHelmet
+Removed the display base, adapted materials, converted, reduced and fitted.
+https://creativecommons.org/publicdomain/zero/1.0/
+
+POWERED BY POLY HAVEN
+https://polyhaven.com/  |  https://polyhaven.com/license
+CC0 1.0  |  https://creativecommons.org/publicdomain/zero/1.0/
+Models, surface scans and sky imagery. Converted, resized, edited and instanced
+for the district. Some of the following source art is included for editing.
+
+Concrete Debris  |  Amal Kumar
+https://polyhaven.com/a/concrete_debris
+
+Concrete Road Barrier 02  |  Amal Kumar
+https://polyhaven.com/a/concrete_road_barrier_02
+
+Corrugated Iron 03  |  Charlotte Baglioni
+https://polyhaven.com/a/corrugated_iron_03
+
+Covered Car  |  MP
+https://polyhaven.com/a/covered_car
+
+Cracked Concrete Wall  |  Dimitrios Savva, Rico Cilliers
+https://polyhaven.com/a/cracked_concrete_wall
+
+Denim Fabric 04  |  colormass, Rico Cilliers
+https://polyhaven.com/a/denim_fabric_04
+
+Fire Hydrant  |  Gonçalo Felício
+https://polyhaven.com/a/fire_hydrant
+
+Grass Medium 01  |  Rob Tuytel, Rico Cilliers
+https://polyhaven.com/a/grass_medium_01
+
+Industrial Wall Lamp  |  Kuutti Siitonen
+https://polyhaven.com/a/industrial_wall_lamp
+
+Kloofendal 28d Misty (Pure Sky)  |  Greg Zaal, Jenelle van Heerden
+https://polyhaven.com/a/kloofendal_28d_misty_puresky
+
+Metal Jerrycan  |  Sean Buckley
+https://polyhaven.com/a/metal_jerrycan
+
+Metal Tool Chest  |  Yann Kervran, John Hutcheson
+https://polyhaven.com/a/metal_tool_chest
+
+Modular Chainlink Fence  |  James Ray Cock, Amal Kumar
+https://polyhaven.com/a/modular_chainlink_fence
+
+Modular Electricity Poles  |  James Ray Cock
+https://polyhaven.com/a/modular_electricity_poles
+
+Modular Industrial Pipes 01  |  Jorge Camacho
+https://polyhaven.com/a/modular_industrial_pipes_01
+
+Old Military Crate  |  Jack Mava
+https://polyhaven.com/a/old_military_crate
+
+Old Tyre  |  MP
+https://polyhaven.com/a/old_tyre
+
+Portable Welding Cart  |  Georgii Gorbunov
+https://polyhaven.com/a/portable_welding_cart
+
+Road Damaged 2  |  Dimitrios Savva
+https://polyhaven.com/a/road_damaged_2
+
+Rock 07  |  Jenelle van Heerden
+https://polyhaven.com/a/rock_07
+
+Rusty Painted Metal  |  Amal Kumar
+https://polyhaven.com/a/rusty_painted_metal
+
+Shrub 01  |  Rico Cilliers
+https://polyhaven.com/a/shrub_01
+
+Shrub 03  |  Rico Cilliers
+https://polyhaven.com/a/shrub_03
+
+Street Lamp 02  |  Josh Dean
+https://polyhaven.com/a/street_lamp_02
+
+Trashbag  |  Benny Weimer
+https://polyhaven.com/a/trashbag
+
+Tree Small 02  |  Rico Cilliers
+https://polyhaven.com/a/tree_small_02
+
+Weed Plant 02  |  Rob Tuytel, Rico Cilliers
+https://polyhaven.com/a/weed_plant_02
+
+Worn Metal Rack  |  Luca B
+https://polyhaven.com/a/worn_metal_rack
+
+Credit and permission notice for the adaptation source
+
+MIT License
+
+Copyright (c) 2026 Kwuang Tang
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

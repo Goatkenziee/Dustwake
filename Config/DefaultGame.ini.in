@@ -1,0 +1,21 @@
+[/Script/EngineSettings.GeneralProjectSettings]
+ProjectID=E12977304CAE9CE009CA870369B762D2
+ProjectName=Dustwake
+ProjectVersion=0.9.0
+Description=The Choir District
+
+[/Script/UnrealEd.ProjectPackagingSettings]
+BuildConfiguration=PPBC_Development
+bUsePakFile=True
++DirectoriesToAlwaysStageAsUFS=(Path="Performances")
++DirectoriesToAlwaysStageAsNonUFS=(Path="FieldTakes")
++DirectoriesToAlwaysStageAsNonUFS=(Path="Wardrobe")
+bUseIoStore=True
+bShareMaterialShaderCode=True
++DirectoriesToAlwaysCook=(Path="/Game/Relay")
++DirectoriesToAlwaysCook=(Path="/Game/Variant_Combat/VFX")
++DirectoriesToAlwaysCook=(Path="/Game/Characters/Mannequins/Anims/Rifle")
++DirectoriesToAlwaysCook=(Path="/Game/Characters/Mannequins/Anims/Death")
++DirectoriesToAlwaysCook=(Path="/Game/Characters/Mannequins/Meshes")
++DirectoriesToAlwaysCook=(Path="/Engine/BasicShapes")
++MapsToCook=(FilePath="/Game/Choir")

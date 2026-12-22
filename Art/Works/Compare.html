@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dustwake | Intake 03</title>
+<style>
+:root{color-scheme:dark;--paper:#eae6d9;--brass:#ffbd5d;--rule:#384241}
+*{box-sizing:border-box}body{background:#101516;color:var(--paper);font-family:"Segoe UI",sans-serif;margin:0}
+main{width:min(95%,1280px,calc((100vh - 224px)*1.778));min-width:min(95%,740px);margin:0 auto;padding:18px 0}
+header,nav,.row,footer{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+h1{font:800 21px Bahnschrift,"Segoe UI",sans-serif;letter-spacing:.12em;margin:0}
+h1 i{display:inline-block;background:var(--brass);height:17px;width:6px;margin-right:4px;transform:skewX(-26deg)}
+h1 i:last-child{margin-right:14px}
+label,a,small,time,.tag{font:12px Consolas,monospace;letter-spacing:.06em}
+button{font:600 14px "Segoe UI",sans-serif;color:var(--paper);cursor:pointer;background:none;border:none;border-radius:3px;padding:9px 15px}
+button:hover{background:#253032}button:focus-visible{outline:2px solid white}
+button[aria-pressed=true]{color:#101516;background:var(--brass)}
+nav,.row{justify-content:flex-start;gap:4px}
+.screen{position:relative;margin:12px 0;width:100%;aspect-ratio:16/9;background:#000}
+video{width:100%;height:100%;display:block}
+.tag{color:#adbfba;text-transform:uppercase;display:flex;align-items:center;gap:9px}
+#name{color:var(--brass)}
+section{display:flex;align-items:center;justify-content:space-between;gap:9px;flex-wrap:wrap}
+#marks button{background:#1c2728;font:14px Consolas,monospace}
+#marks button:hover{background:#2e3b3c}
+#marks .active{box-shadow:inset 0 -2px var(--brass);color:var(--brass)}
+footer{margin-top:17px;border-top:1px solid var(--rule);padding-top:13px;color:#b7c5c0;font-size:13px}
+a{color:inherit;text-underline-offset:4px}
+#notice{color:var(--brass);font-size:14px}
+@media(max-width:780px){main{width:96%}button,#marks button{font-size:13px;padding:8px}h1{font-size:17px}}
+</style>
+<main>
+<header><h1><i></i><i></i><i></i>DUSTWAKE</h1>
+<nav id="routes" aria-label="Recorded sequence"><button>Weapons</button><button>Courier</button><button>In the field</button></nav>
+<div class="tag">Intake 03 &nbsp; / &nbsp; <b id="name">Works</b></div></header>
+<div class="screen"><video controls playsinline preload="auto" aria-label="Recorded Unreal gameplay"></video></div>
+<section><nav id="mix" aria-label="Build"><button>A &nbsp; Before</button><button>B &nbsp; Works</button></nav>
+<div class="row" id="marks" aria-label="Jump to event"></div></section>
+<p id="notice" role="status"></p>
+<footer><span>Press <b>A</b> or <b>B</b> to switch takes at the same time. Each plays its own game audio.</span>
+<div class="row"><a id="wav" href="">Stereo WAV</a> &nbsp; <a id="movie" href="">MP4</a> &nbsp; <a href="Results.txt">Test notes</a></div></footer>
+</main>
+<script>
+'use strict';
+const cuts=[
+ ['Weapons-Before','Weapons',[['Cinder',0],['Knell',4.33],['Vespers',8.63],['Timmy II',12.93]]],
+ ['PriorHands','Hands',[['Sprint',0],['Turn',2.05],['Slide',3.52],['Roll',4.45],['Jump',5.69],['Fire',8.65],['Reload',11.88]]],
+ ['Before','After',[['Approach',0],['Slide',3.5],['Landing',6.12],['Aim',8.5],['Flux Spine',9.98],['Reload',11.88]]]
+];
+const find=s=>document.querySelector(s),v=find('video'),routes=find('#routes'),mix=find('#mix'),marks=find('#marks'),notice=find('#notice');
+let part=0,edition=1,which=0;
+function flag(row,i){[...row.children].forEach((b,j)=>b.setAttribute('aria-pressed',j===i))}
+function show(p,e,t,play){
+ const serial=++which;
+ part=p;edition=e;
+ const file=cuts[p][e];v.pause();flag(routes,p);flag(mix,e);
+ find('#name').textContent=e?'Works':'Before';find('#wav').href=file+'.wav';find('#movie').href=file+'.mp4';
+ marks.replaceChildren();notice.textContent='';
+ for(const [key,to] of cuts[p][2]){
+  const btn=document.createElement('button');btn.textContent=key;btn.onclick=()=>{v.currentTime=to;start(serial)};
+  marks.appendChild(btn)
+ }
+ v.onloadedmetadata=()=>{if(serial===which){v.currentTime=Math.min(t,v.duration-.02);highlight()}};
+ v.onerror=()=>{if(serial===which)notice.textContent='Open the MP4 directly or keep this page beside the original review files.'};
+ v.src=file+'.mp4';if(play)start(serial)
+}
+function start(k){v.play().catch(()=>{if(which===k&&v.paused)notice.textContent='Press Play to continue.'})}
+function compare(i){if(i!==edition)show(part,i,v.currentTime,!v.paused)}
+function highlight(){
+ const n=cuts[part][2].filter(x=>x[1]<=v.currentTime+.01).length-1;
+ [...marks.children].forEach((a,i)=>a.classList.toggle('active',i===n))
+}
+v.addEventListener('timeupdate',highlight);v.addEventListener('play',()=>notice.textContent='');
+[...routes.children].forEach((b,i)=>b.onclick=()=>{if(i!==part)show(i,edition,0,!v.paused)});
+[...mix.children].forEach((b,i)=>b.onclick=()=>compare(i));
+document.addEventListener('keydown',e=>{if(e.altKey||e.metaKey||e.ctrlKey||e.repeat)return;
+ if(e.key.toLowerCase()==='a')compare(0);if(e.key.toLowerCase()==='b')compare(1)});
+show(0,1,0,false)
+</script>
+</html>

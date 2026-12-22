@@ -1,0 +1,41 @@
+// Characters, guns and machines. Everything is projected in rest space, so the grain follows the skin and no UVs are needed.
+// Bake: R openness, G edge(>.5)/fold(<.5), B painted mask.  Grain: tile cm, bump, height contrast, -.  Kind: rub, chip, metal, ground dust.
+// Finish: roughness, variation, grime, dust.
+float3 N0=normalize(RN),WN=normalize(VN);
+float3 w=abs(N0);w=w*w*w;w*=w;w/=dot(w,1);
+float3 q=RP/Grain.x;
+float4 a=Texture2DSample(Skin,SkinSampler,q.yz),b=Texture2DSample(Skin,SkinSampler,q.xz+.37),c=Texture2DSample(Skin,SkinSampler,q.xy+.71);
+float4 t=a*w.x+b*w.y+c*w.z;
+float3 g=float3(0,a.rg-.502)*w.x+float3(b.r-.502,0,b.g-.502)*w.y+float3(c.rg-.502,0)*w.z;
+float side=w.x;
+float4 W1=lerp(Texture2DSample(Wear,WearSampler,RP.xz/93.),Texture2DSample(Wear,WearSampler,RP.yz/93.+.4),side);
+float4 W2=lerp(Texture2DSample(Wear,WearSampler,RP.zx/21.+.2),Texture2DSample(Wear,WearSampler,RP.zy/21.+.7),side);
+float3 K=pow(saturate(Bake),2.2);
+float Open=K.r,Edge=saturate(K.g*2-1),Dip=saturate(1-K.g*2),Cav=saturate((1-Open)*1.3);
+float3 col=Tint*(1+(W1.r-.5)*.34+(W2.g-.5)*.18);
+col*=lerp(1,.45+.92*t.b,Grain.z);
+float Rub=saturate(Edge*1.6+(t.a-.5)*.55+(W2.b-.4)*.3-.12)*Kind.x;
+col=lerp(col,col*1.62+.018,Rub);
+float Hit=Edge*1.35+t.a*.72+W1.g*.40+(W2.a-.5)*.22;
+float Chip=saturate((Hit-1.10)*9)*Kind.y,Ring=saturate((Hit-.96)*6)*Kind.y*(1-Chip);
+col=lerp(col,col*float3(.60,.40,.27),Ring*.75);
+col=lerp(col,Under*(.65+.7*t.b),Chip);
+float m=saturate(Kind.z);
+float Tarn=m*saturate(Cav*1.25+W1.r*.65-.42);
+col=lerp(col,Tarnish.rgb*(.7+.6*W2.r),Tarn*Tarnish.a);
+float Grime=saturate(Cav*1.15+(W2.r-.5)*.55+Dip*.55-.16)*Finish.z;
+col*=lerp(float3(1,1,1),float3(.33,.28,.235),Grime);
+float Up=saturate(WN.z*1.35-.2);
+float Dusty=saturate(Up*(.22+.62*W1.b)+saturate(1-RP.z/58)*(.28+.6*W1.r)*Kind.w)*Finish.w*(.35+.65*Open);
+col=lerp(col,Dust,Dusty*.72);
+g*=2*Grain.y*(1-.6*Dusty);
+float3 dpx=ddx(RP),dpy=ddy(RP),sx=ddx(WP),sy=ddy(WP);
+float hx=dot(g,dpx),hy=dot(g,dpy);
+float3 r1=cross(sy,WN),r2=cross(WN,sx);
+float det=dot(sx,r1);
+NormalW=normalize(abs(det)*WN-sign(det)*(hx*r1+hy*r2)+WN*1e-9);
+Metal=saturate(max(m*(1-Tarn*.75*Tarnish.a),Chip*.75))*(1-Dusty*.85)*(1-Grime*.35);
+Rough=saturate(Finish.x+(t.b-.6)*-.22*Grain.z+(W2.g-.5)*Finish.y+Grime*.22);
+Rough=lerp(Rough,.47,Chip*.8);Rough=lerp(Rough,Finish.x*.82,Rub*.5);Rough=lerp(Rough,.93,Dusty*.8);
+Occ=lerp(.25,1,Open);
+return saturate(col*lerp(.62,1,Open));

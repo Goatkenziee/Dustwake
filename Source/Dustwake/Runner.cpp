@@ -1,0 +1,888 @@
+#include "Crew.h"
+#include "Carry.h"
+#include "Foundry.h"
+#include "Reclaim.h"
+#include "ChoirMix.h"
+#include "WrenTrack.h"
+#include "Animation/AnimSequence.h"
+#include "Materials/Material.h"
+#include "Camera/CameraTypes.h"
+#include "Components/SceneComponent.h"
+#include "Components/PoseableMeshComponent.h"
+
+#include "Reel.inl"
+ARunner::ARunner(const FObjectInitializer& Init):Super(Init.SetDefaultSubobjectClass<UTransitMesh>(ACharacter::MeshComponentName)){
+    PrimaryActorTick.bCanEverTick=true;
+    bReplicates=true;bAlwaysRelevant=true;bUseControllerRotationYaw=true;
+    GetCapsuleComponent()->InitCapsuleSize(38,94);
+    GetCapsuleComponent()->SetCollisionResponseToChannel(ECC_Visibility,ECR_Block);
+    GetMesh()->SetRelativeLocationAndRotation(FVector(0,0,-94),FRotator(0,-90,0));
+    GetMesh()->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+    GetCharacterMovement()->GetNavAgentPropertiesRef().bCanCrouch=true;
+    GetCharacterMovement()->MaxWalkSpeedCrouched=235;
+    GetCharacterMovement()->JumpZVelocity=660;
+    GetCharacterMovement()->GravityScale=1.38;
+    GetCharacterMovement()->SetCrouchedHalfHeight(60.f);
+    GetCharacterMovement()->MaxStepHeight=37.f;
+    GetCharacterMovement()->bUseSeparateBrakingFriction=true;
+    GetCharacterMovement()->BrakingFriction=3.6f;
+    GetCharacterMovement()->BrakingFrictionFactor=1.f;
+    GetCharacterMovement()->AirControl=.68;
+    GetCharacterMovement()->MaxAcceleration=3200;
+    GetCharacterMovement()->BrakingDecelerationWalking=2400;
+    SetNetUpdateFrequency(42);
+}
+void ARunner::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const{
+    Super::GetLifetimeReplicatedProps(OutLifetimeProps);
+    DOREPLIFETIME(ARunner,Active);
+    DOREPLIFETIME(ARunner,CrewId);
+    DOREPLIFETIME(ARunner,Fading);
+    DOREPLIFETIME(ARunner,Recovery);
+    DOREPLIFETIME(ARunner,Buffer);
+    DOREPLIFETIME(ARunner,Spent);
+    DOREPLIFETIME(ARunner,SuitColor);
+    DOREPLIFETIME(ARunner,Tool);
+    DOREPLIFETIME(ARunner,Hp);
+    DOREPLIFETIME(ARunner,Maximum);
+    DOREPLIFETIME(ARunner,Magazine);
+    DOREPLIFETIME(ARunner,Reserve);
+    DOREPLIFETIME(ARunner,Packs);
+    DOREPLIFETIME(ARunner,Cargo);
+    DOREPLIFETIME(ARunner,Value);
+    DOREPLIFETIME(ARunner,Capacity);
+    DOREPLIFETIME(ARunner,Kills);
+    DOREPLIFETIME(ARunner,ContractId);
+    DOREPLIFETIME(ARunner,Boss);
+    DOREPLIFETIME(ARunner,Archive);
+    DOREPLIFETIME(ARunner,FastRun);
+    DOREPLIFETIME(ARunner,Aiming);
+    DOREPLIFETIME(ARunner,TimeLeft);
+    DOREPLIFETIME(ARunner,Reload);
+    DOREPLIFETIME(ARunner,Lift);
+    DOREPLIFETIME(ARunner,Scan);
+    DOREPLIFETIME(ARunner,Pulse);
+    DOREPLIFETIME(ARunner,Stamina);
+    DOREPLIFETIME(ARunner,Skid);
+    DOREPLIFETIME(ARunner,Signature);
+    DOREPLIFETIME(ARunner,RelayDrive);
+    DOREPLIFETIME(ARunner,ChargeHits);
+    DOREPLIFETIME(ARunner,ReelOrigin);
+    DOREPLIFETIME(ARunner,ReelGoal);
+    DOREPLIFETIME(ARunner,ReelSpan);
+    DOREPLIFETIME(ARunner,ReelTime);
+    DOREPLIFETIME(ARunner,ReelCooldown);
+    DOREPLIFETIME(ARunner,CableOut);
+    DOREPLIFETIME(ARunner,Stations);
+    DOREPLIFETIME(ARunner,Carried);
+    DOREPLIFETIME(ARunner,Kit);
+    DOREPLIFETIME(ARunner,Calibre);
+    DOREPLIFETIME(ARunner,Tumble);
+    DOREPLIFETIME(ARunner,DodgeAxis);
+    DOREPLIFETIME(ARunner,SkidDir);
+    DOREPLIFETIME(ARunner,Heal);
+}
+void ARunner::BeginPlay(){
+    Super::BeginPlay();
+    OnRep_Active();
+    if(GetNetMode()!=NM_DedicatedServer){
+        auto* Body=Crew::Body(TEXT("Courier"));
+        GetMesh()->SetSkeletalMeshAsset(Body);
+        GetMesh()->SetAnimationMode(EAnimationMode::AnimationSingleNode);
+        GetMesh()->VisibilityBasedAnimTickOption=EVisibilityBasedAnimTickOption::AlwaysTickPoseAndRefreshBones;
+        for(const TCHAR* Name:{TEXT("MF_Rifle_Idle_ADS"),TEXT("Jog/MF_Rifle_Jog_Fwd"),TEXT("Jog/MF_Rifle_Jog_Bwd"),TEXT("Jog/MF_Rifle_Jog_Left"),TEXT("Jog/MF_Rifle_Jog_Right"),TEXT("Jump/MM_Rifle_Jump_Fall_Loop"),TEXT("Walk/MF_Rifle_Walk_Fwd"),TEXT("MM_Rifle_Reload"),TEXT("../Death/MM_Death_Front_01")}){
+            FString File=Name;
+            if(File.StartsWith(TEXT("../Death"))){Clips.Add(LoadObject<UAnimSequence>(nullptr,TEXT("/Game/Characters/Mannequins/Anims/Death/MM_Death_Front_01.MM_Death_Front_01")));continue;}
+            FString Base=FPaths::GetCleanFilename(File);
+            Clips.Add(LoadObject<UAnimSequence>(nullptr,*(TEXT("/Game/Characters/Mannequins/Anims/Rifle/")+File+TEXT(".")+Base)));
+        }
+        for(const TCHAR* Extra:{TEXT("Fwd_Right"),TEXT("Bwd_Right"),TEXT("Bwd_Left"),TEXT("Fwd_Left")}){
+            const FString Name=FString(TEXT("MF_Rifle_Jog_"))+Extra;
+            Clips.Add(LoadObject<UAnimSequence>(nullptr,*(TEXT("/Game/Characters/Mannequins/Anims/Rifle/Jog/")+Name+TEXT(".")+Name)));
+        }
+        // The eight slow-direction cycles share the rifle stance with the jog family.
+        for(const TCHAR* Direction:{TEXT("Fwd"),TEXT("Fwd_Right"),TEXT("Right"),TEXT("Bwd_Right"),TEXT("Bwd"),TEXT("Bwd_Left"),TEXT("Left"),TEXT("Fwd_Left")}){
+            const FString Name=FString(TEXT("MF_Rifle_Walk_"))+Direction;
+            Clips.Add(LoadObject<UAnimSequence>(nullptr,*(TEXT("/Game/Characters/Mannequins/Anims/Rifle/Walk/")+Name+TEXT(".")+Name)));
+        }
+        for(const TCHAR* Stage:{TEXT("Start"),TEXT("Apex"),TEXT("Fall_Land")}){
+            const FString Name=FString(TEXT("MM_Rifle_Jump_"))+Stage;
+            Clips.Add(LoadObject<UAnimSequence>(nullptr,*(TEXT("/Game/Characters/Mannequins/Anims/Rifle/Jump/")+Name+TEXT(".")+Name)));
+        }
+        // Keep a reusable world-space cable per courier. All viewpoints see
+        // the same anchor and geometry, including another player's pull.
+        for(int i=0;i<15;i++){
+            auto* Strand=DW::Bit(RootComponent,1,FVector::ZeroVector,{1,1,1},
+                i==12?0x283338:i==13?0xFFA73A:i==14?0x1C3235:i%3?0x489B98:0xBCE3CA,i<12||i==13);
+            Strand->SetAbsolute(true,true,true);Strand->SetCastShadow(false);Strand->SetVisibility(false);
+            Feel.LineParts[i]=Strand;
+        }
+        Flare=NewObject<UPointLightComponent>(this);Flare->SetupAttachment(RootComponent);
+        Flare->SetLightColor(DW::C(0xFFC687));Flare->SetAttenuationRadius(390);Flare->SetIntensity(0);Flare->SetCastShadows(false);Flare->RegisterComponent();
+        Held=DW::Root(this,RootComponent);
+        ViewGear=DW::Root(this,RootComponent);
+        BuildGuns();
+        Appearance();
+    }
+}
+void ARunner::EndPlay(const EEndPlayReason::Type Reason){
+    if(HasAuthority())BreakLink();
+    if(VoiceOut)VoiceOut->Stop();
+    Super::EndPlay(Reason);
+}
+// Exact critically damped response for a held input. Reversals keep momentum
+// without delaying look input or depending on the number of render ticks.
+static void LensResponse(float& X,float& V,float Goal,float Rate,float Seconds){
+    const float Error=X-Goal,Power=V+Rate*Error,Weight=FMath::Exp(-Rate*Seconds);
+    X=Goal+(Error+Power*Seconds)*Weight;
+    V=(V-Rate*Power*Seconds)*Weight;
+    if(FMath::Abs(X-Goal)<.0001f&&FMath::Abs(V)<.004f){X=Goal;V=0;}
+}
+static FVector ShoulderOffset(bool Left,float Focus,float Low,float Run=0)
+{
+    const double Blend=FMath::SmoothStep(0.f,1.f,Focus);
+    const double Sign=Left?-1.:1.;
+    // Far enough back to see the whole courier move, close over the shoulder to shoot.
+    return FMath::Lerp(FVector(-248.-14.*Low-44.*Run,Sign*(63.+4.*Low+3.*Run),20.+8.*Low-9.*Run),FVector(-118.,Sign*43.,3.),Blend);
+}
+// The visible centre and the trace share the same recoil, including while the sight settles.
+FRotator ARunner::HeldAim() const{
+    FRotator Look=GetViewRotation();
+    Look.Pitch=FMath::Clamp(FRotator::NormalizeAxis(Look.Pitch)+Rise+Kick*.205+LandOffset*.155,-86.,86.);
+    Look.Yaw+=SidePull;
+    return Look;
+}
+// Half the cone a round can leave in, in radians. The crosshair draws exactly this.
+float ARunner::Spread() const{
+    const auto& G=Arsenal::Get(GunId());
+    const float Speed=FMath::Clamp(float(GetVelocity().Size2D()/530.),0.f,1.f);
+    const float Stance=bIsCrouched&&Skid<=0?.79f:1.f;
+    const float Still=Aiming?G.Aimed:G.Hip;
+    if(Tool==1)return Still*(.94f+.06f*Stance+.10f*Speed);
+    const float Long=!Kit&&Tool==2&&!Aiming?3.f:1.f; // a long rifle is a poor thing to fire on the run
+    return Stance*(Timmy()&&RelayDrive?1.18f:1.f)*(Still+Speed*Long*(Aiming?.0041f:.0084f)
+        +FMath::Square(WrenHeat)*(Aiming?.0045f:.012f))+(Skid>0?.006f:0.f);
+}
+void ARunner::CalcCamera(float Dt,FMinimalViewInfo& View){
+    auto* Viewer=Cast<ARelayPilot>(Controller);
+    if(Viewer&&Viewer->Screen==7&&!Active){
+        auto& Fit=Viewer->Deck;
+        const int Look=Fit.Style+Fit.Carry*3;
+        if(SuitColor!=Look){SuitColor=Look;Appearance();}
+        GetMesh()->SetVisibility(true,false);
+        Held->SetVisibility(true,true);ViewGear->SetVisibility(false,true);Arms->SetVisibility(false);
+        Fit.Focus=FMath::FInterpTo(Fit.Focus,Fit.Spin,Dt,8.f);
+        const FVector Axis=FRotator(0,Fit.Focus,0).Vector();
+        FVector Center=GetActorLocation()+FVector(0,0,Fit.Zoom?44.:0.);
+        View.Location=Center+Axis*(Fit.Zoom?165.:345.)+FVector(0,0,8);
+        View.Rotation=(Center-View.Location).Rotation();View.Rotation.Yaw-=13.f;View.FOV=66;
+        if(Flare){
+            Flare->SetWorldLocation(Center+Axis.RotateAngleAxis(32,FVector::UpVector)*138.+FVector(0,0,89));
+            Flare->SetLightColor(DW::C(0xFFF2DB));Flare->SetIntensity(13600);
+        }
+        return;
+    }
+    const FRotator Dir=HeldAim();
+    const FVector EyePos=ViewOrigin();
+    const float Target=(ThirdPerson||Fading>0)?1.f:0.f;
+    const float Side=Left?-1.f:1.f;
+    const bool First=Feel.Camera<0||Feel.CameraActive!=Active;
+    const float Tick=FMath::Min(.0667f,Dt);
+    if(First){
+        Feel.Camera=Target;Feel.CameraSide=Side;Feel.Boom=1;
+        Feel.CameraActive=Active;Feel.BodyShown=Target>.5f;
+    }
+    if(First){
+        Feel.SideSpeed=Feel.AimSpeed=Feel.ViewSpeed=0;
+        Feel.ViewAim=AimEase;Feel.FollowZ=EyePos.Z;
+    }
+    LensResponse(Feel.CameraSide,Feel.SideSpeed,Side,19.5f,Tick);
+    // A light gun is at the eye in an eighth of a second, the long rifle needs nearly twice that.
+    LensResponse(Feel.ViewAim,Feel.AimSpeed,Zoom&&!Fading?1.f:0.f,25.f/Arsenal::Get(GunId()).Weight,Tick);
+    // A bounded phase keeps the pull back and the push in symmetric. The
+    // short velocity ramp lets V reverse mid-travel without snapping.
+    const float Speed=(Target-Feel.Camera)>0?1.90f:Target==Feel.Camera?0.f:-1.90f;
+    const float LastSpeed=Feel.ViewSpeed;
+    Feel.ViewSpeed=FMath::FInterpConstantTo(LastSpeed,Speed,Tick,40.f);
+    Feel.Camera=FMath::Clamp(Feel.Camera+(LastSpeed+Feel.ViewSpeed)*.5f*Tick,0.f,1.f);
+    if(Feel.Camera==0||Feel.Camera==1)Feel.ViewSpeed=0;
+    const float U=Feel.Camera,Blend=FMath::SmoothStep(0.f,1.f,U),Lens=Feel.ViewAim;
+    Feel.Dash=FMath::Lerp(Feel.Dash,RunBlend,1.f-FMath::Exp(-Tick*6.45f));
+    const bool Shoulder=U>.0001f;
+    FVector P=EyePos;
+    if(Shoulder){
+        // Pass *beside* the head. Complete the forward motion first, then
+        // ease inboard. Both endpoints have zero velocity on all three axes.
+        FVector Swing=ShoulderOffset(false,Lens,FMath::Max(HipDip,SlideBlend*.77f),Feel.Dash);
+        const float Dolly=FMath::SmoothStep(.396f,1.f,U);
+        const float Cross=FMath::SmoothStep(0.f,.533f,U);
+        const float Crest=Cross*(1-Dolly);
+        Swing.X=Swing.X*Dolly+12.*Crest;
+        Swing.Y=(Swing.Y*Dolly+68.*Crest)*Feel.CameraSide;
+        // Briefly clear the crown when traversing the centre in ADS.
+        const double Crown=FMath::Square(1.f-FMath::Square(Feel.CameraSide));
+        Swing.Z=Swing.Z*Dolly+9.*Crest+(9.+13.*Lens)*Crown*Dolly;
+        const FVector Arm=Dir.RotateVector(Swing);
+        FHitResult Hit;FCollisionQueryParams Q(NAME_None,false,this);
+        const bool Blocked=GetWorld()->SweepSingleByChannel(Hit,EyePos,EyePos+Arm,FQuat::Identity,ECC_Camera,FCollisionShape::MakeSphere(12),Q);
+        const float Clear=Blocked?FMath::Max(0.f,float(Hit.Time)-.015f):1.f;
+        // Immediate collision retraction, damped recovery from walls and railings.
+        Feel.Boom=FMath::Min(Clear,FMath::Lerp(Feel.Boom,Clear,1.f-FMath::Exp(-Tick*10.f)));
+        P=EyePos+Arm*Feel.Boom;
+    }else Feel.Boom=1;
+    // Suppress floor steps and capsule height jitter without filtering jumps.
+    const float TravelZ=FMath::Abs(GetVelocity().Z);
+    Feel.FollowZ=FMath::Lerp(Feel.FollowZ,float(EyePos.Z),1.f-FMath::Exp(-Tick*(TravelZ>45?36.f:16.f)));
+    Feel.FollowZ=FMath::Clamp(Feel.FollowZ,float(EyePos.Z)-7.f,float(EyePos.Z)+7.f);
+    P.Z+=(Feel.FollowZ-EyePos.Z)*Blend*Feel.Boom;
+    const float StrideMotion=FMath::SmoothStep(40.f,430.f,SpeedBlend)*(1-AimEase)*(1-SlideBlend)*(1-HipDip);
+    const float Settle=-FMath::Lerp(3.25f,2.1f,Blend)*Feel.Load+StrideMotion*(.52f*FMath::Sin(2*Step-.46f)-.26f*FMath::Sin(Step))-.89f*Feel.Brake;
+    P+=FVector(0,0,Settle);
+    P+=Dir.RotateVector({-Feel.Impulse*(1.05+1.60*Blend),StrideMotion*.41*FMath::Cos(Step)+Feel.YawJolt*.49,.47*Feel.Impulse});
+    if(FParse::Param(FCommandLine::Get(),TEXT("DustwakeSurvey"))&&Shoulder)P=EyePos+Dir.RotateVector(FVector(-390,111,14));
+    const double Rumble=Feel.Quake*FMath::Sin(GetWorld()->GetTimeSeconds()*43.);
+    Feel.Quake*=FMath::Exp(-Tick*6.5f);
+    P.Z+=2.1*Rumble;
+    Feel.ShotEye=P;
+    View.Location=P;View.Rotation=Dir;View.Rotation.Roll+=.5*Rumble;
+    View.Rotation.Roll+=Feel.YawJolt*(.55f-.22f*Blend)+RollImpulse-Lean*.12f-Feel.Turn*.037f+SlideBlend*1.88f+RollBank*(.74f-.58f*Blend);
+    if(Fading>0){
+        // Follow the body rather than the capsule while the fall animation shifts the torso.
+        const FVector Look=GetMesh()->GetSocketLocation(TEXT("spine_03"))+FVector(0,0,21);
+        const FVector Desired=Look+FRotator(0,Dir.Yaw,0).RotateVector(FVector(-273,119,170));
+        FHitResult Block;
+        P=GetWorld()->SweepSingleByChannel(Block,Look,Desired,FQuat::Identity,ECC_Camera,FCollisionShape::MakeSphere(13),FCollisionQueryParams(NAME_None,false,this))?Block.Location:Desired;
+        View.Location=P;View.Rotation=(Look+FVector(0,0,39)-P).Rotation();
+    }
+    const auto& Gun=Arsenal::Get(GunId());
+    View.FOV=FMath::Lerp(90.f-14.f*Blend,FMath::Lerp(Gun.Zoom,FMath::Max(Gun.Zoom,44.f),Blend),Lens)+(Feel.Dash*4.6f+ReelBlend*5.f+SlideBlend*.92f+HipDip*1.1f)*(1.f-.8f*Lens)
+        -.62f*FMath::Min(2.f,Kick)*(1.f-.5f*Lens);
+    const float Radius=FVector::Dist(P,EyePos);
+    // A close wall can also force the viewpoint inside the character.
+    const bool Body=Fading>0||(U>.443f&&Radius>(Feel.BodyShown?43.f:49.f));
+#if !UE_BUILD_SHIPPING
+    if(Viewer&&FParse::Param(FCommandLine::Get(),TEXT("ViewStudy"))&&Active)
+        UE_LOG(LogTemp,Display,TEXT("LENS t=%.4f u=%.4f side=%.4f ads=%.4f arm=%.2f clear=%.4f body=%d fov=%.3f"),Viewer->DemoElapsed,U,Feel.CameraSide,Lens,Radius,Feel.Boom,int(Body),View.FOV);
+#endif
+    if(Body!=Feel.BodyShown&&FParse::Param(FCommandLine::Get(),TEXT("DistrictLine")))
+        UE_LOG(LogTemp,Display,TEXT("SQUALL view body=%d arm=%.2f blend=%.3f"),int(Body),FVector::Dist(P,EyePos),Blend);
+    Feel.BodyShown=Body;
+    GetMesh()->SetVisibility(Body&&Active,false);
+    if(Held)Held->SetVisibility(Body&&Active&&!Fading,true);
+#if !UE_BUILD_SHIPPING
+    // A separate tracking camera for inspecting hand placement, ground contact and the clip.
+    // It never drives the controller's aim, character transforms, or shot selection.
+    if(Body&&Viewer&&FParse::Param(FCommandLine::Get(),TEXT("CheckHands"))&&FParse::Param(FCommandLine::Get(),TEXT("DistrictLine"))){
+        const double t=Viewer->DemoElapsed;
+        const double Detail=FMath::SmoothStep(8.41,9.59,t);
+        const FVector Root=GetActorLocation();
+        const FVector Center=Root+FVector(9.+21.*Detail,8.*Detail,4.+35.*Detail+SlideBlend*(-19.)-HipDip*12.);
+        // Stay forward of the left elbow as the player pivots, so the pack
+        // cannot obscure the catch and the magazine during inspection.
+        const double Angle=FMath::Lerp(FMath::Lerp(-77.,-97.,FMath::SmoothStep(1.8,5.5,t)),-35.,Detail);
+        const FVector C=Center+FRotator(0,Angle,0).Vector()*(255.-155.*Detail)+FVector(0,0,23.+17.*Detail);
+        View.Location=C;
+        View.Rotation=(Center-C).Rotation();
+        View.FOV=78.f-Detail*13.f;
+    }
+#endif
+    if(ViewGear&&Arms){
+        const bool Near=!Body&&Active&&!Fading;
+        const float A=FMath::SmoothStep(0.f,1.f,Lens),Off=1.f-A;
+        // The scope of the long rifle fills the whole view, so the gun around it is put away. Display.cpp draws the glass.
+        const bool Scoped=GunId()==2&&Lens>.86f;
+        ViewGear->SetVisibility(Near&&!Scoped,true);Arms->SetVisibility(Near&&!Scoped);
+        const FRotator Change=(Dir-PreviousEye).GetNormalized();PreviousEye=Dir;
+        Drift=FMath::Vector2DInterpTo(Drift,FVector2D(FMath::Clamp(Change.Yaw/FMath::Max(.002f,Dt)/75.,-2.,2.),FMath::Clamp(Change.Pitch/FMath::Max(.002f,Dt)/75.,-2.,2.)),Dt,12.f/Gun.Weight);
+        const FQuat Look=View.Rotation.Quaternion();
+        const double T=LoadPhase(),Time=GetWorld()->GetTimeSeconds();
+        const float Work=Reload>0?float(Carry::Ease(0,.12,T)*(1-Carry::Ease(.85,1,T))):0.f;
+        const float Busy=FMath::Clamp(FMath::Max(Feel.Tend,ReelBlend),0.f,1.f);
+        const float Drawing=FMath::SmoothStep(0.f,.33f,DrawPulse);
+        const float Run=RunBlend*Off*(1-Work)*(1-Busy);
+        const float Walk=FMath::Clamp(SpeedBlend/535.f,0.f,1.f)*(1-A*.93f)*(1-SlideBlend)*(1-HipDip)*(1+1.25f*Run);
+        const float Check=FMath::Max(FMath::SmoothStep(0.f,1.f,Inspect)*Off*(1-Work),.53f*FMath::Sin(PI*Feel.ClipTime/.59f));
+        const float Sway=StrafeLoad*(1.f-.83f*A),Arc=FMath::Sin(PI*A);
+        // Eye space: ahead, right, up. From the hip to the sights, then everything the body does to them.
+        FVector At=FMath::Lerp(FVector(33,12.4,-16.8),FVector(17,0,-Gun.SightZ),A);
+        At+=FVector(-2.1*Arc,-.5*Arc,-1.7*Arc);
+        At+=FVector(-1.6*Kick-.95*Feel.Impulse,Feel.YawJolt*.62*(1-.5*A),.42*Kick*Off);
+        At+=FVector(0,Walk*1.05*FMath::Cos(Step)-Off*Drift.X*.8-Sway*.85,Walk*.66*FMath::Sin(2*Step-.5)-Off*Drift.Y*.65+(Off*.17+.02)*FMath::Sin(Time*1.8)+LandOffset*(1-.55*A)-1.2*Feel.Load);
+        At+=FVector(-3.5,-3,-4.2)*Run+FVector(1,-5.5,7)*Check+FVector(-5,3,-19)*Drawing+FVector(-3,-3.8,4.6)*Work+FVector(0,0,-27)*HipDip+FVector(-1.5,-1.2,-1.4)*(SlideBlend*Off);
+        const FRotator Tip(Kick*(2.5-1.62*A)+.6*Feel.Impulse*(1-.45*A)-16*Run+4*Check-34*Drawing-38*HipDip-Off*Drift.Y*1.1+Walk*.5*FMath::Sin(2*Step+.7)-1.1*LandOffset*Off,
+            Feel.YawJolt*(1.05-.55*A)-2.2*Off-34*Run-47*Check-Sway*1.3-Off*Drift.X*1.5+Walk*.8*FMath::Cos(Step-.35)+Kick*.3*Off,
+            Feel.YawJolt*1.6*(1-.6*A)-5.5*Arc+15*Run+13*Check+18*Drawing-23*SlideBlend*(1-.45*A)+Sway*3.4+Off*Drift.X*1.2+Walk*1.1*FMath::Cos(Step+.2)-Lean*.35*Off);
+        FTransform Rig(Look*Tip.Quaternion(),P+Look.RotateVector(At));
+        // The recorded magazine change turns the gun the way a person really would. Borrow three quarters of it.
+        if(Work>0)Rig.SetRotation((Rig.GetRotation()*FQuat::Slerp(FQuat::Identity,Feel.ClipTurn,.74f*Work)).GetNormalized());
+        if(Busy>.001f){
+            // While the left hand works, the gun hangs where the body really holds it. A patch is brought up into view.
+            FTransform Real=Feel.Gun*GetActorTransform();
+            Real.AddToTranslation(P-EyePos);
+            const FVector Palm=Real.TransformPosition(Feel.Left.GetLocation());
+            Real.AddToTranslation((P+Look.RotateVector(FVector(29,-3.5,-11.5))-Palm)*FMath::Clamp(Feel.Tend-ReelBlend,0.f,1.f));
+            Rig.BlendWith(Real,Busy);
+        }
+        // The same weapon continues on its world-space trajectory across
+        // the rig handoff. Only then guide its sights into the eye position.
+        const float Hand=Body||!Held?0.f:FMath::SmoothStep(0.f,.443f,U)*FMath::SmoothStep(13.f,39.f,Radius);
+        if(Hand>0){
+            const FTransform Start=Held->GetComponentTransform();
+            // Interpolate in lens space. Removing the remaining sideways truck
+            // prevents it being counted twice when the viewmodel takes over.
+            const FVector Meet=Dir.RotateVector(FVector(8.6,62.*Feel.CameraSide,8.3))*Feel.Boom;
+            const FVector Source=Start.GetLocation()+(P-EyePos-Meet)*FMath::SmoothStep(.6f,1.f,Feel.Boom);
+            const FVector Guide=Dir.RotateVector(FVector(13.,0.,-3.))*4.*Hand*(1.-Hand);
+            Rig=FTransform(FQuat::Slerp(Rig.GetRotation(),Start.GetRotation(),Hand),FMath::Lerp(Rig.GetLocation(),Source,Hand)+Guide);
+        }
+        ViewGear->SetWorldLocationAndRotation(Rig.GetLocation(),Rig.GetRotation());
+        // Hands and gun get a longer lens than the street, and are drawn small and close so that no wall can cut into them.
+        const float World=FMath::Clamp(FMath::Max(Hand,ReelBlend),0.f,1.f);
+        const double Wide=FMath::Tan(FMath::DegreesToRadians(View.FOV*.5)),Long=FMath::Tan(FMath::DegreesToRadians(FMath::Lerp(66.,52.,A)*.5));
+        Feel.LensGain=FMath::Lerp(Wide/Long,1.,World);Feel.LensTurn=View.Rotation;
+        if(Near){
+            View.bUseFirstPersonParameters=true;
+            View.FirstPersonFOV=2*FMath::RadiansToDegrees(FMath::Atan(Wide/Feel.LensGain));
+            View.FirstPersonScale=FMath::Lerp(.3f,1.f,World);
+            View.PerspectiveNearClipPlane=2.f;
+            PlaceParts(true);
+            if(!Scoped)PoseArms(P,Look);
+        }
+    }
+}
+void ARunner::Tick(float D){
+    Super::Tick(D);
+    ReelTick(D);Kinetics(D);
+    if(Feel.LineParts[0].IsValid()){
+        const bool DrawingLine=Active&&CableOut&&ReelTime>0&&ReelSpan>0;
+        if(DrawingLine!=Feel.LineParts[0]->IsVisible())
+            for(auto& Part:Feel.LineParts)if(Part.IsValid())Part->SetVisibility(DrawingLine);
+        if(DrawingLine){
+            const FVector Start=IsLocallyControlled()&&!Feel.BodyShown?
+                Seen(ViewGear->GetComponentTransform().TransformPosition(Feel.Left.GetLocation())):GetMesh()->GetSocketLocation(TEXT("hand_l"));
+            FVector End=ReelGoal-FVector(0,0,95);
+            for(int i=0;i<3;i++)if(!Site::Hospital&&FVector::Dist2D(End,Airwave::Towers[i])<18)End=Airwave::Towers[i]+FVector(20,-97,154);
+            const float Extension=FMath::SmoothStep(0.f,.112f,ReelSpan-ReelTime);
+            End=FMath::Lerp(Start,End,Extension);
+            auto Link=[&](int i,FVector A,FVector B,double Width){
+                if(auto* Part=Feel.LineParts[i].Get()){
+                    const FVector V=B-A;
+                    if(V.IsNearlyZero()){Part->SetWorldLocation(A);return;}
+                    Part->SetWorldLocationAndRotation((B+A)*.5,FRotationMatrix::MakeFromZ(V).Rotator());
+                    Part->SetWorldScale3D(FVector(Width,Width,V.Length()+.18)*.01);
+                }
+            };
+            const double Drop=FMath::Min(32.,FVector::Dist(Start,End)*.017);
+            FVector Last=Start;
+            for(int i=0;i<12;i++){
+                const double T=(i+1)/12.;
+                FVector To=FMath::Lerp(Start,End,T)-FVector(0,0,Drop*FMath::Sin(PI*T));
+                Link(i,Last,To,1.11);Last=To;
+            }
+            const FVector Axis=(End-Start).GetSafeNormal();
+            Link(12,End-Axis*22.,End,6.7);Link(13,End-Axis*13.,End-Axis*6.,7.6);Link(14,End-Axis*3.,End+Axis*2.,11.);
+        }
+    }
+    if(Active&&Timmy()&&RelayDrive!=Feel.Attaching){
+        Feel.Attaching=RelayDrive;Feel.ClipTime=.59f;
+        ChoirMix::FieldCue(this,GetActorLocation(),384+int(RelayDrive),1270,.34f);
+    }
+    if(Feel.ClipTime>0){
+        const float Was=Feel.ClipTime;
+        Feel.ClipTime=FMath::Max(0.f,Was-D);
+        if(Was>.184f&&Feel.ClipTime<=.184f){
+            ChoirMix::FieldCue(this,GetActorLocation(),RelayDrive?407:405,1400,.38f);
+            ChoirMix::FieldCue(this,GetActorLocation(),RelayDrive?386:385,1180,.19f);
+            if(FParse::Param(FCommandLine::Get(),TEXT("DistrictLine")))UE_LOG(LogTemp,Display,TEXT("CONTACT flux seated=%d"),int(RelayDrive));
+        }
+    }
+    Inspect=FMath::FInterpTo(Inspect,(Active&&Checking&&!Zoom&&!FastRun&&!Fading&&Heal<=0&&Reload<=0&&RecentShot<=0)?1.f:0.f,D,7.3f);
+    WrenHeat=FMath::Max(0.f,WrenHeat-D*(RecentShot>.12f?1.33f:3.25f));Recess=FMath::Max(0.f,Recess-D);
+    // Exact damped return gives the same travel at different display frame rates.
+    auto Damped=[D](float& Position,float& Velocity,float Frequency){
+        const float E=FMath::Exp(-Frequency*D),B=Velocity+Frequency*Position;
+        Position=(Position+B*D)*E;
+        Velocity=(Velocity-B*Frequency*D)*E;
+    };
+    const float Lateral=GetActorRotation().UnrotateVector(GetVelocity()).Y;
+    StrafeSpeed+=FMath::Clamp((Lateral-LastLateral)*.048f,-19.f,19.f);
+    LastLateral=Lateral;
+    Damped(StrafeLoad,StrafeSpeed,13.f);
+    // Two separate time constants. The action snaps back first, then the stock
+    // transfers momentum into the shoulder and the stance catches up.
+    Damped(Feel.Impulse,Feel.ImpulseRate,19.5f);
+    Damped(Feel.YawJolt,Feel.YawRate,28.f);
+    Feel.Blowback=FMath::Max(0.f,Feel.Blowback-D);
+    {
+        // The jump of the gun is a spring. The climb of the view is spent over a few frames, held while the trigger is down, then given back.
+        const auto& G=Arsenal::Get(GunId());
+        Damped(Kick,KickSpeed,G.Snap);
+        const float Give=Feel.Climb*(1.f-FMath::Exp(-D*48.f));
+        Feel.Climb-=Give;Rise+=Give;
+        const float Relax=RecentShot>.112f?1.55f:11.f/FMath::Square(G.Weight);
+        Rise*=FMath::Exp(-D*Relax);
+        SidePull*=FMath::Exp(-D*(Relax+1.3f));
+    }
+    Brace=FMath::Lerp(Brace,(RecentShot>.078f&&Reload<=0)?1.f:0.f,1.f-FMath::Exp(-D*13.f));
+    DrawPulse=FMath::Max(0.f,DrawPulse-D);
+    RollImpulse=FMath::FInterpTo(RollImpulse,0.f,D,17.f);
+    const float Vertical=GetVelocity().Z;
+    if(LastZ<-260&&Vertical>-25&&GetCharacterMovement()->IsMovingOnGround()){
+        LandOffset=FMath::Max(-4.5f,LastZ*.0052f);
+        Feel.Load=FMath::Clamp(-LastZ/495.f,.34f,1.24f);ChoirMix::Landing(this,-LastZ);
+    }
+    LastZ=Vertical;LandOffset=FMath::FInterpTo(LandOffset,0.f,D,13.f);
+    RecentShot=FMath::Max(0.f,RecentShot-D);Fracture=FMath::Max(0.f,Fracture-D);
+    if(BeaconTime>0)BeaconTick(D);
+    FlashHit=FMath::Max(0.f,FlashHit-D);
+    DamageGlow=FMath::Max(0.f,DamageGlow-D);Muzzle=FMath::Max(0.f,Muzzle-D);
+    {
+        const float Heft=Arsenal::Get(GunId()).Weight;
+        AimEase=FMath::Lerp(AimEase,Zoom?1.f:0.f,1.f-FMath::Exp(-D*(Zoom?20.5f:16.5f)/Heft));
+        // How the body carries the gun: at the shoulder, low across the chest, or wherever a recorded clip needs it.
+        const bool Hands=Reload>0||Heal>0||IsRolling()||ReelTime>0||Fading>0||Feel.ClipTime>0;
+        Feel.Hold=FMath::Max(0.f,Feel.Hold-D);
+        const bool Up=Active&&!Hands&&(Zoom||Aiming||Feel.Hold>0);
+        const bool Low=!Active||(!Hands&&!Up&&(Playing==0||Playing==5||Playing>=13||Skid>0));
+        auto Toward=[D](float& X,float Goal,float Rate){X=FMath::Lerp(X,Goal,1.f-FMath::Exp(-D*Rate));};
+        Toward(Feel.Raise,Up?1.f:0.f,Up?22.f/Heft:Hands?14.f:5.f);
+        Toward(Feel.Rest,Low?1.f:0.f,9.f);
+        Toward(Feel.Tend,Heal>0&&!Fading?1.f:0.f,8.5f);
+        Feel.Layer=FMath::Max(Feel.Raise,Feel.Rest);
+    }
+    auto* Move=GetCharacterMovement();
+    if(Move->IsComponentTickEnabled()!=Active)Move->SetComponentTickEnabled(Active);
+    if(Held){
+        Appearance();
+        if(Timmy())SignalDrive();
+        if(!IsLocallyControlled()){
+            GetMesh()->SetVisibility(Active,false);
+            Held->SetVisibility(Active&&!Fading,true);ViewGear->SetVisibility(false,true);Arms->SetVisibility(false);
+        }
+        // Gear follows the final post-IK skeleton in Transit.cpp.
+        if(Flare){
+            const bool Shield=Fracture>.63f;
+            Flare->SetLightColor(DW::C(Shield?0x8EFFF7:0xFFD29C));
+            const float Life=FMath::Clamp(Muzzle/.052f,0.f,1.f);
+            Flare->SetIntensity(Shield?FMath::Clamp((Fracture-.63f)/.14f,0.f,1.f)*29000.f:Life*Life*(Tool==1?11700.f:5100.f));
+            if(Shield)Flare->SetRelativeLocation({25,8,54});
+            else if(Muzzle>0)Flare->SetWorldLocation(MuzzleAt());
+        }
+        AnimateBody(D);
+    }
+    if(Active&&Reload>0){
+        const float Current=LoadPhase();
+        if(Current<Feel.ReloadAge)Feel.ReloadAge=0;
+        auto Hit=[&](float At,int Cue,float Gain){
+            if(Feel.ReloadAge<At&&Current>=At){
+                ChoirMix::FieldCue(this,GetActorLocation()+FVector(0,0,34),Cue,1230,Gain);
+                if(FParse::Param(FCommandLine::Get(),TEXT("DistrictLine")))UE_LOG(LogTemp,Display,TEXT("CONTACT reload phase=%.3f slot=%d"),Current,Cue);
+            }
+        };
+        // Release, magazine out, magazine home, the palm that makes sure of it, and the knob.
+        Hit(.150f,384+Tool,.245f); Hit(.185f,372+Tool,.229f);
+        Hit(.472f,404+Tool,.455f); Hit(.535f,372+((Tool+2)%4),.21f); Hit(.705f,384+((Tool+1)%4),.318f);
+        Feel.ReloadAge=Current;
+    }else Feel.ReloadAge=0;
+    if(!HasAuthority())return;
+    SignalBudget=FMath::Max(0.f,SignalBudget-D*38000.f);
+    if(!Active)return;
+    SlideReady=FMath::Max(0.f,SlideReady-D);
+    if(Skid>0){
+        Skid=FMath::Max(0.f,Skid-D);
+        if(Fading||GetCharacterMovement()->IsFalling())Skid=0;
+    }
+    BurstTick(D);
+    TimeLeft-=D;WeaponReady=FMath::Max(0.f,WeaponReady-D);Pulse=FMath::Max(0.f,Pulse-D);Scan=FMath::Max(0.f,Scan-D);
+    if(TimeLeft<=0||GetActorLocation().Z< -600){Finish(false);return;}
+    if(RescueTick(D))return;
+    if(!IsRolling()&&Skid<=0)Stamina=FMath::Clamp(Stamina+(FastRun&&GetVelocity().Size2D()>0?-16:12)*D,0.f,100.f);
+    if(Stamina<=0)FastRun=false;
+    if(Reload>0){
+        Reload=FMath::Max(0.f,Reload-D);
+        if(!Reload){int N=FMath::Min(MagSize()-Magazine,Reserve);Magazine+=N;Reserve-=N;}
+    }
+    if(Heal>0){
+        Heal=FMath::Max(0.f,Heal-D);
+        if(!Heal){Hp=FMath::Min(Maximum,Hp+55);Packs--;}
+    }
+    if(Lift>0){
+        if(!LiftHere()){Lift=0;Message(TEXT("Lift cancelled   /   Return to the circle"),1);}
+        else if((Lift-=D)<=0)Finish(true);
+    }
+}
+
+void ARunner::OnRep_Active(){
+    SetActorEnableCollision(Active);
+    auto* Move=GetCharacterMovement();
+    if(Move->IsComponentTickEnabled()!=Active)Move->SetComponentTickEnabled(Active);
+    if(!Active){if(Beacon){BeaconTime=0;Beacon->SetVisibility(false,true);WarningLight->SetIntensity(0);}Move->StopMovementImmediately();Move->DisableMovement();}
+    else if(Move->MovementMode==MOVE_None)Move->SetMovementMode(MOVE_Walking);
+}
+void ARunner::Arrive_Implementation(FVector Start){
+    if(HasAuthority())return;
+    GetCharacterMovement()->StopMovementImmediately();
+    SetActorLocationAndRotation(Start,FRotator::ZeroRotator,false,nullptr,ETeleportType::TeleportPhysics);
+    SetActorEnableCollision(true);
+    GetCharacterMovement()->SetMovementMode(MOVE_Walking);
+}
+void ARunner::Enter_Implementation(int32 Suit,int32 Pack,int32 Color,int32 Crew,int32 Task,bool HotDrop){
+    if(Active)return;
+    BreakLink();Fading=0;Recovery=0;Spent=false;Invulnerable=0;Buffer=22;
+    Maximum=100+FMath::Clamp(Suit,0,3)*20;Hp=Maximum;
+    Capacity=6+2*FMath::Clamp(Pack,0,3);CrewId=FMath::Clamp(Crew,0,2);
+    SuitColor=FMath::Clamp(Color&3,0,2)+((Color&16)?3:0);ContractId=FMath::Clamp(Task,0,5);
+    Calibre=(Color>>6)&15;Kit=Stations=Carried=0;JumpQueue=ReelSpan=ReelTime=ReelCooldown=0;CableOut=HookReady=false;
+    Rounds[4]=Airwave::Capacity(1,Calibre&3);Rounds[5]=Airwave::Capacity(2,Calibre>>2);
+    Stock[4]=160;Stock[5]=60;
+    ChargeHits=8*((Color>>2)&3);RelayDrive=false;Signature=true;
+    Kills=Cargo=Value=Called=0;Tool=3;WrenHeat=0;Inspect=0;Checking=false;RecentShot=0;DrawPulse=.32f;
+    FastRun=Aiming=Archive=Boss=false;Lift=Heal=Reload=Pulse=Scan=WeaponReady=0;
+    Stamina=100;Skid=SlideReady=LastSkid=SlideBlend=0;Rise=SidePull=Kick=KickSpeed=StrafeLoad=StrafeSpeed=LastLateral=Brace=AimEase=0;TimeLeft=360;Packs=2;
+    for(int i=0;i<4;i++){Rounds[i]=DW::MaxMag(i);Stock[i]=Rounds[i]*6;}
+    Magazine=Rounds[Tool];Reserve=Stock[Tool];
+    int Occupied=0;
+    for(TActorIterator<ARunner> I(GetWorld());I;++I)if(I->Active)Occupied++;
+    HasYaw=WasAir=false;TurnLoad=Backlag=LandingClock=TakeoffClock=0;CompassSlot=0;
+    FootCycle=0;Tumble=RollCooldown=SlideBlend=CrouchBlend=HipDip=RollBank=LastTumble=SpeedBlend=WallClock=TravelPhase=0;
+    Feel.AirClock=0;Feel.Gust=0;Feel.Set=Feel.Air=Feel.Walking=false;Feel.FootAge=1;Feel.Energy=Feel.ClipTime=Feel.ClipSeat=Feel.ReloadAge=Feel.Load=0;
+    Feel.Attaching=false;Feel.Velocity=FVector::ZeroVector;
+    FastRun=false;UnCrouch();NextWren=0;BurstLeft=0;Feel.Climb=Feel.Hold=0;
+    FVector Start(-10400,0,114);
+    if(HotDrop&&GetNetMode()==NM_Standalone){
+        ContractId=6;Start=FVector(3850,-120,114);
+        Message(TEXT("Bellmother    /    Dodge across the fire line"),-1);
+    }
+    if(Occupied)Start.Y=440*((Occupied+1)/2)*(Occupied%2?1:-1);
+    GetCharacterMovement()->StopMovementImmediately();
+    TeleportTo(Start,FRotator::ZeroRotator);
+    SetActorEnableCollision(true);GetCharacterMovement()->SetMovementMode(MOVE_Walking);
+    Active=true;OnRep_Active();ForceNetUpdate();Arrive(GetActorLocation());
+    UE_LOG(LogTemp,Display,TEXT("DUSTWAKE entered, active couriers %d"),Occupied+1);
+}
+void ARunner::MovementFlags_Implementation(bool Fast,bool Focus){
+    if(ReelTime>0)return;
+    FastRun=Active&&!Fading&&!IsRolling()&&Skid<=0&&Fast&&!Focus&&Stamina>4;Aiming=Focus&&Active&&!Fading&&!IsRolling()&&Skid<=0;
+}
+void ARunner::SendNoise(float Radius){
+    for(TActorIterator<ASentry> It(GetWorld());It;++It)It->Listen(GetActorLocation(),Radius);
+}
+bool ARunner::MetGoal()const{
+    switch(ContractId){case 0:return Carried||Cargo>=3;case 1:return Kills>=4;case 2:return Value>=350;case 6:case 3:return Boss;case 4:return Archive;default:return Cargo>=5&&Kills>=5;}
+}
+void ARunner::Finish(bool Won){
+    if(!Active)return;
+    BreakLink();Fading=Recovery=0;Active=false;Lift=0;GetCharacterMovement()->DisableMovement();SetActorEnableCollision(false);
+    Debrief(Won,Value,Cargo,Kills,Won&&MetGoal(),Airwave::Count(Stations),Carried);ForceNetUpdate();
+    UE_LOG(LogTemp,Display,TEXT("DUSTWAKE result %d cargo %d"),Won,Cargo);
+}
+void ARunner::TakeHit(float Points,ARunner* From){
+    if(!Active||!HasAuthority()||Fading>0||Invulnerable>0)return;
+    if(From&&From->CrewId!=0&&From->CrewId==CrewId)return;
+    int Loss=FMath::Max(0,FMath::RoundToInt(Points));
+    if(!Loss)return;
+    if(Buffer>0){
+        const int Pad=FMath::Min(Buffer,Loss);Buffer-=Pad;Loss-=Pad;
+        if(!Buffer)RelayCue(0,GetActorLocation());
+    }
+    Hp=FMath::Max(0,Hp-Loss);Message(TEXT(""),4);
+    if(Helper.IsValid()||Helping.IsValid())BreakLink();
+    if(!Hp){
+        Tumble=Skid=0;
+        if(!Spent&&(Packs>0||CrewId!=0)){
+            Fading=18.f;FastRun=Aiming=false;Heal=Reload=Lift=0;Crouch();
+            RelayCue(1,GetActorLocation());ForceNetUpdate();
+        }else{if(From){From->Message(TEXT("Rival courier down"),2);From->Value+=Value/2;}Finish(false);}
+    }
+}
+void ARunner::Debrief_Implementation(bool Survived,int32 Worth,int32 Count,int32 Frags,bool Job,int32 Signals,int32 People){
+    auto* PC=Cast<ARelayPilot>(GetController());if(!PC||!PC->Profile)return;
+    auto* P=PC->Profile.Get();P->Runs++;
+    Carried=People&511;
+    if(Survived){
+        const int New=Reclaim::Count(Carried&~P->Freed);
+        P->Coils+=Signals+New;P->Scrip+=New*60;P->Freed|=Carried;if(New&&P->Freed==511)P->Scrip+=350;P->Bank+=Worth;P->Exits++;
+    }
+    UE_LOG(LogTemp,Display,TEXT("RECLAIM outcome won=%d people=%d saved=%d coils=%d"),int(Survived),People,P->Freed,P->Coils);
+    if(Job&&ContractId==6)P->Scrip+=175;
+    else if(Job){P->Scrip+=120+P->Story*55;P->Story=FMath::Min(5,P->Story+1);}
+    PC->Commit();PC->Earned=Worth;PC->Recovered=Count;PC->Fragged=Frags;PC->Success=Survived;PC->Completed=Job;
+    PC->Page(4);PC->PlayLocal(Survived?TEXT("Win"):TEXT("Lost"),.39f);
+}
+void ARunner::Message_Implementation(const FString& Text,int32 CueId){
+    if(auto* PC=Cast<ARelayPilot>(GetController())){
+        if(!Text.IsEmpty()){PC->Notice=Text;PC->NoticeTime=Text.StartsWith(TEXT("FLUX SPINE"))?.65f:2.7f;}
+        if(CueId==4)DamageGlow=.42;
+        if(CueId==6||CueId==10||CueId==11){FlashHit=CueId==11?.30f:CueId==10?.21f:.16f;HitKind=CueId==11?2:CueId==10?1:0;}
+        const TCHAR* Names[]={TEXT("Find"),TEXT("Alert"),TEXT("Down"),TEXT("Ping"),TEXT("Hurt"),TEXT("Siren"),TEXT("Find"),TEXT("Seal"),TEXT("Patch")};
+        if(CueId==0)PC->PlayLocal(TEXT("Field2"),.42f,1.12f);
+        else if(CueId==8)PC->PlayLocal(TEXT("QuietWren"),.38f,.78f);
+        else if(CueId==7&&Tool==3&&!PC->OldTake&&PC->CloseTrack&&PC->CloseTrack->ReloadSound())return;
+        else if(CueId==7)PC->PlayLocal(FString(TEXT("Seat"))+FString::FromInt(Tool),.44f,FMath::FRandRange(.984f,1.013f));
+        else if(CueId==4&&PC->CloseTrack&&PC->CloseTrack->Clip(380+(FootCycle%4),.26f))return;
+        else if(CueId>=0&&CueId<9&&CueId!=6)PC->PlayLocal(Names[CueId],.23f);
+    }
+}
+int32 ARunner::LiftHere()const{
+    for(int i:{1,2})if(DW::Flat(this,DW::Exit(i))<521)return i;
+    return 0;
+}
+ABoxCache* ARunner::Near()const{
+    if(ReelTime>0)return nullptr;
+    float Best=303;ABoxCache* Which=nullptr;
+    for(TActorIterator<ABoxCache> I(GetWorld());I;++I){
+        float D=DW::Flat(this,I->GetActorLocation());if(I->Tier>=6&&D<244)D*=.17f;
+        if(D<Best&&FMath::Abs(GetActorLocation().Z-I->GetActorLocation().Z)<200&&!GetWorld()->LineTraceTestByChannel(GetActorLocation(),I->GetActorLocation()+FVector(0,0,71),ECC_Visibility,FCollisionQueryParams(NAME_None,false,this))){Best=D;Which=*I;}
+    }
+    return Which;
+}
+void ARunner::ActivateLift(){
+    int N=LiftHere();if(!N||Lift>0)return;
+    Lift=10;Message(TEXT("Inbound   /   Hold position"),5);SendNoise(5100);
+    if(!(Called&(1<<N))){
+        Called|=1<<N;
+        for(int S:{-1,1}){
+            FVector At=DW::Exit(N)+FVector(S*1420.,N==1?-600.:830.,294);
+            auto* B=GetWorld()->SpawnActor<ASentry>(At,FRotator::ZeroRotator);
+            if(B)B->Listen(GetActorLocation(),2900);
+        }
+    }
+}
+ASentry* ARunner::Disconnectable() const{
+    if(Fading||ReelTime>0||!Active)return nullptr;
+    ASentry* Found=nullptr;float Distance=255;
+    for(TActorIterator<ASentry> It(GetWorld());It;++It){
+        if(It->Hull<=0||It->Grade>=2||It->Jam<=0)continue;
+        const FVector To=It->GetActorLocation()-GetActorLocation();
+        if(To.Size()>Distance||To.GetSafeNormal2D().Dot(GetActorForwardVector())<.16)continue;
+        FHitResult Wall;
+        if(GetWorld()->LineTraceSingleByChannel(Wall,ViewOrigin(),It->GetActorLocation(),ECC_Visibility,FCollisionQueryParams(NAME_None,false,this))&&Wall.GetActor()!=*It)continue;
+        Distance=To.Size();Found=*It;
+    }
+    return Found;
+}
+void ARunner::DoInteract(){
+    if(auto* B=Disconnectable()){B->Disconnect(this);return;}
+    const int Post=PostHere();
+    if(Post>=0){
+        Stations|=1<<Post;
+        const int N=Airwave::Count(Stations),Pay=N==3?220:N==2?120:80;
+        Value+=Pay;SendNoise(N==3?5300:2800);
+        const TCHAR* Calls[]={TEXT("Nine still breathing"),TEXT("Floodgate shut"),TEXT("Send the last train")};
+        Message(FString::Printf(TEXT("%s   /   +%d SC   +1 COIL"),Calls[Post],Pay),0);
+        UE_LOG(LogTemp,Display,TEXT("WIRE relay=%d mask=%d reward=%d"),Post,Stations,Pay);
+        ForceNetUpdate();return;
+    }
+    if(LiftHere()){ActivateLift();return;}
+    auto* C=Near();if(!C)return;
+    if(C->Tier>=6){
+        const int Person=FMath::Clamp(C->Tier-6,0,8);
+        Carried|=1<<Person;Value+=C->Price();
+        Message(FString::Printf(TEXT("%s   /   %s"),Reclaim::Identity(Person),Reclaim::Memory(Person)),0);
+        UE_LOG(LogTemp,Display,TEXT("RECLAIM capsule=%d mask=%d"),Person,Carried);
+        C->Destroy();ForceNetUpdate();return;
+    }
+    if(Cargo>=Capacity&&C->Tier!=5){Message(TEXT("Pack full  /  Reach a lift"),1);return;}
+    Cargo++;Value+=C->Price();Archive|=C->Tier==5;
+    if(C->Tier>=3)Packs++;
+    Reserve+=MagSize();
+    for(int i=0;i<6;i++)if(i!=Chamber())Stock[i]+=i<4?DW::MaxMag(i):Airwave::Capacity(i-3,i==4?Calibre&3:Calibre>>2);
+    Message(C->Label()+FString::Printf(TEXT("     +%d SC"),C->Price()),0);
+    C->Destroy();SendNoise(790);
+}
+void ARunner::Act_Implementation(int32 What){
+    if(!Active)return;
+    if((Fading||IsRolling()||ReelTime>0)&&What!=99)return;
+    if(What==5&&SlideReady<=0&&Stamina>=18&&GetVelocity().Size2D()>507&&GetCharacterMovement()->IsMovingOnGround()&&!Heal&&!Aiming){
+        SkidDir=GetVelocity().GetSafeNormal2D();Skid=.72f;SlideReady=1.17f;Stamina-=18;FastRun=false;Crouch();SendNoise(1180);ForceNetUpdate();
+        UE_LOG(LogTemp,Display,TEXT("NIGHT slide started speed=%.1f cost=18"),GetVelocity().Size2D());
+    }
+    if((What>=10&&What<=13)||What==15||What==17||What==18){
+        if(Heal||Helping.IsValid())return;
+        const int NewKit=What>=17?What-16:0,NewTool=What<=13?What-10:What==18?2:3;
+        if(Kit==NewKit&&Tool==NewTool&&(Tool!=3||Signature==(What==13)))return;
+        Rounds[Chamber()]=Magazine;Stock[Chamber()]=Reserve;
+        Kit=NewKit;Tool=NewTool;Signature=What==13;
+        Magazine=Rounds[Chamber()];Reserve=Stock[Chamber()];Reload=0;WeaponReady=Kit==1?.235f:.28f;
+        RunIndex=0;NextWren=0;RecentShot=0;BurstLeft=0;ForceNetUpdate();return;
+    }
+    if(What==16&&Timmy()&&!Heal&&!Reload&&!IsRolling()&&Skid<=0&&WeaponReady<=0){
+        RelayDrive=!RelayDrive;WeaponReady=.59f;ForceNetUpdate();
+
+        Message(RelayDrive?TEXT("FLUX SPINE   +"):TEXT("FLUX SPINE    /    bypass"),-1);return;
+    }
+    if(What==1)DoInteract();
+    if(What==2&&Pulse<=0){
+        Scan=6;Pulse=16;int N=0;
+        for(TActorIterator<ASentry> I(GetWorld());I;++I)if(I->Hull>0&&(I->Charge>0||I->Plume>0||(I->Grade<2&&DW::Flat(*I,GetActorLocation())<1050))&&DW::Flat(*I,GetActorLocation())<2800){
+            I->Charge=I->Plume=0;I->Jam=I->Grade>=2?1.8:4.15;N++;
+        }
+        SendNoise(N?1100:3200);Message(N?TEXT("Link cut   /   Move close and press E"):TEXT("Echo scan"),3);
+    }
+    if(What==3&&!Heal&&Hp<Maximum&&Packs>0){Heal=1.25;Reload=0;Message(TEXT("Applying patch"),8);}
+    if(What==4&&!Heal&&!Reload&&Magazine<MagSize()&&Reserve>0){Reload=LoadSpan();BurstLeft=0;Message(TEXT(""),7);}
+    if(What==99)Finish(false);
+}
+float ARunner::FireGap() const{
+    if(Kit)return Airwave::Period(Kit,Tune());
+    if(Tool==0)return .386f; // three rounds and a breath
+    if(!Timmy())return DW::Period(Tool);
+    return (.064f-.005f*AnimalStage()-(AnimalStage()==2||AnimalStage()==3?.001f:0.f))*(RelayDrive?.74f:1.f);
+}
+void ARunner::StartFire(){Trigger(HeldAim(),ThirdPerson,Left);}
+void ARunner::Trigger_Implementation(FRotator Facing,bool Shoulder,bool OnLeft){
+    if(!Active||Fading>0||IsRolling()||Helping.IsValid()||Reload>0||Heal>0||WeaponReady>0||ReelTime>0||BurstLeft>0||Facing.ContainsNaN())return;
+    if(!Magazine){Act_Implementation(4);return;}
+    // Validate the requested direction before consuming ammunition.
+    if(Facing.Vector().Dot(GetControlRotation().Vector())<.65)return;
+    // One frame of early tolerance, charged against the next interval. This
+    // prevents a 33 ms frame from losing an input while preserving long-run rate.
+    const double Now=GetWorld()->GetTimeSeconds();
+    if(Tool==3){
+        if(Now+.035<NextWren)return;
+        NextWren=FMath::Max(NextWren,Now-.027)+FireGap();
+        if(Timmy()&&FParse::Param(FCommandLine::Get(),TEXT("DustwakeTest")))
+            UE_LOG(LogTemp,Display,TEXT("ANIMAL stamp=%d drive=%d hits=%d period=%.5f"),AnimalStage()+1,RelayDrive,ChargeHits,FireGap());
+    }
+    WeaponReady=Tool==3?0.f:FireGap()-.012f;
+    Discharge(Facing,Shoulder,OnLeft);
+    if(Tool==0&&!Kit){BurstLeft=2;BurstClock=.058f;BurstShoulder=Shoulder;BurstLefty=OnLeft;}
+}
+void ARunner::BurstTick(float D){
+    if(BurstLeft<=0)return;
+    if(Tool!=0||Kit||Magazine<=0||Reload>0||Heal>0||IsRolling()||Fading>0||ReelTime>0){BurstLeft=0;return;}
+    BurstClock-=D;
+    while(BurstLeft>0&&BurstClock<=0&&Magazine>0){BurstClock+=.058f;BurstLeft--;Discharge(HeldAim(),BurstShoulder,BurstLefty);}
+}
+// One round, or one shell, leaves the gun. Only the server gets here.
+void ARunner::Discharge(FRotator Facing,bool Shoulder,bool OnLeft){
+    const auto& Gun=Arsenal::Get(GunId());
+    const FVector Eye=ViewOrigin(),Dir=Facing.Vector();
+    const double Now=GetWorld()->GetTimeSeconds();
+    Magazine--;
+    if(Tool==3&&FParse::Param(FCommandLine::Get(),TEXT("DustwakeTest")))
+        UE_LOG(LogTemp,Display,TEXT("WREN fired time=%.5f mag=%d yaw=%.3f pitch=%.3f spread=%.5f"),Now,Magazine,Facing.Yaw,Facing.Pitch,Spread());
+    FCollisionQueryParams Q(NAME_None,false,this);
+    FVector Point=Eye+Dir*20000;
+    FVector Origin=Eye;
+    // Use the camera to choose a focus point, then trace from the courier against cover.
+    if(Shoulder){
+        const float ShoulderFocus=IsLocallyControlled()?AimEase:(Aiming?1.f:0.f);
+        FVector Desired=Eye+Facing.RotateVector(ShoulderOffset(OnLeft,ShoulderFocus,FMath::Max(HipDip,SlideBlend*.77f)));
+        FHitResult H;Origin=GetWorld()->SweepSingleByChannel(H,Eye,Desired,FQuat::Identity,ECC_Camera,FCollisionShape::MakeSphere(14),Q)?H.Location:Desired;
+    }
+    if(IsLocallyControlled()&&Feel.CameraActive&&FVector::DistSquared(Feel.ShotEye,Eye)<FMath::Square(430.)){
+        // Resolve crosshair from the rendered shoulder even during V. The
+        // gameplay ray below still has to clear cover from the player.
+        FHitResult Block;
+        Origin=GetWorld()->LineTraceSingleByChannel(Block,Eye,Feel.ShotEye,ECC_Visibility,Q)?Block.Location:Feel.ShotEye;
+    }
+    FHitResult AimHit;
+    if(GetWorld()->LineTraceSingleByChannel(AimHit,Origin,Origin+Dir*20000,ECC_Visibility,Q))Point=AimHit.Location;
+    const int N=Tool==1?9:1;
+    FVector End=Point;
+    int32 MaterialId=0;
+    TMap<AActor*,float> Hits;
+    bool Keen=false;
+    for(int j=0;j<N;j++){
+        FHitResult H;
+        FVector Ray=(Point-Eye).GetSafeNormal();
+        if(Tool!=1||j)Ray=FMath::VRandCone(Ray,Spread());
+        if(GetWorld()->LineTraceSingleByChannel(H,Eye,Eye+Ray*20100,ECC_Visibility,Q)){
+            if(!j){
+                End=H.ImpactPoint;
+                UMaterialInterface* M=H.GetComponent()?H.GetComponent()->GetMaterial(0):nullptr;
+                const FString Name=M&&M->GetMaterial()?M->GetMaterial()->GetName():FString();
+                MaterialId=(Name.Contains(TEXT("cement"))||Name.Contains(TEXT("road"))||Name.Contains(TEXT("Slab"))||Name.Contains(TEXT("Tarmac")))?1:2;
+            }
+            if(H.GetActor()){
+                const auto* Host=Cast<ASentry>(H.GetActor());
+                const float Soft=Host?Host->Weak(H,Ray):1.f;
+                Keen|=Soft>1.3f;
+                // Cloth gives, brass and enamel throw sparks.
+                if(!j&&Host)MaterialId=Host->Rig||Soft>1.3f?3:4;
+                const float Power=(Gun.Power+(Timmy()?AnimalStage():0))*FMath::Lerp(1.f,Gun.Floor,FMath::Clamp((float(H.Distance)-Gun.Near)/(Gun.Far-Gun.Near),0.f,1.f));
+                Hits.FindOrAdd(H.GetActor())+=Power*Soft;
+            }
+        }
+    }
+    LastSample=LastSample<0?FMath::RandRange(0,2):(LastSample+FMath::RandRange(1,2))%3;
+    const bool Room=GetWorld()->LineTraceTestByChannel(Eye,Eye+FVector(0,0,1250),ECC_Visibility,Q);
+    if(Tool==3||Tool==0){
+        WrenHeat=FMath::Min(1.f,WrenHeat+.201f);
+        if(GetNetMode()==NM_DedicatedServer)RecentShot=.21f;
+    }
+    Shot(End,Tool,LastSample,MaterialId,Room);SendNoise(Tool==1?4900:3600);
+    for(auto& Pair:Hits){
+        if(auto* B=Cast<ASentry>(Pair.Key)){
+            const int OldStamp=AnimalStage();
+            if(Timmy()&&B->Hull>0)ChargeHits=FMath::Min(24,ChargeHits+1);
+            B->Strike(this,Pair.Value);Message(TEXT(""),B->Hull<=0?11:Keen?10:6);
+            if(OldStamp!=AnimalStage()){
+                if(auto* Pilot=Cast<ARelayPilot>(Controller))if(Pilot->CloseTrack)Pilot->CloseTrack->Clip(AnimalStage()==3?365:364,.33f);
+                Message(AnimalStage()==3?TEXT("TIMMY II    /    ANIMAL"):FString::Printf(TEXT("TIMMY II    /    %d"),AnimalStage()+1),-1);
+                ForceNetUpdate();
+            }
+        }
+        else if(auto* R=Cast<ARunner>(Pair.Key)){R->TakeHit(Pair.Value*.58f,this);Message(TEXT(""),6);}
+    }
+}
+void ARunner::Shot_Implementation(FVector Target,int32 Index,int32 Sample,int32 Surface,bool Indoor){
+    if(GetNetMode()==NM_DedicatedServer)return;
+    RunIndex=(Index==3||Index==0)&&RecentShot>.067f?RunIndex+1:0;
+    const auto& Gun=Arsenal::Get(GunId());
+    Feel.Hold=1.1f;
+    if(!HasAuthority()&&(Index==3||Index==0))WrenHeat=FMath::Min(1.f,WrenHeat+.201f);
+    if(Index==3){
+        Recess=.053f;
+        const float Support=(Aiming?.69f:1.f)*(bIsCrouched&&Skid<=0?.86f:1.f)*(Timmy()&&RelayDrive?1.14f:Kit==1?.89f-.056f*Tune():1.f);
+        static constexpr float Pull[]={.04f,.10f,.055f,-.025f,-.08f,-.044f,.022f,.065f};
+        const float Side=Pull[RunIndex%8]*Support;
+        SidePull=FMath::Clamp(SidePull+Side,-.39f,.39f);
+        Feel.Climb+=FMath::Min(FMath::Max(0.f,1.5f-Rise-Feel.Climb),Support*(RunIndex==0?.29f:Gun.Climb+.047f*WrenHeat));
+        Kick+=RunIndex?.077f:.154f;
+        KickSpeed+=Support*(RunIndex==0?1.58f*Gun.Punch:Gun.Punch+WrenHeat*4.f);
+        RollImpulse=Side*1.85f;
+    }else{
+        // The big ones shove. Most of it comes back by itself, so a second shot from the same place is worth waiting for.
+        const float Support=(Aiming?.76f:1.f)*(bIsCrouched&&Skid<=0?.86f:1.f)*(Kit==2?1.f-.07f*Tune():1.f);
+        static constexpr float Lurch[]={.21f,-.12f,.17f,.05f,-.19f,.10f,-.07f};
+        const float Shove=Lurch[(Sample*3+int(Magazine))%7]*Gun.Climb*Support;
+        Feel.Climb+=FMath::Min(FMath::Max(0.f,2.1f*Gun.Climb-Rise-Feel.Climb),Gun.Climb*Support);
+        SidePull=FMath::Clamp(SidePull+Shove,-.8f,.8f);RollImpulse=Shove*2.4f;
+        Kick+=.012f*Gun.Punch*Support;KickSpeed+=Gun.Punch*Support;
+    }
+    const float Force=(Index==3?(Kit==1?.86f:Timmy()&&RelayDrive?1.09f:1.f):Index==0?1.05f:Index==1?1.87f:1.54f)*(Aiming?.79f:1.f);
+    Feel.ImpulseRate=FMath::Min(69.f,Feel.ImpulseRate+Force*(RunIndex?20.f:43.f));
+    static constexpr float Torque[]={.68f,-.45f,.28f,.66f,-.61f,.47f,-.17f,-.44f,.19f};
+    Feel.YawRate+=54.f*Force*Torque[(RunIndex+Sample)%9];
+    Feel.Blowback=.087f;
+    Muzzle=Index==3?.057f:.073f;RecentShot=.21f;
+    ChoirMix::Play(Cast<ARelayPilot>(UGameplayStatics::GetPlayerController(this,0)),this,Index,Sample,Indoor);
+    const FVector Start=MuzzleAt();
+    // Keep the emitter at the visible muzzle, even on the first frame after V.
+    if(Flare&&Fracture<.63f){Flare->SetWorldLocation(Start);Flare->SetLightColor(DW::C(0xFFD29C));Flare->SetIntensity(Index==1?11400:5100);}
+    for(TActorIterator<ADistrict> I(GetWorld());I;++I){
+        I->Emit(Start,Target,Index==1?1:0,Surface);
+        break;
+    }
+    const int Strike=(Sample+RunIndex)%4;
+    if(FParse::Param(FCommandLine::Get(),TEXT("DistrictLine")))UE_LOG(LogTemp,Display,TEXT("CONTACT shot tool=%d surface=%d range=%.1f"),Index,Surface,FVector::Dist(Start,Target));
+    if(Surface==3&&ChoirMix::FieldCue(this,Target,202+Strike,3210,RunIndex%3?.31f:.44f))return;
+    if(Surface&&FVector::Dist(Start,Target)<9200){
+        if(ChoirMix::FieldCue(this,Target,Surface==1?428+Strike:432+Strike,3520,Surface==1?.194f:.268f)){
+            ChoirMix::FieldCue(this,Target,Surface==1?376+Strike:202+Strike,3100,.121f);
+            // Emit already supplied this strike. Avoid a second combat Niagara system
+            // for each mark on the pavement. Armor breaks retain their own emitter.
+            return;
+        }
+    }
+    if(Surface&&FVector::Dist(Start,Target)<9200){
+        if(Surface!=3)Shatter(Target+(Start-Target).GetSafeNormal()*6,Surface==1?.24f:.42f);
+        const FString Impact=FString(Surface==1?TEXT("Grit"):TEXT("Alloy"))+FString::FromInt(Sample);
+        const FVector Point=Target+(Start-Target).GetSafeNormal()*12;
+        FTimerHandle After;
+        GetWorldTimerManager().SetTimer(After,FTimerDelegate::CreateWeakLambda(this,[this,Point,Impact](){
+            DW::At(this,Impact,Point,.26f,FMath::FRandRange(.94f,1.05f));
+        }),.028f+FVector::Dist(Start,Point)/34000.f,false);
+    }
+}

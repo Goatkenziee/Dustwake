@@ -1,0 +1,40 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Dustwake · Choir District</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0b1013;color:#f3eee2;font:16px/1.5 system-ui,sans-serif;--ice:#8ee8d3;--red:#ff7655}main{width:min(1460px,94%);margin:auto;padding:3vw 0 6vw}header,nav,.controls,figcaption,.head{display:flex;align-items:center;flex-wrap:wrap;gap:10px}header,.head,figcaption{justify-content:space-between}header{border-block:1px solid #354348;padding:14px 0}strong,.code,figcaption,small{font:600 13px/1.5 Consolas,monospace;letter-spacing:.09em;text-transform:uppercase}strong{color:var(--red)}.code{color:var(--ice)}h1{font-size:clamp(34px,5vw,76px);letter-spacing:-.06em;margin:20px 0;line-height:1.1}h2{font-size:32px;letter-spacing:-.04em;margin:0}small,p{color:#aec1c4}p{max-width:78ch;margin:10px 0 20px}.pair{display:grid;grid-template-columns:1fr 1fr;gap:1.2vw;margin:15px 0}figure{margin:0;min-width:0;background:#141f25;border:1px solid #2d4149}figure[data-on=true]{border-color:var(--ice)}video,img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover}figcaption{padding:10px 16px}a{color:var(--ice)}button{font:600 15px system-ui;border:1px solid #3e5259;background:#162328;color:#f6f3e7;padding:11px 17px;cursor:pointer}button:hover{border-color:#fff}button[aria-pressed=true]{background:var(--ice);color:#15262a;border-color:var(--ice)}button.primary{background:var(--red);color:#101618;border-color:var(--red)}input{flex:1;min-width:130px;accent-color:var(--ice)}section{margin-top:36px;border-top:1px solid #354348;padding-top:22px}.kit{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin-bottom:12px}.kit button{padding:17px 10px;text-align:left}.kit b{display:block;font:13px Consolas;margin-bottom:8px}audio{width:min(100%,500px)}@media(max-width:800px){.pair{grid-template-columns:1fr}.kit{grid-template-columns:repeat(3,1fr)}}
+</style>
+<main><header><strong>/// &nbsp; DUSTWAKE &nbsp; / &nbsp; FIELD REVIEW</strong><span class="code">CHOIR DISTRICT &nbsp; · &nbsp; WIN64</span></header>
+<div class=head><h1>Listen to the difference</h1><nav><button id="battle" aria-pressed="true">Bellmother</button><button id="motion" aria-pressed="false">Sprint · slide · roll</button></nav></div>
+<div class=pair>
+<figure id=bf><video playsinline preload=auto id=before muted src="BeforeBattle.mp4"></video><figcaption>01 &nbsp; / &nbsp; Dustwake 0.9<a id=oldfile href="BeforeBattle.mp4">Open film</a></figcaption></figure>
+<figure id=af data-on=true><video playsinline preload=auto id=after src="LabBattle.mp4"></video><figcaption>02 &nbsp; / &nbsp; Production branch<a id=newfile href="LabBattle.mp4">Open film</a></figcaption></figure>
+</div>
+<div class=controls><button class=primary id=play>Play both</button><button id=restart>↺</button><input aria-label="Timeline" id=track type=range min=0 step=.01 value=0 max=15><output id=stamp>0.0 s</output><button id=left aria-pressed=false>Hear 0.9</button><button id=right aria-pressed=true>Hear Lab</button></div>
+<p id=note>Watch the first magazine, the service lane behind the machine and the green burst above the yard. Each run ends just after the overhead burst.</p>
+<small>UNREAL ENGINE &nbsp; / &nbsp; 1280 × 720 &nbsp; / &nbsp; 30 FPS</small>
+<p>Each run uses scripted controls and the uninterrupted output of the packaged game. Frames and the stereo master were recorded together at a fixed simulation rate with the score off. These films show game behavior. They cannot show real-time stutters. Switch between original mixes while both videos play.</p>
+<section><div class=head><h2>TIMMY II</h2><nav><button id=base aria-pressed=true>1 &nbsp; / &nbsp; Base</button><button id=flux aria-pressed=false>A &nbsp; / &nbsp; Animal + Flux</button></nav></div>
+<p>One shot, then a burst. Choose a take below to hear it through Unreal. Use <b>L</b> at the relay to rate, favorite and equip it in Dustwake.</p>
+<div class=kit id=kits></div><div class=controls><audio controls id=audio preload=auto src="TIMMY II.wav"></audio><span class=code id=active>ENGINE MASTER &nbsp; / &nbsp; ALL 12</span></div>
+</section><section><div class=head><h2>On the relay</h2><small>STUDIO &nbsp; / &nbsp; COURIER FITTING</small></div><div class=pair>
+<figure><a href="Studio.png"><img loading=lazy src="Studio.png" alt="Audio Studio in the game"></a><figcaption>Audio Studio &nbsp; / &nbsp; 54 choices</figcaption></figure>
+<figure><a href="Fitting2.png"><img loading=lazy src="Fitting2.png" alt="Courier holding TIMMY II in fitting view"></a><figcaption>Courier &nbsp; / &nbsp; Tidal and carrier</figcaption></figure></div>
+<p>Real-time battle test on Radeon RX 6500 XT at 720p averaged 69.85 FPS. The 95th percentile was 17.45 ms. The worst frame took 383.11 ms. A substantial hitch remains.</p></section>
+</main>
+<script>
+const $=id=>document.getElementById(id),v=[$('before'),$('after')],a=$('audio'),toggle=(k,b)=>$(k).setAttribute('aria-pressed',b);
+let mode=0,selection=-1,bound=Infinity,playing=false;
+function sound(i){v.forEach((m,j)=>m.muted=i!==j);toggle('left',!i);toggle('right',!!i);$('bf').dataset.on=!i;$('af').dataset.on=!!i}
+function stop(){v.forEach(m=>m.pause());playing=false;$('play').textContent='Play both'}
+function seek(t){v.forEach(m=>m.currentTime=Math.min(t,m.duration||t));$('track').value=t}
+function load(m){stop();a.pause();v.forEach((e,i)=>{e.src=(i?'Lab':'Before')+m+'.mp4';$(i?'newfile':'oldfile').href=e.src});toggle('battle',m=='Battle');toggle('motion',m=='Motion');$('track').value=0;$('note').textContent=m=='Battle'?'Compare the magazine timing, the damaged water main and the green flare. Each run ends just after the overhead burst.':'Watch the grip during the sprint and the equipment as the courier drops into a slide and rolls through the intake lane.'}
+$('left').onclick=()=>sound(0);$('right').onclick=()=>sound(1);$('battle').onclick=()=>load('Battle');$('motion').onclick=()=>load('Motion');
+$('restart').onclick=()=>seek(0);$('track').oninput=e=>seek(+e.target.value);
+$('play').onclick=()=>{if(playing)return stop();a.pause();if(v.every(m=>m.ended))seek(0);playing=true;$('play').textContent='Pause';v.forEach(m=>{if(!m.ended)m.play().catch(stop)})};
+v.forEach(m=>{m.onloadedmetadata=()=>$('track').max=Math.max(...v.map(u=>u.duration||0));m.ontimeupdate=()=>{let t=Math.max(...v.map(u=>u.currentTime));$('track').value=t;$('stamp').value=t.toFixed(1)+' s';if(v.every(u=>u.ended))stop()}});
+const names=['Ramjet','Deep bore','Needle','Iron jaw','Undertow','Switchback'];
+function take(i){stop();selection=i;let n=mode*6+i;bound=(n+1)*2.5+.12;a.currentTime=n*2.5+.12;a.play();$('active').textContent=(mode?'A + FLUX  /  ':'1  /  ')+names[i];names.forEach((s,j)=>toggle('kit'+j,i==j))}
+function switcher(m){mode=m;toggle('base',!m);toggle('flux',!!m);if(selection>=0)take(selection)}
+$('base').onclick=()=>switcher(0);$('flux').onclick=()=>switcher(1);
+names.forEach((name,i)=>{let b=document.createElement('button');b.innerHTML='<b>0'+(i+1)+' &nbsp; ▶</b>'+name;b.id='kit'+i;b.onclick=()=>take(i);$('kits').append(b)});
+a.onplay=stop;setInterval(()=>{if(!a.paused&&a.currentTime>=bound){a.pause();bound=Infinity}},24);sound(1)
+</script></html>

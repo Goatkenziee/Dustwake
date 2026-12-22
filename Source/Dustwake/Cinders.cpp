@@ -1,0 +1,289 @@
+#include "Foundry.h"
+#include "DistrictWind.h"
+#include "ChoirMix.h"
+#include "Components/InstancedStaticMeshComponent.h"
+#include "Camera/PlayerCameraManager.h"
+#include "NiagaraFunctionLibrary.h"
+#include "NiagaraSystem.h"
+static void ChoirFragment(UWorld* World,FVector Spot,float Width){
+    if(!World||!FApp::CanEverRender())return;
+    static TWeakObjectPtr<UNiagaraSystem> Flecks;
+    if(!Flecks.IsValid())Flecks=LoadObject<UNiagaraSystem>(nullptr,TEXT("/Game/Variant_Combat/VFX/NS_Damage.NS_Damage"));
+    if(Flecks.IsValid()){
+        auto* Cloud=UNiagaraFunctionLibrary::SpawnSystemAtLocation(World,Flecks.Get(),Spot,FRotator(72,0,0),FVector(Width),true,true,ENCPoolMethod::AutoRelease,false);
+        if(FParse::Param(FCommandLine::Get(),TEXT("DustwakeTest")))UE_LOG(LogTemp,Display,TEXT("CHOIR fragments=%d"),int(Cloud!=nullptr));
+    }
+}
+
+void ADistrict::PrimeVfx(){
+    if(!FApp::CanEverRender()||GetNetMode()==NM_DedicatedServer)return;
+    // Load the pooled emitter while the district streams, away from play.
+    // Keep the first machine destruction from blocking on Niagara setup.
+    ChoirFragment(GetWorld(),FVector(-10400,10,-2600),.08f);
+    Emit(FVector::ZeroVector,FVector::ZeroVector,0,0);
+}
+void ADistrict::LightAt(FVector Where,FLinearColor Color,float Strength,float Radius,float Life)
+{
+    if(!FApp::CanEverRender()||GetNetMode()==NM_DedicatedServer)return;
+    int Slot=LightSlot++%6;
+    if(!LightPool[Slot]){
+        auto* L=NewObject<UPointLightComponent>(this);
+        L->SetupAttachment(RootComponent);L->SetMobility(EComponentMobility::Movable);
+        L->SetCastShadows(false);L->RegisterComponent();LightPool[Slot]=L;
+    }
+    auto* L=LightPool[Slot].Get();
+    L->SetWorldLocation(Where);L->SetLightColor(Color);
+    L->SetAttenuationRadius(Radius);L->SetIntensity(Strength);
+    LightLife[Slot]=Life;
+    SetActorTickEnabled(true);
+}
+
+void ADistrict::GreenSignal_Implementation(FVector At,bool Royal)
+{
+    if(GetNetMode()==NM_DedicatedServer)return;
+    if(Flights.Num()>=12)Flights.RemoveAt(0);
+    Flights.Add({At,0.f,Royal});
+    Emit(At,At,3,2);
+    ChoirFragment(GetWorld(),At,Royal?3.35f:1.75f);
+    if(Royal)for(int S:{-1,1}){ChoirFragment(GetWorld(),At+FVector(0,S*137,48),1.6f);Emit(At+FVector(0,S*137,0),At,7,0);}
+    LightAt(At,DW::C(0x68FF90),490000,1080,.38f);
+    ChoirMix::Signal(this,At,false,false,Royal);
+    DW::At(this,TEXT("Down"),At,.68f,Royal?.58f:.9f);
+    if(FParse::Param(FCommandLine::Get(),TEXT("DustwakeTest")))UE_LOG(LogTemp,Display,TEXT("CROWN green signal royal=%d at=%s"),Royal,*At.ToString());
+}
+
+void ADistrict::Emit(FVector A,FVector B,int Effect,int Surface)
+{
+    if(GetNetMode()==NM_DedicatedServer||!FApp::CanEverRender())return;
+    if(!Shards[0]){
+        static const int Tint[]={0xD99A54,0xB4B9B0,0xE57F45,0xAA9988,0xFFF8BE,0x25FF76,0xFF9D22,0xFF3404,0x443F3A,0x23FF7F,0xFFB456,0xFFAF32};
+        const TCHAR* Cards[]={TEXT("Plume"),TEXT("Plume"),TEXT("Soot"),TEXT("Sunburst"),TEXT("Sunburst"),TEXT("Flake")};
+        for(int k=0;k<12;k++){
+            auto* M=Shards[k]=NewObject<UInstancedStaticMeshComponent>(this);
+            M->SetupAttachment(RootComponent);
+            M->SetStaticMesh(DW::Shape(k>=6?4:k==3?0:2));
+            if(k>=6){
+                auto* Mat=Foundry::Film(M,Cards[k-6],Tint[k],1,k==8?1.f:k==7?1.32f:k==6?2.6f:6.5f);
+                M->SetMaterial(0,Mat);
+            }else M->SetMaterial(0,DW::Surface(M,Tint[k],k==3?0:1));
+            M->SetCastShadow(false);M->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+            M->SetGenerateOverlapEvents(false);M->SetCanEverAffectNavigation(false);
+            M->SetMobility(EComponentMobility::Movable);M->RegisterComponent();
+        }
+        Cinders.Reserve(480);
+    }
+    SetActorTickEnabled(true);
+    const FVector Ray=B-A;
+    auto Add=[this](FVector Point,FVector V,float Life,float Size,int Kind){
+        if(Cinders.Num()<478)Cinders.Add({Point,V,0.f,Life,Size,uint8(Kind)});
+    };
+    if(Effect==5){
+        // The forward velocity and the lifetime end the fire at the actual blocking trace.
+        if(Cinders.Num()>334)return;
+        const float Span=Ray.Length();
+        if(Span<1)return;
+        const float T=FMath::Clamp(Span/4100.f,.063f,.49f);
+        for(int i=0;i<4;i++){
+            const FVector V=Ray/T+FMath::VRand()*FMath::FRandRange(55.f,228.f);
+            Add(A,V,T*FMath::FRandRange(.84f,1.f),FMath::FRandRange(54.f,112.f),i?7:6);
+        }
+        Add(A,Ray/T+FMath::VRand()*106,T*.67f,62,6);
+        Add(B,FVector(0,0,157)+FMath::VRand()*100,.62f,125,8);
+        Add(B,FVector(0,0,170)+FMath::VRand()*94,.25f,162,7);
+        Add(B,FVector(0,0,242)+FMath::VRand()*265,.44f,2.6f,0);
+        return;
+    }
+    if(Effect==6){
+        Add(B,FVector(0,0,7),.155f,67,11);
+        return;
+    }
+    if(Effect==7){
+        for(int j=0;j<3;j++)Add(A,FVector(0,0,42)+FMath::VRand()*85,.41f,57,8);
+        return;
+    }
+    if(Effect==8){
+        // A ring that rolls outward along the ground.
+        for(int j=0;j<34&&Cinders.Num()<470;j++){
+            const float T0=2*PI*j/34+FMath::FRandRange(-.06f,.06f);
+            const FVector Way(FMath::Cos(T0),FMath::Sin(T0),0);
+            Add(A+Way*70,Way*FMath::FRandRange(1130.f,1290.f)+FVector(0,0,FMath::FRandRange(6.f,46.f)),FMath::FRandRange(.62f,.86f),FMath::FRandRange(38.f,64.f),8);
+            if(j%3==0)Add(A+Way*50,Way*FMath::FRandRange(700.f,1500.f)+FVector(0,0,FMath::FRandRange(120.f,420.f)),.6f,FMath::FRandRange(1.f,2.6f),j%2?3:0);
+        }
+        return;
+    }
+    const bool Burst=Effect>=3;
+    if(!Burst&&Ray.Size()>2){
+        const float Time=Effect==2?.085f:.032f;
+        if(Effect==2)Add(A,Ray/Time,Time,1.28f,Effect);
+        else if(Ray.Size()>220){
+            const FVector Exit=Ray.GetSafeNormal();
+            // Short exposure of expanding gas, followed by a detached slow wisp.
+            // Every accepted shot gets one hot frame even on a slow renderer.
+            const float Puff=(Effect==1?1.44f:1.f)*FMath::FRandRange(.54f,.95f);
+            const auto Port=A+Exit*4.5;
+            Add(Port,Exit*207.+FVector(0,FMath::FRandRange(-54.f,54.f),25),.019f,9.8f*Puff,6);
+            Add(Port+Exit*5.,Exit*273.+FVector(0,FMath::FRandRange(-83.f,83.f),64),.029f,15.7f*Puff,7);
+            Add(A+Exit*12.,Exit*114.+FVector(0,FMath::FRandRange(-17.f,22.f),53),.277f,10.8f*Puff,8);
+            if(Ray.Size()>2600)Add(A+Ray*.54,Ray*(.46/Time),Time,.23f,0);
+        }
+    }
+    if(!Surface&&!Burst)return;
+    const FVector Point=Burst?A:B-Ray.GetSafeNormal()*8.;
+    const bool Steel=Surface==3;
+    if(Surface==4&&!Burst){
+        // A robe takes the round: dust beaten out of old cloth, and a few embers from what burns inside.
+        const FVector Way=Ray.GetSafeNormal();
+        Add(Point,-Way*70+FVector(0,0,34),.34f,34.f,8);Add(Point+Way*22,Way*190+FVector(0,0,26),.42f,30.f,8);
+        for(int j=0;j<7;j++)Add(Point,(FMath::VRand()*.8-Way*.5+FVector(0,0,.5))*FMath::FRandRange(120.f,460.f),FMath::FRandRange(.2f,.5f),FMath::FRandRange(.5f,1.5f),4);
+        LightAt(Point,DW::C(0xFF7A30),9000.f,150.f,.06f);
+        return;
+    }
+    if(Steel){
+        Add(Point,FVector::ZeroVector,.106f,103,10);
+        Add(Point,FVector(0,0,8),.158f,67,11);
+        Add(Point,FVector(12,-4,85),.56f,114,8);
+        // Light beyond the bright lens. Throw hot fragments across the surface, then down.
+        FVector Across,Along;
+        const FVector Front=Ray.GetSafeNormal();
+        Front.FindBestAxisVectors(Across,Along);
+        const float Spin=FMath::FRandRange(-PI,PI);
+        for(int j=0;j<7;j++){
+            const float A0=Spin+2*PI*j/7+FMath::FRandRange(-.29f,.29f);
+            const FVector Eject=Across*FMath::Cos(A0)+Along*FMath::Sin(A0);
+            const FVector V=Eject*FMath::FRandRange(777.f,1490.f)-Front*FMath::FRandRange(203.f,481.f);
+            Add(Point-Front*11.,V,FMath::FRandRange(.148f,.286f),FMath::FRandRange(34.f,59.f),10);
+        }
+        LightAt(Point,DW::C(0xFFA339),140000,490,.085f);
+        if(FParse::Param(FCommandLine::Get(),TEXT("CrownTest")))UE_LOG(LogTemp,Display,TEXT("CROWN armor hit sparks"));
+    }
+    if(!Burst&&Surface&&!Steel&&Cinders.Num()<455){
+        auto Push=Ray.GetSafeNormal();
+        if(Surface==1){
+            Add(Point+FVector(0,0,8),FVector(0,0,64)-Push*16,.53f,49.f,8);
+            Add(Point+FVector(0,0,9),FVector(0,FMath::FRandRange(-51.f,51.f),109)+Push*69,.32f,35.f,8);
+        }else if(Surface==2){
+            Add(Point-Push*5,FVector(0,0,49)-Push*19,.36f,25.f,8);
+            Add(Point-Push*4,FVector::ZeroVector,.047f,27.f,10);
+            FVector Across,Along;
+            Push.FindBestAxisVectors(Across,Along);
+            for(int j=0;j<4;j++){
+                const float Angle=FMath::FRandRange(-PI,PI);
+                const auto Dir=Across*FMath::Cos(Angle)+Along*FMath::Sin(Angle);
+                Add(Point-Push*5,Dir*FMath::FRandRange(516.f,935.f)-Push*214+FVector(0,0,138),.084f+j*.026f,FMath::FRandRange(8.f,16.f),10);
+            }
+            LightAt(Point-Push*12,DW::C(0xFFAF61),23500.f,173.f,.068f);
+        }
+    }
+    if(Burst){
+        Add(A,FVector::ZeroVector,.215f,366,Effect==4?9:10);
+        for(int i=0;i<7;i++)Add(A,FMath::VRand()*264+FVector(0,0,98),.88f,207,8);
+    }
+    for(int k=0;k<(Burst?44:Steel?12:Surface==2?8:4);++k){
+        FVector V=(FMath::VRand()+FVector(0,0,.39)-(Burst?FVector::ZeroVector:Ray.GetSafeNormal()*.54))*FMath::FRandRange(139.f,Burst?912.f:Steel?1150.f:364.f);
+        const bool Stone=Surface==1?k>1:!Steel&&k%5==0;
+        int Type=Effect==4?1:Stone?3:Steel&&k%3==1?4:0;
+        Add(Point,V,FMath::FRandRange(.14f,Burst?.79f:Steel?.46f:.32f),FMath::FRandRange(.39f,Stone?2.3f:Steel?2.7f:1.04f),Type);
+    }
+}
+
+void ADistrict::Tick(float Delta)
+{
+    Super::Tick(Delta);
+    bool ActiveLight=false;
+    for(int j=0;j<6;j++)if(LightLife[j]>0){
+        auto* Lamp=LightPool[j].Get();
+        const float Old=LightLife[j];
+        LightLife[j]=FMath::Max(0.f,Old-Delta);
+        Lamp->SetIntensity(Lamp->Intensity*LightLife[j]/Old);
+        ActiveLight=true;
+    }
+    if(!Shards[0])return;
+    int Used[12]={};
+    auto* Cam=UGameplayStatics::GetPlayerCameraManager(this,0);
+    FVector Eye=Cam?Cam->GetCameraLocation():FVector::ZeroVector;
+    if(Gale)Gale->Update(Delta,GetWorld()->GetTimeSeconds(),Eye);
+    auto Draw=[&](int Kind,FVector P,FRotator Turn,FVector Scale){
+        auto* M=Shards[Kind];const int i=Used[Kind]++;
+        const FTransform Pose(Turn,P,Scale*.01);
+        if(i==M->GetInstanceCount())M->AddInstance(Pose,true);
+        else M->UpdateInstanceTransform(i,Pose,true,false,true);
+    };
+    auto Card=[&](int Kind,FVector P,float Size,float Angle){
+        FQuat Facing=FQuat::FindBetweenNormals(FVector::UpVector,(Eye-P).GetSafeNormal());
+        Draw(Kind,P,(Facing*FQuat(FVector::UpVector,Angle)).Rotator(),FVector(Size,Size,1.));
+    };
+    for(int n=Flights.Num()-1;n>=0;n--){
+        auto& F=Flights[n];float Start=F.Time;F.Time+=Delta;
+        const float T=F.Time,H=F.Royal?2560.f:1550.f;
+        if(T>5.8f){Flights.RemoveAtSwap(n);continue;}
+        auto Place=[&](float S){
+            float A=FMath::Clamp(S/1.27f,0.f,1.f);
+            return F.Origin+FVector(43.*S,24.*FMath::Sin(2.7*S),H*(2*A-A*A)-FMath::Max(0.f,S-1.27f)*86.f);
+        };
+        const auto Core=Place(T);
+        const float Life=FMath::Min(1.f,(5.8f-T)*1.6f),Size=(F.Royal?39:20)*Life;
+        Draw(5,Core,FRotator::ZeroRotator,FVector(Size));
+        Card(9,Core,Size*(8.+FMath::Sin(10*T)),T*1.7f);
+        for(int j=1;j<=21;j++){
+            float Past=T-.022f*j;
+            if(Past<0)break;
+            FVector P=Place(Past),Path=Place(Past+.022f)-P;
+            double D=Size*(1.-j/22.)*.39;
+            Draw(5,P+.5*Path,Path.Rotation(),FVector(Path.Size()*1.37+D,D,D));
+        }
+        if(int(T*32)!=int(Start*32)&&Cinders.Num()<464){
+            Cinders.Add({Core,FMath::VRand()*125+FVector(0,0,-74),.0f,.68f,5.5f,5});
+            Cinders.Add({Core,FVector(64,21,16),.0f,1.31f,86.f,8});
+        }
+        if(T>=1.27f&&Start<1.27f){
+            ChoirMix::Signal(this,Core,true,false,F.Royal);
+            LightAt(Core,DW::C(0x55FFB3),F.Royal?2400000.f:1150000.f,H+900.f,.43f);
+            for(int i=0;i<9&&Cinders.Num()<430;i++){
+                Cinders.Add({Core,FMath::VRand()*205+FVector(80,0,86),0,1.7f,82,8});
+            }
+            for(int j=0;j<38&&Cinders.Num()<475;j++){
+                auto V=FMath::VRand()*FMath::FRandRange(540.f,975.f);
+                Cinders.Add({Core,V,0,.98f,12.f,5});
+                Cinders.Add({Core,V,0,.68f,92.f,9});
+            }
+        }
+    }
+    for(int n=Cinders.Num()-1;n>=0;n--){
+        auto& C=Cinders[n];
+        float T=C.Age;
+        if(T>=C.Duration){Cinders.RemoveAtSwap(n,1,EAllowShrinking::No);continue;}
+        double Fade=1.-T/C.Duration;
+        FVector P=C.Origin+C.Speed*T,V=C.Speed;
+        if(C.Kind>=6){
+            float S=C.Size*FMath::Pow(float(Fade),.47f);
+            if(C.Kind==10&&C.Speed.SizeSquared()>10000){
+                P.Z-=T*T*799.;
+                const FVector Axis=C.Speed-FVector(0,0,T*1598.);
+                const FVector Tail=Axis*.047*Fade;
+                Draw(0,P-Tail*.5,Axis.Rotation(),FVector(Tail.Length(),S*.112,S*.112));
+            }
+            if(C.Kind==8){P.Y+=T*T*(93.+195.*FDistrictWind::Force(GetWorld()->GetTimeSeconds()));P.X-=T*T*57.;}
+            if(C.Kind<=8){
+                if(C.Duration<.036f)S*=1.17f;
+                else {S*=.45f+3.1f*(1.f-Fade);P.Z+=T*T*182.;}
+            }
+            Card(C.Kind,P,S,T*2.7f+C.Speed.Y*.09f);
+        }else{
+            const bool Beam=C.Duration<.13f,Chip=C.Kind==3;
+            if(!Beam){P.Z-=T*T*575;V.Z-=T*1150;}
+            double Width=C.Size*(Beam?1.:FMath::Sqrt(Fade));
+            double L=Beam?FMath::Min(C.Kind==2?260.:163.,V.Length()*(C.Duration-T)):Chip?Width*1.3:Width+V.Length()*.061*Fade;
+            if(Beam)P+=V.GetSafeNormal()*L*.5;
+            FRotator Turn=V.Rotation();
+            if(Chip){Turn.Roll+=T*612;Turn.Yaw+=T*377;}
+            Draw(C.Kind,P,Turn,FVector(L,Width,Chip?Width*.58:Width));
+        }
+        C.Age+=Delta;
+    }
+    for(int k=0;k<12;k++){
+        auto* M=Shards[k];int Old=M->GetInstanceCount();
+        if(Old>Used[k]){TArray<int32> Drop;for(int j=Old-1;j>=Used[k];j--)Drop.Add(j);M->RemoveInstances(Drop,true);}
+        if(Used[k])M->MarkRenderStateDirty();
+    }
+    if(!Gale&&!ActiveLight&&!Cinders.Num()&&!Flights.Num())SetActorTickEnabled(false);
+}
