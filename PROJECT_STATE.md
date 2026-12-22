@@ -5,7 +5,7 @@ What was done last, and what is open right now. How to work with the project: [H
 ## Newest
 
 - The game is moving from the street to an indoor map: **Saint Cecilia**, an abandoned hospital with a giant warehouse. The street stays playable and stays the default map until the new one is ready.
-- The whole building is generated and assembled in Unreal as `/Game/Cecilia/Cecilia`: 60 rooms, 2,969 pieces, 365 lights. **No light bake has finished yet**, so nobody has seen it lit inside Unreal. The two pictures in the README come from the generator's own preview.
+- The whole building is generated and assembled in Unreal as `/Game/Cecilia/Cecilia`: 60 rooms, 2,969 pieces, 365 lights. A quick light bake is through (half density, preview quality). **Nobody has looked at the lit rooms inside Unreal yet**, and the final bake is still to do. The two pictures in the README come from the generator's own preview.
 - `Site.h` and `CeciliaMarks.inl` give the game its positions per map: 24 starts at 6 entrances, 2 ways out, 53 loot places, 27 enemies.
 - The project is on GitHub without Epic's files; `setup.ps1` restores them.
 

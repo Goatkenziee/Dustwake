@@ -7,6 +7,7 @@ Reads what the offline workshops wrote (Saved/World, Saved/Kit, Supply/scans) an
 import json
 import math
 import os
+import struct
 import time
 import traceback
 from pathlib import Path
@@ -227,14 +228,18 @@ def mesh():
     skins = [load(f'{ROOT}/L_{l.split()[1]}') for l in (SAVED / 'World/surfaces.txt').read_text('utf-8').splitlines()]
     level = json.loads((SAVED / 'World/cecilia.json').read_text('utf-8'))
     done = 0
+    points = 0
     for r in level['rooms']:
         f = SAVED / 'World/shell' / f"{r['name']}.room"
         path = f"{ROOT}/Room/SM_{r['name']}"
         if want('rooms') and newer(f, path):
-            m = K.mesh(path, [str(f)], skins, [], [2.], max(32, min(2048, int(r['map'] * float(os.environ.get('TEXEL', '1'))) // 4 * 4)), 0)
+            # The room file itself knows how large its light map is: int32 magic, vertices, triangles, side.
+            side = max(32, min(2048, int(struct.unpack('<4i', f.open('rb').read(16))[3] * float(os.environ.get('TEXEL', '1'))) // 4 * 4))
+            m = K.mesh(path, [str(f)], skins, [], [2.], side, 0)
+            points += side * side
             A.save_loaded_asset(m, False)
             done += 1
-    print('WORLD rooms', done)
+    print('WORLD rooms', done, 'with', round(points / 1e6, 1), 'million light map points')
     slots = [load(f'{ROOT}/K_{s}') for s in SLOTS]
     done = 0
     for f in sorted((SAVED / 'Kit').glob('*_0.kit')):

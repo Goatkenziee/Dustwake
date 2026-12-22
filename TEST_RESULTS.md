@@ -12,6 +12,7 @@ PC for all rows: Ryzen 5 5500, 16 GB, RX 6500 XT 4 GB, Windows 11, Direct3D 11. 
 | 22 Dec 2026 | M3 | `line`, `boss` | **not run** with the new enemies |
 | 22 Dec 2026 | hospital | level assembled by script: 60 rooms, 2,969 pieces, 365 lights | pass |
 | 22 Dec 2026 | hospital | crews, loot and enemies stand free of furniture (24 starts, 53 caches, 27 enemies) | pass |
+| 22 Dec 2026 | hospital | quick light bake, half density, preview quality | finishes in 2 min 44 s with 20.5 MB of light maps and no failed materials. The lit rooms have **not** been looked at in Unreal yet |
 | 22 Dec 2026 | GitHub version | leak check: no Epic files, tokens, e-mail addresses or home folders | clean |
 | 22 Dec 2026 | GitHub version | fresh clone, `setup.ps1 -Build`, start | **not tested yet** |
 | 22 Dec 2026 | GitHub version | game target compiles | pass. The editor target has **not** been compiled since `Site.h` was added |
