@@ -9,10 +9,11 @@ inline void split_smooth(const Hull& m, const Edges& e, Sets& s, const function<
         if (hit == 2 && same(i, o)) s.join(i, o);
     }
 }
+inline int hush(const char*, ...) { return 0; }  // xatlas talks a lot
 // Cuts the given faces with xatlas and adds their charts to the hull.
 inline void cut_open(Hull& m, const vector<int>& some) {
     if (some.empty()) return; std::map<array<int, 2>, int> id; vector<V> P, N; vector<uint32_t> I; V o = m.p[m.t[some[0]][0]]; for (int i : some) for (int k = 0; k < 3; k++) { auto it = id.emplace(array<int, 2>{m.t[i][k], m.tn[i][k]}, int(P.size())); if (it.second) { P.push_back(m.p[m.t[i][k]] - o); N.push_back(m.n[m.tn[i][k]]); } I.push_back(it.first->second); }
-    auto* a = xatlas::Create(); xatlas::SetPrint([](const char*, ...) { return 0; }, false); xatlas::MeshDecl d; d.vertexPositionData = P.data(); d.vertexNormalData = N.data(); d.vertexPositionStride = d.vertexNormalStride = sizeof(V); d.vertexCount = uint32_t(P.size()); d.indexData = I.data(); d.indexCount = uint32_t(I.size()); d.indexFormat = xatlas::IndexFormat::UInt32;
+    auto* a = xatlas::Create(); xatlas::SetPrint(hush, false); xatlas::MeshDecl d; d.vertexPositionData = P.data(); d.vertexNormalData = N.data(); d.vertexPositionStride = d.vertexNormalStride = sizeof(V); d.vertexCount = uint32_t(P.size()); d.indexData = I.data(); d.indexCount = uint32_t(I.size()); d.indexFormat = xatlas::IndexFormat::UInt32;
     xatlas::AddMesh(a, d); xatlas::ChartOptions c; c.normalSeamWeight = 4; c.maxIterations = 4; c.maxCost = 8; c.normalDeviationWeight = 1.2f; c.straightnessWeight = 3; xatlas::ComputeCharts(a, c); xatlas::PackOptions q; q.texelsPerUnit = 64; q.rotateChartsToAxis = false; q.rotateCharts = false; q.bilinear = false; xatlas::PackCharts(a, q);
     auto& M = a->meshes[0]; int base = int(m.uv.size()), first = 0; for (int c : m.chart) first = max(first, c + 1); for (uint32_t i = 0; i < M.vertexCount; i++) m.uv.push_back({M.vertexArray[i].uv[0] / 64, M.vertexArray[i].uv[1] / 64}); for (size_t i = 0; i < some.size(); i++) { for (int k = 0; k < 3; k++) m.tu[some[i]][k] = base + M.indexArray[i * 3 + k]; m.chart[some[i]] = first + max(M.vertexArray[M.indexArray[i * 3]].chartIndex, 0); }
     xatlas::Destroy(a);

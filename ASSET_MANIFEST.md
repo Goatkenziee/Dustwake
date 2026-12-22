@@ -40,6 +40,7 @@ Where everything comes from and what may be done with it. `CREDITS.txt` holds th
 | Code | Licence | Where |
 |---|---|---|
 | xatlas, Jonathan Young and contributors | MIT, notice at the top of the files | `Art/Milestone1/Atelier/xatlas.*` |
+| MikkTSpace, Morten S. Mikkelsen | zlib licence, notice at the top of the files | `Art/Milestone1/Atelier/mikktspace.*` |
 
 ## Epic Games content: not in this repository
 

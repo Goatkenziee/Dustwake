@@ -1,9 +1,15 @@
 """Puts the words on the pictures: every NAME.ppm with a NAME.txt beside it becomes NAME.png."""
-import ctypes, glob, os, sys
+import glob, os, sys
 from PIL import Image, ImageDraw, ImageFont
-ctypes.windll.kernel32.SetPriorityClass(-1, 0x4000)
+if os.name == 'nt':
+    import ctypes; ctypes.windll.kernel32.SetPriorityClass(-1, 0x4000)
 work, out = (sys.argv + ['Saved/Sound/work', 'Saved/Sound/sheets'][len(sys.argv) - 1:])[1:3]
-bold, thin = (ImageFont.truetype(f'C:/Windows/Fonts/{n}.ttf', s) for n, s in (('segoeuib', 14), ('consola', 11)))
+def font(names, size):
+    for n in names:
+        try: return ImageFont.truetype(n, size)
+        except OSError: pass
+    return ImageFont.load_default(size)
+bold = font(('C:/Windows/Fonts/segoeuib.ttf', 'DejaVuSans-Bold.ttf', 'LiberationSans-Bold.ttf'), 14); thin = font(('C:/Windows/Fonts/consola.ttf', 'DejaVuSansMono.ttf', 'LiberationMono-Regular.ttf'), 11)
 for path in sorted(glob.glob(work + '/*.ppm')):
     words = path[:-4] + '.txt'
     if not os.path.exists(words): continue

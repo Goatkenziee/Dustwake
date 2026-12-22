@@ -3,7 +3,7 @@
 //   PROGRAM=field build.sh bank FILE FIRST COUNT HEADER   reads takes from a bank with a header of that many bytes
 //   PROGRAM=field build.sh long FILE SECONDS   shows a whole recording, so many seconds to a row
 #include "draw.h"
-#include <windows.h>
+#include "../../host.h"
 static std::vector<Tile2> Tiles;static double Zoom=1;
 static void print(const std::string& Name,const Buf& L,const Buf& R){
     double Show=std::min(L.size()/48000.,Zoom);if(Tiles.size()<12)Tiles.push_back({Name,"",L,R,Show});
@@ -12,7 +12,7 @@ static void print(const std::string& Name,const Buf& L,const Buf& R){
     for(double X:Early)std::printf("%4.0f",X);std::printf(" |");for(double X:Late)std::printf("%4.0f",X);std::printf("\n");
 }
 int main(int Args,char** Arg){
-    SetPriorityClass(GetCurrentProcess(),BELOW_NORMAL_PRIORITY_CLASS);quiet();std::string Mode=Args>1?Arg[1]:"";if(const char* Z=std::getenv("ZOOM"))Zoom=atof(Z);
+    host::polite();quiet();std::string Mode=Args>1?Arg[1]:"";if(const char* Z=std::getenv("ZOOM"))Zoom=atof(Z);
     std::printf("octaves 31 63 125 250 500 1k 2k 4k 8k 16k: first 50 ms | after 100 ms\n");
     if(Mode=="wav")for(int a=2;a<Args;a++){
         Clip W;if(!readWav(Arg[a],W)){std::printf("cannot read %s\n",Arg[a]);continue;}if(W.Rate==96000){W.L=half(W.L);W.R=half(W.R);W.Rate=48000;}

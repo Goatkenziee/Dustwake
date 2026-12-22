@@ -8,10 +8,7 @@
 #include "source.h"
 #include <chrono>
 #include <omp.h>
-#include <windows.h>
-#include <psapi.h>
-#pragma comment(lib,"psapi.lib")
-#pragma comment(lib,"user32.lib")
+#include "../../host.h"
 
 struct Take{int Group,Index;Final Out;Reading Z;std::vector<std::string> Faults;std::vector<int16_t> Pcm;};
 static Bank Everything(){Bank B;guns(B);hands(B);hits(B);chain(B);vielle(B);choir(B);player(B);world(B);counter(B);return B;}
@@ -44,7 +41,7 @@ static void finish(const Group& G,Take& T){ // to 16 bits, with a grain of noise
     if(G.Loop)Bad(Z.Seam>1.35,"seam");if(G.How==Level::Loud){Bad(Z.Peak>G.A+.35||(Z.Peak<G.A-.35&&Z.Lufs<G.B-.4),"peak off");Bad(Z.Lufs>G.B+.4||Z.Lufs<G.B-3.6,"loudness off");}if(G.How==Level::Peak)Bad(Z.Peak<G.A-.3||Z.Peak>G.B+.3,"peak off");if(G.How==Level::Bed)Bad(std::fabs(Z.Lufs-G.A)>1.2&&Z.Peak<G.B-.3,"loudness off");
     Bad(Z.Crest<1.5,"flat wave");for(int i=0;i<F;i++)if(!std::isfinite(T.Out.L[i])||!std::isfinite(T.Out.R[i])){Bad(true,"broken number");break;}}
 static std::string words(const Reading& Z,bool Loop){char S[200];if(Loop)std::snprintf(S,200,"%.1f dB  %.1f LUFS  cen %.0f  seam %.2f  cor %.2f",Z.Peak,Z.Lufs,Z.Centroid,Z.Seam,Z.Corr);else std::snprintf(S,200,"%.1f dB %.1f LUFS cr %.0f at %.1f -20 %.0f -40 %.0f cen %.0f cor %.2f",Z.Peak,Z.Lufs,Z.Crest,Z.Attack,Z.Drop20,Z.Drop40,Z.Centroid,Z.Corr);return S;}
-static bool swap(const std::string& Path){return MoveFileExA((Path+".new").c_str(),Path.c_str(),MOVEFILE_REPLACE_EXISTING)!=0;}
+static bool swap(const std::string& Path){return host::replace((Path+".new").c_str(),Path.c_str());}
 
 static void sheets(const std::vector<Group>& G,const std::string& List,double Zoom){
     std::vector<std::pair<std::string,std::vector<Tile2>>> S;
@@ -54,7 +51,7 @@ static void sheets(const std::vector<Group>& G,const std::string& List,double Zo
     for(auto& s:S){if(Page.size()+s.second.size()>12)Flush();if(Page.empty()){Name=s.first;Part=0;}for(Tile2& t:s.second){if(Page.size()==12){Flush();Part++;}Page.push_back(std::move(t));}}Flush();
 }
 int main(int Args,char** Arg){
-    SetPriorityClass(GetCurrentProcess(),BELOW_NORMAL_PRIORITY_CLASS);omp_set_num_threads(3);auto Begin=std::chrono::steady_clock::now();
+    host::polite();omp_set_num_threads(3);auto Begin=std::chrono::steady_clock::now();
     std::string Mode=Args>1?Arg[1]:"all",List=Args>2?Arg[2]:"";Bank B=Everything();auto& G=B.G;
     if(Mode=="sheets"){sheets(G,List,Args>3?atof(Arg[3]):0);return 0;}
     std::vector<Take> All;for(size_t g=0;g<G.size();g++)if(Mode=="all"||wanted(G[g].Name,List))for(int i=0;i<G[g].Count;i++)All.push_back({int(g),i});
@@ -85,7 +82,7 @@ int main(int Args,char** Arg){
         F=std::fopen((H+".new").c_str(),"wb");Ok=Ok&&F;if(F){std::fprintf(F,"#pragma once\n// Where each group of takes lies in Content/FieldTakes/Foundry.dwpcm. Written by Art/Milestone1/Sound; build the bank again instead of editing this.\nnamespace Foundry {\nstruct FSet{int First,Count;};\n");int First=0;for(auto& g:G){std::fprintf(F,"constexpr FSet %s{%d,%d};%s\n",g.Name.c_str(),First,g.Count,g.Loop?" // loop":"");First+=g.Count;}std::fprintf(F,"constexpr int Total=%d;\n}\n",First);Ok=std::fclose(F)==0&&Ok;}
         if(!Ok||!swap(P)||!swap(H)){std::printf("could not write the bank\n");return 1;}}
     {std::vector<std::pair<double,std::string>> Slow;for(size_t g=0;g<G.size();g++){double S=0;for(size_t i=0;i<All.size();i++)if(All[i].Group==int(g))S+=Cost[i];Slow.push_back({S,G[g].Name});}std::sort(Slow.rbegin(),Slow.rend());std::printf("most work:");for(int i=0;i<8&&i<int(Slow.size())&&Slow[i].first>.2;i++)std::printf(" %s %.1f s",Slow[i].second.c_str(),Slow[i].first);std::printf("\n");}
-    PROCESS_MEMORY_COUNTERS M{};GetProcessMemoryInfo(GetCurrentProcess(),&M,sizeof M);double Bytes=12;for(Take& T:All)Bytes+=4+T.Pcm.size()*2.;
-    std::printf("%s: %d takes, %d groups, %.1f s of sound, %.1f MB, %d recorded layers, %d faults, %.1f s, %.0f MB of memory\n",Mode=="all"?(Faults?"NOT WRITTEN":"bank written"):"part",int(All.size()),int(G.size()),Seconds,Bytes/1e6,int(shelf::Used),Faults,std::chrono::duration<double>(std::chrono::steady_clock::now()-Begin).count(),M.PeakWorkingSetSize/1e6);
+    double Bytes=12;for(Take& T:All)Bytes+=4+T.Pcm.size()*2.;
+    std::printf("%s: %d takes, %d groups, %.1f s of sound, %.1f MB, %d recorded layers, %d faults, %.1f s, %.0f MB of memory\n",Mode=="all"?(Faults?"NOT WRITTEN":"bank written"):"part",int(All.size()),int(G.size()),Seconds,Bytes/1e6,int(shelf::Used),Faults,std::chrono::duration<double>(std::chrono::steady_clock::now()-Begin).count(),host::memory()/1e6);
     return Faults?1:0;
 }

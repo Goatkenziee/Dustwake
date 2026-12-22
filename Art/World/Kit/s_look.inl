@@ -3,8 +3,6 @@
 // The picture uses the engine's hands: looking along x, y is to the right.
 #pragma once
 #include "s_common.inl"
-#include <immintrin.h>
-extern "C" __declspec(dllimport) int __stdcall MoveFileExA(const char*, const char*, unsigned long);
 
 struct Bvh {
     struct alignas(16) Node { float b[2][2][4]; };  // for each child: low corner and first, high corner and count (0: another node)
@@ -146,7 +144,7 @@ struct Scene {
         vector<V> c(N); for (size_t i = 0; i < N; i++) c[i] = (l[i] * f.base[i] * k + a[i]) * mood.expose; int w = W / 4, h = H / 4; vector<V> g(size_t(w) * h), o; for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) { V s; for (int b = 0; b < 4; b++) for (int q = 0; q < 4; q++) s += mn(c[size_t(y * 4 + b) * W + x * 4 + q], V(12.f)); s = s / 16; g[size_t(y) * w + x] = mx(s - V(.7f), V(0.f)); }
         for (int pass = 0; pass < 6; pass++) { o = g; int st = pass % 2 ? w : 1; for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) { V s; float t = 0; int R = 3 << (pass / 2); for (int q = -R; q <= R; q++) { int X = pass % 2 ? x : x + q, Y = pass % 2 ? y + q : y; if (X < 0 || Y < 0 || X >= w || Y >= h) continue; float e = std::exp(-3.f * q * q / (R * R)); s += o[size_t(Y) * w + X] * e; t += e; } g[size_t(y) * w + x] = s / t; } (void)st; }
         vector<uint8_t> img(N * 3); for (int y = 0; y < H; y++) for (int x = 0; x < W; x++) { float X = clampf(x / 4.f - .5f, 0, w - 1.01f), Y = clampf(y / 4.f - .5f, 0, h - 1.01f); int i = int(X), j = int(Y); float u = X - i, v = Y - j; V b = mix(mix(g[size_t(j) * w + i], g[size_t(j) * w + i + 1], u), mix(g[size_t(j + 1) * w + i], g[size_t(j + 1) * w + i + 1], u), v), e = c[size_t(y) * W + x] + b * .32f; for (int q = 0; q < 3; q++) { float t = max(e[q], 0.f) * .8f; t = t * (2.51f * t + .03f) / (t * (2.43f * t + .59f) + .14f); img[(size_t(y) * W + x) * 3 + q] = uint8_t(clampf(std::pow(sat(t), 1 / 2.2f) * 255 + .5f, 0, 255)); } }
-        string p = "Saved/Kit/look/" + name; FILE* q = fopen((p + ".part").c_str(), "wb"); if (!q) return; fprintf(q, "P6\n%d %d\n255\n", W, H); fwrite(img.data(), 1, img.size(), q); fclose(q); MoveFileExA((p + ".part").c_str(), (p + ".ppm").c_str(), 1);
+        string p = "Saved/Kit/look/" + name; FILE* q = fopen((p + ".part").c_str(), "wb"); if (!q) return; fprintf(q, "P6\n%d %d\n255\n", W, H); fwrite(img.data(), 1, img.size(), q); fclose(q); host::replace((p + ".part").c_str(), (p + ".ppm").c_str());
     }
     void shoot(const string& name, const Eye& e, int W = 900, int H = 640, float seconds = 6, int most = 64) { Sum f; gather(f, e, W, H, seconds, most); save(f, W, H, name); printf("    %s: %d rays a dot\n", name.c_str(), f.n_); fflush(stdout); }
 };

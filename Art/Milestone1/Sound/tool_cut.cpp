@@ -4,7 +4,7 @@
 //   PROGRAM=cut build.sh         writes Saved/Sound/source/<Gun>/<Layer>/
 #include "measure.h"
 #include <filesystem>
-#include <windows.h>
+#include "../../host.h"
 static const std::string Shelf="Supply/firearms/files/Prepared SFX Library/";
 struct Job{const char *Gun,*Layer,*File;};
 static const Job Jobs[]={
@@ -42,7 +42,7 @@ static void save(const std::string& Path,const Buf& L,const Buf& R,uint32_t Rate
     std::vector<uint8_t> D;D.reserve(L.size()*6);for(size_t i=0;i<L.size();i++)for(float V:{L[i],R[i]}){int32_t S=int32_t(clamp(V,-1,.9999999)*8388607);D.push_back(uint8_t(S));D.push_back(uint8_t(S>>8));D.push_back(uint8_t(S>>16));}
     FILE* F=std::fopen(Path.c_str(),"wb");if(!F)return;uint32_t Len=uint32_t(D.size()),Riff=36+Len,Fmt=16,Bytes=Rate*6;uint16_t K=1,Ch=2,Al=6,Bits=24;std::fwrite("RIFF",1,4,F);std::fwrite(&Riff,4,1,F);std::fwrite("WAVEfmt ",1,8,F);std::fwrite(&Fmt,4,1,F);std::fwrite(&K,2,1,F);std::fwrite(&Ch,2,1,F);std::fwrite(&Rate,4,1,F);std::fwrite(&Bytes,4,1,F);std::fwrite(&Al,2,1,F);std::fwrite(&Bits,2,1,F);std::fwrite("data",1,4,F);std::fwrite(&Len,4,1,F);std::fwrite(D.data(),1,D.size(),F);std::fclose(F);}
 int main(int Args,char** Arg){
-    SetPriorityClass(GetCurrentProcess(),BELOW_NORMAL_PRIORITY_CLASS);quiet();bool Find=Args>1&&std::string(Arg[1])=="find";int Files=0;double Bytes=0;
+    host::polite();quiet();bool Find=Args>1&&std::string(Arg[1])=="find";int Files=0;double Bytes=0;
     if(!Find){std::error_code E;for(auto& J:Jobs)for(std::string Layer:{std::string(J.Layer),std::string("Distance")})std::filesystem::remove_all(std::string("Saved/Sound/source/")+J.Gun+"/"+Layer,E);}
     for(auto& J:Jobs){Clip W;if(!readWav(Shelf+J.File+".wav",W)||W.Rate!=96000){std::printf("cannot read %s\n",J.File);return 1;}auto S=shots(W);bool Tail=!std::strcmp(J.Layer,"Tail");
         if(Find){std::printf("%-8s %-6s %-22s %5.1f s :",J.Gun,J.Layer,J.File,W.L.size()/SR);for(auto& s:S)std::printf(" %.3f(%.0f,%.2f)",s.At/SR,(s.Next-s.At)/96.,s.Top);std::printf("\n");continue;}

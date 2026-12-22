@@ -4,9 +4,8 @@
 // See Art/World/KIT.md for the file, the slots and the palette.
 #pragma once
 #include "../../Milestone1/Atelier/atelier.h"
-extern "C" __declspec(dllimport) int __stdcall SetPriorityClass(void*, unsigned long);
-extern "C" __declspec(dllimport) void* __stdcall GetCurrentProcess();
-inline void polite(int threads = 2) { SetPriorityClass(GetCurrentProcess(), 0x4000); omp_set_num_threads(threads); }
+#include "../../host.h"
+inline void polite(int threads = 2) { host::polite(); omp_set_num_threads(threads); }
 
 enum { PAINT, STEEL, CHROME, IRON, BRASS, COPPER, ENAMEL, RUBBER, LINEN, LEATHER, OAK, PINE, GLASS, JAR, BULB, STONE, PAPER, MESH, SLOTS };
 enum { CREAM, GREEN, GREY, BLACK, RED, OCHRE, NAVY, WHITE, PRIMER, SKY, OLIVE, BOTTLE, ORANGE, BONE, DARK, TEAL };

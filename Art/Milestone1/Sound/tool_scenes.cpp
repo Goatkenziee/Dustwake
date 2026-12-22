@@ -2,7 +2,7 @@
 #include "draw.h"
 #include "source.h"
 #include "tune.h"
-#include <windows.h>
+#include "../../host.h"
 #undef far
 #undef near
 
@@ -17,7 +17,7 @@ struct Scene{
         std::vector<int16_t> P(L.size()*2);for(size_t i=0;i<L.size();i++){P[2*i]=int16_t(clamp(L[i]*32767,-32767,32767));P[2*i+1]=int16_t(clamp(R[i]*32767,-32767,32767));}writeWav("Saved/Sound/scenes/"+Name+".wav",P);Reading Z=measure(L,R);char S[160];std::snprintf(S,160,"%.1f dB  %.1f LUFS  crest %.0f  cen %.0f  cor %.2f",Z.Peak,Z.Lufs,Z.Crest,Z.Centroid,Z.Corr);std::printf("%-14s %5.1f s  %s\n",Name.c_str(),Z.Seconds,S);return {Name,S,L,R,Z.Seconds};}
 };
 int main(int Args,char** Arg){
-    SetPriorityClass(GetCurrentProcess(),BELOW_NORMAL_PRIORITY_CLASS);std::filesystem::create_directories("Saved/Sound/scenes");std::string Want=Args>1?Arg[1]:"";std::vector<Tile2> T;auto Do=[&](const char* Name,double Seconds,auto Fill){if(!Want.empty()&&Want!=Name)return;Scene S(Name,Seconds);Fill(S);T.push_back(S.finish());};
+    host::polite();std::filesystem::create_directories("Saved/Sound/scenes");std::string Want=Args>1?Arg[1]:"";std::vector<Tile2> T;auto Do=[&](const char* Name,double Seconds,auto Fill){if(!Want.empty()&&Want!=Name)return;Scene S(Name,Seconds);Fill(S);T.push_back(S.finish());};
     auto n=[](const char* G,int i){return std::string(G)+"_"+std::to_string(i);};
     Do("scream",4,[&](Scene& S){for(int i=0;i<6;i++)S.play(n("VielleString",i),0,-3,0,[](double){return 2.;},4);});
     Do("vielle",17,[&](Scene& S){double At=.2;const double Quarter=.40;S.play("VielleDrone_0",0,-2,0,nullptr,6.35);int k=0;for(const Beat& B:Tune){if(k++>=11)break;S.play(n("VielleNote",B.Note),At,-2);At+=B.Length*Quarter;}

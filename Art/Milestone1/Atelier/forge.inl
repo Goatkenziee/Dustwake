@@ -5,13 +5,10 @@
 #include "atelier.h"
 #include <deque>
 #include <sys/stat.h>
-#include <direct.h>
-#include <immintrin.h>
+#include "../../host.h"
 #include "xatlas.h"
 #include "mikktspace.h"
 #include "zlib.h"
-extern "C" __declspec(dllimport) void* __stdcall GetCurrentProcess();
-extern "C" __declspec(dllimport) int __stdcall SetPriorityClass(void*, unsigned long);
 namespace forge {
 #include "forge_mesh.inl"
 #include "forge_wrap.inl"
@@ -66,8 +63,8 @@ struct Forge {
     Hull lod[3]; float density = 40; float clearance = .11f; bool more = false;
 
     Forge(const string& n, int argc, char** argv) : name(n) {
-        SetPriorityClass(GetCurrentProcess(), 0x4000); omp_set_num_threads(3); setvbuf(stdout, nullptr, _IONBF, 0); for (int i = 1; i < argc; i++) { string w = argv[i]; if (w.rfind("size=", 0) == 0) size = atoi(w.c_str() + 5); else words.push_back(w); }
-        out = "Saved/Forge/" + name; tmp = out + "/work"; for (string d : {string("Saved/Forge"), out, tmp, out + "/look"}) _mkdir(d.c_str());
+        host::polite(); omp_set_num_threads(3); setvbuf(stdout, nullptr, _IONBF, 0); for (int i = 1; i < argc; i++) { string w = argv[i]; if (w.rfind("size=", 0) == 0) size = atoi(w.c_str() + 5); else words.push_back(w); }
+        out = "Saved/Forge/" + name; tmp = out + "/work"; for (string d : {string("Saved/Forge"), out, tmp, out + "/look"}) host::folder(d.c_str());
         if (!size) { size = 1024; bool work = said("bake") || said("paint") || (!said("mesh") && !said("look")); long long best = 0; for (int s : {1024, 2048, 4096}) { struct _stat64 st; if (!work && !_stat64((tmp + "/maps_" + std::to_string(s) + ".bin").c_str(), &st) && st.st_mtime > best) { best = st.st_mtime; size = s; } } }  // pictures show the newest maps
     }
     bool said(const string& w) const { for (auto& x : words) if (x == w) return true; return false; }
