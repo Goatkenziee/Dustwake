@@ -14,7 +14,12 @@ PC for all rows: Ryzen 5 5500, 16 GB, RX 6500 XT 4 GB, Windows 11, Direct3D 11. 
 | 22 Dec 2026 | hospital | crews, loot and enemies stand free of furniture (24 starts, 53 caches, 27 enemies) | pass |
 | 22 Dec 2026 | GitHub version | leak check: no Epic files, tokens, e-mail addresses or home folders | clean |
 | 22 Dec 2026 | GitHub version | fresh clone, `setup.ps1 -Build`, start | **not tested yet** |
-| 22 Dec 2026 | GitHub version | scripted checks with the per-map positions (`Site.h`) | **not run yet**, last passing build is M2 |
+| 22 Dec 2026 | GitHub version | game target compiles | pass. The editor target has **not** been compiled since `Site.h` was added |
+| 22 Dec 2026 | GitHub version's program with M3's packaged content (*) | rescue, proof, net | pass |
+| 22 Dec 2026 | same (*) | route | **1 fail, 1 pass**. The scripted courier stands still under fire at the lift for ten seconds, so it sometimes dies. M3's own program passed beside it |
+| 22 Dec 2026 | GitHub version | fresh packaging (`setup.ps1 -Package`) | **not tested yet** |
+
+(*) Started with `-DisablePlugins=AndroidFileServer`, because the older package still asks for that plugin. A fresh package does not need it.
 
 ## Frame times at 1920 x 1080, street map (milliseconds, lower is better)
 
