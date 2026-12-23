@@ -22,20 +22,21 @@ $(OUT)/dustwake: $(RUN)
 # one precompiled copy of the stand-in per kind of build
 $(OUT)/game.pch: KIND := -DWITH_EDITOR=0
 $(OUT)/editor.pch: KIND := -DWITH_EDITOR=1
-$(OUT)/run.pch: KIND := -DWITH_EDITOR=0 -O1 -g1
-$(OUT)/%.pch: $(wildcard Bench/ue/*.h)
+$(OUT)/run.pch: KIND := -DWITH_EDITOR=0 -O0 -g1
+$(OUT)/%.pch: $(wildcard Bench/ue/*.h) Bench/Makefile
 	@$(CXX) $(FLAGS) $(KIND) -w -x c++-header Bench/ue/Actors.h -o $@
 $(OUT)/game/%.ok: Source/Dustwake/%.cpp $(OUT)/game.pch
 	@$(CXX) $(FLAGS) $(WARN) -DWITH_EDITOR=0 -include-pch $(OUT)/game.pch -fsyntax-only -MMD -MP -MT $@ -MF $(@:.ok=.d) $< > $(@:.ok=.log) 2>&1 && touch $@ || true
 $(OUT)/editor/%.ok: Source/Dustwake/%.cpp $(OUT)/editor.pch
 	@$(CXX) $(FLAGS) $(WARN) -DWITH_EDITOR=1 -include-pch $(OUT)/editor.pch -fsyntax-only -MMD -MP -MT $@ -MF $(@:.ok=.d) $< > $(@:.ok=.log) 2>&1 && touch $@ || true
-OBJ = @$(CXX) $(FLAGS) -DWITH_EDITOR=0 -w -O1 -g1 -include-pch $(OUT)/run.pch -MMD -MP -MF $(@:.o=.d) -c $< -o $@
+OBJ = @$(CXX) $(FLAGS) -DWITH_EDITOR=0 -w -O0 -g1 -include-pch $(OUT)/run.pch -MMD -MP -MF $(@:.o=.d) -c $< -o $@
 $(OUT)/run/%.o: Source/Dustwake/%.cpp $(OUT)/run.pch
 	$(OBJ)
 $(OUT)/run/test_%.o: Bench/tests/%.cpp $(OUT)/run.pch
 	$(OBJ)
-$(OUT)/run/ue.o: Bench/ue.cpp $(OUT)/run.pch
-	$(OBJ)
+# the stand-in itself runs fast code, the game stays quick to compile
+$(OUT)/run/ue.o: Bench/ue.cpp
+	@$(CXX) $(FLAGS) -DWITH_EDITOR=0 -w -O2 -g1 -MMD -MP -MF $(@:.o=.d) -c $< -o $@
 $(OUT)/run/bodies.o: $(INC)/bodies.cpp $(OUT)/run.pch
 	$(OBJ)
 -include $(wildcard $(OUT)/*/*.d)

@@ -26,6 +26,7 @@ bool ARunner::PickPoint(bool Hook,FVector& Out) const {
     auto Safe=[&](FVector Top){
         const FVector End=Top+FVector(0,0,98);
         const double Lifted=End.Z-A.Z,Dist=FVector::Dist(A,End);
+        if(!Site::Within(Top+FVector(0,0,20)))return false;
         if(Hook?(Lifted>910||Lifted< -420||Dist>3300||Dist<170):(Lifted<45||Lifted>210||Dist>325))return false;
         if(GetWorld()->OverlapBlockingTestByChannel(End,FQuat::Identity,ECC_Pawn,FCollisionShape::MakeCapsule(38,94),Q))return false;
         FVector Last=A;

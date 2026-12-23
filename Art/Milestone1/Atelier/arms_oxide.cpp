@@ -2,6 +2,7 @@
 // ceramic-lined barrel. Six copper flaps on the vent block let the heat out after every shot.
 //   forge.sh arms_oxide [mesh bake paint look size=4096 shot=hip,aim hands]
 // Gun space: x along the barrel, y to the right, z up, centimetres, origin in the right palm.
+#include <memory>
 #include "forge.inl"
 #include "grip.inl"
 using namespace forge;

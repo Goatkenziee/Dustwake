@@ -21,5 +21,7 @@ inline const FRoom* RoomAt(const FVector& P){
     if(Hospital)for(const FRoom& R:Rooms)if(R.Holds(P)&&(!Best||R.Volume()<Best->Volume()))Best=&R;
     return Best;
 }
+// Inside the walls people play in. The street ends at a wall nobody is meant to stand on.
+inline bool Within(const FVector& P){return Hospital?RoomAt(P)!=nullptr:FMath::Abs(P.X)<11380&&FMath::Abs(P.Y)<11380;}
 inline constexpr int Gates=UE_ARRAY_COUNT(Starts)/4;
 }

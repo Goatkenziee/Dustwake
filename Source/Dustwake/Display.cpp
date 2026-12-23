@@ -120,6 +120,7 @@ void ARelayHUD::Lobby(){
         Button(50,TEXT("AUDIO STUDIO         [ L ]"),X,Top+519,377);
         Button(20,TEXT("MULTIPLAYER  /  CONTROLS"),X,Top+579,377);
         Button(5,TEXT("QUIT"),X,Top+639,377);
+        if(Pilot->SaveTrouble||!Pilot->SaveNote.IsEmpty())Label(Pilot->SaveTrouble?FString(TEXT("Your progress is not being saved. Check the free space on your disk.")):Pilot->SaveNote,X,Top+716,18,Red);
         if(GetNetMode()==NM_Standalone){
             Button(36,Pilot->Pad?TEXT("HUNT    /    TRIANGLE"):TEXT("HUNT    /    H"),X+396,Top+399,246);
             Label(TEXT("BELLMOTHER     /     BOSS DROP"),X+396,Top+474,17,Gold);
@@ -439,10 +440,10 @@ void ARelayHUD::Field(ARunner* R){
         Prompt=R->Recovery>0?TEXT("RECOVERING"):R->Packs>0?TEXT("HOLD F    /    USE ONE PATCH"):TEXT("WAIT FOR YOUR CREW");
     }else if(R->Recovery>0)Prompt=TEXT("RESTORING CREW");
     else if(R->CrewId&&R->CanReach())Prompt=TEXT("HOLD E    /    REVIVE");
-    else if(R->Lift>0)Prompt=FString::Printf(TEXT("HOLD THE LIFT    %.1f"),R->Lift);
+    else if(R->Lift>0)Prompt=FString::Printf(TEXT("HOLD THE LIFT    %.1f"),R->Lift)+(R->Fits(R->Near())?TEXT("      [E]    ")+R->Near()->Label():FString());
     else if(auto* Host=R->Disconnectable())Prompt=FString::Printf(TEXT("[%s]   DISCONNECT   /   %s"),Pilot->Pad?TEXT("SQUARE"):TEXT("E"),Reclaim::Identity(Host->Mind));
     else if(R->PostHere()>=0)Prompt=TEXT("[E]   TUNE DISTRESS CALL   /   +1 COIL");
-    else if(R->LiftHere())Prompt=TEXT("[E]   CALL THE LIFT    /    10s");
+    else if(R->LiftHere()&&!R->Fits(R->Near()))Prompt=TEXT("[E]   CALL THE LIFT    /    10s");
     else if(auto* C=R->Near();C&&Rot.Pitch<40&&Rot.Pitch>-90&&!R->Zoom&&R->Inspect<.1f&&R->Reload<=0&&R->RecentShot<=0)Prompt=TEXT("[E]    ")+C->Label()+FString::Printf(TEXT("    +%d SC"),C->Price());
     if(!Prompt.IsEmpty()){
         float PromptY=R->Fading>0?Y+106:H-117;

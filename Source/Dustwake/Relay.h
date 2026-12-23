@@ -53,6 +53,7 @@ public:
     UPROPERTY() int32 SignalTone=0;
     UPROPERTY() int32 Music=1;
     UPROPERTY() bool First=false;
+    UPROPERTY() int32 TimmyRank=0;
 };
 
 UCLASS()
@@ -239,6 +240,7 @@ public:
     void DoInteract();
     int32 LiftHere() const;
     ABoxCache* Near() const;
+    bool Fits(const ABoxCache* C) const;
 
     UFUNCTION(Server,Reliable) void Enter(int32 Suit,int32 Pack,int32 Color,int32 Crew,int32 Task,bool HotDrop);
     UFUNCTION(Server,Reliable) void Act(int32 What);
@@ -420,7 +422,8 @@ public:
     int32 Screen=1,Choice=0,Crew=0,FocusMenu=-1,LastTheme=-1;
     int32 Earned=0,Recovered=0,Fragged=0;
     bool Success=false,Completed=false,Talk=false,ShowMap=false,ShowBag=false,WasFast=false,WasZoom=false,Muted=false;
-    FString Notice;
+    FString Notice,SaveNote;
+    bool SaveTrouble=false;
     float NoticeTime=0,PendingViewSave=0,FireTimer=0,WaitInput=0,RadioLamp=0,Intensity=0;
 };
 

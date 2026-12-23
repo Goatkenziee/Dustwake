@@ -626,6 +626,8 @@ int32 ARunner::LiftHere()const{
     for(int i:{1,2})if(DW::Flat(this,DW::Exit(i))<521)return i;
     return 0;
 }
+// People and the archive weigh nothing. Everything else needs a place in the pack.
+bool ARunner::Fits(const ABoxCache* C)const{return C&&(C->Tier>=5||Cargo<Capacity);}
 ABoxCache* ARunner::Near()const{
     if(ReelTime>0)return nullptr;
     float Best=303;ABoxCache* Which=nullptr;
@@ -672,8 +674,9 @@ void ARunner::DoInteract(){
         UE_LOG(LogTemp,Display,TEXT("WIRE relay=%d mask=%d reward=%d"),Post,Stations,Pay);
         ForceNetUpdate();return;
     }
-    if(LiftHere()){ActivateLift();return;}
-    auto* C=Near();if(!C)return;
+    auto* C=Near();
+    if(!Fits(C)&&LiftHere()){ActivateLift();return;}
+    if(!C)return;
     if(C->Tier>=6){
         const int Person=FMath::Clamp(C->Tier-6,0,8);
         Carried|=1<<Person;Value+=C->Price();

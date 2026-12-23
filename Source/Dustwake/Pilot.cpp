@@ -1,3 +1,4 @@
+#include "Vault.h"
 #include "ChoirMix.h"
 #include "WrenTrack.h"
 #include "Airwave.h"
@@ -28,10 +29,13 @@ void ARelayPilot::BeginPlay(){
     if(PlayerInput)PlayerInput->DebugExecBindings.RemoveAll([](const FKeyBind& B){
         return B.Key==EKeys::F5||B.Key==EKeys::F6||B.Key==EKeys::F7||B.Key==EKeys::F8;
     });
-    if(UGameplayStatics::DoesSaveGameExist(ProfileName(),0))Profile=Cast<URelayProfile>(UGameplayStatics::LoadGameFromSlot(ProfileName(),0));
-    if(!Profile){Profile=NewObject<URelayProfile>(this);Profile->First=false;}
-    if(FParse::Param(FCommandLine::Get(),TEXT("DustwakeTest")))Profile=NewObject<URelayProfile>(this);
-    Deck.Load(ProfileName(),FParse::Param(FCommandLine::Get(),TEXT("DustwakeTest")));
+    const bool Testing=FParse::Param(FCommandLine::Get(),TEXT("DustwakeTest"));
+    Vault::EState Kept=Vault::Fresh;
+    Profile=Testing?NewObject<URelayProfile>(this):Vault::Open(ProfileName(),Kept);
+    SaveNote=Kept==Vault::Restored?TEXT("Your last save was damaged. The one before it is loaded."):Kept==Vault::Broken?TEXT("Your save cannot be read. It is kept in Saved/SaveGames."):TEXT("");
+    Deck.Load(ProfileName(),Testing);
+    // The starting tier was paid for, so it belongs to the progress as well.
+    Profile->TimmyRank=FMath::Clamp(FMath::Max<int32>(Profile->TimmyRank,Deck.Rank),0,3);Deck.Rank=uint8(Profile->TimmyRank);
     if(GetWorld()->GetAudioDevice().IsValid()){
         CloseTrack=NewObject<UWrenTrack>(this);
         if(CloseTrack->OpenBank()){
@@ -47,7 +51,8 @@ void ARelayPilot::BeginPlay(){
 }
 void ARelayPilot::Commit(){
     PendingViewSave=0;
-    if(Profile&&!FParse::Param(FCommandLine::Get(),TEXT("DustwakeTest")))UGameplayStatics::SaveGameToSlot(Profile,ProfileName(),0);
+    if(!Profile||FParse::Param(FCommandLine::Get(),TEXT("DustwakeTest")))return;
+    Profile->TimmyRank=Deck.Rank;SaveTrouble=!Vault::Keep(Profile,ProfileName());
 }
 void ARelayPilot::EndPlay(const EEndPlayReason::Type Reason){
     if(PendingViewSave>0)Commit();
@@ -186,7 +191,7 @@ void ARelayPilot::Pick(int32 Item){
         case 14: case 15: case 16: Audition(Item-14);return;
         case 17: case 18: Profile->Music=1;LoadTheme(Item-17);break;
         case 19: Profile->Music=!Profile->Music;break;
-        case 20: Page(6);return;
+        case 20: Page(8);return;
         case 21: Muted=!Muted;return;
         case 22: if(GetNetMode()==NM_Standalone)UGameplayStatics::OpenLevel(this,TEXT("Choir"),true,TEXT("listen"));return;
     }
