@@ -16,7 +16,8 @@ srv.listen(0,async()=>{const b=await chromium.launch({args:['--use-gl=angle','--
   window.key=(n,d)=>App.M.ccall('dw_key',null,['string','number'],[n,d]);});
  const say=(n,r,low)=>{console.log(n.padEnd(12),`${r.level} dB, peak ${r.peak}, ${r.starts} sounds a second${own?'':`, ${r.beats} answers a second`}`);if(r.level<low)bad.push(n+' silent');if(r.starts>70)bad.push(n+' restarts');};
  await p.waitForTimeout(700);say('menu',await p.evaluate(()=>hear(1500)),-200);
- await p.evaluate(()=>App.M._dw_pick(0));await p.waitForTimeout(1500);say('standing',await p.evaluate(()=>hear(4000)),-70);
+ await p.evaluate(()=>App.M._dw_pick(0));await p.waitForTimeout(1500);say('lined up',await p.evaluate(()=>hear(2500)),-80);
+ await p.evaluate(()=>key('E',1));await p.waitForTimeout(120);await p.evaluate(()=>key('E',0));await p.waitForFunction(()=>App.S.eye[21]===0,null,{timeout:40000});await p.waitForTimeout(800);say('standing',await p.evaluate(()=>hear(4000)),-70);
  await p.evaluate(()=>key('W',1));say('walking',await p.evaluate(()=>hear(3500)),-60);await p.evaluate(()=>{key('W',0);key('LeftMouseButton',1);});say('shooting',await p.evaluate(()=>hear(1800)),-40);await p.evaluate(()=>key('LeftMouseButton',0));
  await p.waitForTimeout(500);say('after',await p.evaluate(()=>hear(4000)),-75);
  const r=await p.evaluate(()=>({top:Object.entries(Log.by).sort((a,b)=>b[1]-a[1]).slice(0,8).map(x=>x.join('×')).join('  '),torn:Sound.torn,state:Sound.C.state,who:Sound.node?'thread':'page',takes:Sound.takes}));
