@@ -1,0 +1,64 @@
+// bake.inl: finished light for a place that is not Unreal (Bench/web): a light map per room, a grid of probes in each room, and which room sees which.
+// The same lamps, sun and surfaces as in the pictures of scout.inl. Unreal bakes its own light; nothing here goes into the game.
+#pragma once
+struct Baker {
+    const Scene& S; vector<vector<Light>> near_; vector<int16_t> cell; V lo, hi; int nx, ny, nz; Sky sky;
+    explicit Baker(const Scene& s) : S(s) {
+        lo = V(1e9f); hi = V(-1e9f); for (auto& r : rooms) lo = mn(lo, r.lo - V(100)), hi = mx(hi, r.hi + V(100)); nx = int((hi.x - lo.x) / 50) + 1; ny = int((hi.y - lo.y) / 50) + 1; nz = int((hi.z - lo.z) / 50) + 1; cell.assign(size_t(nx) * ny * nz, -1);
+#pragma omp parallel for
+        for (int z = 0; z < nz; z++) for (int y = 0; y < ny; y++) for (int x = 0; x < nx; x++) cell[(size_t(z) * ny + y) * nx + x] = int16_t(room_at(lo + V(x + .5f, y + .5f, z + .5f) * 50.f));
+        for (auto& r : rooms) { vector<Light> l; for (auto& a : lights) if (len(mx(r.lo, mn(r.hi, a.at)) - a.at) < a.reach) l.push_back(a); near_.push_back(l); } near_.push_back(lights);
+    }
+    int room(V p) const { int x = int((p.x - lo.x) / 50), y = int((p.y - lo.y) / 50), z = int((p.z - lo.z) / 50); return x < 0 || y < 0 || z < 0 || x >= nx || y >= ny || z >= nz ? -1 : cell[(size_t(z) * ny + y) * nx + x]; }
+    // One lamp out of several candidates. e: what it would give a surface that faces it.
+    bool lamp(V at, const V* n, int r, Dice& q, V& e, V& to) const {
+        auto& L_ = near_[r < 0 ? rooms.size() : r]; if (L_.empty()) return false; const int M = 12; float sum = 0, wy = 0, dl = 0; for (int m = 0; m < M; m++) { const Light& L = L_[min<size_t>(L_.size() - 1, size_t(q() * L_.size()))]; V p = L.at + L.x * (2 * q() - 1) + L.y * (2 * q() - 1), t = p - at; float l2 = max(len2(t), 25.f), l = std::sqrt(l2); t = t / l; float c1 = n ? dot(*n, t) : 1, c2 = len2(L.n) < .5f ? 1 : -dot(L.n, t); if (c1 <= 0 || c2 <= 0 || l > L.reach) continue; V c = L.power * (c2 / (l2 * 1e-4f)); float w = (c.x + c.y + c.z) * c1; if (w <= 0) continue; sum += w; if (q() * sum < w) { wy = w; e = c; to = t; dl = l; } }
+        if (wy <= 0) return false; float far = dl - .5f; if (S.tree.hit(at, to, far, nullptr, nullptr, true) >= 0) return false; e = e * (sum / wy * L_.size() / M); return true;
+    }
+    V direct(V at, V n, int r, Dice& q) const { V s; float c = dot(n, sun_at); if (c > 0) { float far = 60000; if (S.tree.hit(at, sun_at, far, nullptr, nullptr, true) < 0) s += sun_power * (c / PI); } V e, t; if (lamp(at, &n, r, q, e, t)) s += e * (dot(n, t) / PI); return s; }
+    // What arrives at o from direction d. behind: the first thing hit was the back of a face, so o lies inside something.
+    V along(V o, V d, Dice& q, bool& behind, float& first) const {
+        V th(1.f), got; for (int b = 0; b < 4; b++) { Scene::Hit h; float dist = 0; if (!S.look(o, d, 60000, h, &dist)) { got += th * sky(d); if (!b) first = 60000; break; } if (h.see > 0 && q() < h.see) { o = h.p + d * .05f; th = th * .93f; b--; if (th.x < .4f) break; continue; }
+            if (!b) { first = dist; float far = 60000; int k = S.tree.hit(o, d, far); if (k >= 0) { const Tri& f = S.t[S.solid[k]]; behind = dot(cross(S.p[f[2]] - S.p[f[0]], S.p[f[1]] - S.p[f[0]]), d) > 0; } }
+            got += th * h.glow; V at = h.p + h.g * .1f, alb = h.col * (1 - .5f * h.metal); th = th * alb; got += th * direct(at, h.n, room(at), q); float e1 = q() * 2 * PI, e2 = q(), sr = std::sqrt(e2); V T = unit(cross(h.n, std::fabs(h.n.z) < .9f ? V(0, 0, 1) : V(1, 0, 0))), B = cross(h.n, T); d = unit(T * (std::cos(e1) * sr) + B * (std::sin(e1) * sr) + h.n * std::sqrt(1 - e2)); o = at; if (max(th.x, max(th.y, th.z)) < .02f) break; }
+        float top = max(got.x, max(got.y, got.z)); return top > 40 ? got * (40 / top) : got;
+    }
+    static uint8_t code(float v) { return uint8_t(clampf(std::log2(1 + max(v, 0.f) * 50) / std::log2(1501.f) * 255 + .5f, 0, 255)); }
+    void map(const Shell& M, int r, int part, int spp) const {
+        int W = max(16, M.size / part); size_t N = size_t(W) * W; vector<V> P(N), Q(N), D(N); vector<char> on(N, 0);
+        for (auto& f : M.t) { const Corner &a = M.v[f[0]], &b = M.v[f[1]], &c = M.v[f[2]]; P2 u{a.s * W, a.t * W}, v{b.s * W, b.t * W}, w{c.s * W, c.t * W}; float A = (v.x - u.x) * (w.y - u.y) - (v.y - u.y) * (w.x - u.x); if (std::fabs(A) < 1e-6f) continue; int x0 = max(0, int(min(u.x, min(v.x, w.x)) - 1)), x1 = min(W - 1, int(max(u.x, max(v.x, w.x)) + 1)), y0 = max(0, int(min(u.y, min(v.y, w.y)) - 1)), y1 = min(W - 1, int(max(u.y, max(v.y, w.y)) + 1));
+            for (int y = y0; y <= y1; y++) for (int x = x0; x <= x1; x++) { float px = x + .5f, py = y + .5f, k1 = ((px - u.x) * (w.y - u.y) - (py - u.y) * (w.x - u.x)) / A, k2 = ((v.x - u.x) * (py - u.y) - (v.y - u.y) * (px - u.x)) / A, k0 = 1 - k1 - k2; bool in = k0 >= -1e-4f && k1 >= -1e-4f && k2 >= -1e-4f; size_t i = size_t(y) * W + x; if (!in) { if (on[i]) continue; k0 = max(k0, 0.f); k1 = max(k1, 0.f); k2 = max(k2, 0.f); float s = k0 + k1 + k2; k0 /= s; k1 /= s; k2 /= s; float qx = u.x * k0 + v.x * k1 + w.x * k2, qy = u.y * k0 + v.y * k1 + w.y * k2; if ((qx - px) * (qx - px) + (qy - py) * (qy - py) > 1.f) continue; } P[i] = a.p * k0 + b.p * k1 + c.p * k2; Q[i] = unit(a.n * k0 + b.n * k1 + c.n * k2); on[i] = in ? 2 : 1; } }
+#pragma omp parallel for schedule(dynamic, 2)
+        for (int y = 0; y < W; y++) for (int x = 0; x < W; x++) { size_t i = size_t(y) * W + x; if (!on[i]) continue; Dice q{uint32_t(i * 7919 + r * 104729 + 1237) | 1}; for (int k = 0; k < 5; k++) q(); V n = Q[i], T = unit(cross(n, std::fabs(n.z) < .9f ? V(0, 0, 1) : V(1, 0, 0))), B = cross(n, T), sum; int back = 0; float cm = M.texel * part * .8f; for (int s = 0; s < spp; s++) { V at = P[i] + n * .6f + T * ((q() - .5f) * cm) + B * ((q() - .5f) * cm); if (s & 1) at = P[i] + n * .6f; sum += direct(at, n, r, q); float e1 = q() * 2 * PI, e2 = (s + q()) / spp, sr = std::sqrt(e2), first = 0; bool behind = false; sum += along(at, unit(T * (std::cos(e1) * sr) + B * (std::sin(e1) * sr) + n * std::sqrt(1 - e2)), q, behind, first); back += behind && first < 250; } D[i] = sum / float(spp); if (back * 4 > spp) on[i] = -1; }
+        vector<V> O(N); for (int it = 0; it < 3; it++) { int st = 1 << it;
+#pragma omp parallel for schedule(dynamic, 8)
+            for (int y = 0; y < W; y++) for (int x = 0; x < W; x++) { size_t i = size_t(y) * W + x; if (on[i] <= 0) { O[i] = D[i]; continue; } V s; float ws = 0, l0 = D[i].x + D[i].y + D[i].z; static const float K[3] = {.375f, .25f, .0625f}; for (int b = -2; b <= 2; b++) for (int a = -2; a <= 2; a++) { int X = x + a * st, Y = y + b * st; if (X < 0 || Y < 0 || X >= W || Y >= W) continue; size_t j = size_t(Y) * W + X; if (on[j] <= 0 || dot(Q[i], Q[j]) < .8f || len(P[i] - P[j]) > M.texel * part * st * 4.5f) continue; float l1 = D[j].x + D[j].y + D[j].z, g = K[std::abs(a)] * K[std::abs(b)] * std::exp(-std::fabs(l0 - l1) / (.9f * (l0 + l1) / (1 << it) + .01f)); s += D[j] * g; ws += g; } O[i] = ws > 0 ? s / ws : D[i]; } D.swap(O); }
+        for (int it = 0; it < 24; it++) { vector<char> o2 = on; bool any = false; for (int y = 0; y < W; y++) for (int x = 0; x < W; x++) { size_t i = size_t(y) * W + x; if (on[i] > 0) continue; V s; int c = 0; for (int b = -1; b <= 1; b++) for (int a = -1; a <= 1; a++) { int X = x + a, Y = y + b; if (X < 0 || Y < 0 || X >= W || Y >= W) continue; size_t j = size_t(Y) * W + X; if (on[j] > 0) s += D[j], c++; } if (c) D[i] = s / float(c), o2[i] = 1, any = true; } on.swap(o2); if (!any) break; }
+        vector<uint8_t> img(N * 3); for (size_t i = 0; i < N; i++) for (int k = 0; k < 3; k++) img[i * 3 + k] = code(D[i][k]); FILE* f = fopen(("Saved/World/web/" + rooms[r].name + ".ppm").c_str(), "wb"); fprintf(f, "P6\n%d %d\n255\n", W, W); fwrite(img.data(), 1, img.size(), f); fclose(f);
+    }
+    void probes(FILE* f, int r, int spp, float step) const {
+        const Room& R = rooms[r]; V d = R.hi - R.lo, in = V(25); int n[3]; for (int k = 0; k < 3; k++) n[k] = max(2, int((d[k] - 50) / step + .5f) + 1); size_t N = size_t(n[0]) * n[1] * n[2]; vector<array<V, 4>> A(N); vector<char> ok(N, 1);
+#pragma omp parallel for schedule(dynamic, 8)
+        for (size_t i = 0; i < N; i++) { int x = int(i % n[0]), y = int(i / n[0] % n[1]), z = int(i / n[0] / n[1]); V at = R.lo + in + V((d.x - 50) * x / (n[0] - 1), (d.y - 50) * y / (n[1] - 1), (d.z - 50) * z / (n[2] - 1)); Dice q{uint32_t(i * 6151 + r * 15485863 + 77) | 1}; for (int k = 0; k < 5; k++) q(); array<V, 4> s; int back = 0; float g = q();
+            for (int k = 0; k < spp; k++) { float c = 1 - 2 * (k + .5f) / spp, si = std::sqrt(max(0.f, 1 - c * c)), a = 2 * PI * std::fmod(k * .61803399f + g, 1.f), first = 0; V w(std::cos(a) * si, std::sin(a) * si, c); bool behind = false; V L = along(at, w, q, behind, first); back += behind && first < 250; s[0] += L; for (int j = 0; j < 3; j++) s[j + 1] += L * (2 * w[j]); V e, t; if (lamp(at, nullptr, r, q, e, t)) { s[0] += e / (4 * PI); for (int j = 0; j < 3; j++) s[j + 1] += e * (t[j] / (2 * PI)); } }
+            float far = 60000; for (auto& v : s) v = v / float(spp); if (S.tree.hit(at, sun_at, far, nullptr, nullptr, true) < 0) { s[0] += sun_power / (4 * PI); for (int j = 0; j < 3; j++) s[j + 1] += sun_power * (sun_at[j] / (2 * PI)); } A[i] = s; ok[i] = back * 4 < spp; }
+        for (int it = 0; it < 40; it++) { auto o = ok; bool any = false; for (size_t i = 0; i < N; i++) { if (ok[i]) continue; int x = int(i % n[0]), y = int(i / n[0] % n[1]), z = int(i / n[0] / n[1]), c = 0; array<V, 4> s; auto see = [&](int X, int Y, int Z) { if (X < 0 || Y < 0 || Z < 0 || X >= n[0] || Y >= n[1] || Z >= n[2]) return; size_t j = (size_t(Z) * n[1] + Y) * n[0] + X; if (!ok[j]) return; c++; for (int k = 0; k < 4; k++) s[k] += A[j][k]; }; see(x - 1, y, z); see(x + 1, y, z); see(x, y - 1, z); see(x, y + 1, z); see(x, y, z - 1); see(x, y, z + 1); if (c) { for (int k = 0; k < 4; k++) A[i][k] = s[k] / float(c); o[i] = 1; any = true; } } ok.swap(o); if (!any) break; }
+        float box[6] = {R.lo.x + 25, R.lo.y + 25, R.lo.z + 25, R.hi.x - 25, R.hi.y - 25, R.hi.z - 25}; fwrite(n, 4, 3, f); fwrite(box, 4, 6, f); fwrite(A.data(), 48, N, f);
+    }
+    void sees(FILE* f, int r, int rays) const {  // rooms a ray from this room passes through before it hits something
+        const Room& R = rooms[r]; vector<int> n(rooms.size(), 0);
+#pragma omp parallel
+        { vector<int> m(rooms.size(), 0);
+#pragma omp for schedule(dynamic, 64)
+            for (int i = 0; i < rays; i++) { Dice q{uint32_t(i * 7919 + r * 7907 + 3) | 1}; for (int k = 0; k < 5; k++) q(); V o = R.lo + V(q(), q(), q()) * (R.hi - R.lo), d; float c = (2 * q() - 1) * (i & 1 ? .25f : 1.f), a = q() * 2 * PI, s = std::sqrt(1 - c * c); d = V(std::cos(a) * s, std::sin(a) * s, c); float far = 26000; S.tree.hit(o, d, far); int last = -1; for (float t = 0; t < far; t += 40) { int k = room(o + d * t); if (k >= 0 && k != last) m[k]++, last = k; } }
+#pragma omp critical
+            for (size_t k = 0; k < m.size(); k++) n[k] += m[k]; }
+        for (size_t k = 0; k < n.size(); k++) if (n[k] > rays / 40000 || int(k) == r) fprintf(f, "%zu ", k); fprintf(f, "\n");
+    }
+};
+inline void bake(const vector<Shell>& shells, int part, int spp, int pspp, float step) {
+    double t0 = omp_get_wtime(); Scene S; S.ready(); S.book(); for (auto& s : shells) S.add(s); std::map<string, Kit> have; int n = 0; for (auto& s : spots) { auto it = have.find(s.piece); if (it == have.end()) { it = have.emplace(s.piece, Kit(1)).first; for (int l : {1, 2, 0}) if (Scene::load("Saved/Kit/" + s.piece + "_" + std::to_string(l) + ".kit", it->second)) break; } if (it->second.v.size()) S.add(it->second, s.at, false), n++; } printf("  %d pieces cast shadows\n", n); S.close(); Baker B(S); printf("  ready %.0fs\n", omp_get_wtime() - t0); fflush(stdout);
+    FILE* f = fopen("Saved/World/web/sees.txt", "wb"); for (size_t r = 0; r < rooms.size(); r++) B.sees(f, int(r), 160000); fclose(f); printf("  who sees whom %.0fs\n", omp_get_wtime() - t0); fflush(stdout);
+    f = fopen("Saved/World/web/probes.tmp", "wb"); int h[2] = {0x424F5250, int(rooms.size())}; fwrite(h, 4, 2, f); for (size_t r = 0; r < rooms.size(); r++) B.probes(f, int(r), pspp, step); fclose(f); rename("Saved/World/web/probes.tmp", "Saved/World/web/probes.bin"); printf("  probes %.0fs\n", omp_get_wtime() - t0); fflush(stdout);
+    for (size_t r = 0; r < rooms.size(); r++) { B.map(shells[r], int(r), part, spp); printf("  %s %d %.0fs\n", rooms[r].name.c_str(), shells[r].size / part, omp_get_wtime() - t0); fflush(stdout); }
+}

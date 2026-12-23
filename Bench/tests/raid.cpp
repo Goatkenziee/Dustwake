@@ -5,7 +5,8 @@
 #include "Carry.h"
 using namespace Stage;
 static ARaidState* State(Raid& R){return ARaidState::Of(R.Mode);}
-static void Measure(Raid& R){R.Until(60,[&]{auto* M=UWalkMap::Of(R.Mode);return M&&M->Ready();});}
+// The walk map at once: spread over frames it takes as long as the machine is busy, and every run would be another raid.
+static void Measure(Raid& R){R.Run(.1);UWalkMap::Of(R.Mode)->Finish();}
 static void Go(ARunner* M,int32 Crew=0){M->Enter(0,0,0,Crew,0,false);}
 static double Apart(const AActor* A,const AActor* B){return FVector::Dist(A->GetActorLocation(),B->GetActorLocation());}
 
@@ -89,7 +90,7 @@ TEST(raid_place_is_filled_again){
 TEST(raid_computer_fills_the_crews){
     for(bool Hospital:{true,false}){
         Raid R(NM_ListenServer,Hospital,TEXT("?Bots=1"));Measure(R);R.Join(true);Go(R.Man(0));
-        R.Run(6);
+        EXPECT(R.Until(6,[&]{int N=0;for(auto* M:R.Find<ARunner>())N+=M->Active;return N==18;}));
         int In[7]={},All=0;double Mates=0;
         const auto* Map=UWalkMap::Of(R.Mode);
         for(auto* M:R.Find<ARunner>())if(M->Active){

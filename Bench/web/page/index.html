@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Dustwake preview</title>
+<meta name="claude:search" content="Playable browser preview of the game Dustwake: the hospital Saint Cecilia, six crews, looting, robed guards and the new guns, run by the real game code.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-bytes="33000000">
+<div id="stage"><canvas id="view"></canvas><canvas id="hud"></canvas><div id="fps"></div>
+  <div id="pad" hidden>
+    <div id="stick"><i></i></div>
+    <button data-key="LeftMouseButton" data-hold class="fire">Fire</button><button data-key="RightMouseButton" data-flip class="aim">Aim</button><button data-key="SpaceBar" class="jump">Jump</button><button data-key="C" data-hold class="duck">Slide</button>
+    <button data-key="E" data-hold class="use">Search</button><button data-key="R" class="load">Reload</button><button data-key="X" class="hook">Hook</button><button data-key="F" data-hold class="heal">Patch</button><button data-key="gun" class="gun">Gun</button><button data-key="Escape" class="stop">Menu</button>
+  </div></div>
+<main id="cover">
+  <h1>Dustwake</h1>
+  <p class="where">Saint Cecilia hospital, browser preview</p>
+  <p class="goal">Twenty minutes. Search the rooms for things worth money, stay away from the robed guards and the five other crews, and leave through one of the two lifts once it wakes.</p>
+  <button id="go" disabled>Loading</button>
+  <div class="load"><i id="bar"></i></div>
+  <p id="note"></p>
+  <dl class="keys">
+    <div><dt>W A S D</dt><dd>walk</dd></div><div><dt>Shift</dt><dd>sprint</dd></div><div><dt>Space</dt><dd>jump</dd></div><div><dt>C</dt><dd>crouch, slide</dd></div><div><dt>Alt</dt><dd>roll</dd></div><div><dt>Mouse</dt><dd>look, shoot, aim</dd></div>
+    <div><dt>1 to 7</dt><dd>guns</dd></div><div><dt>R</dt><dd>reload</dd></div><div><dt>E</dt><dd>search, open</dd></div><div><dt>F</dt><dd>patch up</dd></div><div><dt>X</dt><dd>hook</dd></div><div><dt>Q</dt><dd>pulse</dd></div>
+    <div><dt>M</dt><dd>map</dd></div><div><dt>V</dt><dd>change view</dd></div><div><dt>Esc</dt><dd>pause</dd></div>
+  </dl>
+  <label class="speed">Mouse speed <input id="sense" type="range" min=".15" max="1.4" step=".05" value=".5"></label>
+  <p class="small">This is the real game code, drawn by a small test renderer instead of Unreal. Some furniture is still missing, and the PC version looks and runs differently.</p>
+  <details id="credits"><summary>Credits</summary><p class="small">Music by Scott Buckley, CC BY 4.0. Gun recordings from The Free Firearm Sound Library by Ben Jaszczak, Brian Nelson, Kevin Heras and Matthew Nanney.</p><pre></pre></details>
+</main>
+<script src="glsl.js"></script><script src="pictures.js"></script><script src="render.js"></script><script src="game.js"></script><script src="sound.js"></script><script src="touch.js"></script><script src="main.js"></script>
+</body>
+</html>

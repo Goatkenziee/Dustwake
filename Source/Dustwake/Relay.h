@@ -55,7 +55,7 @@ public:
     UPROPERTY() int32 BootTone=1;
     UPROPERTY() int32 SignalTone=0;
     UPROPERTY() int32 Music=1;
-    UPROPERTY() bool First=false;
+    UPROPERTY() bool First=true;
     UPROPERTY() int32 TimmyRank=0;
     UPROPERTY() TArray<int32> Store;                     // how many of each thing lie in the locker. Bank counts their worth and the pay from the relays
     UPROPERTY() int64 Shelf=0;                           // which things ever came home, one bit each

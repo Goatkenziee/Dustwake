@@ -26,3 +26,6 @@
 
 # Small pictures shown in the documents stay ordinary files
 Docs/*.jpg -filter -diff -merge -text
+
+# The start picture of the browser preview is small and belongs to the page
+Bench/web/page/*.jpg -filter -diff -merge -text

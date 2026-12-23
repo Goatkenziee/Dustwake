@@ -12,7 +12,7 @@ WARN := -Wall -Wextra -Werror=shadow -Werror=return-type -Werror=uninitialized -
   -Wno-unused-parameter -Wno-unused-variable -Wno-unused-function -Wno-unused-but-set-variable -Wno-unused-private-field -Wno-missing-field-initializers \
   -Wno-sign-compare -Wno-unused-lambda-capture -Wno-unused-const-variable -Wno-missing-braces -Wno-unused-local-typedef -Wno-char-subscripts \
   -Wno-misleading-indentation -Wno-dangling-else -Wno-parentheses -Wno-comment
-RUN := $(patsubst Source/Dustwake/%.cpp,$(OUT)/run/%.o,$(GAME)) $(patsubst Bench/tests/%.cpp,$(OUT)/run/test_%.o,$(TEST)) $(OUT)/run/ue.o $(OUT)/run/bodies.o
+RUN := $(patsubst Source/Dustwake/%.cpp,$(OUT)/run/%.o,$(GAME)) $(patsubst Bench/tests/%.cpp,$(OUT)/run/test_%.o,$(TEST)) $(OUT)/run/ue.o $(OUT)/run/clips.o $(OUT)/run/bodies.o
 LINK := $(shell command -v ld.lld >/dev/null && echo -fuse-ld=lld)
 all: $(OUT)/dustwake
 game: $(patsubst Source/Dustwake/%.cpp,$(OUT)/game/%.ok,$(GAME))
@@ -37,6 +37,8 @@ $(OUT)/run/test_%.o: Bench/tests/%.cpp $(OUT)/run.pch
 # the stand-in itself runs fast code, the game stays quick to compile
 $(OUT)/run/ue.o: Bench/ue.cpp
 	@$(CXX) $(FLAGS) -DWITH_EDITOR=0 -w -O2 -g1 -MMD -MP -MF $(@:.o=.d) -c $< -o $@
+$(OUT)/run/clips.o: Bench/clips.cpp $(OUT)/run.pch
+	$(OBJ)
 $(OUT)/run/bodies.o: $(INC)/bodies.cpp $(OUT)/run.pch
 	$(OBJ)
 -include $(wildcard $(OUT)/*/*.d)
