@@ -1,0 +1,20 @@
+DUSTWAKE - the real Unreal game on your PC (not the website)
+
+HOW TO START IT
+  Double-click  PLAY
+  That is all. It does not matter whether you unpacked the zip or just opened it. It finds and unpacks the rest by itself.
+
+  If Windows shows "Windows protected your PC": click "More info", then "Run anyway".
+  If Windows does not let you start it at all: open your old Dustwake chat with Claude on this PC (the one that built the game before)
+  and write:   Install the new version from the Dustwake zip in my Downloads folder and start the game.
+
+WHAT HAPPENS THEN
+  It makes a NEW folder "Dustwake-new" next to your old one, builds the game with your Unreal Engine 5.8 and starts it.
+  The first time takes an hour or more, because Unreal builds everything. Leave the window open; the game opens by itself.
+  Your old game folder is not changed. If you did this before, it only brings the new folder up to date, which is faster.
+
+TO PLAY AGAIN
+  Double-click "Dustwake NEW" on your desktop.
+
+IF SOMETHING GOES WRONG
+  There is a file "Dustwake report.txt" on your desktop. Send it to Claude in the chat. There are no names in it.

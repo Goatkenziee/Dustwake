@@ -1,0 +1,18 @@
+FOR CLAUDE, ON THE PC OF THE OWNER OF THIS GAME
+
+The person who sent you this wants to play the new version of their Unreal game. Another Claude session in the cloud wrote it, without Unreal:
+it type-checked and tested the code on a stand-in (Bench/ in the project), so the first real compile may find something. You have the engine, so you can fix that.
+
+1. Unpack the zip into a new empty folder. Read files\play_new.ps1 first; it is short. What it does: clones the project into a NEW folder "Dustwake-new"
+   next to the old one, adds the commits from files\dustwake-new.bundle (branch claude/hospital-chain-crews), copies the sound bank and the gun sets,
+   runs setup.ps1 -Package. The old folder is only read.
+2. Run it:   powershell -NoProfile -ExecutionPolicy Bypass -File files\play_new.ps1 -NoPlay
+   Unreal needs an hour or more the first time, so run it in the background and look at its output now and then.
+   Options: -Old FOLDER, -To FOLDER, -Engine FOLDER, -OnlyCopy (stop before the build).
+3. If the compiler or the cook complains, fix it in Dustwake-new on that branch, commit, and run   setup.ps1 -Package   there again.
+   House rules are in AGENTS.md and HANDOFF.md: local variables that hide class members are errors, no Epic files in Git,
+   run   python Docs/publish_check.py   before every push.
+4. Start   Builds\Windows\Dustwake.exe   and look at it. The log line "PACE fps=" says every 20 seconds how fast it runs.
+5. If this PC is signed in to GitHub, push the branch claude/hospital-chain-crews, so that the other session and the game's developer get your fixes.
+   Ask the owner before you push.
+6. Tell the owner in one or two simple sentences whether it runs, how fast, and what is still broken.
