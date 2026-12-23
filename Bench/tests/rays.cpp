@@ -10,3 +10,19 @@ TEST(rays_agree_with_sweeps){
     Note=Text("%d of 1500 rays hit something, %d stop elsewhere, %d go through",Hits,Off,Lost);EXPECT(Hits>1200);
     // the sweep gives up after 48 steps along a wall it nearly touches, so a few grazing rays may differ
     EXPECT(Lost<8);EXPECT(Off<8);}
+// Boxes against walls and furniture: the exact test must agree with a cloud of points taken inside the box, and with a box that is clearly bigger or smaller.
+TEST(rays_boxes_touch_what_they_should){
+    Raid R(NM_ListenServer,true,TEXT("?Bots=0"));R.Run(.1);FRandomStream Dice(11);const FCollisionObjectQueryParams Still(ECC_WorldStatic);
+    int Tests=0,Wrong=0,Free=0;
+    for(int i=0;i<1500;i++){
+        const FVector P(Dice.FRandRange(-9000.f,2400.f),Dice.FRandRange(-2800.f,2800.f),Dice.FRandRange(60.f,260.f));const FQuat Q(FVector::UpVector,Dice.FRandRange(0.f,3.f));const FVector e(28,20,70);
+        const bool Hit=R.W->OverlapAnyTestByObjectType(P,Q,Still,FCollisionShape::MakeBox(e));Tests++;Free+=!Hit;
+        // Rays through a box that is free may not hit anything.
+        if(!Hit)for(int k=0;k<14;k++){const FVector a=P+Q.RotateVector(FVector(e.X*Dice.FRandRange(-1.f,1.f),e.Y*Dice.FRandRange(-1.f,1.f),-e.Z)),b=P+Q.RotateVector(FVector(e.X*Dice.FRandRange(-1.f,1.f),e.Y*Dice.FRandRange(-1.f,1.f),e.Z));FHitResult H;if(R.W->LineTraceSingleByObjectType(H,a,b,Still)&&!H.bStartPenetrating){Wrong++;break;}}
+        // The slim capsule inside a free box is free as well.
+        if(!Hit&&R.W->OverlapAnyTestByObjectType(P,Q,Still,FCollisionShape::MakeCapsule(19,69)))Wrong++;
+        // And a box around a capsule that is not free is not free either.
+        if(Hit==false&&R.W->OverlapAnyTestByObjectType(P,Q,Still,FCollisionShape::MakeSphere(19)))Wrong++;
+    }
+    Note=Text("%d boxes, %d of them free, %d wrong",Tests,Free,Wrong);EXPECT(Wrong==0);EXPECT(Free>100);EXPECT(Free<Tests-100);
+}

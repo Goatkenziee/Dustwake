@@ -24,6 +24,7 @@ void ARelayMode::InitGame(const FString& L,const FString& O,FString& Error){
     Super::InitGame(L,O,Error);
     // The scripted tests measure one courier alone. A host can also ask for a raid without the computer.
     Bots=!FParse::Param(FCommandLine::Get(),TEXT("DustwakeTest"))&&UGameplayStatics::GetIntOption(O,TEXT("Bots"),1)!=0;
+    FirstGate=UGameplayStatics::GetIntOption(O,TEXT("Gate"),-1);
     if(Site::Hospital){for(const auto& P:Site::Starts)GetWorld()->SpawnActor<APlayerStart>(P.At(112),P.Turn());return;}
     for(int i=0;i<8;i++)GetWorld()->SpawnActor<APlayerStart>(FVector(-10400,0,(float)i*2+112)+FVector(0,((i+1)/2)*(i%2?1:-1)*175,0),FRotator::ZeroRotator);
 }

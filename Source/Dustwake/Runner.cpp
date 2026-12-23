@@ -6,6 +6,7 @@
 #include "WrenTrack.h"
 #include "Site.h"
 #include "Mind.h"
+#include "Walk.h"
 #include "Haul.h"
 #include "Animation/AnimSequence.h"
 #include "Materials/Material.h"
@@ -572,7 +573,17 @@ void ARunner::Enter_Implementation(int32 Suit,int32 Pack,int32 Color,int32 Crew,
     }
     if(Script&&Occupied)Start.Y=440*((Occupied+1)/2)*(Occupied%2?1:-1);
     GetCharacterMovement()->StopMovementImmediately();
-    TeleportTo(Start,Face);if(Controller)Controller->SetControlRotation(Face);
+    // Somebody may stand on that place already. Then the nearest free one beside it: nobody stays behind under the floor.
+    if(!TeleportTo(Start,Face)){
+        const auto* Map=UWalkMap::Of(this);bool There=false;
+        for(int32 i=0;i<40&&!There;i++){
+            FVector P=Start+FRotator(0,i*137.5f,0).Vector()*(90+17*i);
+            if(Map&&Map->Num()){const int32 n=Map->At(P-FVector(0,0,90));if(n<0||FMath::Abs(Map->Spot(n).Z+100-Start.Z)>120)continue;P=Map->Spot(n)+FVector(0,0,100);}
+            There=TeleportTo(P,Face);
+        }
+        if(!There)SetActorLocationAndRotation(Start,Face,false,nullptr,ETeleportType::TeleportPhysics);
+    }
+    if(Controller)Controller->SetControlRotation(Face);
     SetActorEnableCollision(true);GetCharacterMovement()->SetMovementMode(MOVE_Walking);
     Active=true;OnRep_Active();ForceNetUpdate();Arrive(GetActorLocation(),Face.Yaw);
     UE_LOG(LogTemp,Display,TEXT("DUSTWAKE entered, active couriers %d"),Occupied+1);
@@ -582,7 +593,7 @@ void ARunner::MovementFlags_Implementation(bool Fast,bool Focus){
     FastRun=Active&&!Fading&&!IsRolling()&&Skid<=0&&Fast&&!Focus&&Stamina>4;Aiming=Focus&&Active&&!Fading&&!IsRolling()&&Skid<=0;
 }
 void ARunner::SendNoise(float Radius){
-    for(TActorIterator<ASentry> It(GetWorld());It;++It)It->Listen(GetActorLocation(),Radius);
+    for(TActorIterator<ASentry> It(GetWorld());It;++It)if(It->Stage||!Alias)It->Listen(GetActorLocation(),Radius);
     for(TActorIterator<ACourierMind> It(GetWorld());It;++It)It->Hear(GetActorLocation(),Radius,this);
 }
 bool ARunner::MetGoal()const{
@@ -593,6 +604,7 @@ void ARunner::Finish(bool Won){
     StopDigging();if(!Won&&TimeLeft>0&&Site::Within(GetActorLocation()))DropBag();
     BreakLink();Fading=Recovery=0;Active=false;Lift=0;GetCharacterMovement()->DisableMovement();SetActorEnableCollision(false);
     Debrief(Won,Value,Cargo,Kills,Won&&MetGoal(),Airwave::Count(Stations),Carried,Things);ForceNetUpdate();
+    if(auto* Mode=GetWorld()->GetAuthGameMode<ARelayMode>();Mode&&Alias&&!Won)Mode->Fallen++;
     if(auto* State=ARaidState::Of(this);State&&Won&&State->Home.IsValidIndex(CrewId-1))State->Home[CrewId-1]++;
     UE_LOG(LogTemp,Display,TEXT("DUSTWAKE result %d cargo %d"),Won,Cargo);
 }
@@ -606,10 +618,19 @@ void ARunner::TakeHit(float Points,AActor* By){
     auto* From=Cast<ARunner>(By);
     if(From&&From!=this&&From->CrewId!=0&&From->CrewId==CrewId)return;
     // Where no person can see it the computer's crews hurt each other less, or the place would be empty before anybody meets them.
-    if(Alias)if(auto* Mode=GetWorld()->GetAuthGameMode<ARelayMode>())if(!Mode->Plans[FMath::Clamp(CrewId-1,0,ARaidState::Crews-1)].Stage)Points*=.35f;
+    auto* Mode=GetWorld()->GetAuthGameMode<ARelayMode>();
+    const bool Unseen=Alias&&Mode&&!Mode->Plans[FMath::Clamp(CrewId-1,0,ARaidState::Crews-1)].Stage&&(!From||From->Alias);
+    if(Unseen)Points*=.35f;
     int Loss=FMath::Max(0,FMath::RoundToInt(Points));
     if(!Loss)return;
     if(By)HurtBy=By;
+    if(Unseen&&!Mode->MayFall()&&(Fading>0||Hp+Buffer-Loss<30)){
+        // Enough of them are gone for this minute: they get away, and both crews break off.
+        if(Fading>0)return;
+        Loss=FMath::Max(0,Hp+Buffer-30);
+        for(const ARunner* Side:{static_cast<const ARunner*>(this),static_cast<const ARunner*>(From)})if(Side&&Side->CrewId){auto& Plan=Mode->Plans[FMath::Clamp(Side->CrewId-1,0,ARaidState::Crews-1)];Plan.Away=FMath::Max(Plan.Away,18.f);Plan.Fight=0;}
+        if(!Loss)return;
+    }
     if(Fading>0){
         // Somebody who lies on the ground can be finished off, but it takes a moment and makes noise.
         if(!From)return;

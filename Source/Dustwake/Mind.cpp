@@ -6,6 +6,7 @@
 #include "Arsenal.h"
 #include "Site.h"
 #include "EngineUtils.h"
+#include "CollisionQueryParams.h"
 
 static const TCHAR* Names[]={TEXT("MARLOW"),TEXT("QUILL"),TEXT("SABLE"),TEXT("TAMSIN"),TEXT("ORIEL"),TEXT("BRANDT"),TEXT("IVES"),TEXT("CORDA"),TEXT("PETRA"),TEXT("HOLLIS"),TEXT("WICK"),TEXT("MAREN"),
     TEXT("DOV"),TEXT("LARK"),TEXT("OSRIC"),TEXT("FENN"),TEXT("GREER"),TEXT("JUNO"),TEXT("ANSELM"),TEXT("VESNA"),TEXT("ROOK"),TEXT("HALE"),TEXT("ISOLDE"),TEXT("CRANE")};
@@ -83,7 +84,7 @@ void ACourierMind::Look(ARunner* R,float D){
         if(S->Known>.15f&&S->Known<1&&!Foe.IsValid()){Watch=At;Curious=FMath::Max(Curious,.9f);}
     };
     for(auto& S:Seen){S.Gone+=D;if(!S.Clear)S.Known=FMath::Max(S.Known>=1?1.f:0.f,S.Known-D*.4f);}
-    for(TActorIterator<ASentry> I(GetWorld());I;++I)if(I->Hull>0)Notice(*I,I->Drift,I->Grade==3?6200:4300,I->Chasing?1.6f:1.f);
+    for(TActorIterator<ASentry> I(GetWorld());I;++I)if(I->Hull>0&&I->Stage)Notice(*I,I->Drift,I->Grade==3?6200:4300,I->Chasing?1.6f:1.f);
     for(TActorIterator<ARunner> I(GetWorld());I;++I)if(*I!=R&&I->Active&&(!R->CrewId||I->CrewId!=R->CrewId))Notice(*I,I->GetVelocity(),I->RecentShot>0?6600:4400,I->bIsCrouched?.5f:I->RecentShot>0?2.5f:1.f);
     Seen.RemoveAll([](const FSight& S){
         if(!S.Who.IsValid()||S.Gone>9)return true;
@@ -195,7 +196,9 @@ void ACourierMind::Think(ARunner* R,ARelayMode* Mode,const UWalkMap& Map,float D
         bool Full=R->Cargo>=R->Capacity;
         for(TActorIterator<ARunner> I(GetWorld());I;++I)if(I->Active&&I->CrewId==R->CrewId&&*I!=R)Full&=I->Cargo>=I->Capacity*2/3;
         const float Late=Site::Hospital?Plan.Patience:Plan.Patience*.26f;     // the street gives six minutes, not twenty
-        if(Full||Age>Late||(!Loot.IsValid()&&Roam>40)){
+        // Careful crews go home with a full bag. The bold ones stay while there is time: others may bring them something.
+        const bool Stays=Site::Hospital&&Plan.Temper>=.5f&&Age<Late;
+        if(Age>Late||(!Stays&&(Full||(!Loot.IsValid()&&Roam>40)))){
             double Best=1e9;for(int32 i:{1,2})if(!State||State->Open(i)){const double L=Map.Far(Here,DW::Exit(i));if(L<Best){Best=L;Plan.Way=i;}}
             if(Plan.Way)UE_LOG(LogTemp,Display,TEXT("CREW %d leaves by %d at %.0f"),R->CrewId,Plan.Way,Age);
         }
@@ -224,6 +227,15 @@ void ACourierMind::Think(ARunner* R,ARelayMode* Mode,const UWalkMap& Map,float D
     // Hunters go where the shooting is.
     if(Plan.Temper>.7f&&Plan.Trail>0&&!Early&&Health>.7f&&R->Magazine>R->MagSize()/2){Job=Idle;Goal=Plan.Hunt;if(FVector::Dist2D(Here,Goal)<700)Plan.Trail=0;return;}
     Pick(R,Mode,Map);Job=Loot.IsValid()?Search:Idle;
+}
+// Could a person see it at this moment?
+bool ACourierMind::Watched(const ARunner* R)const{
+    for(TActorIterator<ARunner> I(GetWorld());I;++I){
+        if(!I->Active||!I->Person())continue;
+        const FVector Eyes=I->ViewOrigin(),To=R->GetActorLocation()-Eyes;const double L=To.Size();if(L>9000)continue;
+        if(L<350||((To/L)|I->GetBaseAimRotation().Vector())>.45)if(!Blocked(Eyes,R->GetActorLocation()+FVector(0,0,50),*I,R)||!Blocked(Eyes,R->GetActorLocation(),*I,R))return true;
+    }
+    return false;
 }
 // ---------------------------------------------------------------- the legs
 void ACourierMind::Move(ARunner* R,ARelayMode* Mode,const UWalkMap& Map,float D){
@@ -261,7 +273,8 @@ void ACourierMind::Move(ARunner* R,ARelayMode* Mode,const UWalkMap& Map,float D)
             if(L<150)Watch=C->Hand();
         }else{
             Trail.Slow=0;Watch=At->Hand();
-            if((Opening+=D)>.3f){Opening=0;R->Act(1);if(!R->Digging&&!R->Better(At)){Barred.Add(At);Loot.Reset();Roam=0;}}
+            // It has its hands on it and nothing happens: after a few tries that one is not worth it.
+            if((Opening+=D)>.3f){Opening=0;R->Act(1);if(R->Digging)Tries=0;else if(!R->Better(At)||++Tries>4){Tries=0;Barred.Add(At);Loot.Reset();Roam=0;}}
         }
         if(Trail.Lost||Stuck>5){Barred.Add(Loot);Loot.Reset();Trail.Forget();Stuck=0;}
         break;}
@@ -270,9 +283,13 @@ void ACourierMind::Move(ARunner* R,ARelayMode* Mode,const UWalkMap& Map,float D)
         // Nothing left to take and no way out yet: they wait within reach of the lift that wakes first, away from its door.
         const int32 Wait=Clock&&!Clock->Open(Clock->First)?Clock->First:0;
         const bool Hunting=Plan.Temper>.7f&&Plan.Trail>0;
+        // The bold ones go from place to place after that, and sit down for a while near a lift or among the furniture.
+        const bool Prowl=!Wait&&!Hunting&&Site::Hospital&&Clock&&Plan.Temper>=.5f;
         const double Off=Wait?Map.Far(Here,DW::Exit(Wait)):0;
-        if(!Hunting&&(Trail.Lost||Stuck>3||(Wait?Off>3400||Rested<=0:FVector::Dist2D(Here,Goal)<120))){
-            FVector P;if(Map.Stroll(Wait?DW::Exit(Wait):Here,Wait?3000:2400,40,Dice,P)&&(!Wait||Map.Far(P,DW::Exit(Wait))>1100)){Goal=P;Rested=Dice.FRandRange(25.f,60.f);}
+        if(!Hunting&&(Trail.Lost||Stuck>3||(Wait?Off>3400||Rested<=0:Prowl?Rested<=0:FVector::Dist2D(Here,Goal)<120))){
+            const int32 Any=Dice.RandRange(0,UE_ARRAY_COUNT(Site::Caches)-1);
+            const FVector Home=Wait?DW::Exit(Wait):!Prowl?Here:Dice.FRand()<.4f?DW::Exit(Dice.RandRange(1,2)):Site::Caches[Any].At();
+            FVector P;if(Map.Stroll(Home,Wait?3000:Prowl?1400:2400,40,Dice,P)&&(!Wait||Map.Far(P,DW::Exit(Wait))>1100)){Goal=P;Rested=Prowl?Dice.FRandRange(6.f,28.f):Dice.FRandRange(25.f,60.f);}
             Trail.Forget();Stuck=0;
         }
         if(FVector::Dist2D(Here,Goal)>110)Go(Goal,Off>5000||Hunting?1:.6f);else{Rested-=D;Low=true;}
@@ -311,10 +328,49 @@ void ACourierMind::Move(ARunner* R,ARelayMode* Mode,const UWalkMap& Map,float D)
         break;}
     }
     if(Curious>0){Curious-=D;if(Job==Search||Job==Idle||Job==Follow)Pace=FMath::Min(Pace,1.f);}
-    // Stuck behind somebody or something: a hop and a step to the side usually helps.
-    Stuck=Pace>0&&R->GetVelocity().Size2D()<45?Stuck+D:FMath::Max(0.f,Stuck-D*2);
-    if(Stuck>1.1f&&Stuck-D<=1.1f){R->Jump();Trail.Forget();}else if(Stuck<.6f)R->StopJumping();
+    // Stuck behind somebody or something: a step to the side and, over something low, a hop. A railing is not low: there is no ground behind it.
+    // What counts is the way it really made: wedged in a gap as wide as itself it can have all the speed in the world and go nowhere.
+    Made=FMath::Lerp(Made,float(FVector::Dist2D(Here,Stood)/FMath::Max(D,.004f)),FMath::Min(1.f,D*9));Stood=Here;
+    Stuck=Pace>0&&(R->GetVelocity().Size2D()<45||Made<32)?Stuck+D:FMath::Max(0.f,Stuck-D*2);
+    if(Stuck>1.1f&&Stuck-D<=1.1f){
+        const FVector Over=Here+Walk*115;const int32 n=Map.At(Over);
+        if(n>=0&&FMath::Abs(Map.Spot(n).Z-Here.Z)<60&&FVector::Dist2D(Map.Spot(n),Over)<60)R->Jump();
+        Trail.Forget();
+    }else if(Stuck<.6f)R->StopJumping();
     if(Stuck>.7f)Walk=(Walk+FVector(-Walk.Y,Walk.X,0)*(int32(Phase*1.3f)%2?.9:-.9)).GetSafeNormal2D();
+    // That did not help either: out of there in any direction that is open, and then think again.
+    if(Stuck>2.4f){
+        // Looked at first with everything from the ankles up, because the seat of a chair is lower than a hip, and only then from the knees up.
+        double Best=0;
+        for(int32 Foot=1;Foot>=0&&Best<30;Foot--)for(int32 i=0;i<16;i++){
+            const FVector Mid=Here+FVector(0,0,Foot?99:112),Dir=FRotator(0,i*22.5f+float(FMath::Sin(Phase*7.)*11),0).Vector();FHitResult H;
+            const bool Hit=GetWorld()->SweepSingleByChannel(H,Mid,Mid+Dir*170,FQuat::Identity,ECC_Pawn,Foot?FCollisionShape::MakeCapsule(35,90):FCollisionShape::MakeCapsule(33,68),FCollisionQueryParams(NAME_None,false,R));
+            const double Good=(Hit?H.bStartPenetrating?0.:H.Distance:170.)*(1+.35*(Dir|Walk))*Dice.FRandRange(.8f,1.f);if(Good>Best){Best=Good;Out=Dir;}
+        }
+        Loose=.9f;Stuck=.4f;Trail.Forget();
+    }
+    if(Loose>0){Loose-=D;Walk=Out;Pace=1;}
+    // Pinned between two things for good. When nobody can see it, it simply stands beside them.
+    if(Pace<=0||FVector::Dist2D(Here,Anchor)>60||FMath::Abs(Here.Z-Anchor.Z)>90){Anchor=Here;Pinned=0;}
+    // First it squeezes through sideways to the nearest spot with room for the shoulders. That takes a second and looks like what it is.
+    else if(Pinned>2.8f&&Thin<=0&&!Holding&&Pinned-FMath::FloorToFloat(Pinned/1.4f)*1.4f<D){
+        const int32 n=Map.At(Here,41);
+        if(n>=0){const FVector To=Map.Spot(n);const double L=FVector::Dist2D(To,Here);if(L>4&&L<190&&FMath::Abs(To.Z-Here.Z)<60&&!GetWorld()->LineTraceTestByObjectType(Here+FVector(0,0,120),To+FVector(0,0,120),FCollisionObjectQueryParams(ECC_WorldStatic),FCollisionQueryParams(NAME_None,false,R))){Gap=To;Thin=2.2f;R->GetCharacterMovement()->SetMovementMode(MOVE_None);}}
+    }
+    if(Thin>0){
+        // Without the engine's own legs for that moment: they would push it straight back between the two.
+        Thin-=D;FVector To=Gap-Here;To.Z=0;const double L=To.Size(),Step=FMath::Min(L,125.*D);
+        if(L>.1)R->SetActorLocation(R->GetActorLocation()+To/L*Step,false,nullptr,ETeleportType::TeleportPhysics);
+        if(L<2||Thin<=0){Thin=0;Trail.Forget();Stuck=0;R->GetCharacterMovement()->SetMovementMode(MOVE_Walking);}
+        return;
+    }
+    if(Pace>0&&(Pinned+=D)>7&&!Holding&&!Watched(R)){
+        for(int32 i=0;i<12;i++){
+            FVector P;if(!Map.Stroll(Here,i<6?260:700,40,Dice,P)||FVector::Dist2D(P,Here)<70)continue;
+            if(R->TeleportTo(P+FVector(0,0,R->GetCapsuleComponent()->GetScaledCapsuleHalfHeight()+3),R->GetActorRotation())){UE_LOG(LogTemp,Display,TEXT("CREW %d freed at %.0f %.0f %.0f"),R->CrewId,Here.X,Here.Y,Here.Z);break;}
+        }
+        Pinned=0;Stuck=0;Trail.Forget();
+    }
     // Mates do not stand inside each other.
     for(TActorIterator<ARunner> I(GetWorld());I;++I)if(*I!=R&&I->Active&&I->CrewId==R->CrewId&&!Holding){
         const FVector Off=R->GetActorLocation()-I->GetActorLocation();
@@ -326,9 +382,9 @@ void ACourierMind::Move(ARunner* R,ARelayMode* Mode,const UWalkMap& Map,float D)
     if(const auto* M=Cast<ASentry>(Foe.Get());M&&DodgeClock<=0&&M->Charge>0&&M->Charge<.38f&&FVector::Dist2D(M->TargetPoint,R->GetActorLocation())<190){
         DodgeClock=Dice.FRandRange(1.2f,2.4f);
         if(Dice.FRand()<.25f+.6f*Skill&&R->Reload<=0&&R->Heal<=0){
-            FVector Out(-(M->TargetPoint-M->GetActorLocation()).Y,(M->TargetPoint-M->GetActorLocation()).X,0);Out=Out.GetSafeNormal2D()*(Dice.FRand()<.5f?-1:1);
-            if(!Map.Straight(Here,Here+Out*260,34))Out=-Out;
-            if(Map.Straight(Here,Here+Out*260,34)){R->Dodge(Out);return;}
+            FVector Aside(-(M->TargetPoint-M->GetActorLocation()).Y,(M->TargetPoint-M->GetActorLocation()).X,0);Aside=Aside.GetSafeNormal2D()*(Dice.FRand()<.5f?-1:1);
+            if(!Map.Straight(Here,Here+Aside*260,34))Aside=-Aside;
+            if(Map.Straight(Here,Here+Aside*260,34)){R->Dodge(Aside);return;}
         }
     }
     const bool Running=Pace>1.5f&&R->Stamina>(Fast?6:34)&&!Focus&&R->Reload<=0&&R->Heal<=0;
@@ -352,14 +408,14 @@ void ACourierMind::Aim(ARunner* R,float D){
     FRotator Want=(Point-Eyes).Rotation();
     Settle=FMath::Max(0.f,Settle-D*FMath::Lerp(.38f,.8f,Skill)*(S&&S->Clear?1.f:-.5f));Settle=FMath::Min(Settle,1.f);
     const float Moving=float(FMath::Min(1.,R->GetVelocity().Size2D()/420.)),Theirs=S?float(FMath::Min(1.5,S->Speed.Size2D()/400.)):0;
-    const float Shake=FMath::Lerp(3.7f,1.4f,Skill)*(1+2.f*Settle)*(OnStage?1.f:1.6f)*(Crowd?1.7f:1.f)*(1+.5f*Moving+.9f*Theirs)*(R->Aiming?.72f:1.f)*(S?1.f:.4f);
+    const float Shake=FMath::Lerp(4.0f,1.65f,Skill)*(1+2.f*Settle)*(OnStage?1.f:1.6f)*(Crowd?1.7f:1.f)*(1+.5f*Moving+.9f*Theirs)*(R->Aiming?.72f:1.f)*(S?1.f:.4f);
     Want.Yaw+=Shake*float(.75*FMath::Sin(Phase*2.1)+.45*FMath::Sin(Phase*5.3+1));Want.Pitch+=Shake*.6f*float(.7*FMath::Sin(Phase*1.7+2)+.5*FMath::Sin(Phase*4.6));
     // It pulls against the climb of its gun, a moment late like everybody.
     Want.Pitch-=R->Rise*.7f;Want.Yaw-=R->SidePull*.6f;
     const FRotator Now=GetControlRotation(),Turn=(Want-Now).GetNormalized();
     const float K=1.f-FMath::Exp(-Rate*D),Most=460.f*D;
-    FRotator Out=Now;Out.Yaw+=FMath::Clamp(float(Turn.Yaw)*K,-Most,Most);Out.Pitch=FMath::Clamp(FRotator::NormalizeAxis(Now.Pitch)+FMath::Clamp(float(Turn.Pitch)*K,-Most,Most),-80.,80.);Out.Roll=0;Out.Normalize();
-    SetControlRotation(Out);R->FaceRotation(Out,D);
+    FRotator New=Now;New.Yaw+=FMath::Clamp(float(Turn.Yaw)*K,-Most,Most);New.Pitch=FMath::Clamp(FRotator::NormalizeAxis(Now.Pitch)+FMath::Clamp(float(Turn.Pitch)*K,-Most,Most),-80.,80.);New.Roll=0;New.Normalize();
+    SetControlRotation(New);R->FaceRotation(New,D);
 }
 void ACourierMind::Shoot(ARunner* R,float D){
     React=FMath::Max(0.f,React-D);Rest=FMath::Max(0.f,Rest-D);

@@ -105,6 +105,23 @@ TEST(raid_computer_fills_the_crews){
         R.Man(0)->Act(99);R.Run(1);int Left=0;for(auto* M:R.Find<ARunner>())Left+=M->Active;EXPECT(Left==0);EXPECT(R.Find<ACourierMind>().empty());
     }
 }
+// Four people press start in the same second, and somebody already stands on every one of the four places.
+TEST(raid_a_taken_place_is_no_place_under_the_floor){
+    for(bool Hospital:{true,false}){
+        Raid R(NM_ListenServer,Hospital);Measure(R);for(int i=0;i<8;i++)R.Join();
+        for(int i=0;i<4;i++)R.Man(i)->Enter(0,0,0,2,0,false);
+        FVector At[4];for(int i=0;i<4;i++)At[i]=R.Man(i)->GetActorLocation();
+        for(int i=0;i<4;i++)R.Man(i)->CrewId=5;                  // the same gate again, and nobody has moved yet
+        for(int i=4;i<8;i++)R.Man(i)->Enter(0,0,0,2,0,false);
+        const auto* Map=UWalkMap::Of(R.Mode);
+        for(int i=4;i<8;i++){
+            const FVector A=R.Man(i)->GetActorLocation();
+            EXPECT(R.Man(i)->Active);EXPECT(FVector::Dist2D(A,At[0])<1500);EXPECT(std::fabs(A.Z-At[0].Z)<60);EXPECT(Map->At(A-FVector(0,0,90))>=0);
+            for(int k=0;k<i;k++)EXPECT(FVector::Dist2D(A,R.Man(k)->GetActorLocation())>60);
+        }
+        R.Run(1);for(int i=0;i<8;i++)EXPECT(std::fabs(R.Man(i)->GetActorLocation().Z-At[0].Z)<60);
+    }
+}
 TEST(raid_people_take_places_of_the_computer){
     Raid R(NM_ListenServer,true,TEXT("?Bots=1"));Measure(R);R.Join(true);Go(R.Man(0));R.Run(6);
     const int Crew=R.Man(0)->CrewId;
