@@ -4,7 +4,7 @@ static const V DAY(.70f, .84f, 1.f), SICK(.80f, 1.f, .72f), AMBER(1.f, .47f, .10
 inline Light& face(V at, V n, float w, float h, V colour, float candela, const char* kind, float reach = 2200) {  // metres in, a glowing rectangle
     Light l; l.at = at * 100.f; l.n = unit(n); V u = std::fabs(l.n.z) > .9f ? V(1, 0, 0) : unit(cross(V(0, 0, 1), l.n)); l.x = u * (w * 50); l.y = cross(l.n, u) * (h * 50); l.power = colour * candela; l.kind = kind; l.reach = reach; l.moving = false; l.length = w * 100; lights.push_back(l); return lights.back();
 }
-inline void daylight() {  // every opening to the sky gets a sheet of daylight just inside the glass
+inline void skylight() {  // every opening to the sky gets a sheet of daylight just inside the glass
     for (auto& d : doors) { auto sky = [&](int r) { return r < 0 || rooms[r].roofless; }; bool a = sky(d.a), b = sky(d.b); if (a == b || d.kind == DOUBLE || d.kind == SINGLE) continue; const Room& in = rooms[a ? d.b : d.a]; if (in.roofless) continue; float s = a ? 1.f : -1.f, at = a ? d.pb : d.pa, h = (d.sill + d.h / 2 + d.z) * .01f, w = d.w * .01f; bool court = (a ? d.a : d.b) >= 0; float c = 9.f * w * d.h * .01f * (court ? .72f : 1.f) * (d.kind == GOODS ? .8f : 1.f); V n = d.axis ? V(0, s, 0) : V(s, 0, 0), p = d.axis ? V(d.x * .01f, at * .01f, h) : V(at * .01f, d.y * .01f, h); face(p - n * .10f, n, w * .92f, d.h * .0092f, DAY, c, "day", 2600); }
 }
 inline void tubes(const char* n, float step, float off, int seed, float dead, float power = 5.f) {  // a row of fluorescent battens down the middle
@@ -12,7 +12,7 @@ inline void tubes(const char* n, float step, float off, int seed, float dead, fl
 }
 inline void lamp_(float x, float y, float z, V colour, float candela, const char* kind = "lamp", float reach = 900, V n = V(0, 0, -1), float w = .22f, float h = .22f) { face(V(x, y, z), n, w, h, colour, candela, kind, reach); }
 inline void light_up() {
-    daylight(); tubes("Throat", 4.05333f, 2.0267f, 4, .52f); tubes("NorthWay", 4.05333f, 4.3f, 2, .62f); tubes("SouthWay", 4.05333f, 4.3f, 11, .74f, 4.2f);
+    skylight(); tubes("Throat", 4.05333f, 2.0267f, 4, .52f); tubes("NorthWay", 4.05333f, 4.3f, 2, .62f); tubes("SouthWay", 4.05333f, 4.3f, 11, .74f, 4.2f);
     face(V(-46.6f, .2f, 4.7f), V(0, 0, -1), 3.4f, 2.4f, DAY, 46, "day", 1200); face(V(-18.4f, -.3f, 4.7f), V(0, 0, -1), 3.0f, 2.2f, DAY, 38, "day", 1200); face(V(-33.5f, -32.6f, 4.7f), V(0, 0, -1), 5, 4, DAY, 40, "day", 1200);
     face(V(-80, 0, 12.4f), V(0, 0, -1), 12.6f, 10.6f, DAY, 900, "day", 3000); face(V(-35.8f, 0, 8.75f), V(0, 0, -1), 58, 3.9f, DAY, 1200, "day", 1500); face(V(10, 0, 12.9f), V(0, 0, -1), 12, 18, DAY, 1300, "day", 3500);
     for (float x = 33; x < 104; x += 8) face(V(x, 0, 20.7f), V(0, 0, -1), 7.6f, 3.0f, DAY, 230, "day", 4200); for (int s : {-1, 1}) face(V(65.3f, s * 7.9f, 17.45f), V(0, float(-s), -.35f), 78, 1.4f, DAY, 700, "day", 3600); face(V(65, -46.6f, 3.2f), V(0, 1, 0), 49, 5.8f, DAY, 1500, "day", 2600); face(V(-104.6f, 0, 3.4f), V(1, 0, 0), 19, 6, DAY, 800, "day", 2600);

@@ -7,7 +7,12 @@ fi
 cd $R && python - <<'PY'
 import json
 from pathlib import Path
-d = json.loads(Path('Saved/World/scan/pieces.json').read_text('utf-8'))
+f = Path('Saved/World/scan/pieces.json')
+if f.exists():
+    d = json.loads(f.read_text('utf-8'))
+else:  # no photo scans on this machine: boxes of about the right size stand in for them, good enough to walk through the building
+    d = {n: {'low': v[:3], 'high': v[3:], 'materials': []} for n, v in json.loads(Path('Art/World/Cecilia/scan_boxes.json').read_text('utf-8')).items()}
+    f.parent.mkdir(parents=True, exist_ok=True)
 Path('Saved/World/scan/pieces.txt').write_text('\n'.join(n + ' ' + ' '.join('glass' if m['see'] else Path(m['color']).stem if m['color'] else '-' for m in p['materials']) for n, p in d.items()), 'utf-8')
 size = {n: p['low'] + p['high'] for n, p in d.items()}
 for f in Path('Saved/Kit').glob('*.json'):

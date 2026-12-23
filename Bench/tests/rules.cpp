@@ -31,3 +31,11 @@ TEST(rules_traces){
     EXPECT(!W->LineTraceSingleByChannel(H,O+FVector(-500,80,0),O+FVector(500,80,0),ECC_Visibility));EXPECT(W->OverlapBlockingTestByChannel(O+FVector(60,0,0),FQuat::Identity,ECC_Pawn,FCollisionShape::MakeCapsule(30,60)));
     B->SetCollisionResponseToChannel(ECC_Visibility,ECR_Ignore);EXPECT(!W->LineTraceSingleByChannel(H,O+FVector(-500,0,0),O+FVector(500,0,0),ECC_Visibility));
 }
+TEST(rules_the_hospital_is_solid){
+    Raid R(NM_ListenServer,true);UWorld* W=R.W;FHitResult H;
+    // the corridor on the ground floor: floor under the feet, a wall on both sides, a ceiling above
+    const FVector A(-4000,0,150);EXPECT(W->LineTraceSingleByChannel(H,A,A-FVector(0,0,400),ECC_Visibility));EXPECT_NEAR(H.ImpactPoint.Z,0,3);EXPECT(H.ImpactNormal.Z>.95);
+    int Walls=0;for(int i=0;i<40;i++){const FVector P(-6000+i*130,0,150);if(W->LineTraceSingleByChannel(H,P,P+FVector(0,400,0),ECC_Visibility)&&H.Distance<260)Walls++;}EXPECT(Walls>20);
+    auto* C=Walker(W,FVector(-6300,0,110));auto* M=C->GetCharacterMovement();EXPECT(R.Until(1,[&]{return M->IsMovingOnGround();}));M->MaxWalkSpeed=600;const double t0=double(clock())/CLOCKS_PER_SEC;for(int i=0;i<300;i++){C->AddMovementInput(FVector(1,0,0));W->Tick_(1/60.f);}
+    EXPECT(C->GetActorLocation().X>-5900);EXPECT(C->GetActorLocation().Z>60&&C->GetActorLocation().Z<170);Note=Text("walked to %.0f %.0f %.0f, 300 frames in %.2f s",C->GetActorLocation().X,C->GetActorLocation().Y,C->GetActorLocation().Z,double(clock())/CLOCKS_PER_SEC-t0);
+}
