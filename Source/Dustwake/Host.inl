@@ -1,7 +1,9 @@
 void ASentry::Ground(){
     auto P=GetActorLocation();
     const double Rise=Stand()+2;
-    P.Z=Rise;
+    // The street is flat. Saint Cecilia has floors above each other, and whoever put it here meant the one right below.
+    const double Low=Site::Hospital?P.Z-420:-60,High=Site::Hospital?P.Z+20:42;
+    if(!Site::Hospital)P.Z=Rise;
     if(Grade>=2){
         // People bump into the middle of it. Bullets and eyes only meet the parts that are really there.
         auto* Core=CastChecked<UCapsuleComponent>(GetRootComponent());
@@ -14,13 +16,13 @@ void ASentry::Ground(){
             const double T=i*2.39996;
             FVector Test=P+FVector(FMath::Cos(T),FMath::Sin(T),0.)*(i?118.+i*21.:0.);
             FHitResult Floor;
-            if(!GetWorld()->LineTraceSingleByChannel(Floor,Test+FVector(0,0,28),Test-FVector(0,0,Rise+120),ECC_Visibility,Q)||Floor.ImpactNormal.Z<.68||Floor.ImpactPoint.Z>42)continue;
+            if(!GetWorld()->LineTraceSingleByChannel(Floor,FVector(Test.X,Test.Y,Site::Hospital?P.Z+20:Rise+28),FVector(Test.X,Test.Y,Low),ECC_Visibility,Q)||Floor.bStartPenetrating||Floor.ImpactNormal.Z<.68||Floor.ImpactPoint.Z>High)continue;
             Test.Z=Floor.ImpactPoint.Z+Rise;
             if(!GetWorld()->OverlapBlockingTestByChannel(Test,FQuat::Identity,ECC_Pawn,FCollisionShape::MakeCapsule(Girth()+1,Stand()+1),Q)){P=Test;break;}
         }
-        SetActorLocation(P);SetActorRotation(FRotator(0,180,0));
+        SetActorLocation(P);if(!Site::Hospital)SetActorRotation(FRotator(0,180,0));
     }
-    LastFoot=Home=P;
+    LastFoot=P;Home=Feet();
 }
 FVector ASentry::Socket() const{
     if(Rig)return Rig->Mouth();

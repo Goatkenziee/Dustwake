@@ -6,6 +6,7 @@
 #include "plan.inl"
 #include "solid.inl"
 #include "great.inl"
+#include "ways.inl"
 #include "dress.inl"
 #include "scout.inl"
 #include "lamps.inl"

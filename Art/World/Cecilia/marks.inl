@@ -1,9 +1,5 @@
 // marks.inl: where people start, what they can find, who is in the way. Checked against the furniture, then written as a table the game compiles.
 #pragma once
-struct Size { V lo, hi; };
-static std::map<string, Size> sizes;
-inline void load_sizes() { std::ifstream f("Saved/World/sizes.txt"); string l; while (std::getline(f, l)) { std::istringstream q(l); string n; Size s; q >> n >> s.lo.x >> s.lo.y >> s.lo.z >> s.hi.x >> s.hi.y >> s.hi.z; sizes[n] = s; } }
-inline bool soft(const string& p) { for (const char* s : {"d_", "c_lantern", "c_glass", "h_curtain", "h_tube", "tube_", "lamp_", "fan", "h_oplamp", "h_mobile", "s_truss", "s_purlin", "s_ridge", "s_lamp", "s_crane", "s_main", "s_brace", "c_rail", "s_rail", "clock", "camera", "alarm"}) if (p.rfind(s, 0) == 0) return true; return false; }
 // True when a body of radius r and 180 cm can stand at p (metres) on this floor.
 inline bool stands(V p, float r) {
     V q = p * 100.f; for (auto& s : spots) { if (soft(s.piece) || std::fabs(s.at.t.x - q.x) > 900 || std::fabs(s.at.t.y - q.y) > 900) continue; auto it = sizes.find(s.piece); if (it == sizes.end()) continue; V d = q + V(0, 0, 90) - s.at.t, l; for (int i = 0; i < 3; i++) { float k = len2(s.at.m[i]); (&l.x)[i] = dot(d, s.at.m[i]) / max(k, 1e-6f); } float R = r * 100; if (l.x > it->second.lo.x - R && l.x < it->second.hi.x + R && l.y > it->second.lo.y - R && l.y < it->second.hi.y + R && l.z > it->second.lo.z - 85 && l.z < it->second.hi.z + 85) return false; }
@@ -18,13 +14,13 @@ inline void loot(const char* n, int k, int tier, int seed) {  // against the wal
 inline void guard(float x, float y, float z, int grade, float yaw) { V p(x, y, z); if (!settle(p, grade >= 2 ? 1.2f : .4f)) { printf("  no room for a guard at %.1f %.1f\n", x, y); return; } guards.push_back({p, yaw, grade, 0}); }
 inline void crew(float x, float y, float z, float yaw) { float a = yaw * PI / 180; for (int i = 0; i < 4; i++) { V p = V(x, y, z) + V(-std::sin(a), std::cos(a), 0) * ((i % 2 ? 1.f : -1.f) * .65f) + V(-std::cos(a), -std::sin(a), 0) * (i / 2 * 1.2f); if (!settle(p, .38f)) printf("  crew at %.1f %.1f does not fit\n", x, y); starts.push_back({p, yaw, int(starts.size()) / 4, i}); } }
 inline void place_marks() {
-    load_sizes(); crew(-101.5f, 0, 0, 0); crew(-96.6f, -23.7f, 0, 0); crew(-90.6f, 32.0f, 0, 0); crew(85.4f, -40.6f, 0, 180); crew(102.4f, 34.9f, 0, 180); crew(6.6f, 39.4f, 0, -90);
-    outs.push_back({V(-33.5f, 36.6f, 0), 0, 1, 0}); outs.push_back({V(97, -31, 0), 0, 2, 0}); relays.push_back({V(-52.21f, 9.4f, 0), 0, 0, 0}); relays.push_back({V(-84.6f, 5.4f, UP), 0, 1, 0}); relays.push_back({V(35.0f, 0, 0), 0, 2, 0});
+    load_sizes(); for (auto& g : GATES) crew(g[0], g[1], g[2], g[3]);
+    outs.push_back({V(-33.5f, 36.6f, 0), 0, 1, 0}); outs.push_back({V(97, -31, 0), 0, 2, 0}); for (int i = 0; i < 3; i++) relays.push_back({RELAYS[i], 0, i, 0});
     int s = 100; for (auto [n, k, t] : std::initializer_list<std::tuple<const char*, int, int>>{{"Dispensary", 3, 3}, {"Records", 1, 5}, {"Records", 1, 2}, {"Registry", 2, 1}, {"Matron", 2, 3}, {"Mortuary", 2, 2}, {"Autopsy", 1, 3}, {"Boiler", 2, 2}, {"Laundry", 2, 1}, {"Linen", 1, 1}, {"Kitchen", 1, 1}, {"DayRoom", 2, 1}, {"Ward1", 1, 1}, {"Ward2", 2, 1}, {"Ward3", 1, 2}, {"NightOffice", 1, 2}, {"XRay", 1, 2}, {"Scrub", 1, 2}, {"Porters", 1, 1}, {"Waiting", 1, 1}, {"LiftLobby", 1, 1}, {"Nursery", 1, 4}, {"QuietRoom", 1, 3}, {"Labs", 2, 3}, {"Chapel", 2, 2}, {"Sorting", 4, 2}, {"Dock", 3, 2}, {"Admissions", 2, 1}}) loot(n, k, t, ++s);
     for (float x : {39.f, 52.f, 71.f, 83.f}) for (int d : {-1, 1}) { V p(x, d * (d * x > 55 ? 19.2f : 27.8f), 0); if (settle(p, .5f)) caches.push_back({p, d * 90.f, x > 60 ? 3 : 2, 0}); }
     // people who were left here
     guard(-80, 5.5f, 0, 0, 180); guard(-57, .4f, 0, 0, 180); guard(-36, -.5f, 0, 0, 0); guard(-11, .5f, 0, 0, 180); guard(-70, -24, 0, 0, 0); guard(-31, -23.6f, 0, 0, 180); guard(-80, -31.8f, 0, 0, 90); guard(-30, -31.8f, 0, 1, 90); guard(-20, -12, 0, 0, 180); guard(-62.8f, 16.8f, 0, 0, -90); guard(-60, 24, 0, 0, 0); guard(-22, 24.3f, 0, 0, 180); guard(-53, 35.4f, 0, 0, 0); guard(-25, 33.4f, 0, 1, 180); guard(-22, 14, 0, 0, 0);
-    guard(-86, -8, UP, 0, 0); guard(-40, .3f, UP, 0, 180); guard(-60, -24, UP, 0, 0); guard(-60, 24, UP, 1, 0); guard(5, 20, 0, 0, -90); guard(10, -13.4f, 0, 2, 90); guard(44, -1, 0, 0, 180); guard(64, 1.5f, 0, 3, 180); guard(90, -14, 0, 1, 180); guard(47, 19.4f, 0, 0, 90); guard(78, -19.4f, 0, 0, 0); guard(66, -39.8f, 0, 0, 180);
+    guard(-86, -10.6f, UP, 0, 0); guard(-40, .3f, UP, 0, 180); guard(-60, -24, UP, 0, 0); guard(-60, 24, UP, 1, 0); guard(5, 20, 0, 0, -90); guard(10, -13.4f, 0, 2, 90); guard(44, -1, 0, 0, 180); guard(64, 1.5f, 0, 3, 180); guard(90, -14, 0, 1, 180); guard(47, 19.4f, 0, 0, 90); guard(78, -19.4f, 0, 0, 0); guard(66, -39.8f, 0, 0, 180);
 }
 inline void write_marks() {
     FILE* f = fopen("Source/Dustwake/CeciliaMarks.inl", "wb"); fprintf(f, "// Written by Art/World/Cecilia/cecilia.sh export. Change marks.inl there, not this file. Centimetres, floor height.\n");

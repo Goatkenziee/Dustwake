@@ -7,6 +7,7 @@
 #include "GameFramework/SaveGame.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Studio.h"
+#include "Walk.h"
 #include "Relay.generated.h"
 class USoundWaveProcedural;
 class IVoiceCapture;
@@ -65,6 +66,7 @@ public:
     void InitGame(const FString& MapName,const FString& Options,FString& Error) override;
     void BeginPlay() override;
     void Populate();
+    void Furnish();
     void Tick(float D) override;
     int32 EmptyTicks=0;
     bool WasActive=false;
@@ -124,7 +126,7 @@ public:
     UPROPERTY() TObjectPtr<UStaticMeshComponent> Cannon;
     UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> Coals[2];
     FVector LastFoot=FVector::ZeroVector;
-    float RecoilTime=0,StepPhase=0,Pace=0,DeathAge=0,Stagger=0,HealthRead=-1,FootClock=0,SteerClock=0;
+    float RecoilTime=0,StepPhase=0,Pace=0,DeathAge=0,Stagger=0,HealthRead=-1,FootClock=0;
     int32 StrideId=-1,StepCount=0;
     void BodyTick(float Delta);
     void Disconnect(ARunner* Courier);
@@ -149,18 +151,23 @@ public:
     UPROPERTY(Replicated) float Charge=0;
     UPROPERTY(Replicated) float Jam=0;
     UPROPERTY() TObjectPtr<class UPointLightComponent> Eye;
-    float Wait=1, Heard=0, Phase=0, Turn=1;
-    FVector Home,NoisePoint,Drift=FVector::ZeroVector,LockPoint=FVector::ZeroVector;
+    float Wait=1, Heard=0, Phase=0;
+    FVector Home=FVector::ZeroVector,NoisePoint=FVector::ZeroVector,Drift=FVector::ZeroVector;
     UPROPERTY(Replicated) FVector TargetPoint=FVector::ZeroVector;
     UPROPERTY(Replicated) float Plume=0;
     UPROPERTY(Replicated) bool Chasing=false;
-    float SearchDelay=0,VoiceClock=0,TurnHold=0,GlowTime=0,FireTick=0,LockLife=0,FlightBeat=0;
+    float SearchDelay=0,VoiceClock=0,GlowTime=0,FireTick=0,FlightBeat=0;
     bool Rage=false,Warned=false;
-    FVector AimArc=FVector::ZeroVector;
     UPROPERTY(Replicated) int32 Volley=0;
 
     void CastJet(float Delta);
     void Pursue(float Delta);
+    // Finding its way. Calm it wanders around its post, then it follows a noise, looks around there, and goes home again.
+    FTrail Trail;FRandomStream Dice;
+    FVector Mark=FVector::ZeroVector;
+    float Seek=0,Pause=0;int32 Looks=0;bool HasMark=false,Knows=false;
+    FVector Feet() const {return GetActorLocation()-FVector(0,0,Stand()+2);}
+    void Move(float Delta,ARunner* Victim,float Gap);
     UFUNCTION(NetMulticast,Unreliable) void Spark(FVector From,FVector End,int32 Type);
     void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& Out) const override;
 };

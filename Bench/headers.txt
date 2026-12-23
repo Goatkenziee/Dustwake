@@ -2,6 +2,7 @@
 # includes.py checks that every .cpp reaches the header of every engine type it uses, because the project builds without unity files.
 # A header may only be added here when it is certain that it exists under this path in Unreal 5.8.
 CoreMinimal.h = FString FName FText FVector FRotator FTransform FQuat TArray TMap TSet TWeakObjectPtr FMath FColor FLinearColor FBox FRandomStream TObjectPtr TSharedPtr MakeShared FMatrix FRotationMatrix FPlane FVector2D FIntPoint TFunction FCString FGuid FDateTime FPlatformTime FMemory TOptional FBoxSphereBounds TAtomic TQueue FTimespan FPaths FCriticalSection FScopeLock FPlatformMisc FPlatformProcess FApp
+Subsystems/WorldSubsystem.h = UWorldSubsystem UTickableWorldSubsystem FSubsystemCollectionBase
 UObject/Package.h = UPackage CreatePackage GetTransientPackage
 UObject/ConstructorHelpers.h = ConstructorHelpers
 UObject/SoftObjectPath.h = FSoftObjectPath
@@ -33,6 +34,11 @@ Engine/Engine.h = GEngine UEngine > UObject/Package.h Misc/CommandLine.h Misc/Pa
 Engine/EngineTypes.h = FHitResult FTimerHandle ECollisionChannel
 Engine/World.h = UWorld FCollisionQueryParams FCollisionShape FActorSpawnParameters > Engine/EngineTypes.h
 Engine/OverlapResult.h = FOverlapResult
+Engine/HitResult.h = FHitResult
+CollisionQueryParams.h = FCollisionQueryParams FCollisionObjectQueryParams FCollisionResponseParams
+CollisionShape.h = FCollisionShape
+HAL/PlatformTime.h = FPlatformTime
+Stats/Stats.h = TStatId STATGROUP_Tickables
 Engine/Canvas.h = UCanvas FCanvas
 Engine/Font.h = UFont
 Engine/Texture.h = UTexture

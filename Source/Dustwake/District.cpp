@@ -1,4 +1,6 @@
 #include "Yard.h"
+#include "Site.h"
+#include "Walk.h"
 #include "Airwave.h"
 #include "Foundry.h"
 #include "GameFramework/PlayerStart.h"
@@ -19,6 +21,7 @@ ARelayMode::ARelayMode(){
 }
 void ARelayMode::InitGame(const FString& L,const FString& O,FString& Error){
     Super::InitGame(L,O,Error);
+    if(Site::Hospital){for(const auto& P:Site::Starts)GetWorld()->SpawnActor<APlayerStart>(P.At(112),P.Turn());return;}
     for(int i=0;i<8;i++)GetWorld()->SpawnActor<APlayerStart>(FVector(-10400,0,(float)i*2+112)+FVector(0,((i+1)/2)*(i%2?1:-1)*175,0),FRotator::ZeroRotator);
 }
 void ARelayMode::BeginPlay(){
@@ -38,7 +41,23 @@ void ARelayMode::Tick(float D){
         Populate();
     }
 }
+// Saint Cecilia: the generator says where things may lie and who stands guard. Three places in four hold something, and the good ones always do.
+void ARelayMode::Furnish(){
+    for(const auto& P:Site::Caches){
+        if(P.A<3&&FMath::FRand()<.25f)continue;
+        const FTransform At(P.Turn(),P.At(5));
+        auto* Cache=GetWorld()->SpawnActorDeferred<ABoxCache>(ABoxCache::StaticClass(),At);
+        Cache->Tier=P.A>=5?5:FMath::Clamp(P.A+FMath::RandRange(0,1),1,4);Cache->FinishSpawning(At);
+    }
+    int IdMind=0;
+    for(const auto& P:Site::Guards){
+        const FTransform At(P.Turn(),P.At(P.A==3?165:P.A==2?124:95+P.A*8));
+        auto* B=GetWorld()->SpawnActorDeferred<ASentry>(ASentry::StaticClass(),At);
+        B->Grade=P.A;B->Mind=P.A==3?8:IdMind++%8;B->FinishSpawning(At);
+    }
+}
 void ARelayMode::Populate(){
+    if(Site::Hospital){Furnish();return;}
     const FVector Drops[]={{-9600,-175,1},{-7400,570,2},{-5230,-590,1},{-6800,-2400,3},{-7220,2790,1},
         {-3310,2200,2},{-3510,-4990,3},{-8900,7000,1},{-7680,-7000,2},{-2160,7100,1},
         {0,-1400,1},{2670,400,2},{4320,3460,3},{4410,-3290,2},{6380,-5100,1},
@@ -65,7 +84,12 @@ ADistrict::ADistrict(){
     SetRootComponent(CreateDefaultSubobject<USceneComponent>(TEXT("Grid")));
     bReplicates=true;bAlwaysRelevant=true;
 }
-void ADistrict::BeginPlay(){Super::BeginPlay();BuildCity();StreamDressing();}
+void ADistrict::BeginPlay(){
+    Super::BeginPlay();
+    if(!Site::Hospital)BuildCity();   // Saint Cecilia is a finished map, only the effects are ours
+    StreamDressing();
+    if(auto* Ground=UWalkMap::Of(this))Ground->Begin();
+}
 void ADistrict::BuildCity(){
     using namespace DW;
     FRandomStream Rand(13947);

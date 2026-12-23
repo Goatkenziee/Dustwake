@@ -81,6 +81,7 @@ for h in heads:
         for n in regs-set(net):bad.append(f'{cls}::{n} is registered but not marked Replicated')
         if net and not re.search(r'GetLifetimeReplicatedProps',body):bad.append(f'{cls}: replicated properties but no GetLifetimeReplicatedProps')
         extra=''
+        if base in('UWorldSubsystem','UTickableWorldSubsystem'):bodies.append(f'static Bench::Sub Sub_{cls}([]{{return {cls}::StaticClass();}});')
         if base=='USaveGame':
             extra='void Fields_(Bench::Tags& Ar) override; ';bodies.append(f'void {cls}::Fields_(Bench::Tags& Ar){{'+''.join(f'Ar("{n}",{n});' for n in fields)+'}');saves.append(cls)
         lines.append(f'#define {fid}_{ln}_GENERATED_BODY public: typedef {base} Super; typedef {cls} ThisClass; static UClass* StaticClass(){{static UClass* C=Bench::MakeClass<{cls}>(TEXT("{cls}"),{base}::StaticClass());return C;}} {extra}{" ".join(decl)} private:')

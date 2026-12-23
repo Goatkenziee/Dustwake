@@ -5,9 +5,10 @@ namespace Stage{
 Raid::Raid(ENetMode Net,bool Hospital,const TCHAR* Options,const TCHAR* Line){
     Bench::Set.Root=L".";Bench::Set.Line=Line;Bench::Set.Travel.clear();Bench::Set.Quit=false;Bench::Set.Screen=Net!=NM_DedicatedServer;Bench::Logs.clear();Bench::CallCount.clear();FMath::RandInit(7);
     W=NewObject<UWorld>();W->Mode_=Net;W->Map_=Hospital?TEXT("Cecilia"):TEXT("Choir");
+    W->Birth_();
     if(!GEngine)GEngine=NewObject<UEngine>();GEngine->GameViewport=NewObject<UGameViewportClient>();
     Mode=W->SpawnActor<ARelayMode>();W->Game_=Mode;FString Error;Mode->InitGame(W->Map_,Options,Error);
-    if(Hospital&&!Bench::Hospital(W))throw std::runtime_error("Saved/Bench/cecilia.soup is missing: python3 Bench/hospital.py");W->bBegunPlay_=true;for(size_t i=0;i<W->All_.size();i++)Bench::Begin(W->All_[i]);
+    if(Hospital&&!Bench::Hospital(W))throw std::runtime_error("Saved/Bench/cecilia.soup is missing: python3 Bench/hospital.py");W->bBegunPlay_=true;W->Start_();for(size_t i=0;i<W->All_.size();i++)Bench::Begin(W->All_[i]);
 }
 Raid::~Raid(){for(size_t i=0;i<W->All_.size();i++)if(!W->All_[i]->Dead_)W->All_[i]->Destroy();Bench::Clear(W);}
 ARelayPilot* Raid::Join(bool Local){
