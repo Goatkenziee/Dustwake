@@ -50,7 +50,7 @@ bool ARelayMode::Seat(ARunner* R,int32 Wish,int32& Crew,FVector& Start,FRotator&
     int32 In[ARaidState::Crews]={},Humans[ARaidState::Crews]={};
     for(TActorIterator<ARunner> I(GetWorld());I;++I)if(*I!=R&&I->Active&&I->CrewId>=1&&I->CrewId<=ARaidState::Crews){In[I->CrewId-1]++;Humans[I->CrewId-1]+=I->Person();}
     if(!S->Running()){
-        S->Clear();S->Began=S->GetServerWorldTimeSeconds();S->First=uint8(FMath::RandRange(1,2));S->Shift=Site::Hospital?uint8(FMath::RandRange(0,ARaidState::Crews-1)):0;
+        S->Clear();Fallen=0;S->Began=S->GetServerWorldTimeSeconds();S->First=uint8(FMath::RandRange(1,2));S->Shift=!Site::Hospital?0:uint8(FirstGate>=0?FirstGate%ARaidState::Crews:FMath::RandRange(0,ARaidState::Crews-1));FirstGate=-1;
         UE_LOG(LogTemp,Display,TEXT("RAID began first=%d shift=%d"),S->First,S->Shift);
     }
     int32 Mine=Wish-1;
@@ -106,7 +106,7 @@ void ARelayMode::CallCrews(int32 Ahead){
     TArray<float> Kinds={.05f,.2f,.4f,.55f,.8f,.95f};
     for(int32 i=0;i<ARaidState::Crews;i++){
         const int32 k=FMath::RandRange(0,Kinds.Num()-1);Plans[i]=FCrewPlan();
-        Plans[i].Temper=Kinds[k];Plans[i].Patience=FMath::Lerp(345.f,930.f,Kinds[k])+FMath::FRandRange(0.f,90.f);Kinds.RemoveAt(k);
+        Plans[i].Temper=Kinds[k];Plans[i].Patience=FMath::Lerp(420.f,1080.f,Kinds[k])+FMath::FRandRange(0.f,60.f);Kinds.RemoveAt(k);
     }
 }
 void ARelayMode::Fill(float D){
@@ -130,9 +130,13 @@ void ARelayMode::Tick(float D){
     for(int32 i=0;i<ARaidState::Crews;i++){
         auto& P=Plans[i];P.Told+=D;P.Away=FMath::Max(0.f,P.Away-D);P.Fight=FMath::Max(0.f,P.Fight-D*.25f);P.Trail=FMath::Max(0.f,P.Trail-D);
         if(!Glance)continue;
-        P.Stage=false;
+        P.Stage=Raw;
         for(TActorIterator<ARunner> I(GetWorld());I&&!P.Stage;++I)if(I->Active&&I->CrewId==i+1)
             for(TActorIterator<ARunner> J(GetWorld());J&&!P.Stage;++J)P.Stage=J->Active&&J->Person()&&FVector::DistSquared(I->GetActorLocation(),J->GetActorLocation())<FMath::Square(5500.);
+    }
+    if(Glance)for(TActorIterator<ASentry> I(GetWorld());I;++I){
+        const bool Was=I->Stage;I->Stage=Attended(I->GetActorLocation());
+        if(Was&&!I->Stage)I->Heard=FMath::Min(I->Heard,3.f);                       // the person is gone, so it goes home
     }
     if(S)for(int32 i=0;i<ARaidState::Crews;i++)if(S->Inside[i]!=In[i]||S->People[i]!=Humans[i]){S->Inside[i]=In[i];S->People[i]=Humans[i];S->ForceNetUpdate();}
     if(Persons){WasActive=true;EmptyTicks=0;Fill(D);if(Bots)Reinforce(D);}
@@ -147,11 +151,28 @@ void ARelayMode::Tick(float D){
         Populate();
     }
 }
+bool ARelayMode::Attended(const FVector& P) const{
+    if(Raw)return true;
+    for(TActorIterator<ARunner> I(GetWorld());I;++I)if(I->Active&&I->Person()&&FVector::DistSquared(P,I->GetActorLocation())<FMath::Square(6000.))return true;
+    return false;
+}
+int32 ARelayMode::MayLose() const{
+    static constexpr float At[]={120,330,690,1020,1200};static constexpr int32 Many[]={0,3,6,9,10};
+    const auto* S=ARaidState::Of(this);const float Age=!S?0:Site::Hospital?S->Age():S->Age()/.3f;    // the street is over in six minutes
+    if(Age<=At[0])return 0;
+    for(int32 i=1;i<5;i++)if(Age<At[i])return Many[i-1]+FMath::FloorToInt32((Many[i]-Many[i-1])*(Age-At[i-1])/(At[i]-At[i-1])+.001f);
+    return Many[4];
+}
+bool ARelayMode::MayFall() const{
+    if(Raw)return true;
+    int32 Down=0;for(TActorIterator<ARunner> I(GetWorld());I;++I)Down+=I->Active&&I->Alias&&I->Fading>0;
+    return Fallen+Down<MayLose();
+}
 ASentry* ARelayMode::Post(const FVector& Floor,float Yaw,int32 Grade,int32 Mind,bool Hollow){
     const FTransform At(FRotator(0,Yaw,0),Floor+FVector(0,0,Grade==3?167:Grade==2?124:98));
     auto* B=GetWorld()->SpawnActorDeferred<ASentry>(ASentry::StaticClass(),At,nullptr,nullptr,ESpawnActorCollisionHandlingMethod::AlwaysSpawn);
     if(!B)return nullptr;
-    B->Grade=Grade;B->Mind=Mind;B->Hollow=Hollow;B->FinishSpawning(At);return B;
+    B->Grade=Grade;B->Mind=Mind;B->Hollow=Hollow;B->Stage=Attended(Floor);B->FinishSpawning(At);return B;
 }
 // How far a place is from the next courier on foot, and whether one of them could see somebody appear there.
 static double Lonely(const UWorld* World,const UWalkMap& Map,const FVector& P,bool& Seen){

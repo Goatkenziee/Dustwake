@@ -218,7 +218,7 @@ void ASentry::Pursue(float D)
     const FVector Lookout=Rig?Rig->Core():P;
     ARunner* Victim=nullptr;float Best=Queen?5400:4700;
     for(TActorIterator<ARunner> I(GetWorld());I;++I){
-        if(!I->Active||I->Fading>0)continue;
+        if(!I->Active||I->Fading>0||(!Stage&&I->Alias))continue;
         float Gap=FVector::Dist(P,I->GetActorLocation());
         if(I->FastRun&&Gap<2510)Listen(I->GetActorLocation(),2510);
         const float Reach=Queen?4200.f:Heard>0?4100.f:I->bIsCrouched?1150.f:2150.f+Grade*490.f;

@@ -85,6 +85,13 @@ public:
     void Ambush(int32 Way,const FVector& Caller);       // two guards come for whoever called the lift
     void Reinforce(float D);                            // the Choir sends new ones for those that fell, more of them as the run gets later
     float SendClock=12;
+    int32 FirstGate=-1;                                 // ?Gate=0 to 5: where the first crew of the first run starts
+    // Nobody is there to see most of what the computer's crews do to each other. It counts, but it may not empty the building before a person has met them.
+    int32 Fallen=0;                                     // computer couriers lost for good in this run
+    bool Raw=false;                                     // for tests: as if everything were watched
+    bool Attended(const FVector& Place) const;          // is a person near enough to notice?
+    int32 MayLose() const;                              // how many of them may be gone by now
+    bool MayFall() const;                               // can one more of them go down out of sight?
     ASentry* Post(const FVector& Floor,float Yaw,int32 Grade,int32 Mind,bool Hollow);
 };
 
@@ -156,6 +163,7 @@ public:
     UPROPERTY(Replicated) int32 Mind=0;
     UPROPERTY(Replicated) bool Hollow=false;                    // sent later: nobody left in there to save, so no flare and no jar
     FVector Beat=FVector::ZeroVector;                           // the place a hollow one walks to and then guards
+    bool Stage=true;                                            // a person is near. Without one it does not care about computer couriers
     UPROPERTY() TObjectPtr<USkeletalMeshComponent> HostBody;
     UPROPERTY() TArray<TObjectPtr<UAnimSequence>> Strides;
     UPROPERTY() TObjectPtr<UStaticMeshComponent> Cannon;

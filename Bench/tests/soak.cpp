@@ -4,9 +4,9 @@
 #include "Raid.h"
 #include "Mind.h"
 using namespace Stage;
-static void Soak(bool Hospital,int Seed,double Length){
+static void Soak(bool Hospital,int Seed,double Length,bool Raw=true){
     Raid R(NM_ListenServer,Hospital,TEXT("?Bots=1"));FMath::RandInit(Seed);
-    R.Run(.1);UWalkMap::Of(R.Mode)->Finish();
+    R.Run(.1);UWalkMap::Of(R.Mode)->Finish();R.Mode->Raw=Raw;
     R.Join(true);auto* P=R.Man(0);P->Enter(0,0,0,0,0,false);P->Maximum=P->Hp=2000000000;R.Run(6);
     auto* S=ARaidState::Of(R.Mode);const auto* Map=UWalkMap::Of(R.Mode);
     struct Track{FVector At,Was;double Still=0,Longest=0,Walked=0,Off=0;int Crew=0,Cargo=0,Kills=0,Downs=0,Life=-1;bool Down=false;double Out=-1;int Hp=0;ACourierMind::EJob Job;double Jobs[9]={};FVector StuckAt;ACourierMind::EJob StuckIn=ACourierMind::Idle;};
@@ -55,3 +55,6 @@ TEST(soak_street_a){Soak(false,1,300);}
 TEST(soak_street_b){Soak(false,2,300);}
 TEST(soak_hospital_c){Soak(true,3,420);}
 TEST(soak_hospital_d){Soak(true,4,420);}
+// The whole twenty minutes with the rules a real run has.
+TEST(soak_full_a){Soak(true,5,1200,false);}
+TEST(soak_full_b){Soak(true,6,1200,false);}

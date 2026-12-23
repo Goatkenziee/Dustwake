@@ -36,7 +36,11 @@ bool ARunner::RescueTick(float Dt){
         return false;
     }
     Fading=FMath::Max(0.f,Fading-Dt);
-    if(Fading<=0){Finish(false);return true;}
+    if(Fading<=0){
+        // Out of sight the computer's couriers only die as often as the run allows.
+        if(auto* Mode=GetWorld()->GetAuthGameMode<ARelayMode>();Mode&&Alias&&!Mode->Plans[FMath::Clamp(CrewId-1,0,ARaidState::Crews-1)].Stage&&!Mode->Raw&&Mode->Fallen>=Mode->MayLose()){BreakLink();Spent=true;Hp=35;Invulnerable=2.f;UnCrouch();ForceNetUpdate();return false;}
+        Finish(false);return true;
+    }
     auto* Ally=Helper.Get();
     if(!Ally){Recovery=0;return true;}
     const bool Self=Ally==this;
