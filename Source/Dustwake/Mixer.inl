@@ -32,7 +32,7 @@ struct FFoundryBank
         TArray<int64> From;From.SetNum(N+1);Takes.SetNum(N);int64 At=12+int64(N)*8,Whole=0;
         for(int32 i=0;i<N;i++){const uint32 Long=Word(12+i*8);if(Long==0||Long>uint32(Rate)*120)return false;Takes[i].Frames=int32(Long);Takes[i].At=Whole;Whole+=int64(Long)*4;From[i]=At;At+=Word(16+i*8);}
         From[N]=At;if(At>In.Num())return false;
-        Raw.SetNumUninitialized(Whole);std::atomic<int32> Bad{0};
+        Raw.SetNumUninitialized(int32(Whole));std::atomic<int32> Bad{0};
         ParallelFor(N,[&](int32 i){if(!Take(In.GetData()+From[i],In.GetData()+From[i+1],reinterpret_cast<int16*>(Raw.GetData()+Takes[i].At),Takes[i].Frames))++Bad;});
         return Bad.load()==0;
     }

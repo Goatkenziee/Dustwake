@@ -16,6 +16,7 @@ if(FParse::Param(FCommandLine::Get(),TEXT("DistrictLine"))){
     while(N<StopAt&&Now+.0001f>=(N+1)*.1f){
         ++N;
         if(N==1){Profile->Music=0;if(Music)Music->Stop();Profile->First=ToolsRun;Deck.Rank=0;}
+        if(N==4)if(auto* Map=UWalkMap::Of(this))Map->Finish();      // guards that know their way: the same run on a slow computer and on a fast one
         if(N==5)Pick(0);
         if(MindRun){
             auto PulseKey=[&](FKey K,int T,int Length=1){if(N==T||N==T+Length)Key(K,N==T);};

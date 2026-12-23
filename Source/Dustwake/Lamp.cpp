@@ -97,14 +97,14 @@ void ARunner::LampTick(float D){
     Torch->Cast(this,At,Aimed,0);if(Torch->Fresh)for(int32 k=1;k<FTorch::Rays;k++)Torch->Cast(this,At,Aimed,k);else{Torch->Cast(this,At,Aimed,Torch->Next);Torch->Next=Torch->Next%(FTorch::Rays-1)+1;}
     Torch->Settle(D,At);
     // Right in front of a wall a real one blinds. The hand is held back a little, as the eye would do it.
-    const float Metres=Torch->Gap*.01f,Held=Metres*Metres/(Metres*Metres+6.f);
-    Beam->SetWorldLocationAndRotation(At,Aimed.Rotator());Beam->SetIntensity(900.f*(.08f+.92f*Held)*Power);
+    const float Metres=Torch->Gap*.01f,Spared=Metres*Metres/(Metres*Metres+6.f);
+    Beam->SetWorldLocationAndRotation(At,Aimed.Rotator());Beam->SetIntensity(900.f*(.08f+.92f*Spared)*Power);
     // A shadow costs a second picture of the room. Only the lamps that matter get one: our own, and one that is near.
     static uint64 Frame=0;static int32 Others=0;if(Frame!=GFrameCounter){Frame=GFrameCounter;Others=0;}
     const bool Sharp=Mine()||(Far<2300&&Others++<1);if(bool(Beam->CastShadows)!=Sharp)Beam->SetCastShadows(Sharp);
     if(!Beam->IsVisible())Beam->SetVisibility(true);
     static uint64 Then=0;static int32 Walls=0;if(Then!=GFrameCounter){Then=GFrameCounter;Walls=0;}
-    const float Glow=84.f*Torch->Give*(.15f+.85f*Held)*Power;const bool Lit=Glow>.15f&&(Mine()||(Far<1800&&Walls++<2));
+    const float Glow=84.f*Torch->Give*(.15f+.85f*Spared)*Power;const bool Lit=Glow>.15f&&(Mine()||(Far<1800&&Walls++<2));
     if(Lit){Bounce->SetWorldLocationAndRotation(Torch->Seat,Torch->Face.Rotation());Bounce->SetLightColor(Torch->Tint*FLinearColor(DW::C(0xFFF4E4)));Bounce->SetIntensity(Glow);}
     if(Bounce->IsVisible()!=Lit)Bounce->SetVisibility(Lit);
     // Whoever looks into it sees a star instead of a person.

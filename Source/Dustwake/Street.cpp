@@ -179,7 +179,7 @@ void ADistrict::DressStreet(){
     }
     // Each production hall is wrapped in measured facade modules. Its original door and collision remain.
     auto Hall=[&](double X,double Y,double L,double W,double H,int Style){
-        const int Bays=FMath::RoundToInt(L/490.);
+        const int Bays=int(FMath::RoundToInt(L/490.));
         for(int s:{-1,1}){
             for(int j=0;j<Bays;j++){
                 double Q=X-L/2.+(j+.5)*L/Bays;

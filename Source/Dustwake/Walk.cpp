@@ -159,7 +159,7 @@ void UWalkMap::Join(){
 void UWalkMap::Widen(){
     TArray<TArray<int32>> Rings;Rings.SetNum(110);
     TArray<uint8> D;D.Init(255,Nodes.Num());
-    const int Plain=FMath::RoundToInt(Cell/4),Corner=FMath::RoundToInt(Cell*1.4142/4);
+    const int Plain=int(FMath::RoundToInt(Cell/4)),Corner=int(FMath::RoundToInt(Cell*1.4142/4));
     for(int32 i=0;i<Nodes.Num();i++)if(Nodes[i].Main){bool Edge=false;for(int k=0;k<4;k++)Edge|=Nodes[i].Next[k]<0;if(Edge){D[i]=Plain;Rings[Plain].Add(i);}}
     for(int r=0;r<Rings.Num();r++)for(int32 q=0;q<Rings[r].Num();q++){
         const int32 n=Rings[r][q];if(D[n]!=r)continue;
