@@ -88,6 +88,13 @@ void ADistrict::Emit(FVector A,FVector B,int Effect,int Surface)
     auto Add=[this](FVector Point,FVector V,float Life,float Size,int Kind){
         if(Cinders.Num()<478)Cinders.Add({Point,V,0.f,Life,Size,uint8(Kind)});
     };
+    if(Effect==9){
+        // The claw of a live chain goes in: thin red sparks back along the way it came, and dust if it was a wall.
+        const FVector Way=Ray.GetSafeNormal();
+        for(int k=0;k<22;k++)Add(B,(FMath::VRand()*.85-Way*.6+FVector(0,0,.32))*FMath::FRandRange(180.f,1150.f),FMath::FRandRange(.15f,.52f),FMath::FRandRange(.35f,.95f),k%5?2:4);
+        if(Surface){Add(B-Way*6,-Way*52+FVector(0,0,20),.5f,26.f,8);for(int k=0;k<6;k++)Add(B,(FMath::VRand()*.7-Way*.7+FVector(0,0,.3))*FMath::FRandRange(90.f,330.f),FMath::FRandRange(.3f,.6f),FMath::FRandRange(.8f,2.2f),3);}
+        return;
+    }
     if(Effect==5){
         // The forward velocity and the lifetime end the fire at the actual blocking trace.
         if(Cinders.Num()>334)return;
@@ -162,7 +169,7 @@ void ADistrict::Emit(FVector A,FVector B,int Effect,int Surface)
             const float A0=Spin+2*PI*j/7+FMath::FRandRange(-.29f,.29f);
             const FVector Eject=Across*FMath::Cos(A0)+Along*FMath::Sin(A0);
             const FVector V=Eject*FMath::FRandRange(777.f,1490.f)-Front*FMath::FRandRange(203.f,481.f);
-            Add(Point-Front*11.,V,FMath::FRandRange(.148f,.286f),FMath::FRandRange(34.f,59.f),10);
+            Add(Point-Front*11.,V,FMath::FRandRange(.148f,.286f),FMath::FRandRange(9.f,17.f),10);
         }
         LightAt(Point,DW::C(0xFFA339),140000,490,.085f);
         if(FParse::Param(FCommandLine::Get(),TEXT("CrownTest")))UE_LOG(LogTemp,Display,TEXT("CROWN armor hit sparks"));

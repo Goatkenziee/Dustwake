@@ -70,7 +70,7 @@ in vec3 P,N,W,A0,A1,A2,A3;in vec4 C;in vec2 U;flat in int S;flat in float Id;out
 void main(){vec3 n=normalize(N),v=normalize(eye-P);if(!gl_FrontFacing)n=-n;Air q=Air(A0,A1,A2,A3);
   if(S==14){O=vec4(bulb,1.);return;}
   if(S==13){float f=clamp(dot(v,n),0.,1.);vec4 c=texture(cloud,U/.21+vec2(time*.013*(Id-.5),time*.021+Id*7.));float live=.62+.38*sin(time*(.7+Id*1.9)+Id*40.)*sin(time*.31+Id*9.),core=pow(f,2.6)*(.45+1.1*c.r*c.g*2.),off=step(Id,.07);vec3 g=(vec3(1.,.42,.07)*core*live*2.6+vec3(.9,.20,.03)*pow(1.-f,2.2)*.35)*3.2*(1.-off);vec3 E=from(q,n),k=mix(vec3(.055,.022,.006),vec3(.035,.034,.030),off);O=vec4(k*E+g+(plain>.5?vec3(0):mirror(P,n,v,.12,E)*fres(vec3(.04),dot(n,v),.12)),1.);return;}
-  if(S==12){vec2 r=U/1.7+W.xy*.0021;vec4 a=texture(cloud,r),b=texture(cloud,vec2(U.x*2.4+U.y*2.4,W.z*.0011)),c=texture(cloud,U/.33);float film=clamp(.16+(a.r-.4)*.9+(b.g-.5)*.55+(1.-C.r)*.55+C.b*.35+(c.b-.5)*.22,0.,1.);vec3 E=max(from(q,-v),from(q,v))*.6+from(q,n)*.4;float R=mix(.06,.7,film),fr=.04+.96*pow(1.-abs(dot(n,v)),5.);O=vec4(E*mix(vec3(.10,.12,.11),vec3(.42,.42,.38),film)*film+(plain>.5?E:mirror(P,n,v,R,E))*fr,clamp(mix(.06,.62,film)+fr*.8,0.,.94));return;}
+  if(S==12){vec2 r=U/1.7+W.xy*.0021;vec4 a=texture(cloud,r),b=texture(cloud,vec2(U.x*2.4+U.y*2.4,W.z*.0011)),c=texture(cloud,U/.33);float film=clamp(.16+(a.r-.4)*.9+(b.g-.5)*.55+(1.-C.r)*.55+C.b*.35+(c.b-.5)*.22,0.,1.);vec3 E=max(from(q,-v),from(q,v))*.6+from(q,n)*.4;float R=mix(.06,.7,film),fr=.04+.96*pow(max(0.,1.-abs(dot(n,v))),5.);O=vec4(E*mix(vec3(.10,.12,.11),vec3(.42,.42,.38),film)*film+(plain>.5?E:mirror(P,n,v,R,E))*fr,clamp(mix(.06,.62,film)+fr*.8,0.,.94));return;}
   float mask=1.;vec3 T,col,m;float R,M;float open=C.r;
   if(S==17){vec2 w=fwidth(U)*1.2,s=abs(fract(U/vec2(.100,.034))-.5)*vec2(.100,.034);float bar=1.-clamp((s.y-.0026)/max(w.y,1e-5)+.5,0.,1.),rod=1.-clamp((s.x-.0032)/max(w.x,1e-5)+.5,0.,1.),far=clamp(max(w.y/.012,w.x/.03)-.6,0.,1.);if(mix(max(bar,rod),.30+.3*hash(gl_FragCoord.xy),far)<.45)discard;vec4 c=texture(cloud,U/1.3+W.xy*.004);float r=clamp((c.r+c.g*.6-.72)*3.,0.,1.);R=mix(.45,.86,r);M=1.-r;col=mix(vec3(.21,.205,.20),vec3(.105,.052,.030),r);m=n;}
   else{
@@ -126,8 +126,10 @@ GLSL.puffF=GLSL.head+GLSL.light+`
 in vec2 U;in vec4 T,G;in vec3 P;out vec4 O;uniform sampler2D deep;uniform vec2 size;uniform vec2 zz;
 void main(){float r=length(U),k=G.w;float z=texelFetch(deep,ivec2(gl_FragCoord.xy),0).r;float far=zz.x/(zz.y-z*2.+1.),me=zz.x/(zz.y-gl_FragCoord.z*2.+1.);float soft=clamp((far-me)/28.,0.,1.);
   if(k<.5||k>1.5&&k<2.5){float n=noise(vec3(U*1.7,T.a*7.+dot(floor(P*.02),vec3(3,5,7))))*.5+noise(vec3(U*4.1,3.+T.a*5.))*.3;float a=clamp(1.-r+n*.45,0.,1.);a*=a*(1.-smoothstep(.75,1.,r));vec3 E=from(air(P),vec3(0,0,1));float dark=k>1.5?.25:1.;O=vec4((T.rgb*E*dark+G.rgb*a)*a*soft*.55,a*soft*(k>1.5?.7:.42));}
-  else if(k<1.5){float s=pow(max(0.,1.-r),2.)+.5*pow(max(0.,1.-abs(U.x*U.y)*26.),3.)*max(0.,1.-r);O=vec4(T.rgb*s*soft*3.,0.);}
-  else{float s=smoothstep(1.,.2,r);O=vec4(T.rgb*s*soft*2.4,0.);}
+  else if(k<1.5){float s=.55*pow(max(0.,1.-r),4.5)+.5*pow(max(0.,1.-abs(U.x*U.y)*44.),3.)*pow(max(0.,1.-r),1.6);O=vec4(T.rgb*s*soft*3.,0.);}
+  else{ // a spray of hot splinters: thin lines away from the middle, no two alike
+    float t=atan(U.y,U.x)*.159155+.5,s=.4*pow(max(0.,1.-r*2.4),3.);for(int j=0;j<2;j++){float N=j==0?15.:10.,q=t*N+float(j)*.37+T.a*17.,i=mod(floor(q),N),a=hash(vec2(i*1.7+T.a*91.,float(j)*7.+1.)),b=hash(vec2(i*3.1+2.,T.a*53.+float(j)*5.)),x=(fract(q)-.2-.6*a)/N*6.2832*r,w=.008+.012*b,lo=.06+.34*b,hi=min(1.,lo+.22+.42*a);s+=exp(-x*x/(w*w))*smoothstep(lo-.05,lo,r)*(1.-smoothstep(hi-.2,hi,r));}
+    O=vec4(T.rgb*s*soft*2.4,0.);}
 }`;
 GLSL.fullV=GLSL.head+`out vec2 U;void main(){vec2 p=vec2((gl_VertexID<<1)&2,gl_VertexID&2);U=p;gl_Position=vec4(p*2.-1.,1.,1.);}`;
 GLSL.sky=`vec3 sky(vec3 d,vec3 sun){vec3 top=vec3(.62,.74,.95),low=vec3(.80,.85,.92),ground=vec3(.45,.48,.53);vec3 c=d.z>0.?mix(low,top,sqrt(d.z)):mix(low,ground,clamp(-d.z*8.,0.,1.));float s=max(dot(d,sun),0.);float n=noise(d*vec3(3.,3.,9.))*.5+noise(d*vec3(8.,8.,21.))*.25;c*=6.*(1.+.16*n);return c+vec3(1.,.72,.42)*(pow(s,24.)*3.+pow(s,900.)*60.);}`;
@@ -141,7 +143,7 @@ void main(){float z=texture(deep,U).r;float d=zz.x/(zz.y-z*2.+1.);vec3 r=look*ve
     for(int k=0;k<min(lampN,3);k++){if(lampD[k].w<-1.5)continue;vec3 e=(lampAt[k].xyz-p)*.01;float l2=dot(e,e);vec3 v=e/sqrt(l2+1e-6);float c=cone(v,lampD[k]);if(c<=0.)continue;if(k==beamOn)c*=shade(p,vec3(0));float m=dot(-v,-r),h=.88/pow(1.12-.7*m,1.5)*.0796;l+=lampC[k].rgb*(c*h*14./(l2+.09));}
     float dn=thick*w;float g=exp(-dn);s+=t*(1.-g)*l;t*=g;}
   O=vec4(s,t);}`;
-GLSL.downF=GLSL.head+`in vec2 U;out vec4 O;uniform sampler2D src;uniform vec2 px;uniform float first;vec3 g(vec2 o){vec3 c=texture(src,U+o*px).rgb;if(first>.5){float l=max(c.r,max(c.g,c.b));c*=1./(1.+l*.12);}return c;}
+GLSL.downF=GLSL.head+`in vec2 U;out vec4 O;uniform sampler2D src;uniform vec2 px;uniform float first;vec3 g(vec2 o){vec3 c=texture(src,U+o*px).rgb;c=vec3(c.r>0.?c.r:0.,c.g>0.?c.g:0.,c.b>0.?c.b:0.);if(first>.5){c=min(c,6e4);float l=max(c.r,max(c.g,c.b));c*=1./(1.+l*.12);}return c;}
 void main(){vec3 c=g(vec2(0))*4.+g(vec2(1,1))+g(vec2(-1,1))+g(vec2(1,-1))+g(vec2(-1,-1))+(g(vec2(2,0))+g(vec2(-2,0))+g(vec2(0,2))+g(vec2(0,-2)))*.5;O=vec4(c/10.,1.);}`;
 GLSL.upF=GLSL.head+`in vec2 U;out vec4 O;uniform sampler2D src;uniform vec2 px;uniform float gain;void main(){vec3 c=texture(src,U).rgb*4.;for(int i=0;i<8;i++){float a=float(i)*.7854;c+=texture(src,U+vec2(cos(a),sin(a))*px*1.6).rgb;}O=vec4(c/12.*gain,1.);}`;
 GLSL.meterF=GLSL.head+`in vec2 U;out vec4 O;uniform sampler2D src,old;uniform float speed,start;void main(){float s=0.,w=0.;for(int y=0;y<12;y++)for(int x=0;x<16;x++){vec2 u=(vec2(x,y)+.5)/vec2(16.,12.);float l=dot(textureLod(src,u,0.).rgb,vec3(.3,.6,.1));float k=1.-.7*length(u-.5);s+=log(max(l,.0008))*k;w+=k;}float t=exp(s/w);float a=texelFetch(old,ivec2(0),0).r;O=vec4(start>.5?t:exp(mix(log(max(a,1e-4)),log(t),speed)));}`;
@@ -149,7 +151,7 @@ GLSL.lastV=GLSL.head+`out vec2 U;flat out float X;uniform sampler2D meter;unifor
 GLSL.lastF=GLSL.head+`in vec2 U;flat in float X;out vec4 O;uniform sampler2D src,bloom,fog;uniform vec2 px,fogPx;uniform float time,hurt,dead,plainOut;
 float h(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
 vec3 film(vec3 x){x*=.82;vec3 a=x*(2.51*x+.03),b=x*(2.43*x+.59)+.14;return clamp(a/b,0.,1.);}
-void main(){vec2 c=U-.5;float r2=dot(c,c);vec2 ab=c*r2*.0042;vec3 k;k.r=texture(src,U-ab).r;k.g=texture(src,U).g;k.b=texture(src,U+ab).b;
+void main(){vec2 c=U-.5;float r2=dot(c,c);vec2 ab=c*r2*.0042;vec3 k;k.r=texture(src,U-ab).r;k.g=texture(src,U).g;k.b=texture(src,U+ab).b;k=vec3(k.r>0.?min(k.r,6e4):0.,k.g>0.?min(k.g,6e4):0.,k.b>0.?min(k.b,6e4):0.);
   vec3 s=k*1.6-(texture(src,U+vec2(px.x,0)).rgb+texture(src,U-vec2(px.x,0)).rgb+texture(src,U+vec2(0,px.y)).rgb+texture(src,U-vec2(0,px.y)).rgb)*.15;k=max(mix(k,s,.55),k*.55);
   vec4 f=vec4(0);for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++)f+=texture(fog,U+vec2(x,y)*fogPx);f/=9.;k=k*f.a+f.rgb;
   k+=texture(bloom,U).rgb*.075;k*=X;k*=1.-1.05*r2;k*=mix(vec3(1.),vec3(1.04,1.,.95),clamp(dot(k,vec3(.33)),0.,1.));k=film(k);

@@ -27,7 +27,7 @@ struct FChainRig {
     FVector Mouth=FVector::ZeroVector,Tip=FVector::ZeroVector;      // where the chain leaves the winch, and where it hangs in the claw
     TArray<FTransform> Poses;                                       // of the links, from the claw to the winch
 private:
-    struct FArc{int32 At=0,Hop=6;float Size=6,Wide=.2f,Turn=0;float Jag[4]={0,0,0,0};};
+    struct FArc{int32 At=0,Hop=6;float Size=6,Wide=.2f,Turn=0;bool Hot=false;int32 Fork=0;FVector Out=FVector::ZeroVector;float Jag[8]={0,0,0,0,0,0,0,0};};
     void Ready(ARunner* R);                                         // the parts that only exist once somebody throws
     void Go(EAct To,ARunner* R);
     void Wave(float D);                                             // both ends are held: a wave on a string
@@ -39,12 +39,13 @@ private:
     // Hung on the arm: 0 on the body, 1 in one's own eyes. Winch, drum, and the claw at rest.
     TWeakObjectPtr<UStaticMeshComponent> Winch[2],Drum[2],Seat[2];
     TWeakObjectPtr<UStaticMeshComponent> Hook,Talon[3],Halo;        // the claw on its way, and the light around it
-    TWeakObjectPtr<UInstancedStaticMeshComponent> Swarm[5];         // links near, farther, far; the current; its hottest parts
+    static constexpr int32 Swarms=6;
+    TWeakObjectPtr<UInstancedStaticMeshComponent> Swarm[Swarms];    // links near, farther, far; the current; its hottest parts; the light around what runs along the chain
     TWeakObjectPtr<UPointLightComponent> Glow;
     FVector P[Knots],Q[Knots],V[Knots];                             // Fly and Grip: how far each knot is off the straight line, and its speed. Back: where it is and was
     FVector Line=FVector::ForwardVector,Side=FVector::RightVector,Lift=FVector::UpVector,Ahead=FVector::ForwardVector,Flat=FVector::RightVector;
     TArray<FVector> Fine;
-    TArray<FTransform> Heap[5];
+    TArray<FTransform> Heap[Swarms];
     TArray<FArc> Arcs;
     FRandomStream Dice;
     double Length=0,Floor=-1e9;
