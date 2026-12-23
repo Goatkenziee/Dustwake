@@ -27,140 +27,165 @@ constexpr FSet RushAir{62,2};
 constexpr FSet RushHall{64,2};
 constexpr FSet RushNave{66,2};
 constexpr FSet RushFar{68,2};
-constexpr FSet OxideShot{70,6};
-constexpr FSet OxideAir{76,2};
-constexpr FSet OxideHall{78,2};
-constexpr FSet OxideNave{80,2};
-constexpr FSet OxideFar{82,2};
-constexpr FSet OxideCharge{84,2};
-constexpr FSet OxideVent{86,3};
-constexpr FSet OxideTrail{89,3};
-constexpr FSet GreenHit{92,4};
-constexpr FSet ReedShot{96,6};
-constexpr FSet ReedAir{102,2};
-constexpr FSet ReedHall{104,2};
-constexpr FSet ReedNave{106,2};
-constexpr FSet ReedFar{108,2};
-constexpr FSet FarShot{110,6};
-constexpr FSet MagOut{116,3};
-constexpr FSet MagIn{119,3};
-constexpr FSet MagTap{122,2};
-constexpr FSet BoltBack{124,3};
-constexpr FSet BoltHome{127,3};
-constexpr FSet PumpBack{130,3};
-constexpr FSet PumpHome{133,3};
-constexpr FSet ShellIn{136,5};
-constexpr FSet RifleUp{141,2};
-constexpr FSet RifleBack{143,2};
-constexpr FSet RifleHome{145,2};
-constexpr FSet RifleDown{147,2};
-constexpr FSet DryClick{149,3};
-constexpr FSet Raise{152,3};
-constexpr FSet Lower{155,3};
-constexpr FSet Rattle{158,4};
-constexpr FSet Tick{162,4};
-constexpr FSet CaseStone{166,5};
-constexpr FSet CaseMetal{171,4};
-constexpr FSet ShellStone{175,4};
-constexpr FSet HitStone{179,6};
-constexpr FSet HitBrick{185,4};
-constexpr FSet HitMetal{189,6};
-constexpr FSet HitSheet{195,4};
-constexpr FSet HitWood{199,4};
-constexpr FSet HitSand{203,4};
-constexpr FSet HitGlass{207,3};
-constexpr FSet HitCloth{210,4};
-constexpr FSet HitMachine{214,5};
-constexpr FSet WeakBell{219,4};
-constexpr FSet Ricochet{223,5};
-constexpr FSet Whizz{228,6};
-constexpr FSet KillKnock{234,2};
-constexpr FSet HitTick{236,3};
-constexpr FSet ChainFire{239,3};
-constexpr FSet ChainRun{242,1}; // loop
-constexpr FSet ChainBite{243,4};
-constexpr FSet ChainVolt{247,1}; // loop
-constexpr FSet ChainWinch{248,1}; // loop
-constexpr FSet ChainLand{249,3};
-constexpr FSet ChainSlack{252,3};
-constexpr FSet ChainDrop{255,2};
-constexpr FSet ChainReady{257,1};
-constexpr FSet VielleNote{258,14};
-constexpr FSet VielleDrone{272,1}; // loop
-constexpr FSet VielleString{273,6}; // loop
-constexpr FSet VielleRise{279,2};
-constexpr FSet VielleStop{281,3};
-constexpr FSet VielleCreak{284,4};
-constexpr FSet VielleStep{288,6};
-constexpr FSet VielleGallop{294,4};
-constexpr FSet VielleShred{298,1}; // loop
-constexpr FSet VielleSpit{299,3};
-constexpr FSet VielleSnap{302,6};
-constexpr FSet VielleJam{308,3};
-constexpr FSet VielleHum{311,3};
-constexpr FSet VielleDeath{314,1};
-constexpr FSet HostSing{315,4};
-constexpr FSet HostTurn{319,3};
-constexpr FSet HostCall{322,3};
-constexpr FSet HostHurt{325,4};
-constexpr FSet HostFall{329,3};
-constexpr FSet BellStep{332,5};
-constexpr FSet BellServo{337,4};
-constexpr FSet BellToll{341,3};
-constexpr FSet BellFall{344,1};
-constexpr FSet BellowsIn{345,2};
-constexpr FSet BellowsOut{347,2};
-constexpr FSet TorchStart{349,2};
-constexpr FSet TorchRun{351,1}; // loop
-constexpr FSet StepStone{352,6};
-constexpr FSet StepSand{358,6};
-constexpr FSet StepMetal{364,6};
-constexpr FSet StepTile{370,6};
-constexpr FSet StepGlass{376,6};
-constexpr FSet StepWater{382,4};
-constexpr FSet StepSnow{386,6};
-constexpr FSet StepGrate{392,6};
-constexpr FSet Scuff{398,4};
-constexpr FSet Gear{402,6};
-constexpr FSet Slide{408,2};
-constexpr FSet Roll{410,2};
-constexpr FSet Jump{412,2};
-constexpr FSet Land{414,3};
-constexpr FSet Mantle{417,3};
-constexpr FSet Breath{420,4};
-constexpr FSet Hurt{424,4};
-constexpr FSet Heart{428,1}; // loop
-constexpr FSet Wind{429,2}; // loop
-constexpr FSet WardTone{431,1}; // loop
-constexpr FSet NaveTone{432,1}; // loop
-constexpr FSet Creak{433,5};
-constexpr FSet Crow{438,4};
-constexpr FSet FarBell{442,3};
-constexpr FSet TubePass{445,4};
-constexpr FSet TubeArrive{449,2};
-constexpr FSet Drip{451,8};
-constexpr FSet DoorSwing{459,4};
-constexpr FSet Fluoro{463,1}; // loop
-constexpr FSet FluoroPop{464,3};
-constexpr FSet Whisper{467,6};
-constexpr FSet Wheelchair{473,2};
-constexpr FSet PianoNote{475,4};
-constexpr FSet LiftRun{479,1}; // loop
-constexpr FSet LiftStop{480,1};
-constexpr FSet LiftHorn{481,2};
-constexpr FSet JarHum{483,1}; // loop
-constexpr FSet Loot{484,5};
-constexpr FSet Coin{489,3};
-constexpr FSet BadgeDrop{492,2};
-constexpr FSet BadgeTake{494,2};
-constexpr FSet BadgeStamp{496,2};
-constexpr FSet RadioOpen{498,2};
-constexpr FSet RadioClose{500,2};
-constexpr FSet RadioBed{502,1}; // loop
-constexpr FSet UiMove{503,2};
-constexpr FSet UiPick{505,2};
-constexpr FSet UiBack{507,1};
-constexpr FSet UiDeny{508,1};
-constexpr FSet UiMoney{509,2};
-constexpr int Total=511;
+constexpr FSet TimmyShot{70,6};
+constexpr FSet TimmyAir{76,2};
+constexpr FSet TimmyHall{78,2};
+constexpr FSet TimmyNave{80,2};
+constexpr FSet TimmyFar{82,2};
+constexpr FSet OxideShot{84,6};
+constexpr FSet OxideAir{90,2};
+constexpr FSet OxideHall{92,2};
+constexpr FSet OxideNave{94,2};
+constexpr FSet OxideFar{96,2};
+constexpr FSet OxideCharge{98,2};
+constexpr FSet OxideVent{100,3};
+constexpr FSet OxideTrail{103,3};
+constexpr FSet GreenHit{106,4};
+constexpr FSet ReedShot{110,6};
+constexpr FSet ReedAir{116,2};
+constexpr FSet ReedHall{118,2};
+constexpr FSet ReedNave{120,2};
+constexpr FSet ReedFar{122,2};
+constexpr FSet FarShot{124,6};
+constexpr FSet MagOut{130,4};
+constexpr FSet MagIn{134,5};
+constexpr FSet MagTap{139,2};
+constexpr FSet BoltBack{141,3};
+constexpr FSet BoltHome{144,3};
+constexpr FSet PumpBack{147,3};
+constexpr FSet PumpHome{150,3};
+constexpr FSet ShellIn{153,5};
+constexpr FSet RifleUp{158,2};
+constexpr FSet RifleBack{160,2};
+constexpr FSet RifleHome{162,2};
+constexpr FSet RifleDown{164,2};
+constexpr FSet DryClick{166,4};
+constexpr FSet Raise{170,3};
+constexpr FSet Lower{173,3};
+constexpr FSet Rattle{176,4};
+constexpr FSet Tick{180,4};
+constexpr FSet CaseStone{184,8};
+constexpr FSet CaseMetal{192,4};
+constexpr FSet ShellStone{196,4};
+constexpr FSet HitStone{200,8};
+constexpr FSet HitBrick{208,6};
+constexpr FSet HitMetal{214,9};
+constexpr FSet HitSheet{223,6};
+constexpr FSet HitWood{229,7};
+constexpr FSet HitSand{236,4};
+constexpr FSet HitGlass{240,5};
+constexpr FSet HitCloth{245,5};
+constexpr FSet HitMachine{250,8};
+constexpr FSet WeakBell{258,4};
+constexpr FSet Ricochet{262,5};
+constexpr FSet Whizz{267,6};
+constexpr FSet KillKnock{273,2};
+constexpr FSet HitTick{275,3};
+constexpr FSet ChainFire{278,3};
+constexpr FSet ChainRun{281,1}; // loop
+constexpr FSet ChainBite{282,4};
+constexpr FSet ChainVolt{286,1}; // loop
+constexpr FSet ChainWinch{287,1}; // loop
+constexpr FSet ChainLand{288,3};
+constexpr FSet ChainSlack{291,3};
+constexpr FSet ChainDrop{294,2};
+constexpr FSet ChainReady{296,1};
+constexpr FSet VielleNote{297,14};
+constexpr FSet VielleDrone{311,1}; // loop
+constexpr FSet VielleString{312,6}; // loop
+constexpr FSet VielleRise{318,2};
+constexpr FSet VielleStop{320,3};
+constexpr FSet VielleCreak{323,6};
+constexpr FSet VielleStep{329,8};
+constexpr FSet VielleGallop{337,4};
+constexpr FSet VielleShred{341,1}; // loop
+constexpr FSet VielleSpit{342,3};
+constexpr FSet VielleSnap{345,6};
+constexpr FSet VielleJam{351,3};
+constexpr FSet VielleHum{354,3};
+constexpr FSet VielleDeath{357,1};
+constexpr FSet HostSing{358,4};
+constexpr FSet HostTurn{362,3};
+constexpr FSet HostCall{365,3};
+constexpr FSet HostHurt{368,4};
+constexpr FSet HostFall{372,3};
+constexpr FSet BellStep{375,5};
+constexpr FSet BellServo{380,4};
+constexpr FSet BellToll{384,3};
+constexpr FSet BellFall{387,1};
+constexpr FSet BellowsIn{388,2};
+constexpr FSet BellowsOut{390,2};
+constexpr FSet TorchStart{392,2};
+constexpr FSet TorchRun{394,1}; // loop
+constexpr FSet StepStone{395,6};
+constexpr FSet StepSand{401,8};
+constexpr FSet StepMetal{409,6};
+constexpr FSet StepTile{415,6};
+constexpr FSet StepGlass{421,8};
+constexpr FSet StepWater{429,4};
+constexpr FSet StepSnow{433,8};
+constexpr FSet StepGrate{441,8};
+constexpr FSet Scuff{449,4};
+constexpr FSet Gear{453,6};
+constexpr FSet Slide{459,2};
+constexpr FSet Roll{461,2};
+constexpr FSet Jump{463,2};
+constexpr FSet Land{465,3};
+constexpr FSet Mantle{468,3};
+constexpr FSet Breath{471,4};
+constexpr FSet Hurt{475,6};
+constexpr FSet Heart{481,1}; // loop
+constexpr FSet Wind{482,2}; // loop
+constexpr FSet WardTone{484,1}; // loop
+constexpr FSet NaveTone{485,1}; // loop
+constexpr FSet Creak{486,5};
+constexpr FSet Crow{491,4};
+constexpr FSet FarBell{495,3};
+constexpr FSet TubePass{498,4};
+constexpr FSet TubeArrive{502,2};
+constexpr FSet Drip{504,8};
+constexpr FSet DoorSwing{512,4};
+constexpr FSet Fluoro{516,1}; // loop
+constexpr FSet FluoroPop{517,3};
+constexpr FSet Whisper{520,6};
+constexpr FSet Wheelchair{526,2};
+constexpr FSet PianoNote{528,4};
+constexpr FSet LiftRun{532,1}; // loop
+constexpr FSet LiftStop{533,1};
+constexpr FSet LiftHorn{534,2};
+constexpr FSet JarHum{536,1}; // loop
+constexpr FSet Loot{537,5};
+constexpr FSet Coin{542,5};
+constexpr FSet BadgeDrop{547,2};
+constexpr FSet BadgeTake{549,2};
+constexpr FSet BadgeStamp{551,2};
+constexpr FSet RadioOpen{553,2};
+constexpr FSet RadioClose{555,2};
+constexpr FSet RadioBed{557,1}; // loop
+constexpr FSet UiMove{558,2};
+constexpr FSet UiPick{560,2};
+constexpr FSet UiBack{562,1};
+constexpr FSet UiDeny{563,1};
+constexpr FSet UiMoney{564,2};
+constexpr int Total=566;
+// The ms after its beginning in which a take hits hardest.
+constexpr unsigned char Lands[Total]={
+    4,3,3,3,4,2,26,92,99,49,255,144,205,255,12,3,13,13,13,4,177,141,138,70,134,135,2,2,4,12,13,14,
+    14,16,108,134,119,111,255,255,230,26,4,2,4,2,3,2,52,52,83,16,255,255,105,134,3,2,3,2,4,2,26,95,
+    17,17,255,243,255,5,6,3,4,8,4,3,47,91,73,25,255,255,6,5,4,12,6,15,2,11,131,114,143,47,152,255,
+    20,255,255,255,35,91,58,43,73,13,7,5,3,3,4,2,3,13,4,14,20,51,25,35,255,255,23,7,255,255,28,5,
+    137,255,25,7,6,55,113,22,32,26,84,39,4,92,55,2,122,27,97,86,63,87,159,57,125,252,249,241,2,2,1,1,
+    107,71,179,42,41,41,15,8,8,14,235,220,224,142,114,29,76,76,1,65,1,1,1,1,2,2,166,2,128,2,101,3,
+    2,2,150,1,2,1,224,1,5,2,3,2,1,1,7,2,9,2,5,2,1,1,2,52,2,58,2,57,2,56,2,3,
+    43,70,7,2,9,28,5,6,2,2,2,78,6,6,5,14,6,2,6,255,2,2,15,2,58,4,3,4,12,2,10,1,
+    3,7,1,2,2,1,3,1,2,2,1,1,1,1,4,9,14,5,8,1,1,1,6,3,4,0,2,31,48,34,0,0,
+    21,25,21,122,125,167,255,255,130,255,147,155,74,58,137,35,255,255,255,255,255,106,27,0,0,0,0,0,0,0,255,255,
+    255,140,255,231,255,88,80,255,146,3,3,3,2,2,2,3,4,179,4,192,172,0,10,4,1,1,2,2,2,2,2,255,
+    255,255,255,255,255,255,255,255,255,255,221,255,255,255,255,255,7,19,17,16,255,255,255,63,28,13,37,6,255,255,255,255,
+    13,7,12,255,255,255,255,255,100,93,0,2,3,2,2,3,4,19,146,43,145,142,18,146,78,51,2,16,34,2,69,3,
+    2,2,5,4,5,9,3,74,7,7,6,15,4,2,7,3,5,99,6,45,5,23,55,154,39,2,2,2,1,2,25,2,
+    19,4,4,4,3,67,32,119,77,22,34,2,3,243,242,6,3,4,16,2,255,255,255,255,255,255,255,195,142,43,116,122,
+    47,0,0,0,0,0,255,255,255,184,250,102,255,41,49,255,7,255,255,255,255,255,255,255,11,8,1,17,1,9,1,11,
+    172,255,255,255,0,130,255,189,255,255,255,255,255,255,255,189,4,6,3,3,0,255,255,255,0,236,15,59,40,60,9,110,
+    2,29,34,1,7,9,3,253,255,33,32,146,171,0,1,1,1,2,46,113,3,1};
 }

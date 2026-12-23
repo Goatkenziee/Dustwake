@@ -598,3 +598,65 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+RECORDINGS IN THE SOUND BANK (Content/FieldTakes/Foundry.dwr)
+The guns: The Free Firearm Sound Library by Ben Jaszczak, Brian Nelson,
+Kevin Heras and Matthew Nanney, CC0 1.0.
+Chain, reloads, steps, impacts, doors, glass, wood, paper and wind: packs
+from OpenGameArt, all CC0 1.0. No credit is asked for; here they are all
+the same. Every file with its checksum: Art/Milestone1/Sound/takes.json
+https://opengameart.org/content/10-book-page-flips
+https://opengameart.org/content/10-clicks-and-switches
+https://opengameart.org/content/12-coin-sound-effects
+https://opengameart.org/content/2-gun-reloads
+https://opengameart.org/content/27-metal-audio-samples-sfx
+https://opengameart.org/content/35-wooden-crackshitsdestructions
+https://opengameart.org/content/4-dry-snow-steps
+https://opengameart.org/content/42-snow-and-gravel-footsteps
+https://opengameart.org/content/5-hit-sounds-dying
+https://opengameart.org/content/breaking-rock
+https://opengameart.org/content/chain-winch-sounds
+https://opengameart.org/content/coin-drop
+https://opengameart.org/content/coin-sounds-1
+https://opengameart.org/content/creaky-door-hinge-spooky
+https://opengameart.org/content/door-open-door-close
+https://opengameart.org/content/fleshy-bone-breaksnap-sfx
+https://opengameart.org/content/glass-break
+https://opengameart.org/content/gun-reload-sound-effects
+https://opengameart.org/content/gun-reload-sounds
+https://opengameart.org/content/handgun-reload-sound-effect
+https://opengameart.org/content/hit-sounds
+https://opengameart.org/content/impact
+https://opengameart.org/content/metal-clang-sounds
+https://opengameart.org/content/metal-footsteps-on-concrete
+https://opengameart.org/content/metal-interactions
+https://opengameart.org/content/monster-snarls
+https://opengameart.org/content/old-elevator-door
+https://opengameart.org/content/radio-noise-1
+https://opengameart.org/content/shotgun-reload-sound-effects
+https://opengameart.org/content/steam-boiler-sound-loop
+https://opengameart.org/content/toy-double-barrel-shotgun-sounds
+https://opengameart.org/content/tree-creaking
+https://opengameart.org/content/windy-ambient-noise
+https://opengameart.org/content/wood-and-metal-sound-effects-volume-2
+https://opengameart.org/content/zipper
+
+PICTURE SCALING IN THE BROWSER PREVIEW
+AMD FidelityFX Super Resolution 1.0 (EASU and RCAS), carried over to GLSL
+in Bench/web/page/glsl.js. https://github.com/GPUOpen-Effects/FidelityFX-FSR
+Copyright (c) 2021 Advanced Micro Devices, Inc. All rights reserved.
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS
+IN THE SOFTWARE.

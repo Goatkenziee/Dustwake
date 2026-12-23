@@ -20,6 +20,8 @@ static void trim(Ste& X){ // begin at the first sound, end when nothing is left
     A=std::max(0,A-N(.0006));B=std::min(X.n(),B+N(.004));X.L.assign(X.L.begin()+A,X.L.begin()+B);X.R.assign(X.R.begin()+A,X.R.begin()+B);
     int C=X.n(),I=std::min(C/4,N(.0004)),E=std::min(C/3,std::max(N(.006),C/14));for(int i=0;i<I;i++){float G=float(ease(double(i)/I));X.L[i]*=G;X.R[i]*=G;}for(int i=0;i<E;i++){float G=float(ease(double(i)/E));X.L[C-1-i]*=G;X.R[C-1-i]*=G;}}
 static double brief(const Final& F){return loudness(F.L,F.R,2880);} // loudness of the strongest 60 ms: how hard a short sound hits
+static int lands(const std::vector<int16_t>& P){ // the ms in which it hits hardest, so that the game can put exactly that on the moment one sees
+    const int W=240,n=int(P.size()/2);std::vector<double> C(n+1,0);for(int i=0;i<n;i++)C[i+1]=C[i]+double(P[i*2])*P[i*2]+double(P[i*2+1])*P[i*2+1];double Top=0;int At=0;for(int i=0;i+W<=n;i+=24)if(C[i+W]-C[i]>Top){Top=C[i+W]-C[i];At=i;}return std::min(255,int((At+W*.25)/48));}
 static void amplify(Final& F,double G){for(auto* C:{&F.L,&F.R})for(float& S:*C)S*=float(G);}
 static double top(const Final& F){return std::max(peak(F.L),peak(F.R));}
 
@@ -87,7 +89,7 @@ int main(int Args,char** Arg){
         F=std::fopen((Z+".new").c_str(),"wb");Head[0]=0x31525744;Ok=Ok&&F&&std::fwrite(Head,4,3,F)==3;
         for(size_t i=0;i<All.size();i++){uint32_t W[2]={uint32_t(All[i].Pcm.size()/2),uint32_t(Small[i].size())};Ok=Ok&&std::fwrite(W,4,2,F)==2;}
         for(auto& S:Small)Ok=Ok&&std::fwrite(S.data(),1,S.size(),F)==S.size();if(F)Ok=std::fclose(F)==0&&Ok;
-        F=std::fopen((H+".new").c_str(),"wb");Ok=Ok&&F;if(F){std::fprintf(F,"#pragma once\n// Where each group of takes lies in Content/FieldTakes/Foundry.dwr. Written by Art/Milestone1/Sound; build the bank again instead of editing this.\nnamespace Foundry {\nstruct FSet{int First,Count;};\n");int First=0;for(auto& g:G){std::fprintf(F,"constexpr FSet %s{%d,%d};%s\n",g.Name.c_str(),First,g.Count,g.Loop?" // loop":"");First+=g.Count;}std::fprintf(F,"constexpr int Total=%d;\n}\n",First);Ok=std::fclose(F)==0&&Ok;}
+        F=std::fopen((H+".new").c_str(),"wb");Ok=Ok&&F;if(F){std::fprintf(F,"#pragma once\n// Where each group of takes lies in Content/FieldTakes/Foundry.dwr. Written by Art/Milestone1/Sound; build the bank again instead of editing this.\nnamespace Foundry {\nstruct FSet{int First,Count;};\n");int First=0;for(auto& g:G){std::fprintf(F,"constexpr FSet %s{%d,%d};%s\n",g.Name.c_str(),First,g.Count,g.Loop?" // loop":"");First+=g.Count;}std::fprintf(F,"constexpr int Total=%d;\n// The ms after its beginning in which a take hits hardest.\nconstexpr unsigned char Lands[Total]={",First);for(size_t i=0;i<All.size();i++)std::fprintf(F,"%s%d",i?(i%32?",":",\n    "):"\n    ",G[All[i].Group].Loop?0:lands(All[i].Pcm));std::fprintf(F,"};\n}\n");Ok=std::fclose(F)==0&&Ok;}
         if(!Ok||!swap(P)||!swap(Z)||!swap(H)){std::printf("could not write the bank\n");return 1;}}
     {std::vector<std::pair<double,std::string>> Slow;for(size_t g=0;g<G.size();g++){double S=0;for(size_t i=0;i<All.size();i++)if(All[i].Group==int(g))S+=Cost[i];Slow.push_back({S,G[g].Name});}std::sort(Slow.rbegin(),Slow.rend());std::printf("most work:");for(int i=0;i<8&&i<int(Slow.size())&&Slow[i].first>.2;i++)std::printf(" %s %.1f s",Slow[i].second.c_str(),Slow[i].first);std::printf("\n");}
     double Bytes=12;for(Take& T:All)Bytes+=4+T.Pcm.size()*2.;

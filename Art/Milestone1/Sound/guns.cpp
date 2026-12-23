@@ -25,6 +25,7 @@ const Load Vespers{"Vespers", .86,.52,.62,120, .42,2300,1.55, 9,20, .12,380, .30
 const Load Knell  {"Knell",   .92,.58,.55,105, .72,2700,1.10, 8,26, .50,320, .30,15000,1100,22,130,.30,  .20, 88,55, .46,41, 2.4};
 const Load Wren   {"Wren",   1.12,.90,.20, 56, .40,3000, .36,3.4,10, .20,170, .12,14000,2500, 8, 28,.12,  .09,172,18, .09,64, 1.7};
 const Load Rush   {"Rush",   1.10,.88,.18, 50, .50,3200, .30,3.0,10, .18,150, .40,15500,3600,13, 24,.90,  .08,156,16, .10,62, 1.9};
+const Load Timmy  {"Timmy",   .96,.72,.42, 70, .44,2700, .52,4.5,13, .18,205, .15,12000,1900,11, 40,.18,  .17,132,26, .22,55, 1.9};
 const Load Oxide  {"Oxide",   .94,.64,.45, 82, .60,2600, .80, 8,20, .45,420, .40,12500,2700,32, 70,.65,  .19, 96,40, .38,47, 2.6};
 const Load Reed   {"Reed",    .98,.72,.34, 72, .30,2600, .50,5.0,12, .16,240, .18, 8500,1300,12, 60,.30,  .16,112,28, .20,52, 1.9};
 
@@ -65,11 +66,13 @@ Ste shot(Rng& C,Load P,int Take,double Seconds,double Walls,const Near& Mechanis
     P=vary(C,P);Ste Out(Seconds);Report R=report(C,P,Take);Out.add(R.Dry,0,1);for(int i=0;i<int(R.Side.size())&&i<Out.n();i++){Out.L[i]+=.13f*R.Side[i];Out.R[i]-=.13f*R.Side[i];}Out.add(weight(P),shelf::Lead+C.u(0,.002),P.Sub);
     Ste M(Seconds);Mechanism(C,M,R,P,Take);Out.add(layer(P.Name,"Shot","Mechanism",Take,C,M,180,18000));if(Voice)Voice(C,Out,R,P,Take);
     Out.add(level(through(R.Dry,near1(C),N(Seconds)),1),0,Walls*dB(C.u(-1.5,1.5)));bands(Out,150,2600,{1.9,1.8,1.7},{0,0,.5});return Out;}
+Ste land(Rng& C,const Load& P,int Take,double Seconds,double Low,double High){ // the land's own answer to a real shot, without the shot: that one is played beside it
+    Ste X=shelf::take(std::string(P.Name)+"/Tail",Take,P.Speed*C.about(1,.02),Seconds);if(!X.n())return X;X.eq({Bq::hp(Low),Bq::lp(High)});X.draw([=](double T){return ease(T,.006,.030)*(1-ease(T,Seconds*.62,Seconds));});return level(X,1);}
 Ste begin(Ste T,const Report& R){return T.add(R.Dry,0,T.peak()*.022);} // the direct sound stays in, far down, so that room and shot start on the same sample
-Ste outdoors(Rng& C,Load P,int Take,double Seconds){P=vary(C,P);Report R=report(C,P,Take);Buf X=through(R.Dry,{Bq::high(6000,-4)});sum(X,weight(P),0,P.Sub*.6);return begin(through(X,court(C,Seconds),N(Seconds)),R);}
+Ste outdoors(Rng& C,Load P,int Take,double Seconds){P=vary(C,P);Report R=report(C,P,Take);Buf X=through(R.Dry,{Bq::high(6000,-4)});sum(X,weight(P),0,P.Sub*.6);Ste T=through(X,court(C,Seconds),N(Seconds)),Real=land(C,P,Take,Seconds,45,9000);if(Real.n()){T=level(T,.50);T.add(Real,0,1);}return begin(T,R);}
 Ste indoors(Rng& C,Load P,int Take,double Seconds){P=vary(C,P);Report R=report(C,P,Take);Buf X=R.Dry;sum(X,weight(P),0,P.Sub*.4);return begin(through(X,hall(C,Seconds,Take),N(Seconds)),R);}
 Ste vast(Rng& C,Load P,int Take,double Seconds){ // the Stacks: roof, racks, darkness, and at last the jars
-    P=vary(C,P);Report R=report(C,P,Take);Buf X=R.Dry;sum(X,weight(P),0,P.Sub*.9);Ste T=through(X,nave(C,Seconds),N(Seconds)),J=jars(C,R.Dry,Seconds);double A=0;for(int i=N(1.2);i<N(1.6);i++)A=std::max(A,double(std::fabs(T.L[i])));double B=0;for(int i=N(1.2);i<N(1.6);i++)B=std::max(B,double(std::fabs(J.L[i])));T.add(J,0,.55*A/std::max(B,1e-9));return begin(T,R);}
+    P=vary(C,P);Report R=report(C,P,Take);Buf X=R.Dry;sum(X,weight(P),0,P.Sub*.9);Ste T=through(X,nave(C,Seconds),N(Seconds)),J=jars(C,R.Dry,Seconds);double A=0;for(int i=N(1.2);i<N(1.6);i++)A=std::max(A,double(std::fabs(T.L[i])));double B=0;for(int i=N(1.2);i<N(1.6);i++)B=std::max(B,double(std::fabs(J.L[i])));T.add(J,0,.30*A/std::max(B,1e-9));Ste Real=land(C,P,Take+1,Seconds,40,5200);if(Real.n()){T=level(T,1);T.add(Real,0,.55);}return begin(T,R);}
 Ste farther(Rng& C,Load P,int Take,double Seconds){ // three hundred metres off: the crack, then the boom, then the land
     P=vary(C,P);Ste X=shelf::take(std::string(P.Name)+"/Distance",Take,P.Speed,Seconds);if(!X.n()){Report R=report(C,P,Take);X=Ste(R.Dry,R.Dry);X.size(N(Seconds));}
     double Away=C.u(210,300);X.L=distant(X.L,Away);X.R=distant(X.R,Away);Buf M(N(.5));for(int i=0;i<int(M.size());i++)M[i]=float(.5*(X.L[i]+X.R[i])*(1-ease(i/SR,.3,.5)));sum(M,weight(P),.02,P.Sub*.35*peak(M));Ste Roll=through(M,far(C,Seconds),N(Seconds));
@@ -84,33 +87,34 @@ Ste elsewhere(Rng& C,std::vector<Round> Fight,int Through,double Seconds){
 
 void family(Bank& B,const Load& P,double Seconds,double Walls,double Loudness,Near Mechanism,Near Voice=nullptr,bool Shots=true){
     std::string Gun=P.Name;if(Shots)B.loud(Gun+"Shot",6,-1,Loudness,[=](Rng& C,int i){return shot(C,P,i,Seconds,Walls,Mechanism,Voice);});
-    B.loud(Gun+"Air",2,-9,-20.5,[=](Rng& C,int i){return outdoors(C,P,i,1.1);});B.loud(Gun+"Hall",2,-8,-17,[=](Rng& C,int i){return indoors(C,P,i,2.2);});
+    B.loud(Gun+"Air",2,-9,-20.5,[=](Rng& C,int i){return outdoors(C,P,i,2.0);});B.loud(Gun+"Hall",2,-8,-17,[=](Rng& C,int i){return indoors(C,P,i,2.2);});
     B.loud(Gun+"Nave",2,-9,-17.5,[=](Rng& C,int i){return vast(C,P,i,5);});B.loud(Gun+"Far",2,-11,-23,[=](Rng& C,int i){return farther(C,P,i,2.7);});}
 }
 
 void guns(Bank& B){
     // CINDER. Rounds 0 and 3 open a burst, 1 and 4 sit inside it, 2 and 5 close it and let the firebox ring.
     family(B,Cinder,.85,.34,-13,[](Rng& C,Ste& O,const Report&,const Load&,int){strike(C,O,action(C,240,62,1.8,.075),C.u(.0135,.0165),.17,.00016,4,.08);strike(C,O,action(C,225,58,1.9,.06),C.u(.041,.0455),.15,.00011,3,.1);},
-        [](Rng& C,Ste& O,const Report& R,const Load&,int i){double Last=i%3==2?1:i%3?.5:.62;Body J=tube(C,Steel,30,1.5,180,.30,-.55);J.add(plate(C,Steel,170,58,1.3,.24,-.4,40,6000),.8);Ste K=level(J.ring(R.Dry,.8),1);K.draw([&](double T){return ease(T,.002,.012);});O.add(K,0,.105*Last);
+        [](Rng& C,Ste& O,const Report& R,const Load&,int i){double Last=i%3==2?1:i%3?.5:.62;Body J=tube(C,Steel,30,1.5,180,.30,-.55);J.add(plate(C,Steel,170,58,1.3,.24,-.4,40,6000),.8);Ste K=level(J.ring(R.Dry,.8),1);K.draw([&](double T){return ease(T,.002,.012);});O.add(K,0,.060*Last);
             Buf F=wander(C,.7,24);Buf W=paint(C,.7,[&](double T,double Hz){return hump(T-.012,.02,.075+.05*Last)*band(Hz,150,900,1.2)*(1+1.4*peakAt(Hz,240,.35));},2048);for(size_t k=0;k<W.size();k++)W[k]*=float(std::exp(.5*F[k]));O.add(level(W,1),0,.13*Last);});
     // VESPERS. The pipe over the magazine speaks last: hot gas makes it sharp, and it sinks as it cools.
     family(B,Vespers,1.45,.36,-12.5,[](Rng& C,Ste& O,const Report&,const Load&,int){strike(C,O,action(C,210,72,2.4,.09),C.u(.02,.026),.13,.0004,3,.08);strike(C,O,bar(C,Steel,420,24,24,.12),C.u(.004,.007),.07,.0003,2);},
-        [](Rng& C,Ste& O,const Report& R,const Load&,int){double F=146.8*C.about(1,.006),Hot=C.u(.20,.27);Buf X=stopped(C,R.Dry,1.4,[&](double T){return F*(1+Hot*std::exp(-T/.10));},[&](double T){return hump(T-.004,.010,.13);});O.add(level(X,1),.003,.165);
-            Buf Y=stopped(C,R.Dry,1.2,[&](double T){return F*1.498*(1+Hot*std::exp(-T/.08));},[&](double T){return .8*hump(T-.006,.012,.08);});O.add(level(Y,1),.006,.06);});
-    // KNELL. Two tines, a minor third apart, each swinging in two planes that slowly beat.
+        [](Rng& C,Ste& O,const Report& R,const Load&,int){double F=146.8*C.about(1,.006),Hot=C.u(.20,.27);Buf X=stopped(C,R.Dry,1.4,[&](double T){return F*(1+Hot*std::exp(-T/.10));},[&](double T){return hump(T-.004,.010,.13);});O.add(level(X,1),.003,.050);
+            Buf Y=stopped(C,R.Dry,1.2,[&](double T){return F*1.498*(1+Hot*std::exp(-T/.08));},[&](double T){return .8*hump(T-.006,.012,.08);});O.add(level(Y,1),.006,.018);});
+    // KNELL. Two tines, a minor third apart, each swinging in two planes that slowly beat: far behind the shot, one only notices when it is gone.
     family(B,Knell,2.35,.38,-12,[](Rng& C,Ste& O,const Report&,const Load&,int){strike(C,O,bar(C,Steel,640,21,21,.16),C.u(.003,.006),.09,.0003,2);strike(C,O,action(C,260,54,2.6,.08),C.u(.028,.045),.06,.0002,4,-.08);},
-        [](Rng& C,Ste& O,const Report&,const Load&,int){const double Ratio[]={1,2,6.267,17.55,34.4},Hold[]={2.3,.55,.85,.34,.13},Gain[]={1,.20,.62,.40,.17};double Base=293.66*C.about(1,.002);for(int k=0;k<2;k++)for(int m=0;m<5;m++)for(int p=0;p<2;p++){
+        [](Rng& C,Ste& O,const Report&,const Load&,int){const double Ratio[]={1,2,6.267,17.55,34.4},Hold[]={1.1,.40,.55,.28,.12},Gain[]={1,.20,.55,.36,.15};double Base=293.66*C.about(1,.002);for(int k=0;k<2;k++)for(int m=0;m<5;m++)for(int p=0;p<2;p++){
                 double F=Base*(k?1.2:1)*Ratio[m]*(1+p*C.u(.0016,.0034)),Ph=C.u(0,TAU),D=6.9078/(Hold[m]*C.u(.85,1.1)),G=Gain[m]*(p?.6:1),Bend=m<2?.013:.006,Wave=0,Drop=std::exp(-1/(.16*SR)),Now=1,Fade=std::exp(-D/SR),E=G;Buf X(N(2.3));for(float& S:X){Ph+=TAU*F*(1+Bend*Now)/SR;if(Ph>TAU)Ph-=TAU;Now*=Drop;E*=Fade;Wave=std::sin(Ph);S=float(E*Wave);}
-                O.add(X,.0016,.115,k?.16:-.16);}});
+                O.add(X,.0016,.026,k?.16:-.16);}});
     // WREN. Nothing wasted: a small charge, a bird-bone handguard that knocks, a wire stock that tings.
     family(B,Wren,.55,.24,-14.5,[](Rng& C,Ste& O,const Report& R,const Load&,int){strike(C,O,action(C,170,44,1.3,.05),C.u(.0095,.0125),.16,.00012,3,.08);strike(C,O,action(C,160,42,1.4,.045),C.u(.034,.040),.13,.00008,3,.1);strike(C,O,lump(C,Bone,120,.035,-.3,26),C.u(.001,.002),.14,.0005,2);
             Body W=bar(C,Steel,240,6,6,.17,-.3,14);Ste K=level(W.ring(R.Dry,.4),1);K.draw([](double T){return ease(T,.004,.02);});O.add(K,0,.04);});
     // RUSH-9. Cloth ripped along the thread: the jet is torn into shreds, and brass chatters in the glass above it.
     family(B,Rush,.48,.22,-14.5,[](Rng& C,Ste& O,const Report&,const Load&,int){strike(C,O,action(C,150,40,1.1,.035),C.u(.0075,.0095),.17,.0001,4,.08);strike(C,O,action(C,140,38,1.2,.03),C.u(.027,.032),.15,.00007,4,.1);
             Buf F(N(.12));for(int i=0;i<9;i++)knock(F,C.u(.004,.075),C.power(.08,.6,1.6),C.u(.00003,.00008));O.add(level(tube(C,Glass,32,3.5,210,.05).ring(F,.3),1),0,.05);});
-    // OXIDE. Whine, crack at exactly 90 ms, copper arc, a ring in the glass, and green fire that stays in the air.
-    B.loud("OxideShot",6,-1,-13,[](Rng& C,int i){const double On=.09;Load P=vary(C,Oxide);Ste O(1.55);
-        {double A=0,E=0,F0=C.about(1500,.05);Buf J=wander(C,.1,300);Buf W=draw(.0935,[&](double T){double F=F0*std::pow(4.6,std::pow(T/On,1.35))*(1+.012*J[std::min(int(T*SR),int(J.size())-1)]);A+=TAU*F/SR;E+=TAU*F*1.507/SR;double H=std::fabs(std::sin(TAU*50*T+.6)),G=(.10+.9*std::pow(T/On,1.8))*ease(T,-.001,.004)*(1-ease(T,On,On+.003));return G*curve(1.5*(std::sin(A)+.5*std::sin(E)+.35*std::sin(2.01*A))*(.65+.5*H),.3);});O.add(level(W,1),0,.17);O.add(level(arcs(C,.09,[](double T){return 60+2200*T;},.2,1.9,.02),1),0,.10);}
+    // TIMMY II. Slow heavy rounds from a drum: a push more than a crack, the bolt behind it, and the drum answers like a biscuit tin.
+    family(B,Timmy,.68,.28,-14,[](Rng& C,Ste& O,const Report&,const Load&,int){strike(C,O,action(C,205,56,1.6,.06),C.u(.0115,.0145),.17,.00014,4,.08);strike(C,O,action(C,195,52,1.7,.05),C.u(.036,.041),.14,.0001,3,.1);strike(C,O,tube(C,Steel,58,1.1,62,.08,-.4),C.u(.002,.005),.05,.0004,3,-.06);});
+    // OXIDE. The crack comes with the flash, and with it a copper arc, a ring in the glass, and green fire that stays in the air. It whines before the shot only while it is being charged.
+    B.loud("OxideShot",6,-1,-13,[](Rng& C,int i){const double On=shelf::Lead+.0002;Load P=vary(C,Oxide);Ste O(1.45);
         double At=On-shelf::Lead;Report R=report(C,P,i);Buf Flat=gas(C,P,.2);shape(Flat,[&](double T){return T<.034?1:std::exp(-(T-.034)/.011);});Buf D=R.Dry;sum(D,level(Flat,1),0,.34);warm(D,1.5);D=level(D,1);O.add(D,At,1);for(int k=0;k<int(R.Side.size());k++){int j=k+N(At);if(j<O.n()){O.L[j]+=.13f*R.Side[k];O.R[j]-=.13f*R.Side[k];}}O.add(weight(P),On+.001,P.Sub);
         Ste M(1.4);{Buf A=arcs(C,.30,[](double T){return 900*std::exp(-T/.09)+30;},.75,1.5,.05);A=level(A,1);M.add(through(A,{Bq::hp(700)}),.004,.42,.05);Body Cu=plate(C,Copper,96,58,1.6,.05,-.35,60,12000);Cu.add(tube(C,Copper,15,2,74,.06,-.4),.4);M.add(level(Cu.ring(A,.5),1),.004,.17);}
         O.add(layer("Oxide","Shot","Mechanism",i,C,M,180,18000),On);
@@ -132,7 +136,7 @@ void guns(Bank& B){
     family(B,Reed,.95,.30,-13.5,[](Rng& C,Ste& O,const Report&,const Load&,int){strike(C,O,plate(C,Brass,180,46,1.4,.11,-.2,40,7000),C.u(.012,.018),.12,.00014,4,.08);strike(C,O,lump(C,Wood,160,.05,-.2,30),C.u(.002,.004),.15,.0006,2);},
         [](Rng& C,Ste& O,const Report& R,const Load&,int i){const double Tone[]={233,220,247,208,233,196};double F=Tone[i%6]*C.about(1,.012),Long=C.u(.10,.15),Growl=C.u(27,36);Buf Hit=through(R.Dry,{Bq::lp(2500)});scale(Hit,.5);auto Blow=[=](double Hard,double End){return [=](double T){return Hard*ease(T,-.0005,.001)*(1+.13*std::sin(TAU*Growl*2*T))*(T<End?1:std::exp(-(T-End)/.05));};};
             Buf X=reed(C,.5,[&](double T){return F*(1+.30*std::exp(-T/.020)-.34*ease(T,Long*.6,Long*2.4))*(1+.03*std::sin(TAU*Growl*T));},Blow(.68,Long),.42,0,5200,&Hit),Y=reed(C,.3,[&](double T){return F*3.03*(1+.12*std::exp(-T/.03));},Blow(.70,.045),.42,0,8000,&Hit);
-            even(X,.7,14);even(Y,.6,8);Buf Z=level(X,1);sum(Z,level(Y,1),.001,.45);warm(Z,2.4,.3);for(Bq K:{Bq::hp(170),Bq::bell(1150,1.3,6),Bq::bell(2700,1.6,5),Bq::lp(8200)})run(Z,K);shape(Z,[&](double T){return ease(T,.001,.006)*(T<Long?1:std::exp(-(T-Long)/.06));});O.add(level(Z,1),.0015,.40);});
+            even(X,.7,14);even(Y,.6,8);Buf Z=level(X,1);sum(Z,level(Y,1),.001,.45);warm(Z,2.4,.3);for(Bq K:{Bq::hp(170),Bq::bell(1150,1.3,6),Bq::bell(2700,1.6,5),Bq::lp(8200)})run(Z,K);shape(Z,[&](double T){return ease(T,.001,.006)*(T<Long?1:std::exp(-(T-Long)/.06));});O.add(level(Z,1),.0015,.15);});
     // Fights that are not yours. A player should be able to tell the gun, the number of rounds and roughly the way.
     B.loud("FarShot",6,-13,-25,[](Rng& C,int i){switch(i){
         case 0:return elsewhere(C,{{&Cinder,0,1},{&Cinder,.058,.95},{&Cinder,.116,1},{&Cinder,.83,.9},{&Cinder,.888,.95},{&Cinder,.946,.9}},0,2.9);

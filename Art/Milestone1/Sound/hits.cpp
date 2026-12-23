@@ -3,6 +3,7 @@
 #include "source.h"
 #include "spark.h"
 #include "touch.h"
+#include "real.h"
 
 namespace {
 Buf snap(Rng& C,double Us=26,double Dirt=.5){Buf A(N(.02));stroke(A,.0004,1,Us);Buf H=hiss(C,.02);shape(H,[](double T){return hump(T-.0004,.00002,.0011);});run(H,Bq::hp(1500));sum(A,H,0,.30*Dirt);return level(A,1);}
@@ -23,7 +24,7 @@ void hits(Bank& B){
     B.set("HitBrick",4,-6,-4,[](Rng& C,int){Ste O(.95);O.add(snap(C,42),0,.55);Buf F(N(.01));knock(F,.0004,1,.00022);O.add(level(lump(C,Clay,760,.020,-.5,40).ring(F,.2),1),0,.85);O.add(bump(C,110,480,.014,.0005),0,.85);O.add(dust(C,.6,320,5200,.045),0,.52);O.add(debris(C,Clay,.9,2600,.15,380),0,.45);return O;});
     B.set("HitMetal",6,-5.5,-3.5,[](Rng& C,int){Ste O(1.25);Buf S=snap(C,22);O.add(S,0,.75);double H=C.u(7,16);Body P=plate(C,Steel,C.u(360,900),C.u(220,520),H,C.u(.35,.8),-.12,64,13000);O.add(level(P.ring(S,1.2),1),0,.80);O.add(level(plate(C,Steel,120,90,H,.06,0,24).ring(S,.2),1),0,.45);O.add(bump(C,160,800,.007,.0003),0,.45);Buf A=grit(C,.35,[](double T){return 1300*std::exp(-T/.03);},1.8,.00002,.00008);O.add(level(through(A,{Bq::hp(3000)}),1),0,.16);return O;}); // sparks tick away over the plate
     B.set("HitSheet",4,-5.5,-3.5,[](Rng& C,int){Ste O(1.7);Buf S=snap(C,36);O.add(S,0,.60);Body P=plate(C,Steel,1500,950,1.1,.75,-.42,110,8000);Ste X=P.ring(S,1.6);X=level(X,1.8);warm(X,1.6,.2);X.eq({Bq::hp(58)});O.add(level(X,1),0,.95);O.add(bump(C,60,300,.022,.0008),0,.65);double T=.03;for(int k=0;k<5;k++){Buf F(N(.01));knock(F,.0002,1,.0002);O.add(level(plate(C,Steel,300,200,1.1,.05,-.2,30).ring(F,.1),1),T,.20*std::pow(.72,k));T+=C.about(.034,.2);}return O;}); // a hole, a boom, and the loose edge buzzing on its rivets
-    B.set("HitWood",4,-7,-5,[](Rng& C,int){Ste O(.7);O.add(snap(C,48),0,.42);Buf F(N(.01));knock(F,.0004,1,.0004);O.add(level(bar(C,Wood,540,130,28,.05,-.35,34).ring(F,.3),1),0,.85);O.add(level(plate(C,Wood,700,300,18,.045,-.3,40,5000).ring(F,.3),1),0,.60);O.add(bump(C,120,520,.012,.0005),0,.60);Buf G=grit(C,.14,[](double T){return 2600*std::exp(-T/.022);},1.7,.00005,.0002);O.add(level(bar(C,Wood,70,8,4,.010,0,16).ring(G,.2),1),.0008,.42);O.add(level(through(G,{Bq::hp(900),Bq::lp(6000)}),1),.0008,.30);O.add(debris(C,Wood,.6,700,.10,260),0,.18);return O;});
+    B.set("HitWood",4,-12,-4,[](Rng& C,int){Ste O(.7);O.add(snap(C,48),0,.42);Buf F(N(.01));knock(F,.0004,1,.0004);O.add(level(bar(C,Wood,540,130,28,.05,-.35,34).ring(F,.3),1),0,.85);O.add(level(plate(C,Wood,700,300,18,.045,-.3,40,5000).ring(F,.3),1),0,.60);O.add(bump(C,120,520,.012,.0005),0,.60);Buf G=grit(C,.14,[](double T){return 2600*std::exp(-T/.022);},1.7,.00005,.0002);O.add(level(bar(C,Wood,70,8,4,.010,0,16).ring(G,.2),1),.0008,.42);O.add(level(through(G,{Bq::hp(900),Bq::lp(6000)}),1),.0008,.30);O.add(debris(C,Wood,.6,700,.10,260),0,.18);return O;});
     B.set("HitSand",4,-9,-7,[](Rng& C,int){Ste O(.6);O.add(bump(C,75,340,.022,.0012),0,1);O.add(dust(C,.55,260,4200,.052),0,.55);O.add(snap(C,70,.3),0,.20);O.add(level(crush(C,.5,3600,[](double T){return hump(T-.02,.02,.10);},1500,6000,.5),1),0,.22);return O;});
     B.set("HitGlass",3,-6,-4.5,[](Rng& C,int){Ste O(1.6);Buf S=snap(C,20);O.add(S,0,.80);O.add(level(plate(C,Glass,700,500,4,.07,-.2,70,14000).ring(S,.3),1),0,.75);O.add(bump(C,170,700,.008,.0004),0,.35);Buf K=slips(C,.05,[](double){return 2600.;},.8,.00004);shape(K,[](double T){return std::exp(-T/.016);});O.add(level(through(K,{Bq::hp(1800)}),1),.0006,.40); // it cracks through, stands for a moment, comes down
         O.add(level(shards(C,1.5,120,[](double T){return hump(T-.03,.05,.13)+.55*hump(T-.26,.03,.13);},95,.6,1.2),1),0,.62);O.add(level(crush(C,1.2,2600,[](double T){return hump(T-.05,.05,.14)+.6*hump(T-.28,.02,.12);},2600,12000,.5),1),0,.22);return O;});
@@ -43,5 +44,11 @@ void hits(Bank& B){
     // Told to the player only: something heavy has been put down for good
     B.set("KillKnock",2,-8,-7,[](Rng& C,int i){Ste O(.75);Buf F(N(.02));knock(F,.0005,1,.0011);O.add(level(plate(C,Wood,620,340,34,.075,-.55,30,4000).ring(F,.4),1),0,.70);O.add(level(thump(C,i?66:74,.8,.040,.0012,.5),1),0,.90);O.add(snap(C,90,.2),0,.20);const double R[]={1,2.4,4,6.1};Body K;for(int k=0;k<4;k++)K.add(293.66*R[k],.5/(1+k*.4),.6/(k+1),k&1?.1:-.1,C.u(0,TAU));O.add(level(K.ring(F,.7),1),.002,.16);return O;});
     B.set("HitTick",3,-15,-13,[](Rng& C,int){Ste O(.11);Buf F(N(.006));knock(F,.0003,1,.00016);O.add(level(lump(C,Bone,430,.013,-.3,18).ring(F,.08),1),0,1);O.add(bump(C,300,1300,.0035,.0002),0,.42);return O;});
+    // What really broke, rang and rained down
+    real::lay(B,"CaseStone",.45,{{"CaseStone/Real",1,.72,.86,.0,500}},8);real::lay(B,"CaseMetal",.62,{{"CaseStone/Real",.8,.74,.90,.0,500}});real::lay(B,"ShellStone",.70,{{"CaseStone/Real",.7,.52,.62,.0,300}});
+    real::lay(B,"HitStone",.50,{{"HitStone/Real",1,.95,1.25},{"HitStone/Rain",.42,.95,1.25,.045,200}},8);real::lay(B,"HitBrick",.50,{{"HitStone/Real",1,.74,.92},{"HitStone/Rain",.50,.78,.95,.040,150}},6);
+    real::lay(B,"HitMetal",.42,{{"HitMetal/Real",1,.95,1.20}},9);real::lay(B,"HitSheet",.45,{{"HitSheet/Real",1,.90,1.08}},6);real::lay(B,"HitWood",.42,{{"HitWood/Real",1,.92,1.15}},7);
+    real::lay(B,"HitGlass",.35,{{"HitGlass/Real",1,.95,1.10},{"HitGlass/Rain",.45,.95,1.10,.22,400}},5);real::lay(B,"HitCloth",.70,{{"HitCloth/Real",.75,.95,1.15}},5);
+    real::lay(B,"HitMachine",.45,{{"HitMachine/Real",1,.95,1.25}},8);
     walls(B,First,.16);
 }

@@ -18,10 +18,12 @@ struct FTone
     float In=0,Long=0;                                      // seconds it takes to come up, and how long a loop goes on if nobody ends it
     float Wet=1;                                            // how much of it the room answers
     uint32 Key=0;float Gap=0;                               // rounds of one gun: they follow each other at exactly this distance, and each one cuts the last
+    bool Lands=false;                                       // the delay says when its hardest moment is heard, not when it begins
     const AActor* Who=nullptr;bool Stays=false;             // what makes the sound: it is not in its own way. Stays: the sound moves along with it
     FTone()=default;
     FTone(float G,float R=900,float P=1,float D=0,EBus B=World):Gain(G),Reach(R),Pitch(P),Delay(D),Bus(B){}
     FTone& From(const AActor* A,bool Along=false){Who=A;Stays=Along;return *this;}
+    FTone& Land(){Lands=true;return *this;}
     FTone& Round(float Up){Loop=true;In=Up;return *this;}
 };
 // Plays our own bank, Content/FieldTakes/Foundry.dwr. Every sound has a place: it comes from the left or from behind, goes through
@@ -62,7 +64,7 @@ public:
     bool Roofed() const;
     FVector Ear() const;
     // For the checks: is told about every sound that starts, and how loud it arrives.
-    using FSpy=void(*)(int32 Take,float Loud,float Pitch,bool Loop);static FSpy Spy;
+    using FSpy=void(*)(int32 Take,float Loud,float Pitch,bool Loop,const FVector* At,float Delay);static FSpy Spy;
     static void Offer(TArray<uint8>&& Raw);                 // a bank that is in memory already
     int32 Drain(TArray<uint8>& Out,float& All,float& Voices);   // for the browser page, whose mixer runs in another thread
     void Heard(float Loudest);

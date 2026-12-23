@@ -80,7 +80,7 @@ void FGunWorks::Tick(ARunner& R,float D){
 double FGunWorks::Slide(const ARunner& R) const{
     const double T=R.LoadPhase();
     const double Load=R.Reload>0?Beat(T,.655,.705,.710,.742):0;
-    if(!R.Kit&&R.Tool==2)return FMath::Max(Beat(Since,.250,.345,.420,.520),Load)*7.4;
+    if(!R.Kit&&R.Tool==2)return FMath::Max(Beat(Since,Arsenal::Bolt.Back,Arsenal::Bolt.Backed,Arsenal::Bolt.Home,Arsenal::Bolt.Homed),Load)*7.4;
     if(!R.Kit&&R.Tool==1)return FMath::Max(Beat(Since,0,.022,.030,.075)*.55,Load)*Reach;
     const double Gap=!R.Kit&&R.Tool==0?.058:R.FireGap(),Open=FMath::Min(.026,Gap*.40),Shut=FMath::Min(.080,Gap*.96);
     double Back=Beat(Since,0,Open,Open+.004,Shut)*.80;
@@ -91,20 +91,20 @@ double FGunWorks::Slide(const ARunner& R) const{
 double FGunWorks::Turned(const ARunner& R) const{
     if(R.Kit||R.Tool!=2)return 0;
     const double T=R.LoadPhase();
-    return FMath::Max(Beat(Since,.170,.250,.520,.610),R.Reload>0?Beat(T,.635,.660,.742,.775):0.);
+    return FMath::Max(Beat(Since,Arsenal::Bolt.Up,Arsenal::Bolt.Upped,Arsenal::Bolt.Down,Arsenal::Bolt.Downed),R.Reload>0?Beat(T,.635,.660,.742,.775):0.);
 }
 double FGunWorks::Pumped(const ARunner& R) const{
     if(R.Kit||R.Tool!=1)return 0;
     const double T=R.LoadPhase();
     const Forged::FPart* P=View[0].Set?View[0].Set->Find(TEXT("Pump")):nullptr;      // as far as the slide of this gun really goes
-    return (P?P->Travel:7.)*FMath::Max(Beat(Since,.200,.310,.350,.480),R.Reload>0?Beat(T,.655,.705,.712,.765):0.);
+    return (P?P->Travel:7.)*FMath::Max(Beat(Since,Arsenal::Pump.Back,Arsenal::Pump.Backed,Arsenal::Pump.Home,Arsenal::Pump.Homed),R.Reload>0?Beat(T,.655,.705,.712,.765):0.);
 }
 FTransform FGunWorks::Palm(const ARunner& R) const{
     const double Up=Turned(R);
     const Forged::FSet* Set=View[0].Set;
     const Forged::FPart* P=Set&&!R.Kit&&R.Tool==2?Set->Find(TEXT("Bolt")):nullptr;
     if(!P)return Carry::Right();
-    const double T=R.LoadPhase(),W=FMath::Max(Beat(Since,.075,.170,.610,.760),R.Reload>0?Beat(T,.560,.635,.775,.860):0.);
+    const double T=R.LoadPhase(),W=FMath::Max(Beat(Since,Arsenal::Bolt.Up-.12f,Arsenal::Bolt.Up,Arsenal::Bolt.Downed,Arsenal::Bolt.Downed+.15f),R.Reload>0?Beat(T,.560,.635,.775,.860):0.);
     if(W<.001)return Carry::Right();
     // The palm sits in the origin of the gun. It closes over the ball of the handle and goes where the handle goes.
     const FQuat Lift(FVector::ForwardVector,FMath::DegreesToRadians(P->Angle*Up));

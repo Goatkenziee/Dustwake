@@ -113,7 +113,7 @@ TEST(vielle_near_on_request){
     int n=0;for(auto* X:R.Find<AVielle>())n+=X->Hull>0;EXPECT(n==1);
 }
 // What one hears: the tune while she looks around, its end when she has noticed something, and one voice less for every string.
-static std::vector<int> Told;static void Ears(int32 Take,float,float,bool){Told.push_back(Take);}
+static std::vector<int> Told;static void Ears(int32 Take,float,float,bool,const FVector*,float){Told.push_back(Take);}
 TEST(vielle_is_heard){
     Bench::Audible=true;Raid R(NM_ListenServer,true);auto* M=Alone(R);auto* V=AVielle::Of(R.W);if(!V||!Ear::Of(M)){Bench::Audible=false;EXPECT(V);EXPECT(Ear::Of(M));return;}
     V->SetActorLocation(FVector(-6400,0,V->Stand()+2));Put(R,M,FVector(-4900,0,0),180);M->Crouch();V->Turn(AVielle::Prowl);

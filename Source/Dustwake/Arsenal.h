@@ -5,6 +5,12 @@
 namespace Arsenal {
 constexpr double Bore=6.4;
 constexpr int Count=7,Animal=3;
+// The hand works the next round in: seconds after the shot. The picture (Works.cpp) and the sound (Earshot.cpp) both read them here.
+struct FHandwork{float Up,Upped,Back,Backed,Home,Homed,Down,Downed;};
+constexpr FHandwork Bolt{.24f,.33f,.33f,.45f,.54f,.66f,.66f,.76f},Pump{0,0,.22f,.34f,.40f,.54f,0,0};
+// And the same for a magazine, as parts of the time it takes: catch, out, in, home, the palm that makes sure, the knob back and home.
+struct FReload{float Catch,Out,In,Home,Palm,Back,Shut;};
+constexpr FReload Reload{.150f,.172f,.455f,.478f,.535f,.700f,.742f};
 inline const FVector Well(16.6,0,1.6),Knob(14.3,2.2,7.3),Coil(43,0,1.4);
 struct FGun{
     const TCHAR* Body; const TCHAR* Mag;

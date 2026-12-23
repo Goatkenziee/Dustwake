@@ -124,7 +124,7 @@ static void Point(FAsk& A,FEars& E,FEars::FLive& L){
 }
 uint32 UHearing::Play(int32 Take,const FVector* At,const FTone& T){
     if(!Works()||Take<0||Take>=Foundry::Total||T.Gain<=0)return 0;
-    auto& E=*Ears;FAsk A;A.Kind=FAsk::Start;A.Id=++E.Serial?E.Serial:++E.Serial;A.Take=Take;A.Bus=T.Bus;A.Loop=T.Loop;A.Gain=T.Gain;A.Pitch=FMath::Clamp(T.Pitch,.05f,6.f);A.Delay=T.Delay;A.In=T.In;A.Long=T.Long;A.Key=T.Key;A.Gap=T.Gap;
+    auto& E=*Ears;FAsk A;A.Kind=FAsk::Start;A.Id=++E.Serial?E.Serial:++E.Serial;A.Take=Take;A.Bus=T.Bus;A.Loop=T.Loop;A.Gain=T.Gain;A.Pitch=FMath::Clamp(T.Pitch,.05f,6.f);A.Delay=T.Lands?FMath::Max(0.f,T.Delay-Foundry::Lands[Take]*.001f/A.Pitch):T.Delay;A.In=T.In;A.Long=T.Long;A.Key=T.Key;A.Gap=T.Gap;
     if(At){
         FEars::FLive L;L.Id=A.Id;L.At=*At;L.Reach=T.Reach;L.Wet=T.Wet;L.Loop=T.Loop;L.Who=T.Who;L.Tied=T.Who!=nullptr&&T.Stays;if(L.Tied)L.Off=*At-T.Who->GetActorLocation();
         if(!T.Loop&&FVector::DistSquared(E.Ear,*At)>FMath::Square(5.*FMath::Max(40.f,T.Reach)))return 0;       // no need to ask the walls
@@ -134,7 +134,7 @@ uint32 UHearing::Play(int32 Take,const FVector* At,const FTone& T){
         L.Until=E.Now+(T.Loop?T.Long>0?A.Delay+T.Long+.3:1e12:A.Delay+Seconds(Take)/A.Pitch+.2);L.Again=E.Now+.12+.08*(A.Id%7)/7.;
         if(T.Loop||L.Until-E.Now>.25)E.Live.Add(L);
     }else{A.Wet=T.Wet*.5f;}
-    if(Spy)Spy(Take,A.Gain*A.Loud,A.Pitch,A.Loop);
+    if(Spy)Spy(Take,A.Gain*A.Loud,A.Pitch,A.Loop,At,A.Delay);
     Stream->Asks.Enqueue(A);return A.Id;
 }
 uint32 UHearing::Any(const Foundry::FSet& Set,const FVector* At,const FTone& T){

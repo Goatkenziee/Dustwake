@@ -23,7 +23,7 @@ struct FSounds
     TMap<TWeakObjectPtr<const ASentry>,float> Next;TMap<TWeakObjectPtr<const ASentry>,int32> Health;
     struct FHunter{uint32 Drone=0,Hum=0,Wheel=0,Note=0,String[6]={};double Next=0,Scratch=0;int32 At=0;uint8 Act=255;};TMap<TWeakObjectPtr<const ASentry>,FHunter> Songs;
     struct FHands{const void* Box=nullptr;double Next=0;};TMap<TWeakObjectPtr<const ARunner>,FHands> Hands;
-    double Now=0,Slow=0,Life=6,Fear=40,Bell=0,Loud=-99,Puff=0,Cry=0,Alarm=0,Song=0;float Under=0;bool Eyed=false;
+    double Now=0,Slow=0,Life=6,Fear=95,Bell=0,Loud=-99,Puff=0,Cry=0,Alarm=0,Song=0,Ouch=0;float Under=0;bool Eyed=false;
     int32 Set=0,Count=-1;                               // in the line at the gate: how many mates are ready, and the last second that was counted
     struct FRun{uint32 Id=0;FVector A,B;double T=0,Span=1;} Air;
     bool Inside=false;
@@ -36,7 +36,11 @@ UHearing* Of(const UObject* Any){
 }
 static float Vary(float Much){return FMath::FRandRange(1-Much,1+Much);}
 static bool Mine(const ARunner* R){return R&&R->Mine();}
+// Of the listener's own crew?
+static bool Kin(const UHearing* H,const ARunner* R){const auto* PC=H?Cast<APlayerController>(H->GetOwner()):nullptr;const auto* Me=PC?Cast<ARunner>(PC->GetPawn()):nullptr;return Me&&R&&Me!=R&&Me->CrewId==R->CrewId;}
 static float Far(const UHearing* H,const FVector& P){return float(FVector::Dist(H->Ear(),P));}
+// What others do right beside the listener stays behind what they do themselves. From ten metres on nothing is taken away.
+static float Beside(const UHearing* H,const ARunner* R,float Friend,float Other){return FMath::Lerp(Kin(H,R)?Friend:Other,1.f,FMath::SmoothStep(250.f,1000.f,Far(H,R->GetActorLocation())));}
 // ---------------------------------------------------------------------------------------------- the floor
 EFloor Ground(const AActor* Who,const FVector& Feet){
     if(!Site::Hospital){
@@ -66,7 +70,7 @@ struct FReport{FSet Shot,Air,Hall,Nave,Far;float Loud,Tail;};
 static const FReport& Gun(int32 Id){
     static const FReport All[]={
         {CinderShot,CinderAir,CinderHall,CinderNave,CinderFar,.80f,.74f},{VespersShot,VespersAir,VespersHall,VespersNave,VespersFar,.97f,1.f},{KnellShot,KnellAir,KnellHall,KnellNave,KnellFar,1.f,1.f},
-        {ReedShot,ReedAir,ReedHall,ReedNave,ReedFar,.72f,.62f},{WrenShot,WrenAir,WrenHall,WrenNave,WrenFar,.70f,.6f},{RushShot,RushAir,RushHall,RushNave,RushFar,.64f,.55f},{OxideShot,OxideAir,OxideHall,OxideNave,OxideFar,.96f,.95f}};
+        {TimmyShot,TimmyAir,TimmyHall,TimmyNave,TimmyFar,.76f,.66f},{WrenShot,WrenAir,WrenHall,WrenNave,WrenFar,.70f,.6f},{RushShot,RushAir,RushHall,RushNave,RushFar,.64f,.55f},{OxideShot,OxideAir,OxideHall,OxideNave,OxideFar,.96f,.95f}};
     return All[FMath::Clamp(Id,0,6)];
 }
 static const FSet& Answer(const FReport& G,const Site::FRoom* Room,bool Roof){return !Roof?G.Air:Room&&(Room->Kind==2||Room->Style==17||Room->Volume()>1.6e9)?G.Nave:G.Hall;}
@@ -103,10 +107,14 @@ bool Shot(ARunner* Who,int32 Index,const FVector& To,int32 Surface){
             const FVector Mid=From+Way*FMath::Min(900.,FVector::Dist(From,To)*.4);
             H->Any(OxideTrail,&Mid,FTone(1.15f,900,1,.03f));H->Any(OxideVent,nullptr,FTone(.72f,900,Vary(.03f),.17f));
         }else if(Id==1){
-            H->Any(PumpBack,nullptr,FTone(.62f,900,Vary(.02f),.29f));H->Any(PumpHome,nullptr,FTone(.66f,900,Vary(.02f),.45f));H->Any(ShellStone,&Drop,FTone(.62f,500,Vary(.05f),.66f));
+            H->Any(PumpBack,nullptr,FTone(.62f,900,Vary(.02f),Arsenal::Pump.Backed).Land());H->Any(PumpHome,nullptr,FTone(.66f,900,Vary(.02f),Arsenal::Pump.Homed).Land());H->Any(ShellStone,&Drop,FTone(.62f,500,Vary(.05f),Arsenal::Pump.Backed+.38f));
         }else{
-            if(Id==2){H->Any(RifleBack,nullptr,FTone(.5f,900,1.05f,.10f));H->Any(RifleHome,nullptr,FTone(.55f,900,1.04f,.23f));}
-            if(!Again||FMath::FRand()<.6f)H->Any(Iron?CaseMetal:CaseStone,&Drop,FTone(.55f*Vary(.2f),480,Id==2?.8f:Id==5?1.12f:Vary(.05f),FMath::FRandRange(.36f,.55f)));
+            if(Id==2){
+                constexpr auto B=Arsenal::Bolt;
+                H->Any(RifleUp,nullptr,FTone(.5f,900,Vary(.02f),B.Up+.02f).Land());H->Any(RifleBack,nullptr,FTone(.6f,900,Vary(.02f),B.Backed).Land());
+                H->Any(RifleHome,nullptr,FTone(.65f,900,Vary(.02f),B.Homed).Land());H->Any(RifleDown,nullptr,FTone(.5f,900,Vary(.02f),B.Downed).Land());
+            }
+            if(!Again||FMath::FRand()<.6f)H->Any(Iron?CaseMetal:CaseStone,&Drop,FTone(.55f*Vary(.2f),480,Id==2?.8f:Id==5?1.12f:Vary(.05f),FMath::FRandRange(.36f,.55f)+(Id==2?Arsenal::Bolt.Backed-.05f:0.f)));
         }
         // The last few rounds sound thinner, before a look at the magazine would tell.
         if(Who->Magazine<=4&&Id!=1)H->Any(Foundry::Tick,nullptr,FTone(1.5f-.2f*Who->Magazine,900,.86f+.05f*Who->Magazine,.012f));
@@ -116,9 +124,9 @@ bool Shot(ARunner* Who,int32 Index,const FVector& To,int32 Surface){
     }
     // Somebody else. Near: the report itself. Far: only what the walls and the air leave of it.
     const float Near=1-FMath::SmoothStep(1500.f,6200.f,Off);
-    FTone T(G.Loud*(.16f+.84f*Near),2500,Vary(.012f),0,FTone::Guns);T.Key=Key;T.Gap=Gap;T.Who=Who;T.Wet=.36f;H->Any(G.Shot,&From,T);
-    if(Off>1300){FTone D(2.1f*FMath::SmoothStep(1300.f,6200.f,Off)*(Again?.6f:1.f),11000,Vary(.02f),.004f,FTone::Guns);D.Key=Key+1;D.Who=Who;D.Wet=.5f;H->Any(G.Far,&From,D);}
-    else{FTone D(G.Tail*(Again?.35f:.7f),2200,Vary(.02f),.006f,FTone::Guns);D.Key=Key+1;D.Who=Who;D.Wet=.2f;H->Any(Answer(G,Site::RoomAt(From),Site::Hospital),&From,D);}
+    FTone T(G.Loud*(.16f+.84f*Near)*Beside(H,Who,.52f,.80f),2500,Vary(.012f),0,FTone::Guns);T.Key=Key;T.Gap=Gap;T.Who=Who;T.Wet=.36f;H->Any(G.Shot,&From,T);
+    if(Off>1300){FTone D(1.25f*FMath::SmoothStep(1300.f,6200.f,Off)*(Again?.6f:1.f),11000,Vary(.02f),.004f,FTone::Guns);D.Key=Key+1;D.Who=Who;D.Wet=.5f;H->Any(G.Far,&From,D);}
+    else{FTone D(G.Tail*(Again?.35f:.7f)*Beside(H,Who,.6f,.9f),2200,Vary(.02f),.006f,FTone::Guns);D.Key=Key+1;D.Who=Who;D.Wet=.2f;H->Any(Answer(G,Site::RoomAt(From),Site::Hospital),&From,D);}
     // It went past an ear.
     const FVector E=H->Ear();const double Along=(E-From)|Way,Long=FVector::Dist(From,To);
     if(Along>350&&Along<Long+60){const FVector Close=From+Way*FMath::Min(Along,Long);if(FVector::DistSquared(Close,E)<FMath::Square(270.)&&FVector::DistSquared(Close,E)>100)H->Any(Whizz,&Close,FTone(1.25f,420,Vary(.08f),float(Along/62000)));}
@@ -128,13 +136,14 @@ bool Shot(ARunner* Who,int32 Index,const FVector& To,int32 Surface){
 bool Load(ARunner* Who,int32 Stage){
     auto* H=Of(Who);if(!H)return false;
     const bool Own=Mine(Who);const int32 Id=Who->GunId();const FVector P=Who->GetActorLocation()+FVector(0,0,34);const FVector* At=Own?nullptr:&P;
-    const float Heavy=Id==2||Id==6?.88f:Id==5?1.10f:Id==1?.93f:1.f;auto T=[&](float Gain,float Later=0){FTone N(Own?Gain:Gain*1.6f,520,Heavy*Vary(.025f),Later);N.Who=Who;return N;};
+    const float Heavy=Id==2||Id==6?.88f:Id==5?1.10f:Id==1?.93f:1.f;auto T=[&](float Gain,float Later=0){FTone N(Own?Gain:Gain*1.6f*Beside(H,Who,.5f,.9f),520,Heavy*Vary(.025f),Later);N.Who=Who;return N;};
+    auto When=[&](float Phase){return FMath::Max(0.f,(Phase-Who->LoadPhase())*Who->LoadSpan());};
     switch(Stage){
-        case 0:H->Any(MagTap,At,T(.55f));H->Any(Gear,At,T(.5f));break;
-        case 1:H->Any(MagOut,At,T(.95f));H->Any(Rattle,At,T(.35f,.05f));break;
-        case 2:H->Any(MagIn,At,T(1.f));break;
-        case 3:H->Any(MagTap,At,T(1.f));H->Any(Gear,At,T(.6f));break;
-        case 4:H->Any(BoltBack,At,T(.9f));H->Any(BoltHome,At,T(1.f,.085f));if(Id==6)H->Any(OxideCharge,At,FTone(.42f,520,1.25f,.10f).From(Who));break;
+        case 0:H->Any(MagTap,At,T(.55f));H->Any(Gear,At,T(.5f));H->Any(MagOut,At,T(.95f,When(Arsenal::Reload.Out)).Land());break;
+        case 1:H->Any(Rattle,At,T(.35f));break;
+        case 2:H->Any(MagIn,At,T(1.f,When(Arsenal::Reload.Home)).Land());break;
+        case 3:H->Any(MagTap,At,T(1.f,When(Arsenal::Reload.Palm)).Land());H->Any(Gear,At,T(.6f));break;
+        case 4:H->Any(BoltBack,At,T(.9f,When(Arsenal::Reload.Back)).Land());H->Any(BoltHome,At,T(1.f,When(Arsenal::Reload.Shut)).Land());if(Id==6)H->Any(OxideCharge,At,FTone(.42f,520,1.25f,.10f).From(Who));break;
     }
     return true;
 }
@@ -155,8 +164,9 @@ bool Step(ARunner* Who,int32 Beat,bool Quiet){
     const bool Own=Mine(Who);const EFloor F=Ground(Who,P);const auto& S=Sole(F);
     const float Speed=float(Who->GetVelocity().Size2D()),Pace=FMath::SmoothStep(120.f,640.f,Speed),Load=FMath::Clamp(float(Who->Cargo)/FMath::Max(Who->Capacity,1),0.f,1.f);
     const float Force=(Quiet?.26f:.58f+.62f*Pace)*(1+.14f*Load)*(Beat%2?1.f:.94f);
-    // One's own boots are quieter than those of others, because nobody listens to them. That is also what makes the others audible.
-    const float Reach=Own?430.f:980.f,Gain=Own?1.35f:2.2f;
+    // One's own boots are quieter than those of strangers, because nobody listens to them. The crew is quieter still: a boot one does not know is a warning.
+    // Strangers carry far rather than loud. Two metres away they must not sound like a door.
+    const float Reach=Own?430.f:Kin(H,Who)?900.f:1500.f,Gain=Own?1.35f:Kin(H,Who)?.72f:1.35f;
     FTone T(S.Loud*Force*Gain*Vary(.08f),Reach,S.Pitch*Vary(.035f)*(1-.05f*Load));T.Who=Who;T.Wet=.8f;H->Any(S.Set,&P,T);
     if(F==Glass||F==Snow||F==Sand)H->Any(StepStone,&P,FTone(.4f*Force*Gain,Reach,Vary(.04f)).From(Who));
     const FVector Chest=Feet+FVector(0,0,110);
@@ -167,14 +177,14 @@ bool Step(ARunner* Who,int32 Beat,bool Quiet){
 }
 bool Land(ARunner* Who,float Speed){
     auto* H=Of(Who);if(!H)return false;
-    const FVector P=Who->GetActorLocation()-FVector(0,0,88);const bool Own=Mine(Who);const float G=FMath::Clamp(Speed/760.f,.45f,1.25f)*(Own?1.05f:1.7f),R=Own?600.f:1100.f;
+    const FVector P=Who->GetActorLocation()-FVector(0,0,88);const bool Own=Mine(Who);const float G=FMath::Clamp(Speed/760.f,.45f,1.25f)*(Own?1.05f:Kin(H,Who)?.8f:1.5f),R=Own?600.f:1100.f;
     const auto& S=Sole(Ground(Who,P));H->Any(Foundry::Land,&P,FTone(G,R,Vary(.04f)).From(Who));H->Any(S.Set,&P,FTone(S.Loud*G,R,.94f*S.Pitch).From(Who));H->Any(S.Set,&P,FTone(S.Loud*G*.7f,R,S.Pitch,.05f).From(Who));
     H->Any(Gear,&P,FTone(G,R,.96f,.03f).From(Who));if(Who->Cargo>0)H->Any(Rattle,&P,FTone(G*.8f,R,.92f,.05f).From(Who));
     return true;
 }
 bool Move(ARunner* Who,EMove What,float Force){
     auto* H=Of(Who);if(!H)return false;
-    const bool Own=Mine(Who);const FVector P=Who->GetActorLocation()-FVector(0,0,What==Breath||What==Lamp?-60:50);const float R=Own?520.f:900.f,G=(Own?1.f:1.7f)*Force;
+    const bool Own=Mine(Who);const FVector P=Who->GetActorLocation()-FVector(0,0,What==Breath||What==Lamp?-60:50);const float R=Own?520.f:900.f,G=(Own?1.f:Kin(H,Who)?.75f:1.5f)*Force;
     auto T=[&](float Gain,float Pitch=1,float Later=0){return FTone(Gain*G,R,Pitch*Vary(.04f),Later).From(Who,true);};
     switch(What){
         case Halt:H->Any(Scuff,&P,T(.55f));H->Any(Gear,&P,T(.5f));break;
@@ -201,7 +211,7 @@ bool Relay(ARunner* Who,int32 Event,const FVector& At){
 }
 bool Chain(ARunner* Who,EChain What,const FVector& At){
     auto* H=Of(Who);if(!H)return false;
-    const bool Own=Mine(Who);const FVector* P=Own?nullptr:&At;auto T=[&](float Gain,float Reach,float Pitch=1,float Later=0){return FTone(Gain,Reach,Pitch*Vary(.02f),Later).From(Who);};
+    const bool Own=Mine(Who);const FVector* P=Own?nullptr:&At;const float Whose=Own?1.f:.58f;auto T=[&](float Gain,float Reach,float Pitch=1,float Later=0){return FTone(Gain*Whose,Reach,Pitch*Vary(.02f),Later).From(Who);};
     switch(What){
         case Throw:H->Any(ChainFire,P,T(Own?.85f:1.1f,2400));H->Any(ChainVolt,P,[&]{auto S=T(.5f,1500);S.Loop=true;S.Long=.16f;return S;}());break;
         case Bite:H->Any(ChainBite,&At,T(1.5f,2600));H->Any(HitMetal,&At,T(.8f,1800,.8f,.01f));break;
@@ -218,7 +228,7 @@ bool Chain(ARunner* Who,EChain What,const FVector& At){
 bool Flare(AActor* Who,const FVector& At,bool Sky,bool Distress,bool Boss){
     auto* H=Of(Who);if(!H)return false;
     if(!Sky){H->Any(TorchStart,&At,FTone(1.1f,2600,1.5f).From(Who));H->Any(Whizz,&At,FTone(2.f,2600,.55f,.05f).From(Who));}
-    else{H->Any(Distress?FarShot:GreenHit,&At,FTone(Distress?3.f:1.4f,7000,Boss?.7f:.86f));H->Any(HitGlass,&At,FTone(.5f,5000,.7f,.04f));}
+    else{H->Any(Distress?FarShot:GreenHit,&At,FTone(Distress?1.4f:.6f,7000,Boss?.7f:.86f));H->Any(HitGlass,&At,FTone(.5f,5000,.7f,.04f));}
     return true;
 }
 bool Note(ARunner* Who,int32 Cue){
@@ -228,7 +238,11 @@ bool Note(ARunner* Who,int32 Cue){
         case 1:H->Any(FluoroPop,nullptr,FTone(.42f,900,.8f));break;
         case 2:H->Any(Foundry::Lower,nullptr,FTone(1.f,900,.8f));break;
         case 3:H->Any(UiPick,nullptr,FTone(.8f,900,1.3f,0,FTone::Own));break;
-        case 4:H->Any(Hurt,nullptr,FTone(.55f,900,Vary(.05f)));H->Any(HitCloth,nullptr,FTone(.7f,900,.9f));break;
+        case 4:{                                             // a blow is felt every time, but nobody cries out twice in a second
+            auto* PC=Cast<ARelayPilot>(Who->GetController());auto* S=PC?PC->Sounds.Get():nullptr;H->Any(HitCloth,nullptr,FTone(.7f*Vary(.12f),900,.9f*Vary(.06f)));
+            if(!S||S->Now>S->Ouch){H->Any(Hurt,nullptr,FTone(.55f,900,Vary(.05f)));if(S)S->Ouch=S->Now+FMath::FRandRange(.9f,1.7f);}
+            break;
+        }
         case 5:H->Any(LiftHorn,nullptr,FTone(.5f));break;
         case 6:H->Any(HitTick,nullptr,FTone(.95f,900,Vary(.03f),.01f,FTone::Own));break;
         case 7:break;                                       // the hands make the sound of a reload, stage by stage
@@ -260,16 +274,19 @@ static float Voice(const ASentry* S){return .90f+.045f*float(S->GetUniqueID()%5)
 bool Spark(ASentry* Who,int32 Type,const FVector& From,const FVector& To){
     auto* H=Of(Who);if(!H)return false;
     const bool Big=Who->Grade>=2;const float V=Voice(Who);auto T=[&](float Gain,float Reach,float Pitch=1,float Later=0,FTone::EBus Bus=FTone::World){return FTone(Gain,Reach,Pitch,Later,Bus).From(Who);};
-    if(Type==5){H->Any(BellToll,&From,T(Who->Grade==3?.86f:.68f,4200,Who->Grade==3?.80f:.96f));H->Any(BellStep,&From,T(1.f,3000,.8f));return true;}
+    if(Type==5){H->Any(BellToll,&From,T(Who->Grade==3?.66f:.52f,4200,Who->Grade==3?.80f:.96f));H->Any(BellStep,&From,T(1.f,3000,.8f));return true;}
     if(Type==2){                                             // it is going to shoot. The bolt goes home, then the fire catches: half a second to get out of the way
-        if(Big)H->Any(BellServo,&From,T(1.15f,2600,.8f));else H->Any(BoltHome,&From,T(1.9f,1500,.66f));
+        if(Big)H->Any(BellServo,&From,T(1.15f,2600,.8f));else H->Any(BoltHome,&From,T(1.05f,1700,.66f));
         H->Any(TorchStart,&From,T(Big?.72f:.42f,1700,Big?1.05f:1.7f,.05f));return true;
     }
     if(Type==3){                                             // it has seen somebody
         // One scream freezes the blood. Six at once are a playground.
         auto* PC=Cast<ARelayPilot>(UGameplayStatics::GetPlayerController(Who,0));auto* S=PC?PC->Sounds.Get():nullptr;const bool First=!S||S->Now>S->Alarm;
         if(Big)H->Any(BellToll,&From,T(.52f,3000,Who->Grade==3?.86f:1.12f));
-        else{H->Any(HostTurn,&From,T(First?1.7f:1.f,1700,V));if(First){H->Any(HostCall,&From,T(.72f,2400,V,.55f));if(S){S->Alarm=S->Now+3.2;S->Cry=S->Now+4.5;}}}
+        else{
+            // At full voice only for whoever it looks at. When it has found somebody else, that is news from the next room and not a shock.
+            const FVector Off=H->Ear()-From;const float For=(Off.GetSafeNormal2D()|Who->GetActorForwardVector())>.7&&Off.SizeSquared()<FMath::Square(3800.)?1.f:.42f;
+            H->Any(HostTurn,&From,T((First?1.7f:1.f)*For,1700,V));if(First){H->Any(HostCall,&From,T(.72f*For,2400,V,.55f));if(S){S->Alarm=S->Now+3.2;S->Cry=S->Now+4.5;}}}
         return true;
     }
     if(Type==4){H->Any(TorchStart,&From,T(1.02f,2300,Who->Grade==3?.76f:.95f));return true;}
@@ -278,7 +295,7 @@ bool Spark(ASentry* Who,int32 Type,const FVector& From,const FVector& To){
         return true;
     }
     H->Any(ReedShot,&From,T(Big?.9f:.72f,2300,Big?.62f:.80f,0,FTone::Guns));H->Any(ReedHall,&From,T(.5f,2200,.8f,.005f,FTone::Guns));
-    if(Far(H,From)>2200)H->Any(ReedFar,&From,T(2.f,10000,.8f,0,FTone::Guns));
+    if(Far(H,From)>2200)H->Any(ReedFar,&From,T(1.15f,10000,.8f,0,FTone::Guns));
     const FVector Way=(To-From).GetSafeNormal(),E=H->Ear();const double Along=(E-From)|Way,Long=FVector::Dist(From,To);
     if(Along>300&&Along<Long+50){const FVector Close=From+Way*FMath::Min(Along,Long);if(FVector::Dist(Close,E)<240&&FVector::Dist(Close,E)>12)H->Any(Whizz,&Close,FTone(1.3f,420,.85f,float(Along/40000)));}
     Hit(H,Who,To,Way,1,false,float(Long/40000));
@@ -425,11 +442,11 @@ void Tick(ARelayPilot* Me,float D){
             else if(Id){H->End(Id,Fade);Id=0;}
         };
         const FVector Nose=Out?C->Mouth:Feet,Mid=Out?FMath::Lerp(C->Mouth,C->Tip,FMath::Clamp(C->Age*5.,.15,.7)):Feet;
-        Hold(Rope.Run,ChainRun,Out&&(C->Act==FChainRig::Fly||C->Act==FChainRig::Back),Nose,(Own?.62f:.95f)*(C&&C->Act==FChainRig::Back?.72f:1.f),1800,C&&C->Act==FChainRig::Back?.86f+C->Age*.5f:1.06f,.05f);
-        Hold(Rope.Volt,ChainVolt,Out&&C->Live>.03f,Own?Mid:Out?C->Tip:Feet,(Own?.62f:1.f)*(C?C->Live:0),1500,1+(C?.08f*(C->Live-1):0),.09f);
+        Hold(Rope.Run,ChainRun,Out&&(C->Act==FChainRig::Fly||C->Act==FChainRig::Back),Nose,(Own?.66f:.52f)*(C&&C->Act==FChainRig::Back?.72f:1.f),1800,C&&C->Act==FChainRig::Back?.86f+C->Age*.5f:1.06f,.05f);
+        Hold(Rope.Volt,ChainVolt,Out&&C->Live>.03f,Own?Mid:Out?C->Tip:Feet,(Own?.62f:.6f)*(C?C->Live:0),1500,1+(C?.08f*(C->Live-1):0),.09f);
         // The ratchet climbs while it has something to pull.
         const bool Pulls=Out&&C->Act==FChainRig::Grip&&(I->ReelTime>0||C->Kind==Claw::Friend||(C->Kind==Claw::Machine&&C->Age<.45f));
-        Hold(Rope.Winch,ChainWinch,Pulls,Nose,Own?.72f:1.f,1700,.92f+(C?.55f*FMath::Min(1.f,C->Age/1.1f):0),.06f);
+        Hold(Rope.Winch,ChainWinch,Pulls,Nose,Own?.76f:.6f,1700,.92f+(C?.55f*FMath::Min(1.f,C->Age/1.1f):0),.06f);
         if(Out&&I->CableOut&&I->ReelTime>0)Rope.Hung=true;
         else if(Rope.Hung){Rope.Hung=false;const FVector P=I->GetActorLocation()-FVector(0,0,80);H->Any(ChainLand,Own?nullptr:&P,FTone(Own?.8f:1.1f,1500,Vary(.02f)).From(*I));}
         if(!Out)S.Ropes.Remove(*I);
@@ -480,7 +497,7 @@ void Tick(ARelayPilot* Me,float D){
         ASentry* M=*I;if(M->Grade>3)continue;const double L=FVector::Dist(M->GetActorLocation(),Eye);
         int32& Was=S.Health.FindOrAdd(M,int32(M->Hull));if(M->Hull<Was&&L<6000){const float Rest=S.Next.FindRef(M);if(M->Hull<=0)Struck(M,true);else if(float(S.Now)>Rest-2.2f){Struck(M,false);S.Next.FindOrAdd(M)=float(S.Now)+3.f;}}Was=int32(M->Hull);
         const bool Flame=M->Plume>0&&!M->Jam&&M->Hull>0&&L<7000;uint32& Fire=S.Burn.FindOrAdd(M);
-        if(Flame&&!H->Runs(Fire)){const FVector P=M->GetActorLocation()+FVector(0,0,40);FTone T(.95f,2200,M->Grade==3?.8f:1.f);T.Loop=true;T.In=.12f;Fire=H->Play(TorchRun.First,&P,T.From(M,true));}
+        if(Flame&&!H->Runs(Fire)){const FVector P=M->GetActorLocation()+FVector(0,0,40);FTone T(.74f,2200,M->Grade==3?.8f:1.f);T.Loop=true;T.In=.12f;Fire=H->Play(TorchRun.First,&P,T.From(M,true));}
         else if(!Flame&&Fire){H->End(Fire,.28f);Fire=0;}
         if(M->Hull<=0||L>4200)continue;
         float& When=S.Next.FindOrAdd(M,float(S.Now)+FMath::FRandRange(1.f,9.f));
@@ -504,7 +521,7 @@ void Tick(ARelayPilot* Me,float D){
             else if(S.Now>Hand.Next){Hand.Next=S.Now+(I->DigAct?FMath::FRandRange(.36f,.68f):FMath::FRandRange(.5f,.9f));Rummage(H,*I,Box,false);}
         }
         uint32& Run=S.Lift.FindOrAdd(*I);const int32 N=I->Active&&I->Lift>0?I->LiftHere():0;
-        if(N&&!H->Runs(Run)){const FVector P=DW::Exit(N)+FVector(0,0,260);FTone T(1.1f,2400);T.Loop=true;T.In=.9f;Run=H->Play(LiftRun.First,&P,T);H->Any(LiftHorn,&P,FTone(.86f,5200));}
+        if(N&&!H->Runs(Run)){const FVector P=DW::Exit(N)+FVector(0,0,260);FTone T(.85f,2400);T.Loop=true;T.In=.9f;Run=H->Play(LiftRun.First,&P,T);H->Any(LiftHorn,&P,FTone(.52f,5200));}
         else if(!N&&Run){const FVector P=Feet;H->End(Run,.35f);H->Any(LiftStop,&P,FTone(I->Mine()?.8f:.0f,2600));Run=0;}
     }
     for(TActorIterator<ABoxCache> I(World);I;++I){
@@ -524,45 +541,45 @@ void Tick(ARelayPilot* Me,float D){
             bool Have=false;for(int j=0;j<4;j++)Have|=S.Lamp[j]==b;if(Have)continue;
             for(int j=0;j<4;j++)if(S.Lamp[j]<0){const FVector P=Site::Hums[b].At();FTone T(1.7f,280,1+.02f*(b%5));T.Loop=true;T.In=.5f;S.Buzz[j]=H->Play(Fluoro.First,&P,T);S.Lamp[j]=b;break;}
         }
-        for(int j=0;j<4;j++)if(S.Lamp[j]>=0&&FMath::FRand()<.016f){const FVector P=Site::Hums[S.Lamp[j]].At();H->Any(FluoroPop,&P,FTone(1.1f,420,Vary(.08f)));}
+        for(int j=0;j<4;j++)if(S.Lamp[j]>=0&&FMath::FRand()<.016f){const FVector P=Site::Hums[S.Lamp[j]].At();H->Any(FluoroPop,&P,FTone(.6f,420,Vary(.08f)));}
     }
     // ---- a carrier shoots through the tubes under the ceiling, past whoever stands there
-    if(S.Air.Id){S.Air.T+=.1;if(S.Air.T<S.Air.Span)H->Move(S.Air.Id,FMath::Lerp(S.Air.A,S.Air.B,S.Air.T/S.Air.Span));else{H->Any(TubeArrive,&S.Air.B,FTone(1.f,900));S.Air.Id=0;}}
-    // ---- the building by itself. The quieter it is around somebody, the more they get to hear
+    if(S.Air.Id){S.Air.T+=.1;if(S.Air.T<S.Air.Span)H->Move(S.Air.Id,FMath::Lerp(S.Air.A,S.Air.B,S.Air.T/S.Air.Span));else{H->Any(TubeArrive,&S.Air.B,FTone(.5f,900));S.Air.Id=0;}}
+    // ---- the building by itself: seldom, and never louder than a step. A bang without a cause is not dread, it is a fault
     if(R->RecentShot>0||Me->Intensity>10)S.Loud=S.Now;
     const bool Calm=S.Now-S.Loud>9&&!R->Fading;
     if(S.Now>S.Life&&Calm){
-        S.Life=S.Now+FMath::FRandRange(3.5f,11.f);FVector P;const float Lot=FMath::FRand();const int32 Style=Room?Room->Style:-1;
+        S.Life=S.Now+FMath::FRandRange(9.f,26.f);FVector P;const float Lot=FMath::FRand();const int32 Style=Room?Room->Style:-1;
         const bool Wet=Style==5||Style==6||Style==7||Style==8||Style==11;
-        if(!Roof){if(Lot<.55f&&Around(Me,1800,3600,P)){P.Z+=900;H->Any(Crow,&P,FTone(1.3f,2600,Vary(.05f)));}else if(Around(Me,900,2200,P)){P.Z+=300;H->Any(Creak,&P,FTone(.6f,1500,Vary(.12f)));}}
-        else if(Wet&&Lot<.62f){if(Around(Me,250,1100,P)){H->Any(Drip,&P,FTone(1.7f,560,Vary(.08f)));if(Lot<.3f)H->Any(Drip,&P,FTone(1.5f,560,Vary(.08f),FMath::FRandRange(.7f,1.6f)));}}
+        if(!Roof){if(Lot<.55f&&Around(Me,1800,3600,P)){P.Z+=900;H->Any(Crow,&P,FTone(.55f,2600,Vary(.05f)));}else if(Around(Me,900,2200,P)){P.Z+=300;H->Any(Creak,&P,FTone(.30f,1500,Vary(.12f)));}}
+        else if(Wet&&Lot<.62f){if(Around(Me,250,1100,P)){H->Any(Drip,&P,FTone(1.f,560,Vary(.08f)));if(Lot<.3f)H->Any(Drip,&P,FTone(.8f,560,Vary(.08f),FMath::FRandRange(.7f,1.6f)));}}
         else if(Room&&Room->Kind==4&&Site::Hospital&&Lot<.30f&&!S.Air.Id){
             const bool Along=Room->X1-Room->X0>Room->Y1-Room->Y0;const double Z=Room->Z1-45,Way=FMath::FRand()<.5f?-1:1;
             const FVector Mid=Along?FVector(Eye.X,(Room->Y0+Room->Y1)/2,Z):FVector((Room->X0+Room->X1)/2,Eye.Y,Z),Dir=Along?FVector(Way,0,0):FVector(0,Way,0);
-            S.Air.A=Mid-Dir*1700;S.Air.B=Mid+Dir*1700;S.Air.T=0;S.Air.Span=2.3;FTone T(1.3f,620,Vary(.04f));S.Air.Id=H->Any(TubePass,&S.Air.A,T);
-        }else if(Lot<.93f){if(Around(Me,700,2400,P)){P.Z+=FMath::FRandRange(20.f,330.f);H->Any(Creak,&P,FTone(.95f,1150,Vary(.14f)));}}
-        else if(Around(Me,900,2600,P))H->Any(HitWood,&P,FTone(.8f,1100,.7f*Vary(.1f)));
+            S.Air.A=Mid-Dir*1700;S.Air.B=Mid+Dir*1700;S.Air.T=0;S.Air.Span=2.3;FTone T(.8f,620,Vary(.04f));S.Air.Id=H->Any(TubePass,&S.Air.A,T);
+        }else if(Lot<.93f){if(Around(Me,700,2400,P)){P.Z+=FMath::FRandRange(20.f,330.f);H->Any(Creak,&P,FTone(.40f,1150,Vary(.14f)));}}
+        else if(Around(Me,900,2600,P))H->Any(HitWood,&P,FTone(.24f,1100,.7f*Vary(.1f)));
     }
     // ---- and now and then something that has no business being there
     if(S.Now>S.Fear&&Calm){
         FVector P;const bool Black=Room&&Room->Dark;S.Fear=S.Now+FMath::FRandRange(38.f,105.f)*(Black?.55f:1.f);
         const float Lot=FMath::FRand();
         if(Black&&Lot<.6f){                                 // close behind the ear
-            const FVector Back=Me->PlayerCameraManager->GetCameraRotation().RotateVector(FVector(-120,FMath::FRand()<.5f?-90:90,-8));P=Eye+Back;H->Any(Whisper,&P,FTone(1.35f,190,Vary(.06f)));
+            const FVector Back=Me->PlayerCameraManager->GetCameraRotation().RotateVector(FVector(-120,FMath::FRand()<.5f?-90:90,-8));P=Eye+Back;H->Any(Whisper,&P,FTone(.8f,190,Vary(.06f)));
         }else if(Site::Hospital){
             int32 Kind=Lot<.45f?5:Lot<.75f?2:3;double Near=1e18;for(const auto& Q:Site::Hums)if(Q.Kind==Kind){const double L=FVector::DistSquared(Q.At(),Eye);if(L>FMath::Square(500.)&&L<Near){Near=L;P=Q.At();}}
             if(Near<FMath::Square(4200.)){
-                if(Kind==5)H->Any(Wheelchair,&P,FTone(1.5f,950,Vary(.04f)));
-                else if(Kind==2){H->Any(PianoNote,&P,FTone(1.7f,1700,.75f));H->Any(PianoNote,&P,FTone(1.5f,1700,.75f,FMath::FRandRange(1.4f,2.6f)));}
-                else H->Any(Whisper,&P,FTone(1.8f,520,.9f));
-            }else if(Around(Me,800,1800,P))H->Any(Whisper,&P,FTone(1.7f,520,Vary(.06f)));
+                if(Kind==5)H->Any(Wheelchair,&P,FTone(.8f,950,Vary(.04f)));
+                else if(Kind==2){H->Any(PianoNote,&P,FTone(.75f,1700,.75f));H->Any(PianoNote,&P,FTone(.6f,1700,.75f,FMath::FRandRange(1.4f,2.6f)));}
+                else H->Any(Whisper,&P,FTone(.9f,520,.9f));
+            }else if(Around(Me,800,1800,P))H->Any(Whisper,&P,FTone(.9f,520,Vary(.06f)));
         }
     }
     // ---- the bells: far away and seldom at first, over the whole building once the second lift is awake
     if(S.Now>S.Bell){
         const bool Toll=Clock&&Clock->Tolling();S.Bell=S.Now+(Toll?FMath::FRandRange(4.4f,4.9f):FMath::FRandRange(80.f,170.f));
         const FVector Tower=Site::Hospital?FVector(-4200,4900,2100):FVector(0,16000,3000);
-        if(Toll)H->Any(BellToll,&Tower,FTone(.55f,9000,.72f));else if(Calm||!Roof)H->Any(FarBell,&Tower,FTone(1.6f,14000));
+        if(Toll)H->Any(BellToll,&Tower,FTone(.42f,9000,.72f));else if(Calm||!Roof)H->Any(FarBell,&Tower,FTone(.8f,14000));
     }
 }
 }

@@ -480,9 +480,9 @@ void ARunner::Tick(float D){
                 if(FParse::Param(FCommandLine::Get(),TEXT("DistrictLine")))UE_LOG(LogTemp,Display,TEXT("CONTACT reload phase=%.3f slot=%d"),Current,Cue);
             }
         };
-        // Release, magazine out, magazine home, the palm that makes sure of it, and the knob.
+        // Release, magazine out, magazine home, the palm that makes sure of it, and the knob. Each call comes a little early: Ear::Load knows when it must be heard.
         Hit(.150f,384+Tool,.245f); Hit(.185f,372+Tool,.229f);
-        Hit(.472f,404+Tool,.455f); Hit(.535f,372+((Tool+2)%4),.21f); Hit(.705f,384+((Tool+1)%4),.318f);
+        Hit(.415f,404+Tool,.455f); Hit(.515f,372+((Tool+2)%4),.21f); Hit(.640f,384+((Tool+1)%4),.318f);
         Feel.ReloadAge=Current;
     }else Feel.ReloadAge=0;
     if(!Active)Standing=Landed=0;

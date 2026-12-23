@@ -1,0 +1,198 @@
+"""Cuts the downloaded recordings into single contacts for the foundry: python3 Art/Milestone1/Sound/shelf.py [Group/Layer ...]
+
+takes.py fetches them to Supply/sound, this writes Saved/Sound/source/<Group>/<Layer>/NAME_n.wav (48 kHz, 24 bit, stereo),
+and the foundry lays one of them inside every take it makes (real.h says where and how loud). Needs ffmpeg and numpy.
+Each line of SHELF: where it goes, the pack, the files, and how: 'events' = every contact in the file on its own,
+'one' = the file from its first contact on, 'whole' = as it is, or a list of (from, to) in seconds. Then the longest piece in
+seconds and, where the recording hums, the pitch below which it is cut away.
+"""
+import concurrent.futures as cf, fnmatch, pathlib, shutil, struct, subprocess, sys
+import numpy as np
+
+BASE = pathlib.Path(__file__).resolve().parents[3]
+SUPPLY, OUT, RATE = BASE / 'Supply' / 'sound', BASE / 'Saved' / 'Sound' / 'source', 48000
+MW, BF = '100-cc0-metal-and-wood-sfx', '75-cc0-breaking-falling-hit-sfx'
+
+SHELF = [
+    # the live chain: every click of a real chain winch, dull steel on steel, things of metal coming down
+    ('Chain/Link', 'chain-winch-sounds', ['winch - Marker #2.wav', 'winch - Marker #5.wav', 'winch - Marker #6.wav', 'winch - Marker #7.wav',
+                                          'winch - Marker #8.wav', 'winch - Marker #9.wav', 'winch - Marker 2.wav'], 'events', .24),
+    ('Chain/Clang', '27-metal-audio-samples-sfx', ['dull_metal_collision_0[45678]*.wav', 'dull_metal_collision_11*.wav'], 'one', .8),
+    ('Chain/Clang', MW, ['hammer_01.ogg', 'metal_hit_02.ogg', 'metal_hit_04.ogg', 'metal_slam_01.ogg'], 'one', .6),
+    ('Chain/Clang', BF, ['bfh1_metal_hit_0[2345].ogg'], 'one', .6),
+    ('Chain/Rattle', '27-metal-audio-samples-sfx', ['rapid_clangs_01*.wav'], 'one', 1.5),
+    ('Chain/Rattle', MW, ['metal_falling_0[12].ogg'], 'one', 1.2),
+    ('Chain/Rattle', BF, ['bfh1_metal_falling_0[1245].ogg'], 'one', 1.2),
+    ('Chain/Rock', 'breaking-rock', ['rock_break_0.ogg'], 'one', .5),
+    ('Chain/Rock', BF, ['bfh1_rock_breaking_0[123].ogg', 'bfh1_breaking_02.ogg'], 'one', .8),
+    # what the hands do, one gesture per file, cut by eye in the spectrogram
+    ('MagOut/Real', 'gun-reload-sounds', ['assaultriflereload1_0.wav'], [(.105, .40)], 0, 260),
+    ('MagOut/Real', 'gun-reload-sounds', ['gunreload1.wav'], [(.03, .34), (.64, .84)], 0, 260),
+    ('MagOut/Real', 'handgun-reload-sound-effect', ['reload.wav'], [(.06, .205)], 0, 200),
+    ('MagIn/Real', 'gun-reload-sounds', ['assaultriflereload1_0.wav'], [(1.165, 1.56)], 0, 150),
+    ('MagIn/Real', 'gun-reload-sounds', ['gunreload1.wav'], [(1.205, 1.56)], 0, 90),
+    ('MagIn/Real', 'handgun-reload-sound-effect', ['reload.wav'], [(.555, .82)], 0, 150),
+    ('MagIn/Real', 'gun-reload-sound-effects', ['clipload1.wav', 'clipload2.wav'], 'whole', .25),
+    ('MagTap/Real', 'gun-reload-sounds', ['gunreload1.wav'], [(1.245, 1.52)], 0, 90),
+    ('MagTap/Real', 'gun-reload-sounds', ['assaultriflereload1_0.wav'], [(1.24, 1.48)], 0, 150),
+    ('BoltBack/Real', 'handgun-reload-sound-effect', ['reload.wav'], [(.995, 1.155)], 0, 90),
+    ('BoltBack/Real', 'shotgun-reload-sound-effects', ['Rack.mp3'], [(.575, .775)], 0, 90),
+    ('BoltBack/Real', '2-gun-reloads', ['gun_reload.1.ogg'], [(.17, .50)], 0, 90),
+    ('BoltHome/Real', 'handgun-reload-sound-effect', ['reload.wav'], [(1.165, 1.42)], 0, 90),
+    ('BoltHome/Real', 'shotgun-reload-sound-effects', ['Shell in Chamber.mp3'], [(1.09, 1.38)], 0, 90),
+    ('BoltHome/Real', 'shotgun-reload-sound-effects', ['Rack.mp3'], [(.795, 1.08)], 0, 90),
+    ('PumpBack/Real', 'gun-reload-sounds', ['shotguncock_0.wav'], [(.01, .185)], 0, 60),
+    ('PumpBack/Real', 'shotgun-reload-sound-effects', ['Rack.mp3'], [(.575, .775)], 0, 60),
+    ('PumpBack/Real', 'shotgun-reload-sound-effects', ['4 Shell Reload.mp3'], [(4.45, 4.62)], 0, 60),
+    ('PumpHome/Real', 'gun-reload-sounds', ['shotguncock_0.wav'], [(.19, .50)], 0, 60),
+    ('PumpHome/Real', 'shotgun-reload-sound-effects', ['Rack.mp3'], [(.79, 1.10)], 0, 60),
+    ('PumpHome/Real', 'shotgun-reload-sound-effects', ['4 Shell Reload.mp3'], [(4.625, 4.97)], 0, 60),
+    ('ShellIn/Real', 'shotgun-reload-sound-effects', ['4 Shell Reload.mp3'], [(1.32, 1.78), (2.38, 2.86), (3.44, 3.91), (.16, .58)], 0, 120),
+    ('ShellIn/Real', 'shotgun-reload-sound-effects', ['First Shell.mp3'], [(.46, .90)], 0, 120),
+    ('DryClick/Real', 'toy-double-barrel-shotgun-sounds', ['*trigger*.wav'], 'one', .16, 200),
+    ('DryClick/Real', '10-clicks-and-switches', ['click.[34578].ogg'], 'one', .10, 300),
+    # brass on the floor: coins are the same weight and the same metal
+    ('CaseStone/Real', 'coin-sounds-1', ['Coin*.mp3'], 'whole', .8, 900),
+    ('CaseStone/Real', 'coin-drop', ['coin_drop.wav'], 'one', .8, 700),
+    # bullets arriving
+    ('HitStone/Real', BF, ['bfh1_rock_hit_01.ogg', 'bfh1_rock_breaking_0[13].ogg', 'bfh1_hit_08.ogg'], 'one', .5),
+    ('HitStone/Real', 'impact', ['qubodupImpactStone.flac'], 'one', .5),
+    ('HitStone/Real', 'breaking-rock', ['rock_break_0.ogg'], 'one', .42),
+    ('HitStone/Rain', BF, ['bfh1_rock_falling_0[1-9].ogg', 'bfh1_rock_breaking_02.ogg'], 'one', .9),
+    ('HitMetal/Real', MW, ['metal_hit_0[1245].ogg', 'hammer_0[1-4].ogg'], 'one', .7),
+    ('HitMetal/Real', BF, ['bfh1_metal_hit_0[1-6].ogg'], 'one', .55),
+    ('HitMetal/Real', 'wood-and-metal-sound-effects-volume-2', ['metal[1-8].aif'], 'one', .6),
+    ('HitSheet/Real', MW, ['metal_sheet_0[12456].ogg', 'metal_slam_01.ogg'], 'one', .8),
+    ('HitWood/Real', MW, ['wood_hit_0[1-8].ogg', 'wood_breaking_0[12].ogg'], 'one', .6),
+    ('HitWood/Real', BF, ['bfh1_wood_breaking_0[1-4].ogg', 'bfh1_wood_hit_0[13].ogg'], 'one', .5),
+    ('HitGlass/Real', BF, ['bfh1_glass_breaking_0[1-6].ogg'], 'one', .9),
+    ('HitGlass/Real', 'glass-break', ['glass_breaking.wav'], 'one', 1.3),
+    ('HitGlass/Rain', BF, ['bfh1_glass_falling_0[1-4].ogg'], 'one', .8),
+    ('HitCloth/Real', 'impact', ['qubodupImpactMeat0[12].flac'], 'one', .4),
+    ('HitCloth/Real', BF, ['bfh1_hit_0[357].ogg', 'bfh1_wood_hit_02.ogg'], 'one', .35),
+    ('HitMachine/Real', '27-metal-audio-samples-sfx', ['dull_metal_collision_0[1234569]*.wav'], 'one', .45),
+    ('HitMachine/Real', 'hit-sounds', ['Metal Hit 6.wav', 'Hammer Hit.wav', 'Hits.wav'], 'events', .30),
+    # feet
+    ('StepSnow/Real', '42-snow-and-gravel-footsteps', ['*_0*.flac', '*_1*.flac'], 'one', .55),
+    ('StepSnow/Real', '4-dry-snow-steps', ['snow_step_dry-0[123].flac'], 'one', .5),
+    ('StepSand/Real', '42-snow-and-gravel-footsteps', ['*_2*.flac', '*_3*.flac'], 'one', .45),
+    ('StepGlass/Real', BF, ['bfh1_glass_falling_0[1-4].ogg', 'bfh1_glass_hit_0[12].ogg', 'bfh1_glass_breaking_0[235].ogg'], 'one', .45),
+    ('StepGrate/Real', 'metal-footsteps-on-concrete', ['metal_steps_*.wav'], 'one', .20),
+    # bones, throats, timber
+    ('Bone/Crack', 'fleshy-bone-breaksnap-sfx', ['Wet Break *.wav'], 'one', .95),
+    ('Growl/Long', 'monster-snarls', ['monster-snarl-5.ogg'], [(.28, 1.62), (1.98, 3.45), (3.95, 5.40)], 0),
+    ('Growl/Long', 'monster-snarls', ['monsters-snarls-3_0.ogg'], [(.10, 2.2), (2.90, 4.60)], 0),
+    ('Hurt/Real', '5-hit-sounds-dying', ['hit[1-5].ogg', 'die1.ogg'], 'one', .6),
+    ('Timber/Crack', '35-wooden-crackshitsdestructions', ['crack0[1-9].mp3.flac', 'crack10.mp3.flac'], 'one', 1.2),
+    ('Timber/Snap', '35-wooden-crackshitsdestructions', ['crack0[68].mp3.flac', 'crack10.mp3.flac'], 'events', .22),
+    ('Timber/Snap', BF, ['bfh1_wood_hit_0[123].ogg', 'bfh1_wood_breaking_0[124].ogg'], 'one', .25),
+    # doors, iron, the big machine
+    ('DoorSwing/Real', 'creaky-door-hinge-spooky', ['creaky_door_hinge.wav'], [(.18, 1.30), (1.25, 2.35), (2.30, 3.20)], 0, 160),
+    ('DoorSwing/Shut', 'door-open-door-close', ['door-0[1-9].flac'], 'one', .7),
+    ('Creak/Real', 'tree-creaking', ['tree_creak.flac'], [(.10, 2.20), (2.90, 4.00), (3.80, 5.30)], 0, 200),
+    ('Creak/Real', 'old-elevator-door', ['old_elevator_door.mp3'], [(.05, 1.80), (1.60, 3.05)], 0, 60),
+    ('Iron/Deep', 'metal-clang-sounds', ['clang - Marker #[1569].wav', 'clang - Marker #10.wav'], 'one', 1.8),
+    ('Iron/Fall', BF, ['bfh1_falling_0[45].ogg', 'bfh1_metal_falling_0[12].ogg'], 'one', 1.4),
+    ('Weight/Drop', '35-wooden-crackshitsdestructions', ['impactwood0[79].mp3.flac', 'impactwood1[24].mp3.flac', 'impactwood23.mp3.flac'], 'one', 1.4),
+    # things picked up
+    ('Loot/Paper', '10-book-page-flips', ['book_flip.*.ogg'], 'one', .7, 150),
+    ('Loot/Metal', 'metal-interactions', ['metal_interaction[12].wav', 'metal_button_press1.wav'], 'one', .5),
+    ('Loot/Zip', 'zipper', ['zipper-1.wav'], 'whole', .8, 200),
+    ('Coin/Real', '12-coin-sound-effects', ['coin.[123578].ogg', 'coin.1[01].ogg'], 'one', .4, 600),
+    # what goes on and on
+    ('Wind/Real', 'windy-ambient-noise', ['windy_ambiance_0.ogg'], [(6, 17.5), (44, 55.5), (97, 108.5)], 0, 45),
+    ('Radio/Burst', 'radio-noise-1', ['radio_noise_loop.wav'], [(k * 3.1 + 1, k * 3.1 + 1.22) for k in range(7)], 0),
+    ('Radio/Long', 'radio-noise-1', ['radio_noise_loop.wav'], [(20, 24), (31, 35)], 0),
+    ('LiftRun/Real', 'steam-boiler-sound-loop', ['generator_loop.wav'], [(2, 8), (9, 15)], 0),
+]
+
+
+def load(path):
+    raw = subprocess.run(['ffmpeg', '-v', 'error', '-i', str(path), '-f', 'f32le', '-ac', '2', '-ar', str(RATE), '-'], capture_output=True).stdout
+    return np.frombuffer(raw, np.float32).reshape(-1, 2).astype(np.float64)
+
+
+def events(x, drop=26, apart=.05):
+    """Where something begins: the level of 2 ms jumps by 9 dB and is within `drop` dB of the loudest."""
+    h = RATE // 500
+    m = np.abs(x).max(1)
+    n = len(m) // h
+    db = 20 * np.log10(m[:n * h].reshape(n, h).max(1) + 1e-6)
+    top, found = db.max(), []
+    for i in range(n):
+        before = db[max(0, i - 6):i].min() if i else -120
+        if db[i] > top - drop and db[i] - before > 9 and (not found or i - found[-1][0] > apart * 500):
+            peak = db[i:i + 10].max()
+            start = i
+            while start > 0 and i - start < 4 and db[start - 1] > peak - 34:
+                start -= 1
+            found.append((i, start * h))
+    return [s for _, s in found]
+
+
+def save(path, x):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    pcm = (np.clip(x, -1, .9999999) * 8388607).astype('<i4')
+    body = np.frombuffer(pcm.tobytes(), np.uint8).reshape(-1, 4)[:, :3].tobytes()
+    head = b'RIFF' + struct.pack('<I', 36 + len(body)) + b'WAVEfmt ' + struct.pack('<IHHIIHH', 16, 1, 2, RATE, RATE * 6, 6, 24) + b'data' + struct.pack('<I', len(body))
+    path.write_bytes(head + body)
+
+
+def cut(job):
+    place, path, how, long, low = job
+    x = load(path)
+    if len(x) < 200:
+        return 0
+    x -= x.mean(0)
+    if low:
+        n = len(x) + RATE // 4
+        f = np.fft.rfftfreq(n, 1 / RATE)[:, None]
+        x = np.fft.irfft(np.fft.rfft(x, n, axis=0) / (1 + (low / np.maximum(f, 1)) ** 6), n, axis=0)[:len(x)]
+    if how == 'whole':
+        spans = [(0, min(len(x), int(long * RATE)))]
+    elif isinstance(how, list):
+        spans = [(int(a * RATE), min(len(x), int(b * RATE))) for a, b in how]
+    else:
+        starts = events(x) or [0]
+        if how == 'one':
+            starts = starts[:1]
+        ends = starts[1:] + [len(x)]
+        spans = [(a, min(b - 48, a + int(long * RATE))) for a, b in zip(starts, ends)]
+    name = ''.join(c if c.isalnum() else '_' for c in path.stem)
+    made = 0
+    for k, (a, b) in enumerate(spans):
+        if b - a < .03 * RATE:
+            continue
+        y = x[max(0, a - 24):b].copy()
+        fade = min(len(y) // 3, int(.012 * RATE) if how != 'whole' else int(.02 * RATE))
+        y[:24] *= np.linspace(0, 1, 24)[:, None]
+        y[-fade:] *= (np.cos(np.linspace(0, np.pi, fade)) * .5 + .5)[:, None]
+        top = np.abs(y).max()
+        if top < 1e-4:
+            continue
+        save(OUT / place / f'{name}_{k}.wav', y * .89 / top)
+        made += 1
+    return made
+
+
+def main():
+    want = set(sys.argv[1:])
+    rows = [r for r in SHELF if not want or r[0] in want]
+    for place in {r[0] for r in rows}:
+        shutil.rmtree(OUT / place, ignore_errors=True)
+    jobs = []
+    for place, pack, files, how, long, *low in rows:
+        have = sorted(p for p in (SUPPLY / pack).iterdir() if any(fnmatch.fnmatch(p.name, f) or p.name == f for f in files))
+        if not have:
+            print('nothing for', place, 'in', pack)
+        jobs += [(place, p, how, long, low[0] if low else 0) for p in have]
+    with cf.ThreadPoolExecutor(4) as pool:
+        made = list(pool.map(cut, jobs))
+    count = {}
+    for (place, *_), n in zip(jobs, made):
+        count[place] = count.get(place, 0) + n
+    print(', '.join(f'{p} {n}' for p, n in sorted(count.items())))
+
+
+if __name__ == '__main__':
+    main()
