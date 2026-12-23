@@ -50,7 +50,12 @@ inline void holders() {
     if (rooms.size()) loot("Records", 1, 5, 999); printf("loot: %zu pieces of furniture could hold something, %d do, %zu places in all\n", all.size(), kept, caches.size());
 }
 inline void guard(float x, float y, float z, int grade, float yaw) { V p(x, y, z); if (!settle(p, grade >= 2 ? 1.2f : .4f)) { printf("  no room for a guard at %.1f %.1f\n", x, y); return; } guards.push_back({p, yaw, grade, 0}); }
-inline void crew(float x, float y, float z, float yaw) { float a = yaw * PI / 180; for (int i = 0; i < 4; i++) { V p = V(x, y, z) + V(-std::sin(a), std::cos(a), 0) * ((i % 2 ? 1.f : -1.f) * .65f) + V(-std::cos(a), -std::sin(a), 0) * (i / 2 * 1.2f); if (!settle(p, .38f)) printf("  crew at %.1f %.1f does not fit\n", x, y); starts.push_back({p, yaw, int(starts.size()) / 4, i}); } }
+// Where somebody who starts here looks: the way of the gate, or, when a wall is close in front, out of the door.
+inline float outlook(V p, float yaw) {
+    V q = p * 100.f; int r = room_at(q + V(0, 0, 30)); if (r < 0) return yaw; const Room& R = rooms[r]; float a = yaw * PI / 180, far_ = 1e9f; V d(std::cos(a), std::sin(a), 0); for (int k = 0; k < 2; k++) { if (d[k] > .01f) far_ = min(far_, (R.hi[k] - q[k]) / d[k]); if (d[k] < -.01f) far_ = min(far_, (R.lo[k] - q[k]) / d[k]); } if (far_ > 420) return yaw;
+    float best = 75, out = yaw; for (auto& o : doors) { if (o.sill > 0 || (o.a != r && o.b != r)) continue; float m = (o.pa + o.pb) / 2, w = std::atan2((o.axis ? m : o.y) - q.y, (o.axis ? o.x : m) - q.x) * 180 / PI, e = std::fabs(std::remainder(w - yaw, 360.f)); if (e < best) best = e, out = w; } return out;
+}
+inline void crew(float x, float y, float z, float yaw) { float a = yaw * PI / 180; for (int i = 0; i < 4; i++) { V p = V(x, y, z) + V(-std::sin(a), std::cos(a), 0) * ((i % 2 ? 1.f : -1.f) * .65f) + V(-std::cos(a), -std::sin(a), 0) * (i / 2 * 1.2f); if (!settle(p, .38f)) printf("  crew at %.1f %.1f does not fit\n", x, y); starts.push_back({p, outlook(p, yaw), int(starts.size()) / 4, i}); } }
 inline void place_marks() {
     load_sizes(); for (auto& g : GATES) crew(g[0], g[1], g[2], g[3]);
     outs.push_back({V(-33.5f, 36.6f, 0), 0, 1, 0}); outs.push_back({V(97, -31, 0), 0, 2, 0}); for (int i = 0; i < 3; i++) relays.push_back({RELAYS[i], 0, i, 0});

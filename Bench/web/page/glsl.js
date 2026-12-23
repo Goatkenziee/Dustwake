@@ -25,6 +25,11 @@ float hash3(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+
 float noise(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(hash3(i),hash3(i+vec3(1,0,0)),f.x),mix(hash3(i+vec3(0,1,0)),hash3(i+vec3(1,1,0)),f.x),f.y),mix(mix(hash3(i+vec3(0,0,1)),hash3(i+vec3(1,0,1)),f.x),mix(hash3(i+vec3(0,1,1)),hash3(i+vec3(1,1,1)),f.x),f.y),f.z)*2.-1.;}
 vec3 mirror(vec3 p,vec3 n,vec3 v,float rough,vec3 here){if(envOn<.5)return here;vec3 r=reflect(-v,n);vec3 k=1./(r+vec3(1e-5));vec3 a=(envHi-p)*k,b=(envLo-p)*k,t=max(a,b);float d=max(min(t.x,min(t.y,t.z)),0.);vec3 q=p+r*d-envAt;
   vec3 c=textureLod(env,vec3(q.x,q.z,q.y),rough*6.5).rgb;return c*clamp(lum(here)/max(envMean,1e-3),.06,2.2);}
+// What one holds is never lost in the dark: a soft light over the left shoulder, as strong as the picture is bright on average.
+uniform sampler2D meter0;uniform float fill;uniform vec3 fillL;
+vec3 held(vec3 n){return fill>0.?vec3(1.,.97,.92)*clamp(texelFetch(meter0,ivec2(0),0).r,0.,4.)*fill*(.22+.78*smoothstep(-.35,1.,dot(n,fillL))):vec3(0);}
+// The same light as a highlight: without it dark steel is a black shape.
+vec3 gleam(vec3 n,vec3 v,vec3 f0,float rough){if(fill<=0.)return vec3(0);vec3 h=normalize(fillL+v);float al=max(rough*rough,.03),nl=max(dot(n,fillL),0.),nh=max(dot(n,h),0.),q=nh*nh*(al*al-1.)+1.,D=al*al/(3.1416*q*q);return vec3(1.,.97,.92)*clamp(texelFetch(meter0,ivec2(0),0).r,0.,4.)*fill*3.1*nl*f0*min(D*.25/max(dot(n,v)*.6+.4,.1),9.);}
 vec3 fres(vec3 f0,float c,float rough){return f0+(max(vec3(1.-rough*.85),f0)-f0)*pow(1.-clamp(c,0.,1.),5.);}
 vec3 lamps(vec3 p,vec3 n,vec3 v,vec3 col,vec3 f0,float rough){vec3 o=vec3(0);float al=max(rough*rough,.02);for(int i=0;i<lampN;i++){vec3 d=(lampAt[i].xyz-p)*.01;float l2=dot(d,d),R=lampAt[i].w*.01;vec3 l=d/sqrt(l2+1e-6);float w=clamp(1.-l2*l2/(R*R*R*R),0.,1.);float c=max(dot(n,l),0.);vec3 h=normalize(l+v);float nh=max(dot(n,h),0.),q=nh*nh*(al*al-1.)+1.;float D=al*al/(3.1416*q*q);
   float s=cone(l,lampD[i]);if(s<=0.)continue;if(i==beamOn)s*=shade(p,n);
@@ -134,7 +139,7 @@ void main(){vec3 WN=normalize(N),v=normalize(eye-P);if(!gl_FrontFacing)WN=-WN;Ai
   float up=clamp(WN.z*1.35-.2,0.,1.),dusty=clamp(up*(.22+.62*W1.b)+clamp(1.-Q.z/58.,0.,1.)*(.28+.6*W1.r)*kd.w,0.,1.)*fi.w*(.35+.65*open);col=mix(col,vec3(.30,.235,.165),dusty*.72);g*=2.*gr.y*(1.-.6*dusty);
   vec3 dpx=dFdx(Q),dpy=dFdy(Q),sx=dFdx(P),sy=dFdy(P);float hx=dot(g,dpx),hy=dot(g,dpy);vec3 r1=cross(sy,WN),r2=cross(WN,sx);float det=dot(sx,r1);vec3 nn=normalize(abs(det)*WN-sign(det)*(hx*r1+hy*r2)+WN*1e-9);
   float metal=clamp(max(m*(1.-tn*.75*ta.a),chip*.75),0.,1.)*(1.-dusty*.85)*(1.-grime*.35),R=clamp(fi.x+(t.b-.6)*-.22*gr.z+(W2.g-.5)*fi.y+grime*.22,0.,1.);R=mix(R,.47,chip*.8);R=mix(R,fi.x*.82,rub*.5);R=clamp(mix(R,.93,dusty*.8),.05,1.);
-  col=clamp(col*mix(.62,1.,open),0.,1.);vec3 f0=mix(vec3(.04),col,metal);col*=1.-metal;vec3 E=(from(q0,nn)+lift)*mix(.25,1.,open);vec3 c3=col*E+(plain>.5?f0*E:mirror(P,nn,v,R,E)*fres(f0,dot(nn,v),R))*mix(.35,1.,open)+lamps(P,nn,v,col,f0,R);
+  col=clamp(col*mix(.62,1.,open),0.,1.);vec3 f0=mix(vec3(.04),col,metal);col*=1.-metal;vec3 E=(from(q0,nn)+lift+held(nn))*mix(.25,1.,open);vec3 c3=col*E+(plain>.5?f0*E:mirror(P,nn,v,R,E)*fres(f0,dot(nn,v),R))*mix(.35,1.,open)+lamps(P,nn,v,col,f0,R)+gleam(nn,v,f0,R)*mix(.2,1.,open);
   if(lookG[S].a>0.)c3+=lookG[S].rgb*lookG[S].a*(S==13?2.2:1.2);O=vec4(c3,1.);
 }`;
 // The same model many times in one go: the links of a chain.
@@ -167,7 +172,7 @@ GLSL.skyF=GLSL.head+GLSL.light+GLSL.sky+`in vec2 U;out vec4 O;uniform mat3 look;
 GLSL.fogF=GLSL.head+GLSL.beam+`in vec2 U;out vec4 O;uniform int lampN;uniform vec4 lampAt[8];uniform vec4 lampC[8];uniform vec4 lampD[8];uniform sampler2D deep;uniform sampler3D mist;uniform vec3 eye,mistLo,mistHi;uniform mat3 look;uniform vec2 tanf,zz;uniform float time,thick;uniform sampler3D rays;uniform vec3 raysLo,raysHi,sun;uniform float raysOn;
 float ign(vec2 p){return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715))));}
 void main(){float z=texture(deep,U).r;float d=zz.x/(zz.y-z*2.+1.);vec3 r=look*vec3((U*2.-1.)*tanf,1.);float k=length(r);float far=min(d,6500.)*k;r/=k;const int N=24;float face=dot(r,sun),glow=.0796*(.62/pow(1.36-1.2*face,1.5)+.38);vec3 s=vec3(0);float t=1.,j=ign(gl_FragCoord.xy+mod(time*60.,64.)*5.588),was=0.;
-  for(int i=0;i<N;i++){float a=(float(i)+j)/float(N);float x=far*a*a;float w=x-was;was=x;vec3 p=eye+r*x;vec3 q=(p-mistLo)/(mistHi-mistLo);vec3 l=texture(mist,q).rgb;l=l*l*60.;if(raysOn>.5){vec3 h=(p-raysLo)/(raysHi-raysLo);if(all(greaterThan(h,vec3(0)))&&all(lessThan(h,vec3(1))))l+=vec3(1.,.90,.74)*(raysOn*glow*texture(rays,h).r);}
+  for(int i=0;i<N;i++){float a=(float(i)+j)/float(N);float x=far*a*a;float w=x-was;was=x;vec3 p=eye+r*x;vec3 q=(p-mistLo)/(mistHi-mistLo);vec3 l=texture(mist,q).rgb;l=l*l*60.;if(raysOn>.5){vec3 h=(p-raysLo)/(raysHi-raysLo);if(all(greaterThan(h,vec3(0)))&&all(lessThan(h,vec3(1)))){vec3 e=min(h,1.-h)*(raysHi-raysLo);l+=vec3(1.,.90,.74)*(raysOn*glow*texture(rays,h).r*smoothstep(0.,320.,min(e.x,e.y))*smoothstep(0.,620.,raysHi.z-p.z));}}
     // The dust in a beam. Whoever looks along it sees little, whoever looks into it is blind.
     for(int k=0;k<min(lampN,3);k++){if(lampD[k].w<-1.5)continue;vec3 e=(lampAt[k].xyz-p)*.01;float l2=dot(e,e);vec3 v=e/sqrt(l2+1e-6);float c=cone(v,lampD[k]);if(c<=0.)continue;if(k==beamOn)c*=shade(p,vec3(0));float m=dot(-v,-r),h=.88/pow(1.12-.7*m,1.5)*.0796;l+=lampC[k].rgb*(c*h*14./(l2+.09));}
     float dn=thick*w;float g=exp(-dn);s+=t*(1.-g)*l;t*=g;}

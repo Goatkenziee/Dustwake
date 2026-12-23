@@ -1,4 +1,4 @@
-// cecilia.cpp: builds the hospital.   cecilia.sh build | export | look VIEW.. | map | bake
+// cecilia.cpp: builds the hospital.   cecilia.sh build | export | look VIEW.. | map | bake | faces
 #include "../Kit/mason.inl"
 #include "surfaces.inl"
 #include "shell.inl"
@@ -24,6 +24,7 @@ int main(int argc, char** argv) {
 #pragma omp parallel for schedule(dynamic, 1)
         for (int i = 0; i < n; i++) shells[i].save();
         for (auto& s : shells) { v += s.v.size(); t += s.t.size(); px += size_t(s.size) * s.size; } printf("%zu corners, %zu triangles, light map %.1f million points, %.1fs\n", v, t, px * 1e-6, omp_get_wtime() - t0); return 0; }
+    if (what == "faces") return faces(shells);
     furnish(); warehouse(); light_up(); printf("%zu pieces placed, %zu lights\n", spots.size(), lights.size());
     if (what == "export") { export_json(shells); place_marks(); write_marks(); return 0; }
     if (what == "bake" || what == "beams") { for (auto& s : shells) s.pack(); auto num = [](const char* k, float d) { return getenv(k) ? float(atof(getenv(k))) : d; }; bake(shells, int(num("PART", 2)), int(num("SPP", 20)), int(num("PROBE", 72)), num("STEP", 100), what == "beams"); }

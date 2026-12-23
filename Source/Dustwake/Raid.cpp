@@ -77,7 +77,7 @@ bool ARelayMode::Seat(ARunner* R,int32 Wish,int32& Crew,FVector& Start,FRotator&
     if(Site::Hospital){
         const int32 Gate=(Mine+S->Shift)%Site::Gates;
         // The seat farthest from everybody who already stands there.
-        const Site::FMark* Place=nullptr;double Room=-1;
+        const Site::FMark* Place=nullptr;double Room=-2;       // -2: when every seat is taken to the centimetre, the first one still counts
         for(const auto& P:Site::Starts)if(P.A==Gate){
             double Near=1e9;
             for(TActorIterator<ARunner> I(GetWorld());I;++I)if(*I!=R&&I->Active)Near=FMath::Min(Near,FVector::Dist(P.At(100),I->GetActorLocation()));

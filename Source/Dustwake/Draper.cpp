@@ -12,12 +12,13 @@
 void ARunner::OutfitColors(){
     struct FDye {FLinearColor Coat,Cap,Web,Leg;};
     static const FDye Dyes[]={
-        {{.074f,.122f,.132f},{.046f,.088f,.100f},{.62f,.170f,.034f},{.108f,.094f,.078f}},
-        {{.300f,.182f,.060f},{.100f,.072f,.042f},{.080f,.195f,.200f},{.085f,.082f,.078f}},
-        {{.205f,.060f,.036f},{.085f,.030f,.022f},{.50f,.400f,.230f},{.100f,.098f,.090f}},
-        {{.038f,.044f,.056f},{.026f,.031f,.040f},{.62f,.170f,.034f},{.060f,.056f,.052f}},
-        {{.350f,.322f,.262f},{.200f,.182f,.150f},{.075f,.165f,.172f},{.120f,.105f,.088f}},
-        {{.105f,.118f,.062f},{.060f,.070f,.038f},{.62f,.170f,.034f},{.105f,.090f,.070f}}};
+        // Things that have been worn outside for years: waxed olive, field grey, rust brown, faded black, sand, dark navy.
+        {{.058f,.058f,.036f},{.036f,.038f,.026f},{.150f,.074f,.028f},{.062f,.052f,.040f}},
+        {{.088f,.090f,.080f},{.046f,.047f,.043f},{.120f,.088f,.050f},{.050f,.048f,.045f}},
+        {{.105f,.056f,.034f},{.052f,.030f,.022f},{.150f,.118f,.070f},{.058f,.054f,.048f}},
+        {{.026f,.027f,.030f},{.018f,.019f,.021f},{.190f,.078f,.026f},{.034f,.032f,.030f}},
+        {{.190f,.158f,.108f},{.098f,.084f,.060f},{.078f,.066f,.044f},{.074f,.062f,.048f}},
+        {{.026f,.034f,.050f},{.018f,.023f,.034f},{.150f,.074f,.028f},{.052f,.046f,.038f}}};
     const FDye& D=Dyes[FMath::Clamp(SuitColor,0,5)];
     for(UMeshComponent* Skin:{static_cast<UMeshComponent*>(GetMesh()),static_cast<UMeshComponent*>(Arms.Get())}){
         Crew::Tint(Skin,TEXT("Canvas"),D.Coat);Crew::Tint(Skin,TEXT("Paint"),D.Cap);

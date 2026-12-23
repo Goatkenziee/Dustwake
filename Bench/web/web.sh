@@ -9,5 +9,6 @@ if want data; then python3 Bench/web/pack.py; [ -f $out/data/sounds.json ] || py
 want page || want walk || want data || want code && { cp Bench/web/page/* $out/; git ls-files Content | grep -v '\.dwpcm$\|\.dws$' > $out/data/content.txt; cp Bench/later.txt $out/data/; cp CREDITS.txt $out/data/credits.txt; }
 if want walk; then node Bench/web/walk.js; fi
 rm -f $out/data/*.bin $out/data/world.json
-bytes=$(cd $out && cat game.wasm data/*.txt data/*.webp data/*.mp3 | wc -c); sed -i "s/data-bytes=\"[0-9]*\"/data-bytes=\"$bytes\"/" $out/index.html
+# What has to be there before the game starts. The sharp pictures follow while it already runs.
+bytes=$(cd $out && ls game.wasm data/*.txt data/*.webp data/*.mp3 | grep -v 'data/pic_\|data/skin_\|data/forge_.*[cs]\(1024\|2048\)' | xargs cat | wc -c); sed -i "s/data-bytes=\"[0-9]*\"/data-bytes=\"$bytes\"/" $out/index.html
 echo "$(find $out -type f | wc -l) files, $((bytes/1000000)) MB"

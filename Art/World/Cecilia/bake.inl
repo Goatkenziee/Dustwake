@@ -2,7 +2,8 @@
 // The same lamps, sun and surfaces as in the pictures of scout.inl. Unreal bakes its own light; nothing here goes into the game.
 #pragma once
 struct Baker {
-    const Scene& S; vector<vector<Light>> near_; vector<int16_t> cell; V lo, hi; int nx, ny, nz; Sky sky;
+    const Scene& S; vector<size_t> ends;  // ends: where the walls of each room stop in the list of triangles
+    vector<vector<Light>> near_; vector<int16_t> cell; V lo, hi; int nx, ny, nz; Sky sky;
     explicit Baker(const Scene& s) : S(s) {
         lo = V(1e9f); hi = V(-1e9f); for (auto& r : rooms) lo = mn(lo, r.lo - V(100)), hi = mx(hi, r.hi + V(100)); nx = int((hi.x - lo.x) / 50) + 1; ny = int((hi.y - lo.y) / 50) + 1; nz = int((hi.z - lo.z) / 50) + 1; cell.assign(size_t(nx) * ny * nz, -1);
 #pragma omp parallel for
@@ -58,16 +59,32 @@ struct Baker {
 #pragma omp parallel
         { vector<int> m(rooms.size(), 0);
 #pragma omp for schedule(dynamic, 64)
-            for (int i = 0; i < rays; i++) { Dice q{uint32_t(i * 7919 + r * 7907 + 3) | 1}; for (int k = 0; k < 5; k++) q(); V o = R.lo + V(q(), q(), q()) * (R.hi - R.lo), d; float c = (2 * q() - 1) * (i & 1 ? .25f : 1.f), a = q() * 2 * PI, s = std::sqrt(1 - c * c); d = V(std::cos(a) * s, std::sin(a) * s, c); float far = 26000; S.tree.hit(o, d, far); int last = -1; for (float t = 0; t < far; t += 40) { int k = room(o + d * t); if (k >= 0 && k != last) m[k]++, last = k; } }
+            for (int i = 0; i < rays; i++) { Dice q{uint32_t(i * 7919 + r * 7907 + 3) | 1}; for (int k = 0; k < 5; k++) q(); V o = R.lo + V(q(), q(), q()) * (R.hi - R.lo), d; float c = (2 * q() - 1) * (i & 1 ? .25f : 1.f), a = q() * 2 * PI, s = std::sqrt(1 - c * c); d = V(std::cos(a) * s, std::sin(a) * s, c); float far = 26000; int hit = S.tree.hit(o, d, far), last = -1; for (float t = 0; t < far; t += 40) { int k = room(o + d * t); if (k >= 0 && k != last) m[k]++, last = k; }
+                if (hit >= 0) for (size_t k = 0; k < ends.size(); k++) if (S.solid[hit] < int(ends[k])) { if (int(k) != last) m[k]++; break; } }  // the outside of a house belongs to it as well
 #pragma omp critical
             for (size_t k = 0; k < m.size(); k++) n[k] += m[k]; }
         for (size_t k = 0; k < n.size(); k++) if (n[k] > rays / 40000 || int(k) == r) fprintf(f, "%zu ", k); fprintf(f, "\n");
     }
 };
 inline void bake(const vector<Shell>& shells, int part, int spp, int pspp, float step, bool only) {
-    double t0 = omp_get_wtime(); Scene S; S.ready(); S.book(); for (auto& s : shells) S.add(s); std::map<string, Kit> have; int n = 0; for (auto& s : spots) { auto it = have.find(s.piece); if (it == have.end()) { it = have.emplace(s.piece, Kit(1)).first; for (int l : {1, 2, 0}) if (Scene::load("Saved/Kit/" + s.piece + "_" + std::to_string(l) + ".kit", it->second)) break; } if (it->second.v.size()) S.add(it->second, s.at, false), n++; } printf("  %d pieces cast shadows\n", n); S.close(); Baker B(S); printf("  ready %.0fs\n", omp_get_wtime() - t0); fflush(stdout);
+    double t0 = omp_get_wtime(); Scene S; S.ready(); S.book(); vector<size_t> ends; for (auto& s : shells) S.add(s), ends.push_back(S.t.size()); std::map<string, Kit> have; int n = 0; for (auto& s : spots) { auto it = have.find(s.piece); if (it == have.end()) { it = have.emplace(s.piece, Kit(1)).first; for (int l : {1, 2, 0}) if (Scene::load("Saved/Kit/" + s.piece + "_" + std::to_string(l) + ".kit", it->second)) break; } if (it->second.v.size()) S.add(it->second, s.at, false), n++; } printf("  %d pieces cast shadows\n", n); S.close(); Baker B(S); B.ends = ends; printf("  ready %.0fs\n", omp_get_wtime() - t0); fflush(stdout);
     B.beams("Saved/World/web/beams.bin", 60); if (only) return;
     FILE* f = fopen("Saved/World/web/sees.txt", "wb"); for (size_t r = 0; r < rooms.size(); r++) B.sees(f, int(r), 160000); fclose(f); printf("  who sees whom %.0fs\n", omp_get_wtime() - t0); fflush(stdout);
     f = fopen("Saved/World/web/probes.tmp", "wb"); int h[2] = {0x424F5250, int(rooms.size())}; fwrite(h, 4, 2, f); for (size_t r = 0; r < rooms.size(); r++) B.probes(f, int(r), pspp, step); fclose(f); rename("Saved/World/web/probes.tmp", "Saved/World/web/probes.bin"); printf("  probes %.0fs\n", omp_get_wtime() - t0); fflush(stdout);
     for (size_t r = 0; r < rooms.size(); r++) { B.map(shells[r], int(r), part, spp); printf("  %s %d %.0fs\n", rooms[r].name.c_str(), shells[r].size / part, omp_get_wtime() - t0); fflush(stdout); }
+}
+// Which faces of the walls look the wrong way? Whoever stands in a room must only ever see the fronts of faces: an engine shows nothing
+// of a face that looks away, and a light map calculated for it is the light behind the wall. The eyes are those of a person standing on the floor, room by room.
+inline int faces(const vector<Shell>& shells) {
+    Scene S; S.ready(); S.book(); vector<array<int, 2>> who; for (size_t r = 0; r < shells.size(); r++) { size_t n = S.t.size(); S.add(shells[r]); for (size_t k = n; k < S.t.size(); k++) who.push_back({int(r), int(k - n)}); } S.close(); int bad = 0;
+    for (size_t r = 0; r < shells.size(); r++) { const Room& R = rooms[r]; const int N = 3600, M = 24; std::map<array<int, 2>, array<float, 5>> by; int seen = 0;
+#pragma omp parallel for schedule(dynamic, 64)
+        for (int i = 0; i < N; i++) { Dice q{uint32_t(i * 7919 + r * 104729 + 11) | 1}; for (int k = 0; k < 5; k++) q(); V o = R.lo + V(q(), q(), 0) * (R.hi - R.lo) + V(0, 0, 150); { float far = 400; int n = S.tree.hit(o, V(0, 0, -1), far); if (n < 0) continue; const Tri& t = S.t[S.solid[n]]; if (cross(S.p[t[2]] - S.p[t[0]], S.p[t[1]] - S.p[t[0]]).z <= 0) continue; o.z -= far - 5; float up = 165; if (S.tree.hit(o, V(0, 0, 1), up) >= 0) continue; o.z += 160; bool tight = false; for (int k = 0; k < 8 && !tight; k++) { float near_ = 24; tight = S.tree.hit(o, V(std::cos(k * PI / 4), std::sin(k * PI / 4), 0), near_) >= 0; } if (tight) continue; }  // inside a pillar nobody looks out
+            array<int, 2> hit[M]; V at[M]; float far_[M]; int back = 0, all = 0;
+            for (int k = 0; k < M; k++) { float z = 2 * q() - 1, a = 2 * PI * q(), s = std::sqrt(1 - z * z); V d(std::cos(a) * s, std::sin(a) * s, z); float far = 60000; int n = S.tree.hit(o, d, far); hit[k] = {-1, -1}; if (n < 0) continue; const Tri& t = S.t[S.solid[n]]; all++; if (dot(cross(S.p[t[2]] - S.p[t[0]], S.p[t[1]] - S.p[t[0]]), d) <= 0) continue; back++; auto w = who[S.solid[n]]; hit[k] = {w[0], shells[w[0]].t[w[1]][3]}; at[k] = o + d * far; far_[k] = far; }
+            if (back * 5 > all * 4) continue;  // inside a wall
+#pragma omp critical
+            { seen += all; for (int k = 0; k < M; k++) if (hit[k][0] >= 0) { auto& b = by[hit[k]]; b[0]++; b[1] = at[k].x; b[2] = at[k].y; b[3] = at[k].z; b[4] = far_[k]; } } }
+        for (auto& [w, b] : by) if (b[0] * 20000 > seen) { bad++; printf("  from %-12s %-12s of %-12s %6.3f%% of the view, one at %.0f %.0f %.0f\n", R.name.c_str(), SURF[w[1]].name, rooms[w[0]].name.c_str(), b[0] * 100 / max(1, seen), b[1], b[2], b[3]); } }
+    printf("%d kinds of faces look the wrong way\n", bad); return bad > 0;
 }

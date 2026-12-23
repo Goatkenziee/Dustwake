@@ -11,7 +11,7 @@ static void Soak(bool Hospital,int Seed,double Length,bool Raw=true){
     R.Run(.1);UWalkMap::Of(R.Mode)->Finish();R.Mode->Raw=Raw;
     R.Join(true);auto* P=R.Man(0);P->Enter(0,0,0,0,0,false);P->Maximum=P->Hp=2000000000;R.Run(6);
     auto* S=ARaidState::Of(R.Mode);const auto* Map=UWalkMap::Of(R.Mode);
-    struct Track{FVector At,Was;double Still=0,Longest=0,Walked=0,Off=0;int Crew=0,Cargo=0,Kills=0,Downs=0,Life=-1;bool Down=false;double Out=-1;int Hp=0;ACourierMind::EJob Job;double Jobs[9]={};FVector Way[12];std::string How[12];int Steps=0;bool Under=false;FVector StuckAt;ACourierMind::EJob StuckIn=ACourierMind::Idle;};
+    struct Track{FVector At,Was;double Still=0,Longest=0,Walked=0,Off=0;int Crew=0,Cargo=0,Kills=0,Downs=0,Life=-1;bool Down=false;double Out=-1;int Hp=0;ACourierMind::EJob Job;double Jobs[9]={};FVector Way[12];std::string How[12];int Steps=0,Low=0;FVector StuckAt;ACourierMind::EJob StuckIn=ACourierMind::Idle;};
     std::map<ARunner*,Track> All;for(auto* M:R.Find<ARunner>())if(M->Active&&M!=P){auto& T=All[M];T.At=T.Was=M->GetActorLocation();T.Crew=M->CrewId;}
     const size_t Guards=R.Find<ASentry>().size();
     int Out=0,Lost=0,Cargo=0,ByMen=0,ByGuards=0;double Clock=0,Wall=Bench::Edge?0:0;
@@ -29,8 +29,7 @@ static void Soak(bool Hospital,int Seed,double Length,bool Raw=true){
                 {FHitResult H;if(R.W->SweepSingleByChannel(H,M->GetActorLocation(),M->GetActorLocation()+FVector(0,0,.5),FQuat::Identity,ECC_Pawn,FCollisionShape::MakeCapsule(M->GetCapsuleComponent()->GetScaledCapsuleRadius(),M->GetCapsuleComponent()->GetScaledCapsuleHalfHeight()),FCollisionQueryParams(NAME_None,false,M))&&H.bStartPenetrating){
                     const auto* Mesh=Cast<UStaticMeshComponent>(H.GetComponent());T.How[s]+=Text(" IN %s/%s by %.1f to %.2f %.2f %.2f",H.GetActor()?Bench::Narrow(*H.GetActor()->GetClass()->GetName()).c_str():"-",Mesh&&Mesh->GetStaticMesh()?Bench::Narrow(*Mesh->GetStaticMesh()->GetName()).c_str():"-",H.PenetrationDepth,H.Normal.X,H.Normal.Y,H.Normal.Z);}}
                 const bool Under=n>=0&&Map->Spot(n).Z-F.Z>45&&FVector::Dist2D(Map->Spot(n),F)<140&&!C->IsFalling();
-                if(Under&&!T.Under){Buried++;Trace+=Text("%6.1f crew %d UNDER THE FLOOR at %.0f %.0f %.0f, the floor is at %.0f. The way there:\n",Clock+k*.1,T.Crew,F.X,F.Y,F.Z,Map->Spot(n).Z);for(int j=std::max(0,T.Steps-12);j<T.Steps;j++)Trace+=Text("        %.0f %.0f %.0f %s\n",T.Way[j%12].X,T.Way[j%12].Y,T.Way[j%12].Z,T.How[j%12].c_str());}
-                T.Under=Under;
+                T.Low=Under?T.Low+1:0;if(T.Low==5){Buried++;Trace+=Text("%6.1f crew %d UNDER THE FLOOR at %.0f %.0f %.0f, the floor is at %.0f. The way there:\n",Clock+k*.1,T.Crew,F.X,F.Y,F.Z,Map->Spot(n).Z);for(int j=std::max(0,T.Steps-12);j<T.Steps;j++)Trace+=Text("        %.0f %.0f %.0f %s\n",T.Way[j%12].X,T.Way[j%12].Y,T.Way[j%12].Z,T.How[j%12].c_str());}
             }
         }
         Clock+=1;P->TimeLeft=1e6;P->Hp=P->Maximum;

@@ -10,14 +10,14 @@ in vec3 P,N,A0,A1,A2,A3;in vec4 T;in vec2 U;out vec4 O;uniform sampler2D fc,fs,f
 // How much of the surroundings a surface gives back: the usual fit for the whole lobe instead of one direction.
 vec3 give(vec3 f0,float r,float c){vec4 a=vec4(-1.,-.0275,-.572,.022)*r+vec4(1.,.0425,1.04,-.04);float q=min(a.x*a.x,exp2(-9.28*c))*a.x+a.y;vec2 k=vec2(-1.04,1.04)*q+a.zw;return f0*k.x+k.y;}
 void main(){vec3 n0=normalize(N),v=normalize(eye-P);vec4 c=texture(fc,U),s=texture(fs,U);vec2 e=texture(fe,U).rg;Air q0=Air(A0,A1,A2,A3);
-  if(clear>.5){if(!gl_FrontFacing)n0=-n0;float f=clamp(dot(n0,v),0.,1.),dirt=e.g*.6;vec3 E=from(q0,n0)+lift,d=vec3(.30,.26,.20);
+  if(clear>.5){if(!gl_FrontFacing)n0=-n0;float f=clamp(dot(n0,v),0.,1.),dirt=e.g*.6;vec3 E=from(q0,n0)+lift+held(n0),d=vec3(.30,.26,.20);
     vec3 k=mirror(P,n0,v,.05,E)*give(vec3(.045),.05,f)+d*E*dirt+lamps(P,n0,v,d*dirt,vec3(.045),.09);O=vec4(k+core.rgb*max(core.a,0.)*.05,clamp(dirt+.05+.45*pow(1.-f,3.),0.,.92));return;}
   vec3 t=T.xyz-n0*dot(T.xyz,n0);t*=inversesqrt(max(dot(t,t),1e-12));vec3 b=cross(n0,t)*T.w;vec2 m=s.xy*2.-1.;vec3 n=normalize(t*m.x+b*m.y+n0*sqrt(max(.03,1.-dot(m,m))));
   float w=dot(n,v);if(w<.03)n=normalize(n+v*(.06-w));w=clamp(dot(n,v),.02,1.);
   vec3 col=pow(c.rgb,vec3(2.2));float open=c.a,metal=s.w,R=clamp(s.z,.06,1.);vec3 dx=dFdx(n),dy=dFdy(n);R=sqrt(min(1.,R*R+min(.09,.25*(dot(dx,dx)+dot(dy,dy)))));
-  vec3 f0=mix(vec3(.04),col,metal),d=col*(1.-metal),E=from(q0,n)+lift;float way=clamp(pow(w+open,exp2(-16.*R-1.))-1.+open,0.,1.);
-  vec3 o=d*E*mix(.28,1.,open)+(plain>.5?f0*E*open:mirror(P,n,v,R,E)*give(f0,R,w)*way)+lamps(P,n,v,d,f0,R)*mix(.35,1.,open);
-  o+=core.rgb*max(core.a,0.)*e.r*5.;float h=clamp(heat,0.,1.)*e.g;o+=vec3(1.,.14+.42*h,.02+.20*h*h)*h*h*6.;O=vec4(o,1.);}`;
+  vec3 f0=mix(vec3(.04),col,metal),d=col*(1.-metal),E=from(q0,n)+lift+held(n);float way=clamp(pow(w+open,exp2(-16.*R-1.))-1.+open,0.,1.);
+  vec3 o=d*E*mix(.28,1.,open)+(plain>.5?f0*E*open:mirror(P,n,v,R,E)*give(f0,R,w)*way)+lamps(P,n,v,d,f0,R)*mix(.35,1.,open)+gleam(n,v,f0,R)*mix(.2,1.,open);
+  o+=core.rgb*max(core.a,0.)*e.r*2.3;float h=clamp(heat,0.,1.)*e.g;o+=vec3(1.,.14+.42*h,.02+.20*h*h)*h*h*6.;O=vec4(o,1.);}`;
 // Two files become three pictures. The grey sheet: normal right, normal down, roughness, then metal | openness over glow | heat.
 GLSL.forgeCopy=GLSL.head+`layout(location=0)out vec4 A;layout(location=1)out vec4 B;uniform sampler2D a,b;uniform float side,part;
 float g(float x,float y){return texelFetch(b,ivec2(gl_FragCoord.xy)+ivec2(x*side,y*side),0).r;}
@@ -45,7 +45,7 @@ Object.assign(Renderer.prototype,{
   try{const [c,b]=await Promise.all(['c','s'].map(k=>this.picture(`${this.base}forge_${s.name}_${k}${n}.webp`)));this.forgeNew=(this.forgeNew||[]);this.forgeNew.push({s,c,b});}catch(e){console.warn(s.name,String(e));s.asked=false;}},
  forgeSettle(){const q=this.forgeNew&&this.forgeNew.shift();if(!q)return;const g=this.g;q.s.sharp=this.forgeSkin(q.c,q.b);const L=this.irons_.filter(s=>s.sharp).sort((a,b)=>a.last-b.last),most=this.opt.pictures>600?4:2;
   while(L.length>most){const o=L.shift();if(o===q.s)continue;for(const k of 'CSE')g.deleteTexture(o.sharp[k]);o.sharp=null;o.asked=false;}},
- irons(cam,S,own){const list=(this.iron||[]).filter(j=>!!(j.fl&1)===own);if(!list.length)return;const g=this.g,D=S.draws,K=S.looks,u=this.use('forge'),show=[];this.common(u,cam,false);g.bindVertexArray(this.vao.forged);if(u.lift)g.uniform1f(u.lift,own?.012:.004);
+ irons(cam,S,own){const list=(this.iron||[]).filter(j=>!!(j.fl&1)===own);if(!list.length)return;const g=this.g,D=S.draws,K=S.looks,u=this.use('forge'),show=[];this.common(u,cam,false);g.bindVertexArray(this.vao.forged);if(u.lift)g.uniform1f(u.lift,own?.012:.004);this.shoulder(u,cam,own);
   for(const j of list){const o=j.o,m=j.m,s=Math.max(len3([D[o+8],D[o+9],D[o+10]]),1),far=len3(sub(j.p,cam.p)),size=Math.hypot(m.hi[0]-m.lo[0],m.hi[1]-m.lo[1],m.hi[2]-m.lo[2])*s;if(!own&&(far>9000||size/Math.max(far,1)<.0016||!cam.sees(j.p,size)))continue;
    if(j.room===undefined)j.room=this.roomAt(own?cam.p:j.p);if(!own&&j.room>=0&&!this.seen.includes(j.room))continue;const big=this.irons_[m.set].name==='vielle',lv=own?0:far<(big?900:420)?0:far<(big?2300:1100)?1:2;show.push([m.set,Math.max(0,j.room),j,m.lod[Math.min(lv,m.lod.length-1)],own||far<(big?1500:260)]);}
   show.sort((a,b)=>a[0]-b[0]||a[1]-b[1]);
