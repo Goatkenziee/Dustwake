@@ -6,7 +6,7 @@ set -e; cd "$(dirname "$0")/../.."; what=${1:-all}; out=Saved/Web/page; mkdir -p
 want(){ [ "$what" = all ] || [ "$what" = "$1" ]; }
 if want code; then [ -n "$EMSDK" ] && . "$EMSDK/emsdk_env.sh" >/dev/null 2>&1; make -s -k -f Bench/web/Makefile -j"${JOBS:-4}" all; fi
 if want data; then python3 Bench/web/pack.py; [ -f $out/data/sounds.json ] || python3 Bench/web/sounds.py; fi
-want page || want walk || want data && { cp Bench/web/page/* $out/; git ls-files Content | grep -v '\.dwpcm$\|\.dws$' > $out/data/content.txt; cp Bench/later.txt $out/data/; cp CREDITS.txt $out/data/credits.txt; }
+want page || want walk || want data || want code && { cp Bench/web/page/* $out/; git ls-files Content | grep -v '\.dwpcm$\|\.dws$' > $out/data/content.txt; cp Bench/later.txt $out/data/; cp CREDITS.txt $out/data/credits.txt; }
 if want walk; then node Bench/web/walk.js; fi
 rm -f $out/data/*.bin $out/data/world.json
 bytes=$(cd $out && cat game.wasm data/*.txt data/*.webp data/*.mp3 | wc -c); sed -i "s/data-bytes=\"[0-9]*\"/data-bytes=\"$bytes\"/" $out/index.html

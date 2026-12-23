@@ -8,6 +8,7 @@
 #include "Walk.h"
 #undef private
 #include "../tests/stage.h"
+#include "Haul.h"
 #include <unordered_set>
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Components/PoseableMeshComponent.h"
@@ -59,7 +60,9 @@ WEB int dw_draw(){
     const FVector From=Me&&Me->PlayerCameraManager?Me->PlayerCameraManager->View_.Location:FVector(0,0,0);
     for(size_t a=0;a<Game->W->All_.size();a++){auto* A=Game->W->All_[a];if(A->Dead_||A->IsHidden())continue;
         for(int k=0;k<A->Parts_.Num();k++){auto* C=A->Parts_[k];if(C->Dead_||!C->Live_)continue;
-            if(auto* L=Cast<UPointLightComponent>(C)){if(Fixed.count(L)||L->Intensity<=1||!L->IsVisible())continue;const FVector p=L->GetComponentLocation();if(FVector::Dist(p,From)>5200)continue;const FLinearColor c=FLinearColor(L->LightColor);for(double v:{p.X,p.Y,p.Z,double(L->AttenuationRadius),double(c.R),double(c.G),double(c.B),double(L->Intensity)})Lamps.push_back(float(v));continue;}
+            if(auto* L=Cast<UPointLightComponent>(C)){if(Fixed.count(L)||L->Intensity<=1||!L->IsVisible())continue;const FVector p=L->GetComponentLocation();if(FVector::Dist(p,From)>5200)continue;const FLinearColor c=FLinearColor(L->LightColor);const auto* Cone=Cast<USpotLightComponent>(L);const FVector d=L->GetForwardVector();const double Per=L->IntensityUnits==ELightUnits::Candelas?625:1;
+                // 16 numbers: place, reach, colour, strength, direction, edge of the cone (-2: all round), strength that needs a shadow (1: the lamp of whoever looks)
+                for(double v:{p.X,p.Y,p.Z,double(L->AttenuationRadius),double(c.R),double(c.G),double(c.B),double(L->Intensity)*Per,d.X,d.Y,d.Z,Cone?std::cos(Cone->OuterConeAngle*PI/180):-2.,Cone&&A==static_cast<AActor*>(Me->GetPawn())?1.:0.,0.,0.,0.})Lamps.push_back(float(v));continue;}
             auto* P=Cast<UMeshComponent>(C);if(!P||Level.count(P)||!Shown(P))continue;
             const bool Hand=P->FirstPersonPrimitiveType==EFirstPersonPrimitiveType::FirstPerson;const float Flag=(Hand?1:0)+(P->CastShadow?0:2);
             auto Add=[&](const std::string& Name,int Look,float F,int B0,int Bn,const FTransform& T){Draws.push_back(float(Id(Name)));Draws.push_back(float(Look));Draws.push_back(F);Draws.push_back(float(B0));Draws.push_back(float(Bn));for(int i=0;i<3;i++)Draws.push_back(0);Put(Draws,T);};
@@ -72,10 +75,11 @@ WEB int dw_draw(){
     return int(Draws.size()/20);
 }
 // Texts and shapes of the screen: 24 numbers each, the words behind each other in one string.
+static int Cut(const std::wstring& Name){static const wchar_t* All[]={L"Regular",L"Medium",L"SemiBold",L"Bold",L"TypedRegular",L"TypedBold"};for(int i=0;i<6;i++)if(Name==All[i])return i;return 1;}
 WEB int dw_hud(){
     Hud.clear();Words.clear();if(!Me||!Me->MyHUD)return 0;auto* H=Me->MyHUD.Get();if(!H->Canvas)H->Canvas=NewObject<UCanvas>();auto* C=H->Canvas.Get();C->ClipX=C->SizeX=Bench::Wide;C->ClipY=C->SizeY=Bench::High;C->Ink_.clear();
     try{H->DrawHUD();}catch(const std::exception& e){std::printf("hud: %s\n",e.what());}
-    for(auto& i:C->Ink_){auto p=[&](double v){Hud.push_back(float(v));};p(i.K);for(auto* v:{&i.A,&i.B,&i.C}){p(v->X);p(v->Y);}for(auto* c:{&i.Tint,&i.Tint2,&i.Tint3}){p(c->R);p(c->G);p(c->B);p(c->A);}p(i.Size);p((i.Mid?1:0)+(i.MidY?2:0)+(i.Shadow?4:0)+(i.Add?8:0));p(i.Turn);const std::string t=Bench::Narrow(i.Text);p(double(Words.size()));p(double(t.size()));Words+=t;}
+    for(auto& i:C->Ink_){auto p=[&](double v){Hud.push_back(float(v));};p(i.K);for(auto* v:{&i.A,&i.B,&i.C}){p(v->X);p(v->Y);}for(auto* c:{&i.Tint,&i.Tint2,&i.Tint3}){p(c->R);p(c->G);p(c->B);p(c->A);}p(i.Size);p((i.Mid?1:0)+(i.MidY?2:0)+(i.Shadow?4:0)+(i.Add?8:0)+16*(i.Own?Cut(i.Face)+1:0));p(i.Turn);const std::string t=Bench::Narrow(i.Text);p(double(Words.size()));p(double(t.size()));Words+=t;}
     return int(Hud.size()/24);
 }
 WEB const float* dw_floats(int k){switch(k){case 0:return Draws.data();case 1:return Bones.data();case 2:return Looks.data();case 3:return Lamps.data();case 4:return Eye.data();case 5:return Hud.data();default:return Mix.data();}}
@@ -91,4 +95,10 @@ WEB int dw_sound(int Frames){
 WEB void dw_enter(int Crew){if(auto* R=Me?Cast<ARunner>(Me->GetPawn()):nullptr)R->Enter(0,0,0,Crew,0,false);}
 // For pictures: puts the courier somewhere and turns the head.
 WEB void dw_place(float x,float y,float z,float Yaw,float Pitch){auto* R=Me?Cast<ARunner>(Me->GetPawn()):nullptr;if(!R)return;R->SetActorLocation(FVector(x,y,z));R->SetActorRotation(FRotator(0,Yaw,0));Me->SetControlRotation(FRotator(Pitch,Yaw,0));R->GetCharacterMovement()->Velocity=FVector::ZeroVector;}
+WEB void dw_thumbs(int On){if(Me)Me->Thumbs=On!=0;}
 WEB void dw_pick(int n){if(Me){Me->WaitInput=0;Me->Pick(n);}}
+WEB void dw_page(int n){if(Me)Me->Page(n);}
+// For pictures: a courier who has been in there before, and a run that went one way or the other.
+WEB void dw_past(int Won){if(!Me)return;auto* P=Me->Profile.Get();P->Scrip=1284;P->Coils=4;P->Exits=17;P->Freed=0b000100101;P->Armor=2;P->Pockets=1;P->RushLevel=1;P->OxideLevel=2;P->Store.Init(0,Haul::Count);P->Bank=0;P->Shelf=0;FRandomStream Dice(11);
+    for(int i=0;i<34;i++){const int T=FMath::Min(Dice.RandHelper(Haul::Count),Dice.RandHelper(Haul::Count+6))%Haul::Count;P->Store[T]++;P->Bank+=Haul::Worth(uint8(T));P->Shelf|=int64(1)<<T;}
+    Me->Brought={3,7,7,19,28,41,12};Me->Earned=0;for(uint8 T:Me->Brought)Me->Earned+=Haul::Worth(T);Me->New=(int64(1)<<28)|(int64(1)<<41);Me->Success=Won!=0;Me->Completed=Won!=0;Me->Fragged=6;Me->Recovered=7;}

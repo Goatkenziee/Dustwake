@@ -21,6 +21,9 @@
 *.npz filter=lfs diff=lfs merge=lfs -text
 *.mhclo filter=lfs diff=lfs merge=lfs -text
 
+# The two typefaces are small and stay ordinary files
+*.ttf -text
+
 *.dws filter=lfs diff=lfs merge=lfs -text
 *.bin filter=lfs diff=lfs merge=lfs -text
 

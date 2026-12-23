@@ -47,7 +47,7 @@ void ASentry::Strike(ARunner* Source,float HowMuch){
     if(Hull>0)Drift*=.63;
     if(Grade==3&&Hull>0&&Hull<=540&&!Rage){
         Rage=true;Spark(GetActorLocation(),Source->GetActorLocation(),3);
-        Source->Message(TEXT("Bellmother    /    Second call"),-1);
+        Source->Message(TEXT("The Bellmother calls again."),-1);
         Wait=FMath::Max(.31f,Wait*.45f);
         for(TActorIterator<ASentry> It(GetWorld());It;++It)if(*It!=this)It->Listen(Source->GetActorLocation(),4300);
     }
@@ -55,7 +55,7 @@ void ASentry::Strike(ARunner* Source,float HowMuch){
         if(!Hollow)for(TActorIterator<ADistrict> It(GetWorld());It;++It){It->GreenSignal(GetActorLocation(),Grade==3);break;}
         Source->Kills++;
         Source->Boss|=Grade==3||(Grade==2&&Source->ContractId!=6);
-        if(!Hollow)Source->Message(FString::Printf(TEXT("Green flare   /   Recover %s"),Reclaim::Identity(Mind)),-1);
+        if(!Hollow)Source->Message(FString::Printf(TEXT("Green light. %s is still in there."),Reclaim::Identity(Mind)),-1);
         Charge=Plume=Jam=0;Volley=0;Wave=-1;Chasing=false;Drift=FVector::ZeroVector;
         SetActorEnableCollision(false);ForceNetUpdate();SetLifeSpan(Rig?34.f:3.2f);
         if(Hollow){if(Grade==3)Source->Value+=175;return;}
@@ -221,7 +221,10 @@ void ASentry::Pursue(float D)
         if(!I->Active||I->Fading>0||(!Stage&&I->Alias))continue;
         float Gap=FVector::Dist(P,I->GetActorLocation());
         if(I->FastRun&&Gap<2510)Listen(I->GetActorLocation(),2510);
-        const float Reach=Queen?4200.f:Heard>0?4100.f:I->bIsCrouched?1150.f:2150.f+Grade*490.f;
+        float Reach=Queen?4200.f:Heard>0?4100.f:I->bIsCrouched?1150.f:2150.f+Grade*490.f;
+        // A lamp is seen from far away. Without one a dark room hides whoever stands in it.
+        if(I->LampOn)Reach=FMath::Max(Reach*1.34f,I->bIsCrouched?2150.f:0.f);
+        else if(const auto* In=Site::Hospital&&Heard<=0?Site::RoomAt(I->GetActorLocation()):nullptr;In&&In->Dark)Reach*=.58f;
         if(Gap>Best||Gap>Reach)continue;
         FHitResult H;
         if(GetWorld()->LineTraceSingleByChannel(H,Lookout,I->GetActorLocation(),ECC_Visibility,FCollisionQueryParams(NAME_None,false,this))&&H.GetActor()!=*I)continue;

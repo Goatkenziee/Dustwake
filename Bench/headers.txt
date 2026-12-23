@@ -122,6 +122,7 @@ CanvasItem.h = FCanvasTextItem FCanvasTileItem FCanvasTriangleItem FCanvasLineIt
 CanvasTypes.h = FCanvas
 Styling/CoreStyle.h = FCoreStyle
 Fonts/SlateFontInfo.h = FSlateFontInfo
+Fonts/CompositeFont.h = FCompositeFont FStandaloneCompositeFont FTypeface EFontHinting EFontLoadingPolicy
 DynamicMesh/DynamicMesh3.h = FDynamicMesh3
 DynamicMesh/DynamicMeshAttributeSet.h = FDynamicMeshAttributeSet
 StaticMeshAttributes.h = FStaticMeshAttributes FMeshDescription

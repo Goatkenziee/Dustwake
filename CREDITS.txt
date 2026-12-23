@@ -564,6 +564,17 @@ https://polyhaven.com/a/weed_plant_02
 Worn Metal Rack  |  Luca B
 https://polyhaven.com/a/worn_metal_rack
 
+Typefaces
+
+Barlow Condensed  |  Copyright 2017 The Barlow Project Authors
+https://github.com/jpt/barlow
+
+Courier Prime  |  Copyright 2015 The Courier Prime Project Authors
+https://github.com/quoteunquoteapps/CourierPrime
+
+Both are used under the SIL Open Font License, Version 1.1. The full text lies
+beside the files in Content/Type and at https://openfontlicense.org
+
 Credit and permission notice for the adaptation source
 
 MIT License

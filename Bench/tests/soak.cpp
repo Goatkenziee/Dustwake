@@ -2,7 +2,9 @@
 // The numbers say whether the place is alive: how many get out, how many fall and to whom, how much is carried away, who stands around stuck.
 #include "stage.h"
 #include "Raid.h"
+#define private public
 #include "Mind.h"
+#undef private
 using namespace Stage;
 static void Soak(bool Hospital,int Seed,double Length,bool Raw=true){
     Raid R(NM_ListenServer,Hospital,TEXT("?Bots=1"));FMath::RandInit(Seed);
@@ -32,7 +34,8 @@ static void Soak(bool Hospital,int Seed,double Length,bool Raw=true){
                 Trace+=Text("     STUCK %s feet %.0f %.0f %.0f map %.0f %.0f %.0f gap %.0f goal %.0f %.0f %.0f way %d/%d",M->GetName().Len()?"":"",F.X,F.Y,F.Z,n<0?0:Map->Spot(n).X,n<0?0:Map->Spot(n).Y,n<0?0:Map->Spot(n).Z,n<0?0:Map->Gap(n),Mind->Trail.Goal.X,Mind->Trail.Goal.Y,Mind->Trail.Goal.Z,Mind->Trail.Next,Mind->Trail.Way.Num());
                 if(Mind->Trail.Next<Mind->Trail.Way.Num()){const FVector W=Mind->Trail.Way[Mind->Trail.Next];Trace+=Text(" next %.0f %.0f %.0f",W.X,W.Y,W.Z);}
                 Trace+=" free";for(int q=0;q<8;q++){FHitResult H;const FVector Dir(FMath::Cos(q*PI/4),FMath::Sin(q*PI/4),0);const bool B=R.W->SweepSingleByObjectType(H,A+FVector(0,0,24),A+FVector(0,0,24)+Dir*150,FQuat::Identity,FCollisionObjectQueryParams(ECC_WorldStatic),FCollisionShape::MakeCapsule(34,70),FCollisionQueryParams(NAME_None,false,M));Trace+=Text(" %.0f",B?H.Distance:150);}
-                Trace+=Text(" speed %.0f job %d pace %.1f lost %d\n",M->GetVelocity().Size2D(),Mind->Job,Mind->Pace,Mind->Trail.Lost);}if(T.Still>T.Longest){T.Longest=T.Still;T.StuckAt=A;T.StuckIn=Mind->Job;}}else{T.Still=0;T.Was=A;}
+                Trace+=Text(" speed %.0f job %d pace %.1f lost %d\n",M->GetVelocity().Size2D(),Mind->Job,Mind->Pace,Mind->Trail.Lost);}if(T.Still>=6&&T.Still<30){auto* C=M->GetCharacterMovement();int Near=0;double Closest=999;for(auto* O:R.Find<ARunner>())if(O!=M&&O->Active){const double Q=FVector::Dist(O->GetActorLocation(),A);if(Q<Closest)Closest=Q;Near+=Q<200;}
+                Trace+=Text("       .. %.0f at %.1f %.1f %.1f mode %d half %.0f v %.0f %.0f %.0f pace %.1f stuck %.1f pinned %.1f thin %.1f loose %.1f made %.0f roam %.1f way %d/%d job %d near %d %.0f skid %.1f reel %.1f lift %.1f crouch %d\n",Clock,A.X,A.Y,A.Z,int(C->MovementMode),M->GetCapsuleComponent()->GetScaledCapsuleHalfHeight(),M->GetVelocity().X,M->GetVelocity().Y,M->GetVelocity().Z,Mind->Pace,Mind->Stuck,Mind->Pinned,Mind->Thin,Mind->Loose,Mind->Made,Mind->Roam,Mind->Trail.Next,Mind->Trail.Way.Num(),int(Mind->Job),Near,Closest,M->Skid,M->ReelTime,M->Lift,int(M->bIsCrouched));}if(T.Still>T.Longest){T.Longest=T.Still;T.StuckAt=A;T.StuckIn=Mind->Job;}}else{T.Still=0;T.Was=A;}
             if(Map->At(A-FVector(0,0,M->GetCapsuleComponent()->GetScaledCapsuleHalfHeight()-6))<0)T.Off+=1;
             if(M->Fading>0&&!T.Down){T.Downs++;T.Down=true;Trace+=Text("%4.0f crew %d down, %s\n",Clock,T.Crew,Cast<ARunner>(M->HurtBy.Get())?"courier":M->HurtBy.IsValid()?"guard":"?");}else if(M->Fading<=0&&T.Down){T.Down=false;Trace+=Text("%4.0f crew %d on their feet again\n",Clock,T.Crew);}
             T.Cargo=M->Cargo;T.Hp=M->Hp;

@@ -30,7 +30,7 @@ public:
 
     int32 At(const FVector& Feet,double Girth=34,int32 With=-1) const;           // the nearest place on connected ground, or -1. With: one that can be reached from there
     int32 Stand(const FVector& Feet,double Girth=34) const;                      // the same for somebody who is there now: never a place behind a wall
-    bool Straight(const FVector& From,const FVector& To,double Girth) const;     // can it be walked without a turn?
+    bool Straight(const FVector& From,const FVector& To,double Girth,bool Roomy=false) const;      // Roomy: not through a gap as narrow as a body     // can it be walked without a turn?
     bool Route(const FVector& From,const FVector& To,double Girth,TArray<FVector>& Way) const;
     bool Stroll(const FVector& Home,double Reach,double Girth,FRandomStream& Dice,FVector& Out) const;   // somewhere to wander to
     // How far a sound has to travel through open doors. Door is where it comes from for the listener at B.
@@ -78,6 +78,7 @@ struct FTrail {
     double Best=1e9;                                    // the shortest rest of the way so far, and for how long it has not got shorter
     bool Lost=false;                                    // there is no way there
     FVector Steer(const UWalkMap& Map,const FVector& Feet,const FVector& To,double Girth,float D);   // the direction to walk in now, flat. Zero when it has arrived
+    bool Parts(const FVector& Feet,const TArray<FVector>& Other) const;
     void Forget(){Way.Reset();Next=0;Goal=FVector(1e9);Clock=0;Held=0;Slow=0;Best=1e9;Lost=false;}
 };
 // One step of a body that is not a Character: slides along walls, climbs stairs, never leaves the floor. Feet in, feet out.

@@ -2,6 +2,7 @@
 #include "ChoirMix.h"
 #include "WrenTrack.h"
 #include "Airwave.h"
+#include "Front.h"
 #include "VoiceModule.h"
 #include "GameFramework/PlayerInput.h"
 #include "UnrealClient.h"
@@ -145,9 +146,23 @@ void ARelayPilot::Page(int32 Next){
     }else{FInputModeGameOnly Mode;SetInputMode(Mode);}
     if(auto* R=Cast<ARunner>(GetPawn())){if(WasFast||WasZoom)R->MovementFlags(false,false);WasFast=WasZoom=false;R->Zoom=false;R->StopJumping();R->UnCrouch();}
 }
+// The two copper guns grow with coils out of dead radios.
+void ARelayPilot::Upgrade(int32 Which){
+    int32& Level=Which==1?Profile->RushLevel:Profile->OxideLevel;
+    if(Level<0||Level>=3||Profile->Coils<=Level)return;
+    Profile->Coils-=Level+1;++Level;Commit();PlayLocal(TEXT("Seat0"),.44f);
+    UE_LOG(LogTemp,Display,TEXT("WIRE bench=%d tier=%d bank=%d"),Which,Level,Profile->Coils);
+}
 void ARelayPilot::Pick(int32 Item){
     const bool LiveSound=Item>=40&&Item<=48&&(Screen==0||Screen==3);
     if(!Profile||(WaitInput>0&&!LiveSound))return;
+    if(Item>=100){
+        WaitInput=.12f;
+        if(Item<=106)Crew=Item-100;
+        else if(Item==110||Item==111)Upgrade(Item-109);
+        else if(Item==112&&GetNetMode()==NM_Standalone){const FString There=Front::Elsewhere();if(!There.IsEmpty())UGameplayStatics::OpenLevel(this,FName(*There));}
+        return;
+    }
     if(Item>=50){Deck.Click(this,Item);return;}
     if(!LiveSound)WaitInput=.16f;
     auto* R=Cast<ARunner>(GetPawn());
@@ -171,7 +186,7 @@ void ARelayPilot::Pick(int32 Item){
             if(Screen==3)PreviewField(Row);
             else {
                 const TCHAR* Names[]={TEXT("Snap"),TEXT("Anvil"),TEXT("Veil"),TEXT("Scout"),TEXT("Ranger"),TEXT("Hauler"),TEXT("Signal"),TEXT("Thunder"),TEXT("Twins")};
-                Notice=FString(Row==0?TEXT("Gunfire    /    "):Row==1?TEXT("Boots    /    "):TEXT("Flare    /    "))+Names[Item-40];NoticeTime=1.52f;
+                Notice=FString(Row==0?TEXT("Gunfire: "):Row==1?TEXT("Boots: "):TEXT("Flare: "))+Names[Item-40];NoticeTime=1.52f;
             }
             break;
         }
@@ -193,7 +208,7 @@ void ARelayPilot::Pick(int32 Item){
         case 19: Profile->Music=!Profile->Music;break;
         case 20: Page(8);return;
         case 21: Muted=!Muted;return;
-        case 22: if(GetNetMode()==NM_Standalone)UGameplayStatics::OpenLevel(this,TEXT("Choir"),true,TEXT("listen"));return;
+        case 22: if(GetNetMode()==NM_Standalone)UGameplayStatics::OpenLevel(this,Site::Hospital?TEXT("/Game/Cecilia/Cecilia"):TEXT("/Game/Choir"),true,TEXT("listen"));return;
     }
     Commit();
 }
@@ -218,7 +233,7 @@ void ARelayPilot::PostProcessInput(float D,bool Paused){
     if(Tap(EKeys::F8)&&(Screen==0||Screen==3)){
         OldTake=!OldTake;
         if(Screen==3)Audition(3);
-        else{Notice=OldTake?TEXT("WREN   /   0.5 layered sound"):TEXT("WREN   /   field recordings");NoticeTime=1.55f;}
+        else{Notice=OldTake?TEXT("WREN: 0.5 layered sound"):TEXT("WREN: field recordings");NoticeTime=1.55f;}
     }
     if(Screen==6||Screen==7){
         if(WaitInput>0)return;
@@ -255,6 +270,7 @@ void ARelayPilot::PostProcessInput(float D,bool Paused){
             default:List={4,22,1};break;
         }
         if(GetNetMode()!=NM_Standalone){List.Remove(36);List.Remove(22);}
+        if(Shown.Num()&&Screen!=3){List.Reset();for(int k:Shown)List.Add(k);}
         NavIndex=(NavIndex+List.Num()+int(Next)-int(Prev))%List.Num();
         ItemFocus=List[NavIndex];
         if(South){Pick(ItemFocus);return;}
@@ -262,15 +278,11 @@ void ARelayPilot::PostProcessInput(float D,bool Paused){
         if(Screen==1){
             if(Tap(EKeys::Six))BenchGun=1;
             if(Tap(EKeys::Seven))BenchGun=2;
-            int& Level=BenchGun==1?Profile->RushLevel:Profile->OxideLevel;
-            if(Tap(EKeys::U)&&Level>=0&&Level<3&&Profile->Coils>Level){
-                Profile->Coils-=Level+1;++Level;Commit();PlayLocal(TEXT("Seat0"),.44f);
-                UE_LOG(LogTemp,Display,TEXT("WIRE bench=%d tier=%d bank=%d"),BenchGun,Level,Profile->Coils);
-            }
+            if(Tap(EKeys::U))Upgrade(BenchGun);
         }
         if(Screen==1&&Tap(EKeys::L)){Pick(50);return;}
         if(Screen==3&&(Tap(EKeys::Enter)||North)){Pick(49);return;}
-        if(Screen==1&&GetNetMode()==NM_Standalone&&(Tap(EKeys::H)||North)){Pick(36);return;}
+        if(Screen==1&&!Site::Hospital&&GetNetMode()==NM_Standalone&&(Tap(EKeys::H)||North)){Pick(36);return;}
         if(Screen==3&&(Tap(EKeys::J)||Tap(EKeys::Five)||Tap(EKeys::Gamepad_RightShoulder))){
             Bench=Tap(EKeys::Five)?0:Bench==2?1:2;
             OldTake=false;Audition(3);return;
@@ -379,6 +391,7 @@ void ARelayPilot::PostProcessInput(float D,bool Paused){
     }
     const bool Use=West&&(R->Near()||R->LiftHere()||R->PostHere()>=0||R->Disconnectable());
     if((Tap(EKeys::E)||Use)&&!NearAlly)R->Act(1);
+    if(Tap(EKeys::L)||Tap(EKeys::Gamepad_DPad_Right))R->Act(6);
     if(Tap(EKeys::Q)||Tap(EKeys::Gamepad_LeftShoulder))R->Act(2);
     if(Tap(EKeys::F)||Tap(EKeys::Gamepad_DPad_Up))R->Act(3);
     if(Tap(EKeys::R)||(West&&!Use&&!NearAlly))R->Act(4);
@@ -391,10 +404,10 @@ void ARelayPilot::PostProcessInput(float D,bool Paused){
     if(Tap(EKeys::Four))R->Act(10);
     if(Tap(EKeys::Two))R->Act(11);
     if(Tap(EKeys::Three))R->Act(12);
-    if(North||Tap(EKeys::Gamepad_DPad_Right)||Tap(EKeys::MouseScrollUp)||Tap(EKeys::MouseScrollDown)){
+    if(North||Tap(EKeys::MouseScrollUp)||Tap(EKeys::MouseScrollDown)){
         const int Order[]={3,1,2,0,4,5};
         int i=0;while(i<5&&Order[i]!=R->Chamber())++i;
-        const int Slot=Order[(i+(North||Tap(EKeys::Gamepad_DPad_Right)||Tap(EKeys::MouseScrollDown)?1:5))%6];
+        const int Slot=Order[(i+(North||Tap(EKeys::MouseScrollDown)?1:5))%6];
         R->Act(Slot>=4?13+Slot:10+Slot);
     }
     ShowMap=Down(EKeys::M)||Down(EKeys::Gamepad_Special_Left);ShowBag=Down(EKeys::Tab);
@@ -414,6 +427,7 @@ void ARelayPilot::PlayerTick(float D){
     Super::PlayerTick(D);
     if(!IsLocalController()||!Profile)return;
     if(PendingViewSave>0&&(PendingViewSave-=D)<=0)Commit();
+    for(auto& N:Feed)N.Age+=D;
     PingTime=FMath::Max(0.f,PingTime-D);NoticeTime-=D;WaitInput-=D;FireTimer-=D;RadioLamp-=D;MixMusic(D);
     auto* R=Cast<ARunner>(GetPawn());
     if(CloseTrack&&CloseTrack->InReload&&Screen!=3&&R&&(!R->Active||R->Tool!=3||R->Reload<=0||R->Fading>0))CloseTrack->CancelReload();

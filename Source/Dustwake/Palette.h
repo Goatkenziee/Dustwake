@@ -45,6 +45,7 @@ inline FString Job(int i){
     }
 }
 inline float Flat(const AActor* A,const FVector& B){return FVector::Dist2D(A->GetActorLocation(),B);}
+float Headroom(const AActor* Asker,const FVector& From,float Most);   // how far something can rise here, at most Most
 inline UStaticMesh* Shape(int Kind){
     const TCHAR* Names[]={TEXT("Cube"),TEXT("Cylinder"),TEXT("Sphere"),TEXT("Cone"),TEXT("Plane")};
     return LoadObject<UStaticMesh>(nullptr,*FString::Printf(TEXT("/Engine/BasicShapes/%s.%s"),Names[Kind],Names[Kind]));

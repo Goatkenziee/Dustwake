@@ -19,6 +19,11 @@ struct FCrewPlan
     float Fight=0;                                          // seconds they have been shooting at another crew
     float Away=0;                                           // above zero they have broken off and keep their distance
     FVector Hunt=FVector::ZeroVector;float Trail=0;         // shots somewhere, and how much longer that is interesting
+    // Shots again. One fight at a time: another one has to be a good deal nearer, or the first must have been quiet for a while.
+    void Scent(const FVector& At,const FVector& Here){
+        if(Trail>13&&FVector::Dist(At,Hunt)>1800&&FVector::Dist(At,Here)>.55*FVector::Dist(Hunt,Here))return;
+        Hunt=At;Trail=20;
+    }
     bool Stage=true;                                        // a person is near enough to watch
     int32 Way=0;                                            // the lift they are going for, 0 while they are still searching
     FVector Contact=FVector::ZeroVector;                    // where one of them last saw an enemy

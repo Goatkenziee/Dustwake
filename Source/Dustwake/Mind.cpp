@@ -53,7 +53,7 @@ void ACourierMind::Hear(const FVector& At,float Radius,const ARunner* Who){
     FVector Door=At;if(Map&&Map->Ready())Map->Far(At,Here,&Door);
     Noise=At;Curious=FMath::Max(Curious,Dice.FRandRange(2.5f,5.f));
     if(!Foe.IsValid())Watch=FVector::Dist(Door,Here)>160?Door:At;
-    if(Radius>3000)if(auto* Mode=GetWorld()->GetAuthGameMode<ARelayMode>()){auto& Plan=Mode->Plans[FMath::Clamp(R->CrewId-1,0,ARaidState::Crews-1)];Plan.Hunt=At;Plan.Trail=20;}
+    if(Radius>3000)if(auto* Mode=GetWorld()->GetAuthGameMode<ARelayMode>()){auto& Plan=Mode->Plans[FMath::Clamp(R->CrewId-1,0,ARaidState::Crews-1)];Plan.Scent(At,Here);}
 }
 void ACourierMind::Hurt(const AActor* By){
     if(!By)return;
@@ -85,7 +85,7 @@ void ACourierMind::Look(ARunner* R,float D){
     };
     for(auto& S:Seen){S.Gone+=D;if(!S.Clear)S.Known=FMath::Max(S.Known>=1?1.f:0.f,S.Known-D*.4f);}
     for(TActorIterator<ASentry> I(GetWorld());I;++I)if(I->Hull>0&&I->Stage)Notice(*I,I->Drift,I->Grade==3?6200:4300,I->Chasing?1.6f:1.f);
-    for(TActorIterator<ARunner> I(GetWorld());I;++I)if(*I!=R&&I->Active&&(!R->CrewId||I->CrewId!=R->CrewId))Notice(*I,I->GetVelocity(),I->RecentShot>0?6600:4400,I->bIsCrouched?.5f:I->RecentShot>0?2.5f:1.f);
+    for(TActorIterator<ARunner> I(GetWorld());I;++I)if(*I!=R&&I->Active&&(!R->CrewId||I->CrewId!=R->CrewId))Notice(*I,I->GetVelocity(),I->RecentShot>0||I->LampOn?6600:4400,(I->bIsCrouched?.5f:I->RecentShot>0?2.5f:1.f)*(I->LampOn?1.7f:1.f));
     Seen.RemoveAll([](const FSight& S){
         if(!S.Who.IsValid()||S.Gone>9)return true;
         const auto* M=Cast<ASentry>(S.Who.Get());const auto* P=Cast<ARunner>(S.Who.Get());
@@ -99,6 +99,11 @@ bool ACourierMind::Hide(ARunner* R,const UWalkMap& Map){
     for(int32 i=0;i<9;i++){
         FVector P;if(!Map.Stroll(Here,i<5?620:1250,34,Dice,P))continue;
         if(!Blocked(Muzzle,P+FVector(0,0,120),R,From))continue;
+        // A corner has room for one.
+        bool Taken=false;
+        for(TActorIterator<ACourierMind> M(GetWorld());M&&!Taken;++M)if(*M!=this)if(const auto* O=Cast<ARunner>(M->GetPawn()))
+            Taken=O->Active&&(FVector::Dist(Feet(O),P)<150||(M->Job==Cover&&FVector::Dist(M->Goal,P)<150));
+        if(Taken)continue;
         const double Way=Map.Far(Here,P)+(FVector::Dist(P,Muzzle)<500?900:0);
         if(Way<Best){Best=Way;Spot=P;}
     }
@@ -245,7 +250,8 @@ void ACourierMind::Move(ARunner* R,ARelayMode* Mode,const UWalkMap& Map,float D)
     FVector Walk=FVector::ZeroVector;Pace=0;bool Focus=false,Low=false;
     const auto* Clock=ARaidState::Of(this);const bool Slow=Site::Hospital&&Clock&&Clock->Age()<170;
     auto Go=[&](const FVector& To,float How){
-        const FVector Way=Trail.Steer(Map,Here,To,34,D);if(!Way.IsNearlyZero()){Walk=Way;Pace=How;}
+        // Whoever just squeezed out of a gap keeps to the wide ways for a while, or it would walk straight back in.
+        const FVector Way=Trail.Steer(Map,Here,To,Wary>0?41:34,D);if(Trail.Lost)Wary=0;if(!Way.IsNearlyZero()){Walk=Way;Pace=How;}
         return Way.IsNearlyZero();
     };
     if(Holding&&Job!=Rescue){R->Assist(false);Holding=false;}
@@ -286,7 +292,8 @@ void ACourierMind::Move(ARunner* R,ARelayMode* Mode,const UWalkMap& Map,float D)
         // The bold ones go from place to place after that, and sit down for a while near a lift or among the furniture.
         const bool Prowl=!Wait&&!Hunting&&Site::Hospital&&Clock&&Plan.Temper>=.5f;
         const double Off=Wait?Map.Far(Here,DW::Exit(Wait)):0;
-        if(!Hunting&&(Trail.Lost||Stuck>3||(Wait?Off>3400||Rested<=0:Prowl?Rested<=0:FVector::Dist2D(Here,Goal)<120))){
+        // The place it has chosen counts, not the one where it stands. Or it would choose again with every step until it is there.
+        if(!Hunting&&(Trail.Lost||Stuck>3||(Wait?Rested<=0||(Off>3400&&Map.Far(Goal,DW::Exit(Wait))>3400):Prowl?Rested<=0:FVector::Dist2D(Here,Goal)<120))){
             const int32 Any=Dice.RandRange(0,UE_ARRAY_COUNT(Site::Caches)-1);
             const FVector Home=Wait?DW::Exit(Wait):!Prowl?Here:Dice.FRand()<.4f?DW::Exit(Dice.RandRange(1,2)):Site::Caches[Any].At();
             FVector P;if(Map.Stroll(Home,Wait?3000:Prowl?1400:2400,40,Dice,P)&&(!Wait||Map.Far(P,DW::Exit(Wait))>1100)){Goal=P;Rested=Prowl?Dice.FRandRange(6.f,28.f):Dice.FRandRange(25.f,60.f);}
@@ -307,7 +314,11 @@ void ACourierMind::Move(ARunner* R,ARelayMode* Mode,const UWalkMap& Map,float D)
         if(Holding&&!R->Helping.IsValid())Holding=false;
         break;}
     case Mend:break;
-    case Cover:if(Go(Goal,2)){Low=Hiding>.8f;}break;
+    case Cover:
+        // Close enough, and somebody else stands on the very spot: then this is the spot.
+        if(Stuck>.6f&&FVector::Dist2D(Here,Goal)<230)Goal=Here;
+        if(FVector::Dist2D(Here,Goal)<20||Go(Goal,2))Low=Hiding>.8f;
+        break;
     case Fight:if(S){
         const FVector To=(S->At-R->GetActorLocation()).GetSafeNormal2D(),Across(-To.Y,To.X,0);
         const double L=FVector::Dist2D(S->At,R->GetActorLocation());
@@ -330,6 +341,7 @@ void ACourierMind::Move(ARunner* R,ARelayMode* Mode,const UWalkMap& Map,float D)
     if(Curious>0){Curious-=D;if(Job==Search||Job==Idle||Job==Follow)Pace=FMath::Min(Pace,1.f);}
     // Stuck behind somebody or something: a step to the side and, over something low, a hop. A railing is not low: there is no ground behind it.
     // What counts is the way it really made: wedged in a gap as wide as itself it can have all the speed in the world and go nowhere.
+    if(Wary>0)Wary-=D;
     Made=FMath::Lerp(Made,float(FVector::Dist2D(Here,Stood)/FMath::Max(D,.004f)),FMath::Min(1.f,D*9));Stood=Here;
     Stuck=Pace>0&&(R->GetVelocity().Size2D()<45||Made<32)?Stuck+D:FMath::Max(0.f,Stuck-D*2);
     if(Stuck>1.1f&&Stuck-D<=1.1f){
@@ -344,24 +356,31 @@ void ACourierMind::Move(ARunner* R,ARelayMode* Mode,const UWalkMap& Map,float D)
         double Best=0;
         for(int32 Foot=1;Foot>=0&&Best<30;Foot--)for(int32 i=0;i<16;i++){
             const FVector Mid=Here+FVector(0,0,Foot?99:112),Dir=FRotator(0,i*22.5f+float(FMath::Sin(Phase*7.)*11),0).Vector();FHitResult H;
-            const bool Hit=GetWorld()->SweepSingleByChannel(H,Mid,Mid+Dir*170,FQuat::Identity,ECC_Pawn,Foot?FCollisionShape::MakeCapsule(35,90):FCollisionShape::MakeCapsule(33,68),FCollisionQueryParams(NAME_None,false,R));
+            const bool Hit=GetWorld()->SweepSingleByChannel(H,Mid,Mid+Dir*170,FQuat::Identity,ECC_Pawn,Foot?FCollisionShape::MakeCapsule(37.4,90):FCollisionShape::MakeCapsule(33,68),FCollisionQueryParams(NAME_None,false,R));
             const double Good=(Hit?H.bStartPenetrating?0.:H.Distance:170.)*(1+.35*(Dir|Walk))*Dice.FRandRange(.8f,1.f);if(Good>Best){Best=Good;Out=Dir;}
         }
-        Loose=.9f;Stuck=.4f;Trail.Forget();
+        Loose=.9f;Stuck=.4f;Wary=9;Trail.Forget();
     }
     if(Loose>0){Loose-=D;Walk=Out;Pace=1;}
     // Pinned between two things for good. When nobody can see it, it simply stands beside them.
-    if(Pace<=0||FVector::Dist2D(Here,Anchor)>60||FMath::Abs(Here.Z-Anchor.Z)>90){Anchor=Here;Pinned=0;}
+    if(FVector::Dist2D(Here,Anchor)>60||FMath::Abs(Here.Z-Anchor.Z)>90){Anchor=Here;Pinned=0;}
     // First it squeezes through sideways to the nearest spot with room for the shoulders. That takes a second and looks like what it is.
-    else if(Pinned>2.8f&&Thin<=0&&!Holding&&Pinned-FMath::FloorToFloat(Pinned/1.4f)*1.4f<D){
-        const int32 n=Map.At(Here,41);
-        if(n>=0){const FVector To=Map.Spot(n);const double L=FVector::Dist2D(To,Here);if(L>4&&L<190&&FMath::Abs(To.Z-Here.Z)<60&&!GetWorld()->LineTraceTestByObjectType(Here+FVector(0,0,120),To+FVector(0,0,120),FCollisionObjectQueryParams(ECC_WorldStatic),FCollisionQueryParams(NAME_None,false,R))){Gap=To;Thin=2.2f;R->GetCharacterMovement()->SetMovementMode(MOVE_None);}}
+    else if(Pace>0&&Pinned>2.8f&&Thin<=0&&!Holding&&Pinned-FMath::FloorToFloat(Pinned/1.4f)*1.4f<D){
+        // The side it wants to go to counts as much as the way there, or it would come out behind itself and walk straight in again.
+        const FVector Then=Trail.Next<Trail.Way.Num()?Trail.Way[FMath::Min(Trail.Next+1,Trail.Way.Num()-1)]:Here+Walk*200;double Best=1e9;
+        for(int32 i=0;i<17;i++){
+            const FVector Ask=i?Here+FRotator(0,i*45.f,0).Vector()*(i>8?130.:70.):Here;const int32 n=Map.At(Ask,41);if(n<0)continue;
+            const FVector To=Map.Spot(n);const double L=FVector::Dist2D(To,Here),Cost=L+FVector::Dist2D(To,Then);if(Cost>=Best||L<4||L>190||FMath::Abs(To.Z-Here.Z)>60)continue;
+            if(GetWorld()->SweepTestByObjectType(Here+FVector(0,0,125),To+FVector(0,0,125),FQuat::Identity,FCollisionObjectQueryParams(ECC_WorldStatic),FCollisionShape::MakeSphere(24),FCollisionQueryParams(NAME_None,false,R)))continue;
+            Best=Cost;Gap=To;
+        }
+        if(Best<1e8){Thin=2.2f;R->GetCharacterMovement()->SetMovementMode(MOVE_None);}
     }
     if(Thin>0){
         // Without the engine's own legs for that moment: they would push it straight back between the two.
         Thin-=D;FVector To=Gap-Here;To.Z=0;const double L=To.Size(),Step=FMath::Min(L,125.*D);
         if(L>.1)R->SetActorLocation(R->GetActorLocation()+To/L*Step,false,nullptr,ETeleportType::TeleportPhysics);
-        if(L<2||Thin<=0){Thin=0;Trail.Forget();Stuck=0;R->GetCharacterMovement()->SetMovementMode(MOVE_Walking);}
+        if(L<2||Thin<=0){Thin=0;Trail.Forget();Stuck=0;Wary=9;R->GetCharacterMovement()->SetMovementMode(MOVE_Walking);}
         return;
     }
     if(Pace>0&&(Pinned+=D)>7&&!Holding&&!Watched(R)){
@@ -445,6 +464,12 @@ void ACourierMind::Tick(float D){
     if(!R||!Mode||!R->Active||!Map||!Map->Ready())return;
     Phase+=D;Since+=D;Pain+=D;OnStage=Mode->Plans[FMath::Clamp(R->CrewId-1,0,ARaidState::Crews-1)].Stage;
     if((Next-=D)<=0){Look(R,Since);Think(R,Mode,*Map,Since);Since=0;Next=Dice.FRandRange(.11f,.17f);}
+    // They need a lamp where everybody needs one. The hunters among them turn it off before they come close.
+    if((LampWait-=D)<=0&&Site::Hospital){
+        LampWait=Dice.FRandRange(.5f,1.1f);const auto* In=Site::RoomAt(R->GetActorLocation());const float Bold=Mode->Plans[FMath::Clamp(R->CrewId-1,0,ARaidState::Crews-1)].Temper;
+        const bool Need=In&&In->Dark&&R->Fading<=0&&!(Foe.IsValid()&&Bold>.5f&&FVector::Dist(Foe->GetActorLocation(),R->GetActorLocation())<2600);
+        if(Need!=R->LampOn)R->Act(6);
+    }
     if(!R->Active)return;
     Move(R,Mode,*Map,D);Aim(R,D);Shoot(R,D);
 }

@@ -98,6 +98,7 @@ void ARunner::RelayCue_Implementation(int32 Event,FVector Point){
             WarningLight->SetAttenuationRadius(1470);WarningLight->SetLightColor(DW::C(0xff3721));WarningLight->SetCastShadows(false);
             WarningLight->RegisterComponent();
         }
+        LaunchRise=DW::Headroom(this,Launch,2930);
         if(Beacon){Beacon->SetWorldLocation(Launch);Beacon->SetVisibility(true,true);}
     }else{
         BeaconTime=0;
@@ -113,7 +114,7 @@ void ARunner::BeaconTick(float Dt){
     const float T=7.5f-BeaconTime;
     const float BeaconRise=FMath::Clamp(T/1.82f,0.f,1.f),Fade=FMath::Min(1.f,BeaconTime*1.4f);
     const float PulseLight=.72f+.28f*FMath::Cos(T*9);
-    const FVector P=Launch+FVector(64*T,75*FMath::Sin(T),2930*(2*BeaconRise-BeaconRise*BeaconRise)-49*T);
+    const FVector P=Launch+FVector(64*T,75*FMath::Sin(T),LaunchRise*(2*BeaconRise-BeaconRise*BeaconRise)-FMath::Min(49*T,LaunchRise*.4f));
     Beacon->SetWorldLocationAndRotation(P,FRotator(0,68*T,0));
     if(T>=1.82f&&Before>5.68f){
         ChoirMix::Signal(this,P,true,true);

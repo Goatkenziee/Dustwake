@@ -11,6 +11,9 @@ const Sound={
     this.files=list.map(b=>b.file);},
   start(){if(this.C){this.C.resume();return;}const A=window.AudioContext||window.webkitAudioContext;if(!A)return;this.C=new A({latencyHint:'interactive',sampleRate:48000});this.out=this.C.createGain();this.out.connect(this.C.destination);this.t=0;},
   // Called every frame: keeps a little sound ahead of the clock.
-  pump(M){const C=this.C;if(!C||C.state!=='running')return;const N=512,ahead=TOUCH?.12:.075;if(this.t<C.currentTime)this.t=C.currentTime+.03;let k=0;while(this.t<C.currentTime+ahead&&k++<16){M._dw_sound(N);const p=M._dw_floats(6)>>2,F=M.HEAPF32,b=C.createBuffer(2,N,48000),l=b.getChannelData(0),r=b.getChannelData(1);for(let i=0;i<N;i++){l[i]=F[p+i*2];r[i]=F[p+i*2+1];}const s=C.createBufferSource();s.buffer=b;s.connect(this.out);s.start(this.t);this.t+=N/48000;}},
+  // The slower the picture, the further ahead the sound is made: a late frame must not tear it. "torn" counts the times it did.
+  slow:.017,torn:0,loud:0,
+  pump(M){const C=this.C;if(!C||C.state!=='running')return;const N=512,now=C.currentTime,gap=Math.min(.5,now-(this.was??now));this.was=now;this.slow=Math.max(gap,this.slow*.99);const ahead=Math.min(.42,(TOUCH?.05:.03)+this.slow*1.8);if(this.t<now){if(this.t>.2)this.torn++;this.t=now+.02;}let k=0;
+    while(this.t<now+ahead&&k++<44){M._dw_sound(N);const p=M._dw_floats(6)>>2,F=M.HEAPF32,b=C.createBuffer(2,N,48000),l=b.getChannelData(0),r=b.getChannelData(1);let e=0;for(let i=0;i<N;i++){const x=F[p+i*2],y=F[p+i*2+1];l[i]=x;r[i]=y;e+=x*x+y*y;}this.loud=Math.max(this.loud*.995,Math.sqrt(e/N/2));const s=C.createBufferSource();s.buffer=b;s.connect(this.out);s.start(this.t);this.t+=N/48000;}},
   rest(){if(this.C)this.C.suspend();}
 };

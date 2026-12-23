@@ -23,8 +23,9 @@ class UMaterialInterface;
 class UPoseableMeshComponent;
 class UCarillonRig;
 struct FStreamableHandle;
-struct FSignalFlight {FVector Origin; float Time; bool Royal;};
+struct FSignalFlight {FVector Origin; float Time; bool Royal; float Rise=0;};
 struct FHaulNote {uint8 Id,How; float Age;};
+struct FBlow {FVector From; float Weight,Age;};              // a hit, and where it came from
 struct FCinderParticle
 {
     FVector Origin, Speed;
@@ -280,7 +281,7 @@ public:
     void BeaconTick(float Dt);
     UPROPERTY() TObjectPtr<USceneComponent> Beacon;
     UPROPERTY() TObjectPtr<class UPointLightComponent> WarningLight;
-    FVector Launch;
+    FVector Launch; float LaunchRise=2930;
     float BeaconTime=0,Invulnerable=0,Fracture=0,Channel=0;
     float RecentShot=0;
     void Shatter(FVector Point,float Size);
@@ -345,6 +346,8 @@ public:
     float Barrel() const;
     int32 LastSample=-1;
     UFUNCTION(Client,Reliable) void Message(const FString& Text,int32 Cue);
+    UFUNCTION(Client,Unreliable) void Struck(FVector From,uint8 Weight);  // so that the screen can point at whoever did it
+    TArray<FBlow> Blows;
     UFUNCTION(Client,Reliable) void Debrief(bool Survived,int32 Worth,int32 Count,int32 Frags,bool Job,int32 Signals,int32 People,const TArray<uint8>& Brought);
     UFUNCTION(Server,Unreliable) void Radio(const TArray<uint8>& Data);
     UFUNCTION(Client,Unreliable) void Receive(ARunner* Sender,const TArray<uint8>& Data);
@@ -367,6 +370,12 @@ public:
     UPROPERTY(Replicated) int32 ContractId=0;
     UPROPERTY(Replicated) bool Boss=false;
     UPROPERTY(Replicated) bool Archive=false;
+    UPROPERTY(Replicated) bool LampOn=false;                    // the lamp on the strap. Whoever carries it sees, and is seen. Lamp.cpp
+    UPROPERTY() TObjectPtr<class USpotLightComponent> Beam;
+    UPROPERTY() TObjectPtr<UStaticMeshComponent> Glare;
+    FRotator BeamTurn=FRotator::ZeroRotator;
+    float BeamLife=0,Dread=0;                                   // Dread: something that eats current is close
+    void LampTick(float D);
     UPROPERTY(Replicated) bool FastRun=false;
     UPROPERTY(Replicated) bool Aiming=false;
     UPROPERTY(Replicated) float TimeLeft=360;
@@ -458,6 +467,7 @@ public:
     void Commit();
     void Page(int32 Next);
     void Pick(int32 Item);
+    void Upgrade(int32 Which);
     void PushToTalk(bool On);
     void MixMusic(float D);
     void PlayLocal(const FString& Name,float Volume=1,float Pitch=1);
@@ -479,7 +489,7 @@ public:
     int32 BenchGun=1;
     bool WasFiring=false;
     int32 ListenSerial=0,SelectedVoice=3;
-    bool Pad=false;
+    bool Pad=false,Thumbs=false;                         // a gamepad in the hands, or fingers on glass
     int32 ItemFocus=0,NavIndex=0;
     float RollBuffer=0,SlideBuffer=0;
     void CrownTest(ARunner* R,float Delta);
@@ -491,6 +501,7 @@ public:
     float DemoElapsed=0;
     int32 Screen=1,Choice=0,Crew=0,FocusMenu=-1,LastTheme=-1;
     int32 Earned=0,Recovered=0,Fragged=0;
+    TArray<int32> Shown;                                 // what the page on the screen lets one pick, in the order it was drawn
     TArray<FHaulNote> Feed;                              // what the hands found last, newest first
     TArray<uint8> Brought;int64 New=0;                   // the last run: what came home, and which of it nobody had seen before
     bool Success=false,Completed=false,Talk=false,ShowMap=false,ShowBag=false,WasFast=false,WasZoom=false,Muted=false;
@@ -508,12 +519,15 @@ public:
     UPROPERTY() TObjectPtr<UTexture2D> TitleArt;
     UPROPERTY() TObjectPtr<UFont> FontDW;
     float S=1,W=0,H=0;
+    TSharedPtr<struct FFieldFace> Face;                  // what the screen in there remembers from one picture to the next. Field.cpp
     ARelayPilot* Pilot=nullptr;
     void Label(const FString& Text,float X,float Y,float Size,FLinearColor Color,bool Center=false);
     void Plate(float X,float Y,float Width,float Height,FLinearColor Color);
     void Stroke(float X,float Y,float U,float V,FLinearColor Color,float T=2);
     void Button(int32 Id,const FString& Text,float X,float Y,float Width,bool Hot=false);
-    void Lobby();
-    void Field(ARunner* R);
+    void Lobby();                                        // the listening room, and the frame around the sound desk
+    void Pages();                                        // everything else between two runs. Front.cpp
+    TSharedPtr<struct FFrontFace> FrontFace;
+    void Field(ARunner* R);                              // Field.cpp
     void Scope(float Weight);
 };

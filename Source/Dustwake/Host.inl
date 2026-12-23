@@ -76,6 +76,6 @@ void ASentry::Disconnect(ARunner* Courier){
     SetActorEnableCollision(false);ForceNetUpdate();SetLifeSpan(3.2f);
     Courier->Kills++; // a quiet rescue disables a host as surely as a bullet does
     Courier->Carried|=1<<Mind;Courier->Value+=135;Courier->ForceNetUpdate();
-    Courier->Message(FString::Printf(TEXT("%s   /   %s"),Reclaim::Identity(Mind),Reclaim::Memory(Mind)),0);
+    Courier->Message(FString::Printf(TEXT("%s: %s"),Reclaim::Identity(Mind),Reclaim::Memory(Mind)),0);
     UE_LOG(LogTemp,Display,TEXT("RECLAIM quiet mind=%d"),Mind);
 }

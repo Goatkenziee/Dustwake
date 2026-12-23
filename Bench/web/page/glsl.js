@@ -3,11 +3,18 @@ const GLSL={};
 GLSL.head=`#version 300 es
 precision highp float;precision highp int;precision highp sampler3D;precision highp sampler2DArray;
 `;
+// A lamp with a cone, and the picture of what stands in its way.
+GLSL.beam=`uniform mat4 beamPv;uniform highp sampler2DShadow beamMap;uniform int beamOn;
+float cone(vec3 l,vec4 D){if(D.w<-1.5)return 1.;float c=dot(-l,D.xyz);if(c<=D.w)return 0.;float q=(1.-c)/(1.-D.w);return .80*exp(-q*10.)+.24*(1.-smoothstep(.12,1.,q))+.05*exp(-pow((q-.40)*15.,2.));}
+float shade(vec3 p,vec3 n){vec4 q=beamPv*vec4(p+n*1.4,1.);if(q.w<=4.)return 1.;q=beamPv*vec4(p+n*(1.+q.w*.0035),1.);vec3 s=q.xyz/q.w*.5+.5;if(any(lessThan(s.xy,vec2(.002)))||any(greaterThan(s.xy,vec2(.998))))return 1.;s.z-=8.*(1.2+q.w*.003)/(q.w*q.w);
+  float r=1.1/float(textureSize(beamMap,0).x);return .25*(texture(beamMap,s+vec3(r,.4*r,0))+texture(beamMap,s+vec3(-.4*r,r,0))+texture(beamMap,s+vec3(-r,-.4*r,0))+texture(beamMap,s+vec3(.4*r,-r,0)));}
+`;
 // What light arrives here: the room's own grid of probes, its reflection, the lamps the game switches on, the fog in between.
 GLSL.light=`
 uniform sampler3D probe;uniform vec3 gridLo,gridHi;uniform vec4 gridN;
 uniform samplerCube env;uniform vec3 envAt,envLo,envHi;uniform float envMean,envOn;
-uniform vec3 eye;uniform float time;uniform int lampN;uniform vec4 lampAt[8];uniform vec4 lampC[8];
+uniform vec3 eye;uniform float time;uniform int lampN;uniform vec4 lampAt[8];uniform vec4 lampC[8];uniform vec4 lampD[8];
+`+GLSL.beam+`
 struct Air{vec3 a,x,y,z;};
 Air air(vec3 p){vec3 g=clamp((p-gridLo)/max(gridHi-gridLo,vec3(1.)),0.,1.)*(gridN.xyz-1.)+.5;vec2 u=g.xy/gridN.xy;float d=1./(4.*gridN.z);Air o;
   o.a=texture(probe,vec3(u,g.z*d)).rgb;o.x=texture(probe,vec3(u,(g.z+gridN.z)*d)).rgb;o.y=texture(probe,vec3(u,(g.z+2.*gridN.z)*d)).rgb;o.z=texture(probe,vec3(u,(g.z+3.*gridN.z)*d)).rgb;return o;}
@@ -20,7 +27,8 @@ vec3 mirror(vec3 p,vec3 n,vec3 v,float rough,vec3 here){if(envOn<.5)return here;
   vec3 c=textureLod(env,vec3(q.x,q.z,q.y),rough*6.5).rgb;return c*clamp(lum(here)/max(envMean,1e-3),.06,2.2);}
 vec3 fres(vec3 f0,float c,float rough){return f0+(max(vec3(1.-rough*.85),f0)-f0)*pow(1.-clamp(c,0.,1.),5.);}
 vec3 lamps(vec3 p,vec3 n,vec3 v,vec3 col,vec3 f0,float rough){vec3 o=vec3(0);float al=max(rough*rough,.02);for(int i=0;i<lampN;i++){vec3 d=(lampAt[i].xyz-p)*.01;float l2=dot(d,d),R=lampAt[i].w*.01;vec3 l=d/sqrt(l2+1e-6);float w=clamp(1.-l2*l2/(R*R*R*R),0.,1.);float c=max(dot(n,l),0.);vec3 h=normalize(l+v);float nh=max(dot(n,h),0.),q=nh*nh*(al*al-1.)+1.;float D=al*al/(3.1416*q*q);
-  o+=lampC[i].rgb*(w*w*c/(l2+.04))*(col*.3183+f0*min(D*.25/max(dot(n,v)*.6+.4,.1),30.));}return o;}
+  float s=cone(l,lampD[i]);if(s<=0.)continue;if(i==beamOn)s*=shade(p,n);
+  o+=lampC[i].rgb*(s*w*w*c/(l2+.04))*(col*.3183+f0*min(D*.25/max(dot(n,v)*.6+.4,.1),30.));}return o;}
 `;
 // The frame of the picture on the surface, whichever way round the triangle is.
 GLSL.skin=`
@@ -123,10 +131,13 @@ GLSL.fullV=GLSL.head+`out vec2 U;void main(){vec2 p=vec2((gl_VertexID<<1)&2,gl_V
 GLSL.sky=`vec3 sky(vec3 d,vec3 sun){vec3 top=vec3(.62,.74,.95),low=vec3(.80,.85,.92),ground=vec3(.45,.48,.53);vec3 c=d.z>0.?mix(low,top,sqrt(d.z)):mix(low,ground,clamp(-d.z*8.,0.,1.));float s=max(dot(d,sun),0.);float n=noise(d*vec3(3.,3.,9.))*.5+noise(d*vec3(8.,8.,21.))*.25;c*=6.*(1.+.16*n);return c+vec3(1.,.72,.42)*(pow(s,24.)*3.+pow(s,900.)*60.);}`;
 GLSL.skyF=GLSL.head+GLSL.light+GLSL.sky+`in vec2 U;out vec4 O;uniform mat3 look;uniform vec2 tanf;uniform vec3 sun;void main(){vec3 d=normalize(look*vec3((U*2.-1.)*tanf,1.));vec3 c=sky(d,sun);if(d.z>.01){vec2 p=d.xy/(d.z+.12);float a=noise(vec3(p*1.1,3.))*.55+noise(vec3(p*2.7,7.))*.28+noise(vec3(p*6.3,1.))*.14+noise(vec3(p*14.,9.))*.07;float k=smoothstep(.28,.72,a);c*=mix(vec3(.34,.37,.43),vec3(1.02,1.,.97),k);c=mix(c,vec3(4.4,4.5,4.6)*.62,exp(-d.z*7.)*.8);}else c*=.5;O=vec4(c,1.);}`;
 // Dust in the air, lit by the same probes: walks from the eye to what is seen and gathers light.
-GLSL.fogF=GLSL.head+`in vec2 U;out vec4 O;uniform sampler2D deep;uniform sampler3D mist;uniform vec3 eye,mistLo,mistHi;uniform mat3 look;uniform vec2 tanf,zz;uniform float time,thick;
+GLSL.fogF=GLSL.head+GLSL.beam+`in vec2 U;out vec4 O;uniform int lampN;uniform vec4 lampAt[8];uniform vec4 lampC[8];uniform vec4 lampD[8];uniform sampler2D deep;uniform sampler3D mist;uniform vec3 eye,mistLo,mistHi;uniform mat3 look;uniform vec2 tanf,zz;uniform float time,thick;
 float ign(vec2 p){return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715))));}
 void main(){float z=texture(deep,U).r;float d=zz.x/(zz.y-z*2.+1.);vec3 r=look*vec3((U*2.-1.)*tanf,1.);float k=length(r);float far=min(d,6500.)*k;r/=k;const int N=14;vec3 s=vec3(0);float t=1.,j=ign(gl_FragCoord.xy+mod(time*60.,64.)*5.588),was=0.;
-  for(int i=0;i<N;i++){float a=(float(i)+j)/float(N);float x=far*a*a;float w=x-was;was=x;vec3 p=eye+r*x;vec3 q=(p-mistLo)/(mistHi-mistLo);vec3 l=texture(mist,q).rgb;l=l*l*60.;float dn=thick*w;float g=exp(-dn);s+=t*(1.-g)*l;t*=g;}
+  for(int i=0;i<N;i++){float a=(float(i)+j)/float(N);float x=far*a*a;float w=x-was;was=x;vec3 p=eye+r*x;vec3 q=(p-mistLo)/(mistHi-mistLo);vec3 l=texture(mist,q).rgb;l=l*l*60.;
+    // The dust in a beam. Whoever looks along it sees little, whoever looks into it is blind.
+    for(int k=0;k<min(lampN,3);k++){if(lampD[k].w<-1.5)continue;vec3 e=(lampAt[k].xyz-p)*.01;float l2=dot(e,e);vec3 v=e/sqrt(l2+1e-6);float c=cone(v,lampD[k]);if(c<=0.)continue;if(k==beamOn)c*=shade(p,vec3(0));float m=dot(-v,-r),h=.88/pow(1.12-.7*m,1.5)*.0796;l+=lampC[k].rgb*(c*h*14./(l2+.09));}
+    float dn=thick*w;float g=exp(-dn);s+=t*(1.-g)*l;t*=g;}
   O=vec4(s,t);}`;
 GLSL.downF=GLSL.head+`in vec2 U;out vec4 O;uniform sampler2D src;uniform vec2 px;uniform float first;vec3 g(vec2 o){vec3 c=texture(src,U+o*px).rgb;if(first>.5){float l=max(c.r,max(c.g,c.b));c*=1./(1.+l*.12);}return c;}
 void main(){vec3 c=g(vec2(0))*4.+g(vec2(1,1))+g(vec2(-1,1))+g(vec2(1,-1))+g(vec2(-1,-1))+(g(vec2(2,0))+g(vec2(-2,0))+g(vec2(0,2))+g(vec2(0,-2)))*.5;O=vec4(c/10.,1.);}`;
@@ -143,3 +154,8 @@ void main(){vec2 c=U-.5;float r2=dot(c,c);vec2 ab=c*r2*.0042;vec3 k;k.r=texture(
   float l=dot(k,vec3(.3,.6,.1));k=mix(vec3(l),k,1.08);k=mix(k,k*vec3(.93,1.0,1.03),(1.-l)*.55);k=pow(k,vec3(1./2.2));k=mix(k,smoothstep(0.,1.,k),.22);
   k=mix(k,vec3(dot(k,vec3(.3,.6,.1))),hurt*.6);k.gb*=1.-hurt*.35*smoothstep(.05,.5,r2);k*=1.-dead*.75;
   k+=(h(gl_FragCoord.xy+fract(time)*917.)-.5)*(.030*(1.-l)+.008);O=vec4(k,1.);}`;
+// The game's own screen. Colours come linear and are mixed the way a monitor counts them, as the engine does it.
+GLSL.inkV=GLSL.head+`layout(location=0) in vec2 p;layout(location=1) in vec4 c;uniform vec2 size;out vec4 C;
+void main(){vec3 k=clamp(c.rgb,0.,1.);C=vec4(mix(k*12.92,1.055*pow(max(k,vec3(1e-5)),vec3(1./2.4))-.055,step(.0031308,k)),clamp(c.a,0.,1.));gl_Position=vec4(p.x/size.x*2.-1.,1.-p.y/size.y*2.,0.,1.);}`;
+GLSL.inkF=GLSL.head+`in vec4 C;out vec4 O;void main(){O=C;}`;
+GLSL.nothing=GLSL.head+`void main(){}`;

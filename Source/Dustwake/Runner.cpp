@@ -5,6 +5,7 @@
 #include "ChoirMix.h"
 #include "WrenTrack.h"
 #include "Site.h"
+#include "Front.h"
 #include "Mind.h"
 #include "Walk.h"
 #include "Haul.h"
@@ -60,7 +61,7 @@ void ARunner::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeP
     DOREPLIFETIME(ARunner,ContractId);
     DOREPLIFETIME(ARunner,Boss);
     DOREPLIFETIME(ARunner,Archive);
-    DOREPLIFETIME(ARunner,FastRun);
+    DOREPLIFETIME(ARunner,LampOn);DOREPLIFETIME(ARunner,FastRun);
     DOREPLIFETIME(ARunner,Aiming);
     DOREPLIFETIME(ARunner,TimeLeft);
     DOREPLIFETIME(ARunner,Reload);
@@ -186,6 +187,11 @@ void ARunner::CalcCamera(float Dt,FMinimalViewInfo& View){
             Flare->SetLightColor(DW::C(0xFFF2DB));Flare->SetIntensity(13600);
         }
         return;
+    }
+    // Behind the pages between two runs the building drifts by.
+    if(Viewer&&!Active&&Viewer->Screen){
+        float Dim=0;
+        if(Front::Shot(GetWorld()->GetTimeSeconds(),View.Location,View.Rotation,View.FOV,Dim)){View.bUseFirstPersonParameters=false;Feel.Camera=-1;return;}
     }
     const FRotator Dir=HeldAim();
     const FVector EyePos=ViewOrigin();
@@ -357,7 +363,7 @@ void ARunner::CalcCamera(float Dt,FMinimalViewInfo& View){
 }
 void ARunner::Tick(float D){
     Super::Tick(D);
-    ReelTick(D);Kinetics(D);
+    ReelTick(D);Kinetics(D);LampTick(D);
     if(Feel.LineParts[0].IsValid()){
         const bool DrawingLine=Active&&CableOut&&ReelTime>0&&ReelSpan>0;
         if(DrawingLine!=Feel.LineParts[0]->IsVisible())
@@ -513,11 +519,11 @@ void ARunner::Tick(float D){
         if(!Heal){Hp=FMath::Min(Maximum,Hp+55);Packs--;}
     }
     if(Lift>0){
-        if(!LiftHere()){Lift=0;Message(TEXT("Lift cancelled   /   Return to the circle"),1);}
+        if(!LiftHere()){Lift=0;Message(TEXT("The lift stopped. Stay with it."),1);}
         else if((Lift-=D)<=0)Depart();
     }else if(CrewId&&LiftHere())for(TActorIterator<ARunner> I(GetWorld());I;++I)if(*I!=this&&I->Active&&I->CrewId==CrewId&&I->Lift>0&&I->LiftHere()==LiftHere()){
         // One of the crew has called it already: stand in the circle and it takes you along.
-        Lift=I->Lift;Message(TEXT("Inbound   /   Hold position"),-1);break;
+        Lift=I->Lift;Message(TEXT("It is coming. So is everybody who heard it."),-1);break;
     }
 }
 
@@ -528,7 +534,7 @@ void ARunner::OnRep_Active(){
     if(!Active){if(Beacon){BeaconTime=0;Beacon->SetVisibility(false,true);WarningLight->SetIntensity(0);}Move->StopMovementImmediately();Move->DisableMovement();}
     else if(Move->MovementMode==MOVE_None)Move->SetMovementMode(MOVE_Walking);
 }
-void ARunner::TurnedAway_Implementation(){if(auto* PC=Cast<ARelayPilot>(GetController())){PC->Page(1);PC->Notice=TEXT("THE DOORS ARE SHUT");PC->NoticeTime=4;}}
+void ARunner::TurnedAway_Implementation(){if(auto* PC=Cast<ARelayPilot>(GetController())){PC->Page(1);PC->Notice=TEXT("The doors are shut.");PC->NoticeTime=4;}}
 bool ARunner::Person() const{return Cast<APlayerController>(GetController())!=nullptr;}
 bool ARunner::Mine() const{return Person()&&IsLocallyControlled();}
 void ARunner::Arrive_Implementation(FVector Start,float Yaw){
@@ -569,7 +575,7 @@ void ARunner::Enter_Implementation(int32 Suit,int32 Pack,int32 Color,int32 Crew,
     FastRun=false;UnCrouch();NextWren=0;BurstLeft=0;Feel.Climb=Feel.Hold=0;
     if(HotDrop&&GetNetMode()==NM_Standalone){
         ContractId=6;Start=FVector(3850,-120,114);Face=FRotator::ZeroRotator;
-        Message(TEXT("Bellmother    /    Dodge across the fire line"),-1);
+        Message(TEXT("Bellmother. Dodge across the fire."),-1);
     }
     if(Script&&Occupied)Start.Y=440*((Occupied+1)/2)*(Occupied%2?1:-1);
     GetCharacterMovement()->StopMovementImmediately();
@@ -640,7 +646,7 @@ void ARunner::TakeHit(float Points,AActor* By){
         const int Pad=FMath::Min(Buffer,Loss);Buffer-=Pad;Loss-=Pad;
         if(!Buffer)RelayCue(0,GetActorLocation());
     }
-    Hp=FMath::Max(0,Hp-Loss);Message(TEXT(""),4);
+    Hp=FMath::Max(0,Hp-Loss);Message(TEXT(""),4);if(By&&By!=this)Struck(By->GetActorLocation(),uint8(FMath::Min(255,FMath::Max(Loss,6))));
     StopDigging();if(auto* Mind=Cast<ACourierMind>(GetController()))Mind->Hurt(By);
     if(Helper.IsValid()||Helping.IsValid())BreakLink();
     if(!Hp){
@@ -682,6 +688,14 @@ void ARunner::Message_Implementation(const FString& Text,int32 CueId){
         else if(CueId>=0&&CueId<9&&CueId!=6)PC->PlayLocal(Names[CueId],.23f);
     }
 }
+void ARunner::Struck_Implementation(FVector From,uint8 Weight){
+    if(!Cast<ARelayPilot>(GetController()))return;
+    // Several hits out of one direction are one arc that starts again.
+    const FVector Here=GetActorLocation(),To=(From-Here).GetSafeNormal2D();
+    for(auto& B:Blows)if(((B.From-Here).GetSafeNormal2D()|To)>.94){B.From=From;B.Age=0;B.Weight=FMath::Min(60.f,B.Weight*.6f+Weight);return;}
+    if(Blows.Num()>=6)Blows.RemoveAt(0);
+    Blows.Add(FBlow{From,float(Weight),0.f});
+}
 int32 ARunner::LiftHere()const{
     // The chapel hangs over the first lift, so height counts too.
     for(int i:{1,2})if(DW::Flat(this,DW::Exit(i))<521&&(!Site::Hospital||FMath::Abs(GetActorLocation().Z-DW::Exit(i).Z-94)<250))return i;
@@ -690,8 +704,8 @@ int32 ARunner::LiftHere()const{
 void ARunner::ActivateLift(){
     int N=LiftHere();if(!N||Lift>0)return;
     auto* State=ARaidState::Of(this);auto* Mode=GetWorld()->GetAuthGameMode<ARelayMode>();
-    if(State&&!State->Open(N)){const int32 T=FMath::CeilToInt32(State->OpensIn(N));Message(FString::Printf(TEXT("No power yet   /   %d:%02d"),T/60,T%60),1);return;}
-    Lift=10;Message(TEXT("Inbound   /   Hold position"),5);SendNoise(5100);
+    if(State&&!State->Open(N)){const int32 T=FMath::CeilToInt32(State->OpensIn(N));Message(FString::Printf(TEXT("No power for another %d:%02d."),T/60,T%60),1);return;}
+    Lift=10;Message(TEXT("It is coming. So is everybody who heard it."),5);SendNoise(5100);
     if(!(Called&(1<<N))){
         Called|=1<<N;
         if(Site::Hospital){if(Mode)Mode->Ambush(N,GetActorLocation());return;}
@@ -723,7 +737,7 @@ void ARunner::DoInteract(){
         const int N=Airwave::Count(Stations),Pay=N==3?220:N==2?120:80;
         Value+=Pay;SendNoise(N==3?5300:2800);
         const TCHAR* Calls[]={TEXT("Nine still breathing"),TEXT("Floodgate shut"),TEXT("Send the last train")};
-        Message(FString::Printf(TEXT("%s   /   +%d SC   +1 COIL"),Calls[Post],Pay),0);
+        Message(FString::Printf(TEXT("%s. %d scrip and a coil."),Calls[Post],Pay),0);
         UE_LOG(LogTemp,Display,TEXT("WIRE relay=%d mask=%d reward=%d"),Post,Stations,Pay);
         ForceNetUpdate();return;
     }
@@ -733,7 +747,7 @@ void ARunner::DoInteract(){
     if(C->Person()){
         const int Person=FMath::Clamp(C->Tier-6,0,8);
         Carried|=1<<Person;Value+=95;
-        Message(FString::Printf(TEXT("%s   /   %s"),Reclaim::Identity(Person),Reclaim::Memory(Person)),0);
+        Message(FString::Printf(TEXT("%s: %s"),Reclaim::Identity(Person),Reclaim::Memory(Person)),0);
         UE_LOG(LogTemp,Display,TEXT("RECLAIM capsule=%d mask=%d"),Person,Carried);
         C->Destroy();ForceNetUpdate();return;
     }
@@ -742,6 +756,7 @@ void ARunner::DoInteract(){
 void ARunner::Act_Implementation(int32 What){
     if(!Active)return;
     if((Fading||IsRolling()||ReelTime>0)&&What!=99)return;
+    if(What==6){LampOn=!LampOn;ForceNetUpdate();return;}
     if(What!=1&&What!=2)StopDigging();
     if(What==5&&SlideReady<=0&&Stamina>=18&&GetVelocity().Size2D()>507&&GetCharacterMovement()->IsMovingOnGround()&&!Heal&&!Aiming){
         SkidDir=GetVelocity().GetSafeNormal2D();Skid=.72f;SlideReady=1.17f;Stamina-=18;FastRun=false;Crouch();SendNoise(1180);ForceNetUpdate();
@@ -759,7 +774,7 @@ void ARunner::Act_Implementation(int32 What){
     if(What==16&&Timmy()&&!Heal&&!Reload&&!IsRolling()&&Skid<=0&&WeaponReady<=0){
         RelayDrive=!RelayDrive;WeaponReady=.59f;ForceNetUpdate();
 
-        Message(RelayDrive?TEXT("FLUX SPINE   +"):TEXT("FLUX SPINE    /    bypass"),-1);return;
+        Message(RelayDrive?TEXT("FLUX SPINE on"):TEXT("FLUX SPINE off"),-1);return;
     }
     if(What==1)DoInteract();
     if(What==2&&Pulse<=0){
@@ -767,9 +782,9 @@ void ARunner::Act_Implementation(int32 What){
         for(TActorIterator<ASentry> I(GetWorld());I;++I)if(I->Hull>0&&(I->Charge>0||I->Plume>0||(I->Grade<2&&DW::Flat(*I,GetActorLocation())<1050))&&DW::Flat(*I,GetActorLocation())<2800){
             I->Charge=I->Plume=0;I->Jam=I->Grade>=2?1.8:4.15;N++;
         }
-        SendNoise(N?1100:3200);Message(N?TEXT("Link cut   /   Move close and press E"):TEXT("Echo scan"),3);
+        SendNoise(N?1100:3200);Message(N?TEXT("Their wire is cut. Get close and free them."):TEXT("Echo."),3);
     }
-    if(What==3&&!Heal&&Hp<Maximum&&Packs>0){Heal=1.25;Reload=0;Message(TEXT("Applying patch"),8);}
+    if(What==3&&!Heal&&Hp<Maximum&&Packs>0){Heal=1.25;Reload=0;Message(TEXT("Hold still."),8);}
     if(What==4&&!Heal&&!Reload&&Magazine<MagSize()&&Reserve>0){Reload=LoadSpan();BurstLeft=0;Message(TEXT(""),7);}
     if(What==99)Finish(false);
 }
@@ -870,7 +885,7 @@ void ARunner::Discharge(FRotator Facing,bool Shoulder,bool OnLeft){
             B->Strike(this,Pair.Value);Message(TEXT(""),B->Hull<=0?11:Keen?10:6);
             if(OldStamp!=AnimalStage()){
                 if(auto* Pilot=Cast<ARelayPilot>(Controller))if(Pilot->CloseTrack)Pilot->CloseTrack->Clip(AnimalStage()==3?365:364,.33f);
-                Message(AnimalStage()==3?TEXT("TIMMY II    /    ANIMAL"):FString::Printf(TEXT("TIMMY II    /    %d"),AnimalStage()+1),-1);
+                Message(AnimalStage()==3?TEXT("TIMMY II: ANIMAL"):FString::Printf(TEXT("TIMMY II: %d of 4"),AnimalStage()+1),-1);
                 ForceNetUpdate();
             }
         }

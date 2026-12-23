@@ -201,10 +201,10 @@ void UWalkMap::FindDoors(){
     for(int32 n=0;n<Nodes.Num();n++)Local[n]=Many[Nodes[n].Room]++;
     for(int32 i=0;i<N;i++){Field[i*2].Init(Never,Many[Doors[i].A]);Field[i*2+1].Init(Never,Many[Doors[i].B]);}
 }
-// What one step costs. Walls and corners cost a little extra, so people walk down the middle of a corridor.
+// What one step costs. Walls and corners cost a little extra, so people walk down the middle of a corridor. A gap as narrow as a body costs a detour of a few steps.
 double UWalkMap::Price(int32 n,int32 m,int k)const{
     const double Free=Gap(m);
-    return (k<4?Cell:Cell*1.4142)*(Free<40?1.45:Free<90?1.12:1.)+FMath::Abs(Nodes[m].At.Z-Nodes[n].At.Z)*.6;
+    return (k<4?Cell:Cell*1.4142)*(Free<40?3.6:Free<90?1.12:1.)+FMath::Abs(Nodes[m].At.Z-Nodes[n].At.Z)*.6;
 }
 // Steps from one door to everywhere in the two rooms it joins.
 void UWalkMap::Measure(int32 i){
@@ -298,18 +298,20 @@ bool UWalkMap::Holds(int32 n,const FVector& P)const{
     }
     return true;
 }
-bool UWalkMap::Straight(const FVector& From,const FVector& To,double Girth)const{
+bool UWalkMap::Straight(const FVector& From,const FVector& To,double Girth,bool Roomy)const{
     int32 n=At(From);if(n<0)return false;
     const FVector A=Spot(n);int32 x=FMath::FloorToInt32((A.X-X0)/Cell),y=FMath::FloorToInt32((A.Y-Y0)/Cell);
     const double L=FVector::Dist2D(From,To);const bool Slim=Girth<=40;const int Steps=FMath::CeilToInt32(L/(Cell*(Slim?.34:.45)));
     const FVector S=FVector::Dist2D(From,A)<Cell?From:A;
     const bool Tight=Slim&&!Holds(n,S);           // it leans on something: the first step is its own business
+    bool Out=!Roomy||Gap(n)<40;                   // whoever stands in a narrow place already may walk out of it
     for(int i=1;i<=Steps;i++){
         const FVector P=FMath::Lerp(S,To,double(i)/Steps);
         const int32 u=FMath::FloorToInt32((P.X-X0)/Cell),v=FMath::FloorToInt32((P.Y-Y0)/Cell);
         if(u!=x||v!=y){
             const int32 m=Step(n,FMath::Clamp(u-x,-1,1),FMath::Clamp(v-y,-1,1));
             if(m<0||(!Slim&&Gap(m)<Girth&&Gap(m)<=Gap(n)))return false;
+            if(Roomy){if(Gap(m)>=40)Out=false;else if(!Out&&FVector::Dist2D(Spot(m),To)>Cell)return false;}
             n=m;x+=FMath::Clamp(u-x,-1,1);y+=FMath::Clamp(v-y,-1,1);
         }
         if(Slim&&i<Steps&&!Holds(n,P)&&!(Tight&&L*i/Steps<75))return false;
@@ -379,7 +381,7 @@ bool UWalkMap::Relay(int32 A,int32 B,TArray<int32>& Line)const{
 bool UWalkMap::Route(const FVector& From,const FVector& To,double Girth,TArray<FVector>& Way)const{
     Way.Reset();
     const int32 A=Stand(From,Girth),B=At(To,Girth,A);if(A<0||B<0||To.Z-Nodes[B].At.Z>210)return false;       // the floor under it does not help
-    if(Straight(From,Spot(B),Girth)){Way.Add(Spot(B));return true;}
+    if(Straight(From,Spot(B),Girth,true)){Way.Add(Spot(B));return true;}
     TArray<int32> Line;Line.Reserve(256);bool Found=false;
     if(Girth<=40&&Part==Done&&Doors.Num()&&Nodes[A].Room!=255&&Nodes[B].Room!=255){
         Found=Nodes[A].Room==Nodes[B].Room?Search(A,B,Girth,Nodes[A].Room,Line):Relay(A,B,Line);
@@ -391,8 +393,8 @@ bool UWalkMap::Route(const FVector& From,const FVector& To,double Girth,TArray<F
     if(FVector::Dist2D(From,Spot(A))>Cell*.6||FMath::Abs(From.Z-Spot(A).Z)>60)Way.Add(Spot(A));
     while(i<Last){
         int32 Good=i+1,Bad=-1;
-        for(int32 Leap=2;;Leap*=2){const int32 j=FMath::Min(Last,i+Leap);if(j<=Good)break;if(Straight(Spot(Line[i]),Spot(Line[j]),Girth)){Good=j;if(j==Last)break;}else{Bad=j;break;}}
-        while(Bad>=0&&Bad-Good>1){const int32 j=(Good+Bad)/2;if(Straight(Spot(Line[i]),Spot(Line[j]),Girth))Good=j;else Bad=j;}
+        for(int32 Leap=2;;Leap*=2){const int32 j=FMath::Min(Last,i+Leap);if(j<=Good)break;if(Straight(Spot(Line[i]),Spot(Line[j]),Girth,true)){Good=j;if(j==Last)break;}else{Bad=j;break;}}
+        while(Bad>=0&&Bad-Good>1){const int32 j=(Good+Bad)/2;if(Straight(Spot(Line[i]),Spot(Line[j]),Girth,true))Good=j;else Bad=j;}
         i=Good;Way.Add(Spot(Line[i]));
     }
     return true;
@@ -426,6 +428,17 @@ bool UWalkMap::Spare()const{
     if(Beat!=GFrameCounter){Beat=GFrameCounter;Asked=0;}
     return Asked++<4;
 }
+static double Length(const FVector& Feet,const TArray<FVector>& Way,int32 From){
+    double L=0;FVector P=Feet;for(int32 i=From;i<Way.Num();i++){L+=FVector::Dist2D(P,Way[i]);P=Way[i];}return L;
+}
+// Do the two ways leave each other within the next few steps?
+bool FTrail::Parts(const FVector& Feet,const TArray<FVector>& Other) const{
+    auto Along=[&Feet](const TArray<FVector>& W,int32 From,double Reach){
+        FVector P=Feet;for(int32 i=From;i<W.Num();i++){const double L=FVector::Dist(P,W[i]);if(L>=Reach)return FMath::Lerp(P,W[i],Reach/L);Reach-=L;P=W[i];}return P;
+    };
+    for(double Reach:{260.,620.})if(FVector::Dist(Along(Way,Next,Reach),Along(Other,0,Reach))>Reach*.8)return true;
+    return false;
+}
 FVector FTrail::Steer(const UWalkMap& Map,const FVector& Feet,const FVector& To,double Girth,float D){
     Clock-=D;
     const double Left=FVector::Dist2D(Feet,To);
@@ -435,13 +448,16 @@ FVector FTrail::Steer(const UWalkMap& Map,const FVector& Feet,const FVector& To,
     const bool Moved=FVector::Dist(Goal,To)>FMath::Clamp(Left*.16,30.,320.),Over=Next>=Way.Num();
     if(Moved){Best=1e9;Slow=0;}
     if((Moved||Over||Held>.7f)&&Clock<=0&&Map.Spare()){
-        Lost=!Map.Route(Feet,To,Girth,Way);Next=0;Goal=To;Held=0;
-        Clock=Lost?1.6f:Left>1800?.75f:.34f;
+        const bool Free=Held<=.7f;TArray<FVector> Fresh;
+        const bool None=!Map.Route(Feet,To,Girth,Fresh);
+        // Two ways of nearly the same length: it stays on the one it has taken. Otherwise it would turn round with every step of whoever it is after.
+        if(!None&&Free&&!Over&&!Lost&&Parts(Feet,Fresh)&&Length(Feet,Fresh,0)>.88*(Length(Feet,Way,Next)+Map.Far(Way.Last(),To))-60){Goal=To;Clock=.75f;}
+        else{Lost=None;Way=MoveTemp(Fresh);Next=0;Goal=To;Held=0;Clock=Lost?1.6f:Left>1800?.75f:.34f;}
     }
     // A corner is cut only where the next leg is open from here already.
     while(Next<Way.Num()&&FMath::Abs(Feet.Z-Way[Next].Z)<110){
         const double Off=FVector::Dist2D(Feet,Way[Next]);const bool End=Next+1>=Way.Num();
-        if(Off<(End?20:12)||(!End&&Off<60&&Map.Straight(Feet,Way[Next+1],Girth)))Next++;else break;
+        if(Off<(End?20:12)||(!End&&Off<60&&Map.Straight(Feet,Way[Next+1],Girth,true)))Next++;else break;
     }
     // Moving is not the same as getting there. Seven seconds without coming any closer means there is no way for this body.
     double Rest=Next<Way.Num()?FVector::Dist2D(Feet,Way[Next]):Left;

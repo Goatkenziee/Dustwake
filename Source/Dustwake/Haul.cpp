@@ -102,7 +102,7 @@ void ARunner::StartDigging(ABoxCache* C){
     if(Digging==C)return;
     if(!C->Left&&!C->Rounds&&!C->Patches&&C->Touched&&!Room()){
         // Both have been looked through: change the poorest thing in the pack for the best one in there.
-        if(!Better(C)){Message(TEXT("Pack full   /   Nothing better in here"),1);return;}
+        if(!Better(C)){Message(TEXT("The pack is full, and nothing in here is better."),1);return;}
         const int32 A=Best(C->Open),B=Least(Things);const uint8 In=C->Open[A],Out=Things[B];
         C->FlushNetDormancy();C->Open[A]=Out;Things[B]=In;Value+=Haul::Worth(In)-Haul::Worth(Out);
         Found(Out,3);Found(In,1);C->Changed();SendNoise(300);return;
@@ -139,7 +139,7 @@ void ARunner::DigTick(float D){
     if(C->Open.Num()&&(Room()||C->Open.Contains(uint8(Haul::Archive)))){DigAct=2;DigSpan=.2f;}
     else if(C->Hidden.Num()){DigAct=1;DigSpan=Haul::Span(C->Hidden[0]);}
     else{
-        if(C->Open.Num())Message(Better(C)?TEXT("Pack full   /   Press again to swap"):TEXT("Pack full"),1);
+        if(C->Open.Num())Message(Better(C)?TEXT("The pack is full. Again to swap."):TEXT("The pack is full."),1);
         StopDigging();
     }
 }
@@ -158,7 +158,7 @@ void ARunner::DropBag(){
     };
     Put(Feet,1,Haul::Bag);
     int32 N=0;for(int32 i=0;i<9;i++)if(Carried>>i&1){const float A=2.1f*N+++GetActorRotation().Yaw*.01745f;Put(Feet+FVector(FMath::Cos(A),FMath::Sin(A),0)*74,6+i,Haul::Case);}
-    if(auto* By=Cast<ARunner>(HurtBy.Get());By&&By!=this&&By->Active)By->Message(TEXT("Courier down   /   They left a bag"),2);
+    if(auto* By=Cast<ARunner>(HurtBy.Get());By&&By!=this&&By->Active)By->Message(TEXT("They are gone. Their bag is not."),2);
     UE_LOG(LogTemp,Display,TEXT("HAUL bag things=%d worth=%d minds=%d"),Things.Num(),Haul::Worth(Things),N);
 }
 void ARunner::Found_Implementation(uint8 Id,uint8 How){

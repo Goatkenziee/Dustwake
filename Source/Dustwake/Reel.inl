@@ -70,7 +70,7 @@ void ARunner::Reel_Implementation(bool Hook){
     if(Hook?(ReelCooldown>0||Stamina<18):!GetCharacterMovement()->IsMovingOnGround())return;
     FVector Dest;
     if(!PickPoint(Hook,Dest)){
-        if(Hook)Message(TEXT("C STRING   /   Find a clear ledge"),-1);
+        if(Hook)Message(TEXT("Nothing up there to bite."),-1);
         return;
     }
     ReelOrigin=GetActorLocation();ReelGoal=Dest;CableOut=Hook;

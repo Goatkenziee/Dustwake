@@ -24,6 +24,13 @@ Where everything comes from and what may be done with it. `CREDITS.txt` holds th
 | Field recordings | Freesound authors, each listed in `CREDITS.txt` | Steps, machines, wind, fire, breath |
 | Running motion, subject 09 | Carnegie Mellon University Graphics Lab | Running cycle (`IntakeGait.inl`) |
 
+## Free, with the licence text beside the files (SIL Open Font License 1.1)
+
+| Asset | Author | Used for |
+|---|---|---|
+| Barlow Condensed, four weights | The Barlow Project Authors | Everything the game writes on the screen. `Content/Type`, licence beside it |
+| Courier Prime, two weights | The Courier Prime Project Authors | Typed lines: contracts, telegrams, notes. `Content/Type`, licence beside it |
+
 ## Made for this project
 
 | Asset | How | Where |

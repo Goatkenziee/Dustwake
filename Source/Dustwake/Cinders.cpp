@@ -31,6 +31,9 @@ void ADistrict::LightAt(FVector Where,FLinearColor Color,float Strength,float Ra
         L->SetupAttachment(RootComponent);L->SetMobility(EComponentMobility::Movable);
         L->SetCastShadows(false);L->RegisterComponent();LightPool[Slot]=L;
     }
+    // The flashes were made for a street under an open sky. Eyes that are used to a few candela, or stand next to it, get less of them.
+    if(Site::Hospital){Strength*=.2f;Radius=FMath::Min(Radius,1500.f);}
+    if(auto* Cam=UGameplayStatics::GetPlayerCameraManager(this,0)){const float Near=float(FVector::Dist(Cam->GetCameraLocation(),Where))/320.f;Strength*=FMath::Clamp(Near*Near,.12f,1.f);}
     auto* L=LightPool[Slot].Get();
     L->SetWorldLocation(Where);L->SetLightColor(Color);
     L->SetAttenuationRadius(Radius);L->SetIntensity(Strength);
@@ -38,11 +41,18 @@ void ADistrict::LightAt(FVector Where,FLinearColor Color,float Strength,float Ra
     SetActorTickEnabled(true);
 }
 
+float DW::Headroom(const AActor* Asker,const FVector& From,float Most){
+    if(!Site::Hospital||!Asker)return Most;
+    FHitResult Hit;FCollisionQueryParams Skip;Skip.AddIgnoredActor(Asker);
+    const FVector Foot=From+FVector(0,0,70);
+    return Asker->GetWorld()->LineTraceSingleByChannel(Hit,Foot,Foot+FVector(0,0,Most),ECC_WorldStatic,Skip)?FMath::Max(60.f,float(Hit.ImpactPoint.Z-From.Z)-45.f):Most;
+}
+
 void ADistrict::GreenSignal_Implementation(FVector At,bool Royal)
 {
     if(GetNetMode()==NM_DedicatedServer)return;
     if(Flights.Num()>=12)Flights.RemoveAt(0);
-    Flights.Add({At,0.f,Royal});
+    Flights.Add({At,0.f,Royal,DW::Headroom(this,At,Royal?2560.f:1550.f)});
     Emit(At,At,3,2);
     ChoirFragment(GetWorld(),At,Royal?3.35f:1.75f);
     if(Royal)for(int S:{-1,1}){ChoirFragment(GetWorld(),At+FVector(0,S*137,48),1.6f);Emit(At+FVector(0,S*137,0),At,7,0);}
@@ -209,16 +219,20 @@ void ADistrict::Tick(float Delta)
         else M->UpdateInstanceTransform(i,Pose,true,false,true);
     };
     auto Card=[&](int Kind,FVector P,float Size,float Angle){
+        // Smoke that drifts into the eye thins out instead of blinding it.
+        const float Off=float(FVector::Dist(Eye,P)),Room=FMath::Clamp((Off-24.f)/(40.f+Size*.55f),0.f,1.f);
+        if(Room<=.02f)return;
+        Size*=Room;
         FQuat Facing=FQuat::FindBetweenNormals(FVector::UpVector,(Eye-P).GetSafeNormal());
         Draw(Kind,P,(Facing*FQuat(FVector::UpVector,Angle)).Rotator(),FVector(Size,Size,1.));
     };
     for(int n=Flights.Num()-1;n>=0;n--){
         auto& F=Flights[n];float Start=F.Time;F.Time+=Delta;
-        const float T=F.Time,H=F.Royal?2560.f:1550.f;
+        const float T=F.Time,H=F.Rise,Drift=FMath::Min(1.f,H/1500.f);
         if(T>5.8f){Flights.RemoveAtSwap(n);continue;}
         auto Place=[&](float S){
             float A=FMath::Clamp(S/1.27f,0.f,1.f);
-            return F.Origin+FVector(43.*S,24.*FMath::Sin(2.7*S),H*(2*A-A*A)-FMath::Max(0.f,S-1.27f)*86.f);
+            return F.Origin+FVector(43.*S*Drift,24.*FMath::Sin(2.7*S)*Drift,H*(2*A-A*A)-FMath::Max(0.f,S-1.27f)*86.f*Drift);
         };
         const auto Core=Place(T);
         const float Life=FMath::Min(1.f,(5.8f-T)*1.6f),Size=(F.Royal?39:20)*Life;

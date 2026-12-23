@@ -1,7 +1,9 @@
 // Computer couriers that got caught in the building: the ledge above the sorting hall, the open door leaf in the lift lobby, and routes in general.
 #include "stage.h"
 #include "Raid.h"
+#define private public
 #include "Mind.h"
+#undef private
 using namespace Stage;
 static const FCollisionObjectQueryParams Still(ECC_WorldStatic);
 static double Floor(Raid& R,double X,double Y,double Z){       // a ray can fall through the seam between two floors, a foot cannot
@@ -69,4 +71,85 @@ TEST(stuck_behind_the_open_door){
 TEST(stuck_between_two_chairs){
     std::string A;const double Out=Walks(FVector(-7349,-1919,4),FVector(-6000,-2760,4),40,&A);if(Out>100)std::printf("%s\n",A.c_str());
     Note=Text("%.0f s until it is in the next ward",Out);EXPECT(Out<12);
+}
+// The same two chairs, on the way to the warehouse: whoever gets pressed in there has to come out by itself, also when its crew stops every few seconds.
+static double Frees(const FVector& Feet,const FVector& To,bool Halting,double Limit,std::string* Tale){
+    Raid R(NM_ListenServer,true,TEXT("?Bots=0"));R.Run(.1);UWalkMap::Of(R.Mode)->Finish();FMath::RandInit(3);
+    for(auto* G:R.Find<ASentry>())G->Destroy();for(auto* C:R.Find<ABoxCache>())C->Destroy();
+    R.Join(true);R.Man(0)->Enter(0,0,0,1,0,false);R.Man(0)->Maximum=R.Man(0)->Hp=2000000000;
+    auto* M=ACourierMind::Send(R.W,3,0);if(!M)return 1e9;auto* B=Cast<ARunner>(M->GetPawn());
+    R.Mode->Plans[2].Patience=99999;R.Mode->Plans[2].Temper=.95f;
+    B->SetActorLocation(Feet+FVector(0,0,95));R.Man(0)->SetActorLocation(FVector(-8090,-2870,580));
+    R.W->Time_+=400;
+    for(double t=0;t<Limit;t+=.1){
+        R.Mode->Plans[2].Hunt=To;R.Mode->Plans[2].Trail=20;
+        if(Halting&&std::fmod(t,2.5)>2.3){M->Pace=0;M->Next=.2f;}         // it waits for somebody for a moment
+        R.Run(.1,.05);const FVector F=B->GetActorLocation()-FVector(0,0,94);
+        if(Tale&&int(t*10)%10==0)*Tale+=Text(" %.0f,%.0f(p%.1f s%.1f)",F.X,F.Y,M->Pace,M->Stuck);
+        if(FVector::Dist2D(F,Feet)>200)return t;
+    }
+    return 1e9;
+}
+TEST(stuck_between_two_chairs_with_a_crew_that_halts){
+    double Worst=0;std::string Tale;
+    for(int Halting=0;Halting<2;Halting++)for(const FVector& A:{FVector(-7349,-1919,3),FVector(-7352,-1912,3)}){std::string T;const double t=Frees(A,FVector(10275,-525,4),Halting!=0,40,&T);Tale+=Text("halting %d, %.1f s:",Halting,t)+T.substr(0,700)+"\n";Worst=std::max(Worst,t);}
+    std::printf("%s",Tale.c_str());Note=Text("%.1f s at most",Worst);EXPECT(Worst<9);
+}
+
+// Whoever is after somebody has a goal that moves all the time. Two ways of the same length must not make it turn round with every step.
+TEST(stuck_between_two_ways_of_the_same_length){
+    Raid R(NM_ListenServer,true,TEXT("?Bots=0"));R.Run(.1);auto* Map=UWalkMap::Of(R.Mode);Map->Finish();
+    FRandomStream Dice(9);int Runs=0,Slow=0,Turns=0;double Most=0,Sum=0;std::string Tale;
+    auto Length=[&](const FVector& A,const FVector& B){TArray<FVector> Way;if(!Map->Route(A,B,34,Way))return -1.;double L=0;FVector P=A;for(const auto& Q:Way){L+=FVector::Dist2D(P,Q);P=Q;}return L;};
+    for(int i=0;i<60;i++){
+        FVector Feet,To;double L=0;
+        if(i<3){Feet=i==0?FVector(-249,-2099,480):i==1?FVector(-202,2076,480):FVector(-5043,125,480);To=i==2?FVector(8625,-3625,0):FVector(8300,-2400,0);L=Length(Feet,To);}
+        else do{int a,b;do a=Dice.RandRange(0,Map->Num()-1);while(!Map->Look(a).Main);do b=Dice.RandRange(0,Map->Num()-1);while(!Map->Look(b).Main);Feet=Map->Spot(a);To=Map->Spot(b);L=Length(Feet,To);}while(L<2500);
+        FTrail Trail;const FVector Start=Feet;FVector Goal=To,Was=FVector::ZeroVector;double Walked=0,T=0;const double Limit=L/400*1.45+5;int Back=0;
+        for(int k=0;T<Limit+30;k++,T+=.05){
+            GFrameCounter++;                                 // the map gives out only so many routes in one frame
+            if(k%20==0)for(int q=0;q<8;q++){const int n=Map->At(To+FVector(Dice.FRandRange(-330.f,330.f),Dice.FRandRange(-330.f,330.f),20),40);if(n>=0&&std::fabs(Map->Spot(n).Z-To.Z)<60){Goal=Map->Spot(n);break;}}
+            const FVector Dir=Trail.Steer(*Map,Feet,Goal,34,.05f);if((Dir|Was)<-.6)Back++;if(!Dir.IsNearlyZero())Was=Dir;
+            FVector P=Feet+Dir*20;const int n=Map->At(P+FVector(0,0,20),30);if(n>=0)P.Z=Map->Spot(n).Z;Feet=P;Walked+=20*(Dir.Size2D()>.1);
+            if(FVector::Dist2D(Feet,Goal)<250&&std::fabs(Feet.Z-Goal.Z)<120)break;
+        }
+        Runs++;Sum+=Walked/L;Most=std::max(Most,Walked/L);Turns+=Back;if(T>Limit){Slow++;Tale+=Text("      from %.0f %.0f %.0f to %.0f %.0f %.0f: %.0f m on foot, walked %.0f m in %.0f s, turned round %d times, ended at %.0f %.0f %.0f\n",Start.X,Start.Y,Start.Z,To.X,To.Y,To.Z,L/100,Walked/100,T,Back,Feet.X,Feet.Y,Feet.Z);}
+    }
+    std::printf("%s",Tale.c_str());Note=Text("%d walks, %d far too slow, %.2f times the direct way, %.1f at most, turned round %.1f times a walk",Runs,Slow,Sum/Runs,Most,double(Turns)/Runs);
+    EXPECT(Slow==0);EXPECT(Turns<Runs);
+}
+
+// Two fights at once, one on each side. A crew that goes after shots makes up its mind and stays with one of them.
+TEST(stuck_between_two_fights){
+    Raid R(NM_ListenServer,true,TEXT("?Bots=0"));R.Run(.1);auto* Map=UWalkMap::Of(R.Mode);Map->Finish();FMath::RandInit(3);
+    for(auto* G:R.Find<ASentry>())G->Destroy();for(auto* C:R.Find<ABoxCache>())C->Destroy();
+    R.Join(true);R.Man(0)->Enter(0,0,0,1,0,false);R.Man(0)->Maximum=R.Man(0)->Hp=2000000000;
+    auto* M=ACourierMind::Send(R.W,3,0);auto* B=Cast<ARunner>(M->GetPawn());R.Mode->Plans[2].Patience=99999;R.Mode->Plans[2].Temper=.95f;
+    B->SetActorLocation(FVector(-3600,0,99));R.Man(0)->SetActorLocation(FVector(-8090,-2870,580));R.W->Time_+=400;
+    const FVector Fights[2]={FVector(-6300,-60,60),FVector(-900,60,60)},From=B->GetActorLocation();double Least=1e9,Most=0;std::string Tale;
+    for(int k=0;k<30;k++){
+        M->Hear(Fights[k%2],9000,R.Man(0));R.Run(.4,.05);const FVector A=B->GetActorLocation();if(k%3==0)Tale+=Text(" %.0f,%.0f",A.X,A.Y);
+        Most=std::max(Most,FVector::Dist2D(A,From));for(const auto& F:Fights)Least=std::min(Least,FVector::Dist2D(A,F));
+    }
+    Note=Text("12 s: %.0f m from where it stood, %.0f m short of the nearer fight:%s",Most/100,Least/100,Tale.c_str());EXPECT(Least<900);
+    // The one it chose falls silent. After a while the other one is interesting.
+    const int Chosen=FVector::Dist2D(B->GetActorLocation(),Fights[0])<FVector::Dist2D(B->GetActorLocation(),Fights[1])?0:1;double Late=99;
+    for(int k=0;k<90&&Late>90;k++){M->Hear(Fights[1-Chosen],9000,R.Man(0));R.Run(.4,.05);if(FVector::Dist2D(B->GetActorLocation(),Fights[1-Chosen])<900)Late=k*.4;}
+    Note+=Text(", at the other one %.0f s later",Late);EXPECT(Late<34);
+}
+// Nothing left to do but wait for the first lift: it picks one place near it and walks there.
+TEST(stuck_on_the_way_to_the_first_lift){
+    double Worst=1e9;std::string Tale;
+    for(const FVector& From:{FVector(-225,-2075,480),FVector(-5025,125,480),FVector(-1225,2825,0),FVector(-7875,-1750,0)}){
+        Raid R(NM_ListenServer,true,TEXT("?Bots=0"));R.Run(.1);UWalkMap::Of(R.Mode)->Finish();FMath::RandInit(3);
+        for(auto* G:R.Find<ASentry>())G->Destroy();for(auto* C:R.Find<ABoxCache>())C->Destroy();
+        R.Join(true);R.Man(0)->Enter(0,0,0,1,0,false);R.Man(0)->Maximum=R.Man(0)->Hp=2000000000;
+        auto* M=ACourierMind::Send(R.W,3,0);auto* B=Cast<ARunner>(M->GetPawn());R.Mode->Plans[2].Patience=99999;R.Mode->Plans[2].Temper=.3f;
+        B->SetActorLocation(From+FVector(0,0,97));R.Man(0)->SetActorLocation(FVector(-8090,-2870,580));
+        if(auto* C=ARaidState::Of(R.W))C->First=2;
+        double Walked=0;FVector Was=B->GetActorLocation();int Goals=0;FVector G=M->Goal;
+        for(int k=0;k<30;k++){R.Run(.5,.05);const FVector A=B->GetActorLocation();Walked+=FVector::Dist2D(A,Was);Was=A;if(FVector::Dist2D(G,M->Goal)>60){Goals++;G=M->Goal;}}
+        const double Got=FVector::Dist2D(Was,From);Tale+=Text(" %.0f m away after %.0f m on foot, %d goals;",Got/100,Walked/100,Goals);Worst=std::min(Worst,Got);
+    }
+    Note=Text("15 s:%s",Tale.c_str());EXPECT(Worst>1800);
 }
