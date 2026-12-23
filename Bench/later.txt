@@ -1,0 +1,2 @@
+# Assets the code asks for that are made on the PC and are not in Git yet: one per line, as a path below Content. The bench then treats them as present.
+World/M_Lens
