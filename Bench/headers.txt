@@ -129,5 +129,6 @@ Fonts/CompositeFont.h = FCompositeFont FStandaloneCompositeFont FTypeface EFontH
 DynamicMesh/DynamicMesh3.h = FDynamicMesh3
 DynamicMesh/DynamicMeshAttributeSet.h = FDynamicMeshAttributeSet
 StaticMeshAttributes.h = FStaticMeshAttributes FMeshDescription
+StaticMeshResources.h = FStaticMeshRenderData
 MeshDescription.h = FMeshDescription
 AssetRegistry/AssetRegistryModule.h = FAssetRegistryModule

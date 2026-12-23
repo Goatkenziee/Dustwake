@@ -170,15 +170,16 @@ void UTransitMesh::HoldGun(ARunner* R,TArray<FTransform>& P,const FReferenceSkel
     Limb(P,Sk,Rt,Right()*Gun);
     FTransform Hand=Grip*Gun;
     if(R->ReelBlend>.001){
-        // A hook: the arm points down the cable. A ledge: the palm goes flat onto the lip and the body swings over it.
+        // The chain: the arm points down it. A ledge: the palm goes flat onto the lip and the body swings over it.
         const FTransform World=GetComponentTransform();
-        FVector To=R->ReelGoal;
-        if(!R->CableOut){
+        FVector To=R->ArmOut?R->ArmAim:R->ReelGoal;
+        if(!R->ArmOut){
             const FVector Way=(R->ReelGoal-R->ReelOrigin).GetSafeNormal2D();
             To+=Way*-52+FVector(0,0,-93)+FVector(Way.Y,-Way.X,0)*17;
         }
-        const FVector Goal=World.InverseTransformPosition(To),Along=(Goal-P[Lt.Top].GetLocation()).GetSafeNormal();
-        const FVector Flat=R->CableOut?Along:World.InverseTransformVectorNoScale((R->ReelGoal-R->ReelOrigin).GetSafeNormal2D());
+        const FVector Goal=World.InverseTransformPosition(To);FVector Along=(Goal-P[Lt.Top].GetLocation()).GetSafeNormal();
+        if(R->ArmOut&&Along.Y<.3){Along.Y=.3;Along.Normalize();}            // nobody can point an arm through their own back
+        const FVector Flat=R->ArmOut?Along:World.InverseTransformVectorNoScale((R->ReelGoal-R->ReelOrigin).GetSafeNormal2D());
         const double Far=FMath::Min(Reach(P,Lt)-1.2,FVector::Dist(Goal,P[Lt.Top].GetLocation()));
         Hand.BlendWith(FTransform(FRotationMatrix::MakeFromXY(Flat,World.InverseTransformVectorNoScale(FVector::UpVector)).ToQuat(),P[Lt.Top].GetLocation()+Along*Far),FMath::Min(1.f,R->ReelBlend));
     }

@@ -16,7 +16,7 @@ RULES = {
     'token or key': re.compile(rb'(?i)(?:security_?token|api_?key|secret|password|authorization)\s*[=:]\s*["\']?[a-z0-9+/_-]{16,}|\b(?:ghp|gho|ghs|github_pat|sk|xox[abp])[_-][a-z0-9_-]{16,}'),
 }
 EPIC = {line.split('|')[1] for line in (ROOT / 'Config/EpicFiles.txt').read_text('utf-8').splitlines() if '|' in line and line[0] != '#'}
-OLD = re.compile(r'^(Content/Relay/Foundry/(SK_Transit|SM_Gauntlet|SK_Line|SK_Sparrow)|Content/Wardrobe/(?!Depot|Station)|Art/Foundry/(Transit|Fitted|Gauntlet|Hands)\.fbx|Art/Handling/fingers\.npz|Art/Shift/gaunt\.npz)')
+OLD = re.compile(r'^(Content/Relay/Foundry/(SK_Transit|SM_Gauntlet|SK_Line|SK_Sparrow)|Content/Wardrobe/(?!Depot|Station|Kitbag\.dwm$)|Art/Foundry/(Transit|Fitted|Gauntlet|Hands)\.fbx|Art/Handling/fingers\.npz|Art/Shift/gaunt\.npz)')
 
 # Authors' addresses in licence notices that have to stay as they are.
 NOTICES = {'Art/Milestone1/Atelier/xatlas.h', 'Art/Milestone1/Atelier/xatlas.cpp'}

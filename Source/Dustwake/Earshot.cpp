@@ -1,4 +1,5 @@
 #include "Earshot.h"
+#include "Chain.h"
 #include "Relay.h"
 #include "Arsenal.h"
 #include "Haul.h"
@@ -15,6 +16,7 @@ struct FSounds
 {
     uint32 Wind[2]={},Ward=0,Nave=0,Heart=0,Jar=0;float WindTo[2]={},WardTo=0,NaveTo=0,Level[5]={};
     TMap<TWeakObjectPtr<const AActor>,uint32> Burn,Lift,Glass;uint32 Buzz[4]={};int32 Lamp[4]={-1,-1,-1,-1};
+    struct FRope{uint32 Run=0,Volt=0,Winch=0;bool Hung=false;};TMap<TWeakObjectPtr<const ARunner>,FRope> Ropes;
     TMap<TWeakObjectPtr<const ASentry>,float> Next;TMap<TWeakObjectPtr<const ASentry>,int32> Health;
     struct FHands{const void* Box=nullptr;double Next=0;};TMap<TWeakObjectPtr<const ARunner>,FHands> Hands;
     double Now=0,Slow=0,Life=6,Fear=40,Bell=0,Loud=-99,Puff=0,Cry=0,Alarm=0,Song=0;float Under=0;bool Eyed=false;
@@ -192,10 +194,20 @@ bool Relay(ARunner* Who,int32 Event,const FVector& At){
     else{H->Any(Foundry::Breath,P,FTone(1.2f*G,900,1.04f).From(Who));H->Any(Gear,P,FTone(1.2f*G,900,1).From(Who));H->Any(Scuff,P,FTone(1.f*G,900,1,.2f).From(Who));}
     return true;
 }
-bool Chain(ARunner* Who,bool Out){
+bool Chain(ARunner* Who,EChain What,const FVector& At){
     auto* H=Of(Who);if(!H)return false;
-    const bool Own=Mine(Who);const FVector P=Who->GetActorLocation()+FVector(0,0,40);const FVector* At=Own?nullptr:&P;
-    if(Out)H->Any(ChainFire,At,FTone(.85f,2200,Vary(.02f)).From(Who));else H->Any(ChainLand,At,FTone(.8f,1500,Vary(.02f)).From(Who));
+    const bool Own=Mine(Who);const FVector* P=Own?nullptr:&At;auto T=[&](float Gain,float Reach,float Pitch=1,float Later=0){return FTone(Gain,Reach,Pitch*Vary(.02f),Later).From(Who);};
+    switch(What){
+        case Throw:H->Any(ChainFire,P,T(Own?.85f:1.1f,2400));H->Any(ChainVolt,P,[&]{auto S=T(.5f,1500);S.Loop=true;S.Long=.16f;return S;}());break;
+        case Bite:H->Any(ChainBite,&At,T(1.5f,2600));H->Any(HitMetal,&At,T(.8f,1800,.8f,.01f));break;
+        // It goes into somebody. The snap comes first, then the current that will not let go.
+        case Shock:H->Any(ChainBite,&At,T(1.9f,3000,.94f));H->Any(HitMachine,&At,T(1.1f,2000,.86f,.012f));H->Any(FluoroPop,&At,T(1.7f,1600,.62f,.05f));H->Any(ChainBite,&At,T(.7f,1800,1.4f,.13f));break;
+        case Clang:H->Any(HitMetal,&At,T(1.4f,2400,.66f));H->Any(ChainBite,&At,T(.7f,2000,1.3f));H->Any(ChainDrop,&At,T(.8f,1400,.9f,.05f));break;
+        case Loose:H->Any(ChainSlack,&At,T(1.1f,1800,1.1f));H->Any(ChainBite,&At,T(.35f,1400,1.6f));break;      // the end of its length, in the empty air
+        case Slack:H->Any(ChainSlack,P,T(Own?.7f:1.f,1400));break;
+        case Home:H->Any(ChainDrop,P,T(Own?.75f:1.f,1100));H->Any(BoltHome,P,T(Own?.5f:.8f,900,.9f,.02f));break;
+        case Charged:H->Any(ChainReady,P,T(.6f,700));break;
+    }
     return true;
 }
 bool Flare(AActor* Who,const FVector& At,bool Sky,bool Distress,bool Boss){
@@ -364,6 +376,25 @@ void Tick(ARelayPilot* Me,float D){
     if(R->Aiming!=S.Eyed){S.Eyed=R->Aiming;H->Any(S.Eyed?Raise:Lower,nullptr,FTone(S.Eyed?.55f:.42f,900,Vary(.04f)));}
     // The shoulder lamp loses its current when a machine of the Choir is near. That is heard, too.
     if(R->LampOn&&R->Dread>.45f&&S.Now>S.Puff){H->Any(FluoroPop,nullptr,FTone(.16f+.2f*R->Dread,900,1.5f*Vary(.12f)));S.Puff=S.Now+FMath::FRandRange(.5f,2.4f)*(1.4f-R->Dread);}
+    // ---- the chains that are out: links that scream out of the winch, the current on them, and the winch that takes it all back
+    for(TActorIterator<ARunner> I(World);I;++I){
+        const auto* C=I->Chain.Get();const bool Out=C&&I->Active&&C->Act!=FChainRig::Rest;if(!Out&&!S.Ropes.Contains(*I))continue;
+        auto& Rope=S.Ropes.FindOrAdd(*I);const bool Own=I->Mine();
+        auto Hold=[&](uint32& Id,const FSet& Set,bool On,const FVector& At,float Gain,float Reach,float Pitch,float Fade){
+            if(On&&!H->Runs(Id)){FTone T(FMath::Max(.0001f,Gain),Reach,Pitch);T.Loop=true;T.In=.012f;Id=H->Play(Set.First,&At,T.From(*I));}
+            else if(On){H->Move(Id,At);H->Set(Id,FMath::Max(.0001f,Gain),Pitch);}
+            else if(Id){H->End(Id,Fade);Id=0;}
+        };
+        const FVector Nose=Out?C->Mouth:Feet,Mid=Out?FMath::Lerp(C->Mouth,C->Tip,FMath::Clamp(C->Age*5.,.15,.7)):Feet;
+        Hold(Rope.Run,ChainRun,Out&&(C->Act==FChainRig::Fly||C->Act==FChainRig::Back),Nose,(Own?.62f:.95f)*(C&&C->Act==FChainRig::Back?.72f:1.f),1800,C&&C->Act==FChainRig::Back?.86f+C->Age*.5f:1.06f,.05f);
+        Hold(Rope.Volt,ChainVolt,Out&&C->Live>.03f,Own?Mid:Out?C->Tip:Feet,(Own?.62f:1.f)*(C?C->Live:0),1500,1+(C?.08f*(C->Live-1):0),.09f);
+        // The ratchet climbs while it has something to pull.
+        const bool Pulls=Out&&C->Act==FChainRig::Grip&&(I->ReelTime>0||C->Kind==Claw::Friend||(C->Kind==Claw::Machine&&C->Age<.45f));
+        Hold(Rope.Winch,ChainWinch,Pulls,Nose,Own?.72f:1.f,1700,.92f+(C?.55f*FMath::Min(1.f,C->Age/1.1f):0),.06f);
+        if(Out&&I->CableOut&&I->ReelTime>0)Rope.Hung=true;
+        else if(Rope.Hung){Rope.Hung=false;const FVector P=I->GetActorLocation()-FVector(0,0,80);H->Any(ChainLand,Own?nullptr:&P,FTone(Own?.8f:1.1f,1500,Vary(.02f)).From(*I));}
+        if(!Out)S.Ropes.Remove(*I);
+    }
     if(S.Now<S.Slow)return;
     S.Slow=S.Now+.1;
     // ---- the machines: a song when nobody is about, breath and fire, a cry when they are hit

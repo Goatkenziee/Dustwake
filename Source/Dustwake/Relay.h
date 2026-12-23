@@ -335,15 +335,40 @@ public:
     UPROPERTY(Replicated) float ReelTime=0;
     UPROPERTY(Replicated) float ReelCooldown=0;
     UPROPERTY(Replicated) bool CableOut=false;
+    // Chain.cpp: the live chain on the left forearm.
+    UPROPERTY(Replicated) uint8 ChainKind=0;            // Claw::EKind: what it is out for, 0 while it is in
+    UPROPERTY(Replicated) uint8 ChainCount=0;           // one more with every throw
+    UPROPERTY(Replicated) bool ChainHolds=false;        // the claw has bitten
+    UPROPERTY(Replicated) FVector ChainEnd=FVector::ZeroVector;
+    UPROPERTY(Replicated) TObjectPtr<AActor> ChainPrey;
+    UPROPERTY(Replicated) bool Towed=false;             // a friend's chain pulls this one along the floor
+    UPROPERTY(Replicated) float Jolt=0;                 // the current is still in the legs: no sprinting
+    float ChainAge=0,ChainWay=0;                        // server only, like the next two
+    FVector ChainPlace=FVector::ZeroVector,ChainFrom=FVector::ZeroVector;
+    TSharedPtr<struct FChainRig> Chain;                 // what it looks like
+    uint64 ChainFrame=0;
+    uint8 FindHold(FVector& End,AActor*& Prey,FVector& Place,bool Walls=true) const;
+    void Throw();
+    void Bite();
+    void LetGo();
+    void ChainTick(float Delta);
+    void Drag(float Delta);
+    void Untow();
+    FVector ChainSpot(const FVector& From) const;
+    bool Roped() const {return ReelTime>0||ChainKind!=0;}
     UPROPERTY(Replicated) int32 Stations=0;
     UPROPERTY(Replicated) int32 Carried=0;
     ASentry* Disconnectable() const;
     UPROPERTY(Replicated) int32 Kit=0;
     UPROPERTY(Replicated) int32 Calibre=0;
     float CheckLine=0,JumpQueue=0,ReelBlend=0;
-    bool HookReady=false,ShowTether=false;
-    FVector HookSpot=FVector::ZeroVector;
-    bool PickPoint(bool Hook,FVector& Out) const;
+    bool HookReady=false,ArmOut=false;
+    uint8 HookKind=0;                                   // what it would bite now, for the mark on the screen
+    FVector Fling=FVector::ZeroVector;                  // how fast the chain pulls just now
+    FVector HookSpot=FVector::ZeroVector,ArmAim=FVector::ZeroVector;
+    bool WireFree(const FVector& End,uint8 Kind) const;
+    bool Toward(const FVector& Far,FVector& Out) const;                      // how far the chain can pull its owner there
+    bool PickPoint(bool Hook,FVector& Out,FVector* Lip=nullptr) const;
     void ReelTick(float Delta);
     int32 PostHere() const;
     int32 Chamber() const {return Kit==1?4:Kit==2?5:Tool;}
@@ -504,7 +529,7 @@ public:
     int32 ListenSerial=0,SelectedVoice=3;
     bool Pad=false,Thumbs=false;                         // a gamepad in the hands, or fingers on glass
     int32 ItemFocus=0,NavIndex=0;
-    float RollBuffer=0,SlideBuffer=0;
+    float RollBuffer=0,SlideBuffer=0,UseBuffer=0;
     void CrownTest(ARunner* R,float Delta);
     bool Hunt=false;
     TWeakObjectPtr<ASentry> TestBoss;

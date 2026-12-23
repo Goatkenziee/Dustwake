@@ -2,6 +2,7 @@
 #include "Engine/SkeletalMesh.h"
 #include "Engine/StaticMesh.h"
 #include "Materials/MaterialInstanceDynamic.h"
+#include "Kitbag.h"
 #include "Palette.h"
 // Characters, guns and machine parts sculpted in Art/Milestone1/Atelier and imported by Art/Milestone1/cast.py.
 namespace Crew {
@@ -13,7 +14,8 @@ inline USkeletalMesh* Body(const TCHAR* Name){
     return Mesh;
 }
 inline UStaticMesh* Piece(const TCHAR* Name){
-    auto* Mesh=LoadObject<UStaticMesh>(nullptr,*FString::Printf(TEXT("/Game/World/Cast/SM_%s.SM_%s"),Name,Name));
+    auto* Mesh=LoadObject<UStaticMesh>(nullptr,*FString::Printf(TEXT("/Game/World/Cast/SM_%s.SM_%s"),Name,Name),nullptr,LOAD_NoWarn|LOAD_Quiet);
+    if(!Mesh)Mesh=Kitbag::Piece(Name);
     if(!Mesh)UE_LOG(LogTemp,Warning,TEXT("CREW missing piece %s"),Name);
     return Mesh;
 }

@@ -25,6 +25,7 @@ Content/Relay/Foundry/SK_Sparrow*.uasset
 Content/Wardrobe/*
 !Content/Wardrobe/Depot.dws
 !Content/Wardrobe/Station.dws
+!Content/Wardrobe/Kitbag.dwm
 Art/Foundry/Transit.fbx
 Art/Foundry/Fitted.fbx
 Art/Foundry/Gauntlet.fbx

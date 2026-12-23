@@ -8,7 +8,7 @@ ARunner* ARunner::CanReach() const{
     if(!Active||!CrewId||Fading>0||Heal>0||Reload>0)return nullptr;
     ARunner* Nearest=nullptr;double Best=273.;
     for(TActorIterator<ARunner> I(GetWorld());I;++I){
-        if(*I==this||!I->Active||I->Fading<=0||I->CrewId!=CrewId)continue;
+        if(*I==this||!I->Active||I->Fading<=0||I->CrewId!=CrewId||I->Towed)continue;
         double D=FVector::Dist(GetActorLocation(),I->GetActorLocation());
         if(D>Best)continue;
         FCollisionQueryParams Test(NAME_None,false,this);Test.AddIgnoredActor(*I);

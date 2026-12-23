@@ -20,7 +20,8 @@ bool Load(ARunner* Who,int32 Stage);                        // 0 the catch, 1 ma
 bool Draw(ARunner* Who);                                    // another gun
 bool Dry(ARunner* Who);                                     // the trigger, and nothing
 bool Relay(ARunner* Who,int32 Event,const FVector& At);     // 0 the plate breaks, 1 down, 2 on their feet again
-bool Chain(ARunner* Who,bool Out);
+enum EChain:uint8{Throw,Bite,Shock,Clang,Loose,Slack,Home,Charged};
+bool Chain(ARunner* Who,EChain What,const FVector& At);     // the live chain. Its loops, the links, the current and the winch, are in Tick
 bool Flare(AActor* Who,const FVector& At,bool Sky,bool Distress,bool Boss);
 bool Note(ARunner* Who,int32 Cue);                          // what the server tells one courier: the cues of ARunner::Message
 bool Found(const UObject* Any,int32 Rank,int32 How);        // How: 0 seen, 1 taken, 2 no room, 3 put back. Rank below zero: cartridges, a dressing

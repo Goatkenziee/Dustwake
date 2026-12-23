@@ -11,6 +11,7 @@ def keep(name,b):
     (out/f'{name}.txt').write_text(base64.b64encode(gzip.compress(b,9,mtime=0)).decode())
 # The typefaces of the screen, in the order Press.h counts them.
 for i,f in enumerate(('BarlowCondensed-Regular','BarlowCondensed-Medium','BarlowCondensed-SemiBold','BarlowCondensed-Bold','CourierPrime-Regular','CourierPrime-Bold')):keep(f'type{i}',(root/'Content'/'Type'/f'{f}.ttf').read_bytes())
+keep('kitbag',(root/'Content/Wardrobe/Kitbag.dwm').read_bytes())        # the parts the game itself unpacks
 if 'type' in sys.argv:sys.exit()
 def raw(p,stride):
     b=p.read_bytes();_,n,m,x=struct.unpack_from('<4i',b);v=np.frombuffer(b,'<f4',n*stride,16).reshape(n,stride);t=np.frombuffer(b,'<i4',m*4,16+n*stride*4).reshape(m,4);return v,t,x

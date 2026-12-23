@@ -108,6 +108,8 @@ void main(){vec3 WN=normalize(N),v=normalize(eye-P);if(!gl_FrontFacing)WN=-WN;Ai
   col=clamp(col*mix(.62,1.,open),0.,1.);vec3 f0=mix(vec3(.04),col,metal);col*=1.-metal;vec3 E=(from(q0,nn)+lift)*mix(.25,1.,open);vec3 c3=col*E+(plain>.5?f0*E:mirror(P,nn,v,R,E)*fres(f0,dot(nn,v),R))*mix(.35,1.,open)+lamps(P,nn,v,col,f0,R);
   if(lookG[S].a>0.)c3+=lookG[S].rgb*lookG[S].a*(S==13?2.2:1.2);O=vec4(c3,1.);
 }`;
+// The same model many times in one go: the links of a chain.
+GLSL.manyV=GLSL.manV.replace('uniform int bone;','uniform int bone;layout(location=8)in vec4 i0;layout(location=9)in vec4 i1;layout(location=10)in vec4 i2;').replace('vec4 a=m0,d=m1,e=m2;','vec4 a=i0,d=i1,e=i2;');
 // Cubes, cylinders, balls: the plain shapes the game still builds things from.
 GLSL.bitV=GLSL.head+GLSL.light+`
 layout(location=0)in vec3 p;layout(location=1)in vec3 n;layout(location=8)in vec4 i0;layout(location=9)in vec4 i1;layout(location=10)in vec4 i2;layout(location=11)in vec4 tint;layout(location=12)in vec4 glow;

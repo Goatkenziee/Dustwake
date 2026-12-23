@@ -1,4 +1,5 @@
 #include "Crew.h"
+#include "Chain.h"
 #include "Carry.h"
 #include "Foundry.h"
 #include "Reclaim.h"
@@ -80,6 +81,9 @@ void ARunner::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeP
     DOREPLIFETIME(ARunner,ReelTime);
     DOREPLIFETIME(ARunner,ReelCooldown);
     DOREPLIFETIME(ARunner,CableOut);
+    DOREPLIFETIME(ARunner,ChainKind);DOREPLIFETIME(ARunner,ChainCount);DOREPLIFETIME(ARunner,ChainHolds);
+    DOREPLIFETIME(ARunner,ChainEnd);DOREPLIFETIME(ARunner,ChainPrey);
+    DOREPLIFETIME(ARunner,Towed);DOREPLIFETIME(ARunner,Jolt);
     DOREPLIFETIME(ARunner,Stations);
     DOREPLIFETIME(ARunner,Carried);
     DOREPLIFETIME(ARunner,Kit);
@@ -116,19 +120,12 @@ void ARunner::BeginPlay(){
             const FString Name=FString(TEXT("MM_Rifle_Jump_"))+Stage;
             Clips.Add(LoadObject<UAnimSequence>(nullptr,*(TEXT("/Game/Characters/Mannequins/Anims/Rifle/Jump/")+Name+TEXT(".")+Name)));
         }
-        // Keep a reusable world-space cable per courier. All viewpoints see
-        // the same anchor and geometry, including another player's pull.
-        for(int i=0;i<15;i++){
-            auto* Strand=DW::Bit(RootComponent,1,FVector::ZeroVector,{1,1,1},
-                i==12?0x283338:i==13?0xFFA73A:i==14?0x1C3235:i%3?0x489B98:0xBCE3CA,i<12||i==13);
-            Strand->SetAbsolute(true,true,true);Strand->SetCastShadow(false);Strand->SetVisibility(false);
-            Feel.LineParts[i]=Strand;
-        }
         Flare=NewObject<UPointLightComponent>(this);Flare->SetupAttachment(RootComponent);
         Flare->SetLightColor(DW::C(0xFFC687));Flare->SetAttenuationRadius(390);Flare->SetIntensity(0);Flare->SetCastShadows(false);Flare->RegisterComponent();
         Held=DW::Root(this,RootComponent);
         ViewGear=DW::Root(this,RootComponent);
         BuildGuns();
+        Chain=MakeShared<FChainRig>(this);
         Appearance();
     }
 }
@@ -362,40 +359,13 @@ void ARunner::CalcCamera(float Dt,FMinimalViewInfo& View){
             if(!Scoped)PoseArms(P,Look);
         }
     }
+    if(Chain&&Active&&Mine()&&ChainFrame!=GFrameCounter){ChainFrame=GFrameCounter;Chain->Tick(this,Dt);}
 }
 void ARunner::Tick(float D){
     Super::Tick(D);
     ReelTick(D);Kinetics(D);LampTick(D);
-    if(Feel.LineParts[0].IsValid()){
-        const bool DrawingLine=Active&&CableOut&&ReelTime>0&&ReelSpan>0;
-        if(DrawingLine!=Feel.LineParts[0]->IsVisible())
-            for(auto& Part:Feel.LineParts)if(Part.IsValid())Part->SetVisibility(DrawingLine);
-        if(DrawingLine){
-            const FVector Start=Mine()&&!Feel.BodyShown?
-                Seen(ViewGear->GetComponentTransform().TransformPosition(Feel.Left.GetLocation())):GetMesh()->GetSocketLocation(TEXT("hand_l"));
-            FVector End=ReelGoal-FVector(0,0,95);
-            for(int i=0;i<3;i++)if(!Site::Hospital&&FVector::Dist2D(End,Airwave::Towers[i])<18)End=Airwave::Towers[i]+FVector(20,-97,154);
-            const float Extension=FMath::SmoothStep(0.f,.112f,ReelSpan-ReelTime);
-            End=FMath::Lerp(Start,End,Extension);
-            auto Link=[&](int i,FVector A,FVector B,double Width){
-                if(auto* Part=Feel.LineParts[i].Get()){
-                    const FVector V=B-A;
-                    if(V.IsNearlyZero()){Part->SetWorldLocation(A);return;}
-                    Part->SetWorldLocationAndRotation((B+A)*.5,FRotationMatrix::MakeFromZ(V).Rotator());
-                    Part->SetWorldScale3D(FVector(Width,Width,V.Length()+.18)*.01);
-                }
-            };
-            const double Drop=FMath::Min(32.,FVector::Dist(Start,End)*.017);
-            FVector Last=Start;
-            for(int i=0;i<12;i++){
-                const double T=(i+1)/12.;
-                FVector To=FMath::Lerp(Start,End,T)-FVector(0,0,Drop*FMath::Sin(PI*T));
-                Link(i,Last,To,1.11);Last=To;
-            }
-            const FVector Axis=(End-Start).GetSafeNormal();
-            Link(12,End-Axis*22.,End,6.7);Link(13,End-Axis*13.,End-Axis*6.,7.6);Link(14,End-Axis*3.,End+Axis*2.,11.);
-        }
-    }
+    // One's own chain is drawn after the camera has found its place, see CalcCamera. Everybody else's here.
+    if(Chain&&GFrameCounter>ChainFrame+1)Chain->Tick(this,D);
     if(Active&&Timmy()&&RelayDrive!=Feel.Attaching){
         Feel.Attaching=RelayDrive;Feel.ClipTime=.59f;
         if(!Ear::Load(this,0))ChoirMix::FieldCue(this,GetActorLocation(),384+int(RelayDrive),1270,.34f);
@@ -454,7 +424,7 @@ void ARunner::Tick(float D){
         const float Heft=Arsenal::Get(GunId()).Weight;
         AimEase=FMath::Lerp(AimEase,Zoom?1.f:0.f,1.f-FMath::Exp(-D*(Zoom?20.5f:16.5f)/Heft));
         // How the body carries the gun: at the shoulder, low across the chest, or wherever a recorded clip needs it.
-        const bool Hands=Reload>0||Heal>0||IsRolling()||ReelTime>0||Fading>0||Feel.ClipTime>0;
+        const bool Hands=Reload>0||Heal>0||IsRolling()||Roped()||Fading>0||Feel.ClipTime>0;
         Feel.Hold=FMath::Max(0.f,Feel.Hold-D);
         const bool Up=Active&&!Hands&&(Zoom||Aiming||Feel.Hold>0);
         const bool Low=!Active||(!Hands&&!Up&&(Playing==0||Playing==5||Playing>=13||Skid>0));
@@ -562,6 +532,7 @@ void ARunner::Enter_Implementation(int32 Suit,int32 Pack,int32 Color,int32 Crew,
     Capacity=6+2*FMath::Clamp(Pack,0,3);CrewId=Team;
     SuitColor=FMath::Clamp(Color&3,0,2)+((Color&16)?3:0);ContractId=FMath::Clamp(Task,0,5);
     Calibre=(Color>>6)&15;Kit=Stations=Carried=0;JumpQueue=ReelSpan=ReelTime=ReelCooldown=0;CableOut=HookReady=false;
+    ChainKind=0;ChainPrey=nullptr;ChainHolds=Towed=ArmOut=false;Jolt=ChainAge=0;
     Rounds[4]=Airwave::Capacity(1,Calibre&3);Rounds[5]=Airwave::Capacity(2,Calibre>>2);
     Stock[4]=160;Stock[5]=60;
     ChargeHits=8*((Color>>2)&3);RelayDrive=false;Signature=true;
@@ -600,8 +571,8 @@ void ARunner::Enter_Implementation(int32 Suit,int32 Pack,int32 Color,int32 Crew,
     UE_LOG(LogTemp,Display,TEXT("DUSTWAKE entered, active couriers %d"),Occupied+1);
 }
 void ARunner::MovementFlags_Implementation(bool Fast,bool Focus){
-    if(ReelTime>0)return;
-    FastRun=Active&&!Fading&&!IsRolling()&&Skid<=0&&Fast&&!Focus&&Stamina>4;Aiming=Focus&&Active&&!Fading&&!IsRolling()&&Skid<=0;
+    if(Roped())return;
+    FastRun=Active&&!Fading&&!IsRolling()&&Skid<=0&&Jolt<=0&&Fast&&!Focus&&Stamina>4;Aiming=Focus&&Active&&!Fading&&!IsRolling()&&Skid<=0;
 }
 void ARunner::SendNoise(float Radius){
     for(TActorIterator<ASentry> It(GetWorld());It;++It)if(It->Stage||!Alias)It->Listen(GetActorLocation(),Radius);
@@ -761,7 +732,7 @@ void ARunner::DoInteract(){
 }
 void ARunner::Act_Implementation(int32 What){
     if(!Active)return;
-    if((Fading||IsRolling()||ReelTime>0)&&What!=99)return;
+    if((Fading||IsRolling()||Roped())&&What!=99)return;
     if(What==6){LampOn=!LampOn;ForceNetUpdate();return;}
     if(What!=1&&What!=2)StopDigging();
     if(What==5&&SlideReady<=0&&Stamina>=18&&GetVelocity().Size2D()>507&&GetCharacterMovement()->IsMovingOnGround()&&!Heal&&!Aiming){
@@ -802,7 +773,7 @@ float ARunner::FireGap() const{
 }
 void ARunner::StartFire(){Trigger(HeldAim(),ThirdPerson,Left);}
 void ARunner::Trigger_Implementation(FRotator Facing,bool Shoulder,bool OnLeft){
-    if(!Active||Fading>0||IsRolling()||Helping.IsValid()||Reload>0||Heal>0||WeaponReady>0||ReelTime>0||BurstLeft>0||Facing.ContainsNaN())return;
+    if(!Active||Fading>0||IsRolling()||Helping.IsValid()||Reload>0||Heal>0||WeaponReady>0||Roped()||BurstLeft>0||Facing.ContainsNaN())return;
     if(!Magazine){Act_Implementation(4);return;}
     // Validate the requested direction before consuming ammunition.
     if(Facing.Vector().Dot(GetControlRotation().Vector())<.65)return;
@@ -821,7 +792,7 @@ void ARunner::Trigger_Implementation(FRotator Facing,bool Shoulder,bool OnLeft){
 }
 void ARunner::BurstTick(float D){
     if(BurstLeft<=0)return;
-    if(Tool!=0||Kit||Magazine<=0||Reload>0||Heal>0||IsRolling()||Fading>0||ReelTime>0){BurstLeft=0;return;}
+    if(Tool!=0||Kit||Magazine<=0||Reload>0||Heal>0||IsRolling()||Fading>0||Roped()){BurstLeft=0;return;}
     BurstClock-=D;
     while(BurstLeft>0&&BurstClock<=0&&Magazine>0){BurstClock+=.058f;BurstLeft--;Discharge(HeldAim(),BurstShoulder,BurstLefty);}
 }

@@ -367,6 +367,13 @@ void ARelayPilot::PostProcessInput(float D,bool Paused){
         R->Zoom=R->Checking=WasFast=WasZoom=WasFiring=false;
         RollBuffer=SlideBuffer=R->JumpQueue=0;R->StopJumping();return;
     }
+    UseBuffer=FMath::Max(0.f,UseBuffer-D);
+    if(R->ChainKind){
+        // One arm is on the chain. The legs go on, everything else waits. Whoever presses the button already gets it when the hand is free.
+        R->Zoom=R->Checking=WasFast=WasZoom=WasFiring=false;RollBuffer=SlideBuffer=R->JumpQueue=0;R->StopJumping();
+        if(Tap(EKeys::E)||West)UseBuffer=.45f;
+        const FVector Way=FRotator(0,Face.Yaw,0).RotateVector(Move);R->AddMovementInput(Way.GetSafeNormal(),Way.Size());return;
+    }
     const FVector Desired=FRotator(0,Face.Yaw,0).RotateVector(Move);
     RollBuffer=FMath::Max(0.f,RollBuffer-D);SlideBuffer=FMath::Max(0.f,SlideBuffer-D);
     if(!Fallen&&!Aid){
@@ -428,7 +435,7 @@ void ARelayPilot::PostProcessInput(float D,bool Paused){
         }
     }
     const bool Use=West&&(R->Near()||R->LiftHere()||R->PostHere()>=0||R->Disconnectable());
-    if((Tap(EKeys::E)||Use)&&!NearAlly)R->Act(1);
+    if((Tap(EKeys::E)||Use||(UseBuffer>0&&R->Disconnectable()))&&!NearAlly){UseBuffer=0;R->Act(1);}
     if(Tap(EKeys::L)||Tap(EKeys::Gamepad_DPad_Right))R->Act(6);
     if(Tap(EKeys::Q)||Tap(EKeys::Gamepad_LeftShoulder))R->Act(2);
     if(Tap(EKeys::F)||Tap(EKeys::Gamepad_DPad_Up))R->Act(3);

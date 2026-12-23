@@ -83,7 +83,7 @@ bool ARunner::Fits(const ABoxCache* C) const{
 // Whoever can still take something wants that. With a full pack they want to go home, and once the lift is called there is time to look.
 bool ARunner::LiftFirst(const ABoxCache* C) const{return LiftHere()&&Lift<=0&&!(Fits(C)&&(C->Person()||Room()||C->Open.Contains(uint8(Haul::Archive))));}
 ABoxCache* ARunner::Near() const{
-    if(ReelTime>0)return nullptr;
+    if(Roped())return nullptr;
     const FVector Here=GetActorLocation(),Eye=ViewOrigin(),Look=GetBaseAimRotation().Vector();
     float Top=1e9f;ABoxCache* Which=nullptr;
     for(TActorIterator<ABoxCache> I(GetWorld());I;++I){
@@ -113,7 +113,7 @@ void ARunner::StartDigging(ABoxCache* C){
 void ARunner::DigTick(float D){
     auto* C=Digging.Get();if(!C)return;
     // It takes both hands and it takes standing still.
-    if(C->Bare||Heal>0||Reload>0||IsRolling()||Skid>0||ReelTime>0||FVector::Dist(GetActorLocation(),DigFrom)>74){StopDigging();return;}
+    if(C->Bare||Heal>0||Reload>0||IsRolling()||Skid>0||Roped()||FVector::Dist(GetActorLocation(),DigFrom)>74){StopDigging();return;}
     if((Dig+=D/DigSpan)<1)return;
     Dig=0;C->FlushNetDormancy();                            // awake before anything in it changes, or the others never hear of it
     if(DigAct==0){

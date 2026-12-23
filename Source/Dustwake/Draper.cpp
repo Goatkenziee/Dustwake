@@ -148,6 +148,7 @@ void ARunner::PoseArms(const FVector& Eye,const FQuat& View){
         const FVector Pole=k?FVector(.6,-.1,-1):FVector(-.55,-.15,-1);
         Carry::Limb(P,Sk,A,Goal,&Pole);
     }
+    if(const int Fore=Sk.FindBoneIndex(TEXT("lowerarm_l"));Fore>=0)Feel.Forearm=P[Fore]*Space;
     for(int i=0;i<P.Num();i++){const int Up=Sk.GetParentIndex(i);Arms->BoneSpaceTransforms[i]=Up<0?P[i]:P[i].GetRelativeTransform(P[Up]);}
     Arms->SetWorldTransform(Space);Arms->RefreshBoneTransforms(nullptr);
 }

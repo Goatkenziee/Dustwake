@@ -6,6 +6,7 @@
 #include "Mind.h"
 #include "Walk.h"
 #include "Airwave.h"
+#include "Chain.h"
 #include "Reclaim.h"
 #include "Engine/Canvas.h"
 #include "Engine/Font.h"
@@ -18,7 +19,8 @@ struct FFieldFace
 {
     double Last=-1;
     TWeakObjectPtr<ARunner> Who;
-    float Job=14,Life=1,Gun=5,Tools=6,Hints=50,Dug=99,Place=9,Stay=0,Banner=99,Full=0;
+    float Job=14,Life=1,Gun=5,Tools=6,Hints=50,Dug=99,Place=9,Stay=0,Banner=99,Full=0,Claws=0;
+    uint8 Prey=0;
     int32 JobWas=-1,Tool=-1,Patches=-1,Stage=-1,Awake=0;
     bool Met=false;
     const Site::FRoom* Room=nullptr;const Site::FRoom* Next=nullptr;
@@ -223,7 +225,7 @@ void FSheet::World(){
         else if((R->ContractId==3&&I->Grade>=2)||(R->ContractId==6&&I->Grade==3))Mark(P,6,I->Grade==3?TEXT("BELLMOTHER"):TEXT("CARILLON"),Far(P),Tone(Red,.8f));
     }
     for(int32 i=0;i<3;i++){const FVector P=Airwave::Tower(i)+FVector(0,0,Site::Hospital?80:184);const double L=FVector::Dist(P,At);if(!(R->Stations&(1<<i))&&L>245&&L<(R->Scan>0?6000:Site::Hospital?1600:3600))Mark(P,0,TEXT("DEAD AIR"),Far(P),Tone(Bone,.85f));}
-    if(R->HookReady&&R->ReelTime<=0&&!R->CableOut&&R->ReelCooldown<=0&&!R->Digging)Mark(R->HookSpot+FVector(0,0,Site::Hospital?0:60),5,FString(),FString(),Tone(Red,.95f));
+    if(R->HookReady&&R->HookKind==Claw::Ledge&&!R->Roped()&&R->ReelCooldown<=0&&!R->Digging)Mark(R->HookSpot+FVector(0,0,Site::Hospital?0:60),5,FString(),FString(),Tone(Red,.95f));
 }
 void FSheet::Aim(){
     const float X=W*.5f,Y=H*.5f;const int32 Sight=Me->Profile->Optic;
@@ -250,6 +252,17 @@ void FSheet::Aim(){
             }
             if(Sight==0&&R->Zoom){Pen.Ring(X,Y,16.6f,19.4f,0,2*PI,FLinearColor(0,0,0,.35f*C.A));Pen.Ring(X,Y,17.4f,18.6f,0,2*PI,C);}
             if(Sight==1)for(int32 s:{-1,1})for(int32 k:{-1,1})Hair(X+s*Gap,Y,X+s*(Gap+9),Y+12*k,1.9f,C);
+        }
+    }
+    // Something the chain could take hold of: the three talons of the claw close around the middle.
+    const bool Reachable=R->HookReady&&Claw::Alive(R->HookKind)&&!R->Roped()&&R->ReelCooldown<=0&&!R->Digging&&!R->Zoom&&R->Fading<=0;
+    Face.Claws=FMath::Clamp(Face.Claws+(Reachable?D*7:-D*9),0.f,1.f);if(Reachable)Face.Prey=R->HookKind;
+    if(Face.Claws>.02f&&!Scoped){
+        const FLinearColor K=Tone(Face.Prey==Claw::Friend?Amber:Red,Face.Claws*.95f);const float In=30+16*(1-Face.Claws)+R->Spread()*W*.2f/Lens;
+        for(int32 i=0;i<3;i++){
+            const float A=PI*(-.5f+i*2/3.f),U=FMath::Cos(A),V=FMath::Sin(A);auto At2=[&](float Out,float Aside){return FVector2D(X+U*Out-V*Aside,Y+V*Out+U*Aside);};
+            const FVector2D Bow[4]={At2(In+15,-5),At2(In+17,2),At2(In+9,6.5f),At2(In,0)};
+            for(int32 j=0;j<3;j++)Pen.Line(Bow[j].X,Bow[j].Y,Bow[j+1].X,Bow[j+1].Y,4.6f,FLinearColor(0,0,0,.4f*K.A));for(int32 j=0;j<3;j++)Pen.Line(Bow[j].X,Bow[j].Y,Bow[j+1].X,Bow[j+1].Y,2.6f-.4f*j,K);
         }
     }
     if(R->FlashHit>0){
@@ -301,7 +314,7 @@ void FSheet::Vital(float Alpha){
         if(R->Packs>0)K=Tone(Verdigris,A);
         Pen.Bar(U-2.4f,V-8,4.8f,16,K);Pen.Bar(U-8,V-2.4f,16,4.8f,K);Pen.Count(FString::FromInt(R->Packs),U+25,V-13,17,Tone(R->Packs?Bone:Red,A),Strong,0);});
     Tool(1,Key(TEXT("Q"),TEXT("L1")),R->Pulse/16.f,true,[&](float U,float V,FLinearColor K){Pen.Disc(U,V+5,2.2f,K);for(int32 k=0;k<2;k++)Pen.Ring(U,V+5,5.6f+k*5,7.4f+k*5,-.85f,.85f,K);});
-    Tool(2,Key(TEXT("X"),TEXT("LEFT")),R->ReelCooldown/2.6f,true,[&](float U,float V,FLinearColor K){if(R->HookReady&&R->ReelCooldown<=0)K=Tone(Red,A);for(int32 s:{-1,1})Pen.Ring(U+s*4.4f,V,4.2f,6.4f,0,2*PI,K);});
+    Tool(2,Key(TEXT("X"),TEXT("LEFT")),FMath::Min(1.f,R->ReelCooldown/3.f),true,[&](float U,float V,FLinearColor K){if(R->HookReady&&R->ReelCooldown<=0)K=Tone(Red,A);for(int32 s:{-1,1})Pen.Ring(U+s*4.4f,V,4.2f,6.4f,0,2*PI,K);});
     // The lamp asks for itself where it is needed.
     Tool(3,Key(TEXT("L"),TEXT("RIGHT")),0,true,[&](float U,float V,FLinearColor K){
         if(R->LampOn)K=Tone(Amber,A);else if(Blind)K=Tone(Amber,A*(.55f+.45f*FMath::Sin(float(Face.Last)*5)));else K.A*=.6f;
@@ -407,6 +420,7 @@ void FSheet::Prompt(){
     if(R->Fading>0)return;
     if(R->Recovery>0){Verb=TEXT("GETTING THEM UP");Part=R->Recovery;C=Amber;}
     else if(R->CrewId&&R->CanReach()){Button=E;Verb=TEXT("HOLD TO HELP THEM UP");C=Amber;}
+    else if(R->HookReady&&R->HookKind==Claw::Friend&&!R->Roped()&&R->ReelCooldown<=0){Button=Key(TEXT("X"),TEXT("LEFT"));Verb=TEXT("PULL THEM TO YOU");C=Amber;}
     else if(R->Lift>0){Verb=TEXT("HOLD THE LIFT");What=FString::Printf(TEXT("%.1f"),R->Lift);Part=1-R->Lift/10;C=Amber;}
     else if(R->Digging)return;
     else if(auto* Host=R->Disconnectable()){Button=E;Verb=TEXT("CUT THE WIRE");What=Room(Reclaim::Identity(Host->Mind));C=Verdigris;}

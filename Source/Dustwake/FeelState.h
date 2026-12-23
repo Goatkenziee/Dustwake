@@ -19,5 +19,5 @@ struct FDWStride {
     float Climb=0; // recoil that has been fired but has not reached the view yet
     FRotator LensTurn=FRotator::ZeroRotator;
     float LensGain=1;
-    TWeakObjectPtr<USceneComponent> LineParts[15];
+    FTransform Forearm=FTransform::Identity; // the left one, as its owner sees it
 };

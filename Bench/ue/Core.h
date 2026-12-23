@@ -252,7 +252,7 @@ public:
     template<class C> static FString Join(const C& L,const TCHAR* D){FString R;bool f=true;for(auto& x:L){if(!f)R+=D;f=false;R+=x;}return R;}
     const TCHAR* begin()const{return S.data();} const TCHAR* end()const{return S.data()+S.size();} const TArray<TCHAR> GetCharArray()const{TArray<TCHAR> A;A.Append(S.c_str(),Len()+1);return A;}
 };
-inline uint32 GetTypeHash(const FString& S){uint32 h=2166136261u;for(TCHAR c:S.ToUpper().Std_())h=(h^uint32(c))*16777619u;return h;}
+inline uint32 GetTypeHash(const FString& S){const FString Up=S.ToUpper();uint32 h=2166136261u;for(TCHAR c:Up.Std_())h=(h^uint32(c))*16777619u;return h;}
 template<class... A> inline FString Bench_LogText(const TCHAR* F,A... a){static_assert((Bench::TPrintable<A>::value&&...),"A log line was given something it cannot print. An FString needs a star.");return FString::From_(Bench::Format(F,a...));}
 namespace Bench{enum{Fatal=1,Error,Warning,Display,Log_,Verbose,VeryVerbose};}
 #define BENCH_V_Fatal 1

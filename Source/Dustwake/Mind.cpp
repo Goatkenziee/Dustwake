@@ -1,4 +1,5 @@
 #include "Mind.h"
+#include "Chain.h"
 #include "Haul.h"
 #include "Relay.h"
 #include "Raid.h"
@@ -255,6 +256,7 @@ void ACourierMind::Move(ARunner* R,ARelayMode* Mode,const UWalkMap& Map,float D)
         return Way.IsNearlyZero();
     };
     if(Holding&&Job!=Rescue){R->Assist(false);Holding=false;}
+    Casting=false;
     switch(Job){
     case Down:break;
     case Follow:if(Boss){
@@ -310,7 +312,14 @@ void ACourierMind::Move(ARunner* R,ARelayMode* Mode,const UWalkMap& Map,float D)
         break;}
     case Rescue:if(auto* F=Friend.Get()){
         if(R->CanReach()==F){if(R->GetVelocity().Size2D()<30&&!Holding){R->Assist(true);Holding=true;}Watch=S?S->At:F->GetActorLocation();}
-        else{if(Holding){R->Assist(false);Holding=false;}Go(Feet(F),2);}
+        else if(R->ChainKind==Claw::Friend||F->Towed)Watch=F->GetActorLocation();       // they are on their way
+        else{
+            if(Holding){R->Assist(false);Holding=false;}Go(Feet(F),2);
+            // Nobody walks out into the open for somebody the chain can reach.
+            const double L=FVector::Dist(R->GetActorLocation(),F->GetActorLocation());
+            Casting=L>520&&L<1900&&R->ReelCooldown<=0&&R->Stamina>=18&&!R->Roped()&&!Blocked(R->ViewOrigin(),F->GetActorLocation(),R,F);
+            if(Casting)Pace=FMath::Min(Pace,.6f);
+        }
         if(Holding&&!R->Helping.IsValid())Holding=false;
         break;}
     case Mend:break;
@@ -423,11 +432,12 @@ void ACourierMind::Aim(ARunner* R,float D){
         const FVector V=R->GetVelocity();
         if(V.Size2D()>60)Point=Eyes+FRotator(-2,V.Rotation().Yaw+float(FMath::Sin(Phase*.7)*24+FMath::Sin(Phase*1.9)*9),0).Vector()*900;
     }else if(Curious<=0&&Pace<=0&&Job!=Search&&Job!=Leave)Point=Eyes+FRotator(-1,GetControlRotation().Yaw+float(FMath::Sin(Phase*.43)*38),0).Vector()*900;
+    if(Casting&&Friend.IsValid()){Point=Friend->GetActorLocation()-FVector(0,0,24);Rate=9;}
     const double L=FVector::Dist(Point,Eyes);if(L<20)return;
     FRotator Want=(Point-Eyes).Rotation();
     Settle=FMath::Max(0.f,Settle-D*FMath::Lerp(.38f,.8f,Skill)*(S&&S->Clear?1.f:-.5f));Settle=FMath::Min(Settle,1.f);
     const float Moving=float(FMath::Min(1.,R->GetVelocity().Size2D()/420.)),Theirs=S?float(FMath::Min(1.5,S->Speed.Size2D()/400.)):0;
-    const float Shake=FMath::Lerp(4.0f,1.65f,Skill)*(1+2.f*Settle)*(OnStage?1.f:1.6f)*(Crowd?1.7f:1.f)*(1+.5f*Moving+.9f*Theirs)*(R->Aiming?.72f:1.f)*(S?1.f:.4f);
+    const float Shake=(Casting?.3f:1.f)*FMath::Lerp(4.0f,1.65f,Skill)*(1+2.f*Settle)*(OnStage?1.f:1.6f)*(Crowd?1.7f:1.f)*(1+.5f*Moving+.9f*Theirs)*(R->Aiming?.72f:1.f)*(S?1.f:.4f);
     Want.Yaw+=Shake*float(.75*FMath::Sin(Phase*2.1)+.45*FMath::Sin(Phase*5.3+1));Want.Pitch+=Shake*.6f*float(.7*FMath::Sin(Phase*1.7+2)+.5*FMath::Sin(Phase*4.6));
     // It pulls against the climb of its gun, a moment late like everybody.
     Want.Pitch-=R->Rise*.7f;Want.Yaw-=R->SidePull*.6f;
@@ -435,12 +445,13 @@ void ACourierMind::Aim(ARunner* R,float D){
     const float K=1.f-FMath::Exp(-Rate*D),Most=460.f*D;
     FRotator New=Now;New.Yaw+=FMath::Clamp(float(Turn.Yaw)*K,-Most,Most);New.Pitch=FMath::Clamp(FRotator::NormalizeAxis(Now.Pitch)+FMath::Clamp(float(Turn.Pitch)*K,-Most,Most),-80.,80.);New.Roll=0;New.Normalize();
     SetControlRotation(New);R->FaceRotation(New,D);
+    if(Casting&&(New.Vector()|(Point-Eyes)/L)>FMath::Cos(FMath::Atan(48./L)))R->Reel(true);
 }
 void ACourierMind::Shoot(ARunner* R,float D){
     React=FMath::Max(0.f,React-D);Rest=FMath::Max(0.f,Rest-D);
     if(R->Magazine<LastMag)Rounds-=LastMag-R->Magazine;LastMag=R->Magazine;
     const auto* S=Eye(Foe.Get());
-    const bool Free=R->Reload<=0&&R->Heal<=0&&R->Fading<=0&&!Holding&&!R->IsRolling();
+    const bool Free=R->Reload<=0&&R->Heal<=0&&R->Fading<=0&&!Holding&&!R->IsRolling()&&!R->Roped()&&!Casting;
     if(Free&&R->Magazine<=0){
         if(R->Reserve>0)R->Act(4);
         else R->Act(R->GunId()==3?15:13);                   // dry: on to the next gun
@@ -454,6 +465,11 @@ void ACourierMind::Shoot(ARunner* R,float D){
     for(TActorIterator<ARunner> I(GetWorld());I;++I)if(*I!=R&&I->Active&&I->CrewId==R->CrewId){
         const FVector Off=I->GetActorLocation()-Eyes;const double Along=Off|Dir;
         if(Along>0&&Along<L&&(Off-Dir*Along).Size()<70)return;
+    }
+    // The chain first, now and then, if the other one is close enough: whoever has the current in their legs does not get away.
+    if((Swing-=D)<=0&&Cast<ARunner>(Foe.Get())&&L>420&&L<1700){
+        Swing=Dice.FRandRange(9.f,26.f)*FMath::Lerp(1.6f,.8f,Skill);
+        if(Nerve>.45f&&R->ReelCooldown<=0&&R->Stamina>=40){R->Reel(true);return;}
     }
     R->StartFire();
     if(Rounds<=0){Rounds=Burst(L);Rest=Dice.FRandRange(.35f,.95f)*FMath::Lerp(1.5f,.8f,Skill)*(OnStage?1.f:1.5f)*(R->GunId()==2?2.f:1.f);}

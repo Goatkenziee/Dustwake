@@ -45,7 +45,8 @@ void ARunner::Kinetics(float D)
     SpeedBlend=Follow(SpeedBlend,Ground?Speed:0.f,17.f);
     RunBlend=Follow(RunBlend,Ground&&FastRun&&!Rolling&&!Slide?FMath::SmoothStep(338.f,618.f,Speed):0.f,10.4f);
     Lean=Follow(Lean,FMath::Clamp(float(Local.Y*.011),-5.5f,5.5f),11.f);
-    const float TargetSpeed=Fading>0?84.f:FastRun?636.f:Aiming?249.f:414.f;
+    // Somebody whose legs still have current in them does not run anywhere.
+    const float TargetSpeed=Fading>0?84.f:Jolt>0?205.f:FastRun?636.f:Aiming?249.f:414.f;
     Move->MaxWalkSpeed=Follow(Move->MaxWalkSpeed,TargetSpeed,19.f);
     const float RollSpeed=384.f+249.f*FMath::Sin(PI*RollPhase())-148.f*FMath::SmoothStep(.64f,1.f,RollPhase());
     const float SkidSpeed=213.f+432.f*FMath::SmoothStep(0.f,.72f,Skid);
@@ -125,7 +126,7 @@ void ARunner::AnimateBody(float D)
 {
     const float Speed=SpeedBlend;
     const auto V=GetActorRotation().UnrotateVector(GetVelocity());
-    const bool Downed=Fading>0, Air=ReelTime>0||GetCharacterMovement()->IsFalling();
+    const bool Downed=Fading>0, Air=(ReelTime>0&&!Towed)||GetCharacterMovement()->IsFalling();
     const bool InMotion=Speed>(Playing==0?36.f:14.f)&&!IsRolling()&&Skid<=0;
     TakeoffClock=FMath::Max(0.f,TakeoffClock-D);
     LandingClock=FMath::Max(0.f,LandingClock-D);

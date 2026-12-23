@@ -127,7 +127,8 @@ TEST(sound_of_everything){
     M->Tool=3;for(int k=1;k<3;k++){M->Kit=k;Try("copper gun",[&]{Ear::Shot(M,3,To,2);});}M->Kit=0;
     Try("dry",[&]{Ear::Dry(M);});Try("step",[&]{Ear::Step(M,1,false);});Try("quiet step",[&]{Ear::Step(M,2,true);});Try("landing",[&]{Ear::Land(M,700);});
     for(int k=0;k<=int(Ear::Heal);k++)Try("move",[&]{Ear::Move(M,Ear::EMove(k));});for(int k=0;k<3;k++)Try("relay",[&]{Ear::Relay(M,k,M->GetActorLocation());});
-    for(int k=0;k<2;k++){Try("chain",[&]{Ear::Chain(M,k==1);});Try("flare",[&]{Ear::Flare(M,To,k==1,false,false);});}
+    for(int k=0;k<8;k++)Try("chain",[&]{Ear::Chain(M,Ear::EChain(k),To);});
+    for(int k=0;k<2;k++)Try("flare",[&]{Ear::Flare(M,To,k==1,false,false);});
     for(int k:{0,1,2,3,4,5,6,8,10,11})Try("note",[&]{Ear::Note(M,k);});for(int r=-1;r<5;r++)for(int h=0;h<4;h++)Try("find",[&]{Ear::Found(M,r,h);});
     for(int k=0;k<=int(Ear::Bad);k++)Try("menu",[&]{Ear::Ui(M,Ear::EUi(k));});
     int Grades=0;for(auto* G:R.Find<ASentry>()){if(Grades>>G->Grade&1)continue;Grades|=1<<G->Grade;const FVector C=To+FVector(0,0,40);G->SetActorLocation(To);for(int k:{0,2,3,4,5})Try("machine",[&]{Ear::Spark(G,k,C,M->GetActorLocation());});Try("tread",[&]{Ear::Tread(G,C,1,1);});if(G->Grade>=2){Try("clank",[&]{Ear::Clank(G,C,2,false);});Try("fall",[&]{Ear::Clank(G,C,2,true);});}else{Try("hit",[&]{Ear::Struck(G,false);});Try("death",[&]{Ear::Struck(G,true);});}}
