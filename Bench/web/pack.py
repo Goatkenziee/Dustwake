@@ -6,6 +6,7 @@ import numpy as np
 from PIL import Image
 root=pathlib.Path(__file__).resolve().parents[2];saved=root/'Saved';out=saved/'Web/page/data';out.mkdir(parents=True,exist_ok=True)
 sys.path.insert(0,str(root/'Bench/web'))
+for p in out.glob('*_[CS].webp'):p.unlink()   # pictures of an older page
 def keep(name,b):
     # plain text, because a web host may refuse files of an unknown kind
     (out/f'{name}.txt').write_text(base64.b64encode(gzip.compress(b,9,mtime=0)).decode())
@@ -40,6 +41,10 @@ def pieces(v,slot,I,lo,hi):
     order,I=tight(I,len(v));v=v[order];slot=slot[order]
     V=np.zeros(len(v),[('p','<u2',3),('s','u1',2),('n','i1',4),('c','u1',4),('u','<i2',2)])
     V['p']=box16(v[:,:3],lo,hi);V['s'][:,0]=slot;V['n']=fold(v[:,3:6]);V['c']=np.clip(np.round(v[:,6:10]*255),0,255).astype('u1');V['u']=np.clip(np.round(v[:,10:12]*1000),-32767,32767);return V,I
+if 'forge' in sys.argv:                                                      # only the guns and the hunter, the rest stays as it is
+    import forge
+    world=json.loads(gzip.decompress(base64.b64decode((out/'world.txt').read_text())));world['forged'],world['forge']=forge.pack(saved,out,Pool,box16,tight)
+    keep('world',json.dumps(world,separators=(',',':')).encode());sys.exit()
 world={'rooms':[],'kinds':{},'spots':[],'lights':[],'models':{}}
 d=json.loads((saved/'World/cecilia.json').read_text('utf-8'))
 sees=[l.split() for l in (saved/'World/web/sees.txt').read_text().splitlines()] if (saved/'World/web/sees.txt').exists() else []
@@ -55,19 +60,32 @@ for k,r in enumerate(d['rooms']):
     if p.exists():
         im=Image.open(p).convert('RGB');im.save(out/f"light_{r['name']}.webp",quality=91,method=5);world['rooms'][-1]['light']=im.width
 print('rooms',pool.save('rooms')>>10,'kB raw')
-pool=Pool();boxes=json.loads((root/'Art/World/Cecilia/scan_boxes.json').read_text('utf-8'));used=sorted({s[0] for s in d['spots']});number={}
-# Our own furniture (Art/World/Kit/own_props.cpp) stands in for the photo scans, which are not in Git. Loot cases and bags are only needed here.
+pool=Pool();used=sorted({s[0] for s in d['spots']});number={}
+# Photo scans, when Supply/scans has them (Art/World/supply.py): real furniture with its own skin. Without them our own furniture stands in
+# (Art/World/Kit/own_props.cpp). Loot cases and bags are only needed here.
+import scans
+real,skins=scans.things(out,set(used)) if (saved/'World/scan/pieces.json').exists() and scans.SCANS.exists() else ({},[])
+triangles={n:json.loads((saved/'World/scan/pieces.json').read_text())[n]['triangles'] for n in real};count={}
+for s in d['spots']:count[s[0]]=count.get(s[0],0)+1
+def want(n):
+    # many of a kind: fewer triangles each
+    top=11000 if count.get(n,0)<6 else 8000 if count.get(n,0)<30 else 6000;return [min(triangles[n],top),max(160,min(triangles[n],top)//4),max(60,min(triangles[n],top)//16)]
+folder=scans.slim(sorted(real),want) if real else None
 def source(n):
     n='s_rack_end_1' if n=='s_rack_end' else n;return n if (saved/'Kit'/f'{n}_0.kit').exists() else 'w_'+n
 extra=[p.name[:-6] for p in sorted((saved/'Kit').glob('w_SM_*_0.kit'))]
 for name in used+extra:
-    files=[saved/'Kit'/f'{source(name)}_{k}.kit' for k in range(3)];files=[p for p in files if p.exists()]
+    scan=name in real
+    files=[folder/f'{name}_{k}.kit' for k in range(3)] if scan else [saved/'Kit'/f'{source(name)}_{k}.kit' for k in range(3)];files=[p for p in files if p.exists()]
     if not files:continue
-    lv=[raw(p,12) for p in ([files[1],files[2]] if len(files)>2 else [files[-1],files[-1]])];p=np.concatenate([a[0][:,:3] for a in lv]);lo,hi=p.min(0),p.max(0);L=[]
+    lv=[raw(p,12) for p in (files if scan else [files[1],files[2]] if len(files)>2 else [files[-1],files[-1]])];p=np.concatenate([a[0][:,:3] for a in lv]);lo,hi=p.min(0),p.max(0);L=[]
+    span=max(1.,max(float(np.abs(a[0][:,10:12]).max()) for a in lv)) if scan else 32.767
     for v,t,_ in lv:
-        v,s,I=split(v,t,t[:,3]);V,I=pieces(v,s,I,lo,hi);clear=np.isin(s[np.argsort(np.argsort(np.arange(len(s))))],(12,17)) if False else None
-        glass=np.isin(V['s'][:,0][I[:,0]],(12,));I=np.concatenate([I[~glass],I[glass]]);a=pool.add(V,I);L.append([a[0],a[1],int((~glass).sum()*3),int(glass.sum()*3)])
+        v,s,I=split(v,t,t[:,3])
+        if scan:v=v.copy();v[:,10:12]*=32.767/span;s=np.array([12 if skins[real[name][min(int(q),len(real[name])-1)]]['clear'] else real[name][min(int(q),len(real[name])-1)]+32 for q in s])   # a pane is a pane; every other slot is the number of its skin
+        V,I=pieces(v,s,I,lo,hi);glass=V['s'][:,0][I[:,0]]==12;I=np.concatenate([I[~glass],I[glass]]);a=pool.add(V,I);L.append([a[0],a[1],int((~glass).sum()*3),int(glass.sum()*3)])
     number[name]=len(world['kinds']);world['kinds'][name]={'lo':[round(float(x),2) for x in lo],'hi':[round(float(x),2) for x in hi],'lod':L}
+    if scan:world['kinds'][name].update(scan=1,span=round(span,4))
 print('pieces',pool.save('pieces')>>10,'kB raw,',len(number),'kinds')
 lost={}
 for s in d['spots']:
@@ -76,17 +94,29 @@ for s in d['spots']:
 for l in d['lights']:world['lights'].append([l[0],l[1]]+[round(float(x),3) for x in l[2:]])
 world['sun']=d['sun'];world['surfaces']=[]
 import re
-for q in re.finditer(r'\{"(\w+)", "(\w+)", ([\d.]+)f, V\(([^)]*)\), ([\d.]+)f?, (\d), "(\w+)", ([\d.]+)f, V\(([^)]*)\), ([\d.]+)f?,',(root/'Art/World/Cecilia/surfaces.inl').read_text('utf-8')):
-    v=lambda t:[float(x.strip().rstrip('f')) for x in t.split(',')];world['surfaces'].append({'name':q[1],'a':q[2],'sa':float(q[3]),'ta':v(q[4]),'ka':float(q[5]),'turn':int(q[6]),'b':q[7],'sb':float(q[8]),'tb':v(q[9]),'kb':float(q[10])})
+for q in re.finditer(r'\{"(\w+)", "(\w+)", ([\d.]+)f, V\(([^)]*)\), ([\d.]+)f?, (\d), "(\w+)", ([\d.]+)f, V\(([^)]*)\), ([\d.]+)f?, ([\d.]+)f?',(root/'Art/World/Cecilia/surfaces.inl').read_text('utf-8')):
+    v=lambda t:[float(x.strip().rstrip('f')) for x in t.split(',')];world['surfaces'].append({'name':q[1],'a':q[2],'sa':float(q[3]),'ta':v(q[4]),'ka':float(q[5]),'turn':int(q[6]),'b':q[7],'sb':float(q[8]),'tb':v(q[9]),'kb':float(q[10]),'r':float(q[11])})
 assert len(world['surfaces'])==26,len(world['surfaces'])
-# the project's own pictures: cloth, leather, enamel, wear, clouds, plaster, concrete, iron (Git LFS files; Saved/Maps when the clone has only pointers)
-for n,size in (('Plaster_C',1024),('Plaster_S',1024),('Form_C',1024),('Form_S',1024),('Sheet_C',512),('Sheet_S',1024),('Enamel',1024),('Twill',1024),('Hide',1024),('Webbing',1024),('Wear',512),('Cloud',512)):
-    p=next(q for q in (root/'Art/Milestone1/Maps'/f'T_{n}.png',saved/'Maps'/f'T_{n}.png') if q.exists() and q.stat().st_size>2000);im=Image.open(p)
-    if im.width!=size:im=im.resize((size,size),Image.LANCZOS)
-    im.save(out/((n if n.endswith(('_C','_S')) or n in ('Wear','Cloud') else n+'_S')+'.webp'),quality=88 if n.endswith('_C') else 90,method=5,exact=True)
+# every picture that repeats, then the skins of the furniture; a small copy of all of them in one file gets the page going
+names=[]
+for q in world['surfaces']:
+    for k in 'ab':
+        if q[k] not in names:names.append(q[k])
+names=scans.pictures(out,names);world['skins']=[[t['name'],int(t['big']),int(t['clear'])] for t in skins]
+def mean(n):
+    c=np.asarray(Image.open(out/f'pic_{n}_c.webp').convert('RGB'),'f4')/255;r=np.asarray(Image.open(out/f'pic_{n}_s.webp').convert('L'),'f4')/255;m=c.shape[0];return [round(float((c*c*(.3,.6,.1)).sum(2).mean()),4),round(float(r[2*m:,:m//2].mean()),4)]
+world['pics']=[[n]+mean(n) for n in names]
+cells=['pic_'+n for n in names]+['skin_'+t['name'] for t in skins if not t['clear']];cols=16;low=Image.new('RGB',(cols*256,(len(cells)+cols-1)//cols*320),(128,128,128))
+for i,n in enumerate(cells):
+    low.paste(Image.open(out/f'{n}_c.webp').resize((128,128),Image.LANCZOS),(i%cols*256,i//cols*320));low.paste(Image.open(out/f'{n}_s.webp').resize((128,320),Image.LANCZOS),(i%cols*256+128,i//cols*320))
+low.save(out/'low.webp',quality=80,method=5);world['low']=[cols,low.width,low.height]
+for n,size in (('Wear',512),('Cloud',512)):
+    p=next(q for q in (root/'Art/Milestone1/Maps'/f'T_{n}.png',saved/'Maps'/f'T_{n}.png') if q.exists() and q.stat().st_size>2000);Image.open(p).resize((size,size),Image.LANCZOS).save(out/(n+'.webp'),quality=90,method=5,exact=True)
 # people, guns, machines: 28 bytes a vertex, with up to four joints by name
 import mdl
 world['models']=mdl.pack(root,saved,out,Pool,pieces,fold,box16,tight,split)
+import forge
+world['forged'],world['forge']=forge.pack(saved,out,Pool,box16,tight)
 pr=saved/'World/web/probes.bin'
 if pr.exists():
     b=pr.read_bytes();_,n=struct.unpack_from('<2i',b);at=8;parts=[];grid=[]
@@ -96,5 +126,8 @@ if pr.exists():
         parts.append(q.transpose(1,0,2).astype('<f2').tobytes());grid.append([x,y,z]+[round(v,2) for v in box])
     keep('probes',planes(b''.join(parts),2))
     for k,g in enumerate(grid):world['rooms'][k]['grid']=g
+bm=saved/'World/web/beams.bin'                                                # how much of the sun reaches each cube of air
+if bm.exists():
+    b=bm.read_bytes();n=struct.unpack_from('<3i',b);world['beams']=list(n)+[round(v,2) for v in struct.unpack_from('<6f',b,12)];keep('beams',b[36:36+n[0]*n[1]*n[2]])
 keep('world',json.dumps(world,separators=(',',':')).encode())
 print('without a model:',sum(lost.values()),'pieces of',len(lost),'kinds');total=sum(p.stat().st_size for p in out.rglob('*') if p.is_file());print(f'{total/1e6:.1f} MB in all')

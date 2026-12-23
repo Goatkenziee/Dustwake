@@ -34,6 +34,8 @@ float dust=saturate(N.z*1.5-.55)*saturate(.30+c2.r*.9)*Look.w;
 C=lerp(C,float3(.052,.042,.031),g*.68);C=lerp(C,float3(.17,.150,.118),dust*.52);
 R=lerp(R,.86,saturate(g*.72+dust*.7));M*=1-saturate(g*.55+dust*.75);
 C*=lerp(.50,1,open);
+// White stone is snow: bright, a little blue in the hollows, soft grain, nothing else on it.
+if(Look.z>.2&&Look.z<.5&&Tone.w>.5&&abs(V.a*15-7)<.4){float g1=Texture2DSample(Cloud,CloudSampler,UV/.34).r,g2=Texture2DSample(Cloud,CloudSampler,UV.yx/.09).g;C=float3(.76,.80,.84)*lerp(.80,1.04,g1)*lerp(.94,1.04,g2);C=lerp(C,float3(.52,.60,.70),(1-open)*.35);n=(float2(g1,g2)-.5)*.7;R=.70+.2*g2;M=0;}
 Rough_=clamp(R,.05,1);Metal=saturate(M);
 Normal=normalize(float3(n,1));
 Occ=lerp(.35,1,open);

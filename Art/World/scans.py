@@ -17,7 +17,8 @@ from pathlib import Path
 
 from PIL import Image
 
-ctypes.windll.kernel32.SetPriorityClass(-1, 0x4000)
+if sys.platform == 'win32':
+    ctypes.windll.kernel32.SetPriorityClass(-1, 0x4000)
 ROOT = Path(__file__).resolve().parents[2]
 SCANS, OUT, TEX = ROOT / 'Supply/scans', ROOT / 'Saved/World/scan', ROOT / 'Saved/World/tex'
 SMALL = 512

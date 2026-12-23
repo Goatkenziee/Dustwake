@@ -36,13 +36,25 @@ uniform sampler2DArray picC,picS;uniform sampler2D cloud;
 mat3 frame(vec3 n,vec3 p,vec2 uv){vec3 a=dFdx(p),b=dFdy(p);vec2 c=dFdx(uv),d=dFdy(uv);vec3 e=cross(b,n),f=cross(n,a);vec3 t=e*c.x+f*d.x,s=e*c.y+f*d.y;float k=inversesqrt(max(dot(t,t),dot(s,s))+1e-20)*(dot(a,e)<0.?-1.:1.);return mat3(t*k,s*k,n);}
 vec2 rise(float k,vec2 ux,vec2 uy,float high){float kx=dFdx(k),ky=dFdy(k),D=ux.x*uy.y-ux.y*uy.x;return clamp(vec2(kx*uy.y-ky*ux.y,ky*ux.x-kx*uy.x)/(abs(D)>1e-9?D:1e-9)*high,-.8,.8);}
 `;
+GLSL.pond=`
+uniform sampler2D was;uniform highp sampler2D wasZ;uniform mat4 wasPv;uniform vec2 wasZz;uniform float ssr;
+float ign(vec2 p){return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715))));}
+vec4 pond(vec3 p,vec3 r,float rough){
+  float t=7.+9.*ign(gl_FragCoord.xy),was0=0.,grow=1.24;
+  for(int i=0;i<26;i++){vec4 c=wasPv*vec4(p+r*t,1.);if(c.w<8.)break;vec2 u=c.xy/c.w*.5+.5;if(u.x<0.||u.y<0.||u.x>1.||u.y>1.)break;
+    float z=textureLod(wasZ,u,0.).r;if(z>.0402){float d=wasZz.x/(wasZz.y-z*2.+1.),e=c.w-d;
+      if(e>0.&&e<18.+t*.28){float a=was0,b=t;for(int k=0;k<5;k++){float m=.5*(a+b);c=wasPv*vec4(p+r*m,1.);u=c.xy/c.w*.5+.5;z=textureLod(wasZ,u,0.).r;d=wasZz.x/(wasZz.y-z*2.+1.);if(c.w>d)b=m;else a=m;}
+        vec2 q=abs(u*2.-1.);float f=(1.-smoothstep(.72,1.,q.x))*(1.-smoothstep(.78,1.,q.y))*(1.-smoothstep(1400.,2600.,t));vec3 o=textureLod(was,u,clamp(rough*7.*(1.-exp(-t*.004)),0.,6.)).rgb;o=vec3(o.r>0.?min(o.r,60.):0.,o.g>0.?min(o.g,60.):0.,o.b>0.?min(o.b,60.):0.);return vec4(o,f);}}
+    was0=t;t*=grow;}
+  return vec4(0);}
+`;
 GLSL.roomV=GLSL.head+`
 layout(location=0)in vec3 p;layout(location=1)in vec2 s;layout(location=2)in vec4 n;layout(location=3)in vec4 c;layout(location=4)in vec2 u;layout(location=5)in vec2 m;
 uniform mat4 pv;uniform vec3 lo,hi;uniform float span;out vec3 P,N;out vec4 C;out vec2 U,M;flat out int S;
 void main(){P=mix(lo,hi,p);N=n.xyz;C=c;U=u*span;M=m;S=int(s.x*255.+.5);gl_Position=pv*vec4(P,1.);}`;
 // Floors, walls, ceilings: Art/World/Shaders/wall.hlsl, the shader of the PC version, in the language of the browser.
-GLSL.roomF=GLSL.head+GLSL.light+GLSL.skin+`
-in vec3 P,N;in vec4 C;in vec2 U,M;flat in int S;out vec4 O;uniform sampler2D bake;uniform vec4 Sa[26],Ta[26],Sb[26],Tb[26];uniform vec2 mean[24];uniform float plain;uniform int manN;uniform vec4 man[12];
+GLSL.roomF=GLSL.head+GLSL.light+GLSL.skin+GLSL.pond+`
+in vec3 P,N;in vec4 C;in vec2 U,M;flat in int S;out vec4 O;uniform sampler2D bake;uniform vec4 Sa[26],Ta[26],Sb[26],Tb[26];uniform vec2 mean[48];uniform float plain;uniform int manN;uniform vec4 man[12];
 void main(){
   vec3 n=normalize(N),v=normalize(eye-P);vec3 L=texture(bake,M).rgb;L=(pow(vec3(1501.),L)-1.)/50.;
   vec4 a=Sa[S],b=Sb[S];bool turn=a.z>.5;vec2 ua=(turn?U.yx:U)/a.x,ub=U/b.x+vec2(.37,.11);int la=int(a.y),lb=int(b.y);
@@ -51,33 +63,40 @@ void main(){
   float lA=lum(Ac),lB=lum(Bc);Ac=mix(Ta[S].rgb*(lA/mean[la].x),Ac*(lum(Ta[S].rgb)/mean[la].x),Ta[S].a);Bc=mix(Tb[S].rgb*(lB/mean[lb].x),Bc*(lum(Tb[S].rgb)/mean[lb].x),Tb[S].a);
   float k=clamp((C.r+e+(.5-As.w)*.34-.62)*9.,0.,1.);vec2 nA=As.xy*2.-1.,nB=Bs.xy*2.-1.;if(turn)nA=nA.yx;vec2 m=mix(nA,nB,k);
   vec2 ux=dFdx(U),uy=dFdy(U);float Px=length(ux)+length(uy);m+=rise(k,ux,uy,-.004)*clamp(1.-Px*160.,0.,1.);
-  vec3 col=mix(Ac,Bc,k)*(1.-.35*clamp(4.*k*(1.-k),0.,1.));float R=mix(clamp(As.z*a.w/mean[la].y,0.,1.),max(Bs.z,.62),k),low=mix(As.w,Bs.w,k);
+  vec3 col=mix(Ac,Bc,k)*(1.-.35*clamp(4.*k*(1.-k),0.,1.));float R=mix(clamp(As.z*a.w,0.,1.),max(Bs.z,.62),k),low=mix(As.w,Bs.w,k);
   float dirt=clamp((C.g+e*.8+(.5-low)*.42-.15)*.9,0.,1.);col=mix(col,vec3(.060,.048,.034)*(.75+.5*mid.b),dirt*.74);col*=.88+.24*big.b;R=mix(R,.84,dirt*.75);
   float up=clamp((n.z-.7)*4.,0.,1.),wet=clamp((C.b+e*.6+(.5-low)*.25*up-.30)*2.6,0.,1.);col*=mix(1.,.50,wet);float pool=up*clamp((wet-.55)*3.,0.,1.);R=mix(R,.07,wet*mix(.55,1.,up));m*=mix(1.,.06,pool);R=mix(R,.035,pool);
   R=clamp(R+clamp(Px*18.-.06,0.,1.)*.25,.03,1.);vec3 nn=normalize(frame(n,P,U)*vec3(m,sqrt(clamp(1.-dot(m,m),0.,1.))+.001));if(dot(nn,v)<0.)nn=normalize(nn+v*(.02-dot(nn,v)));
   // the baked light knows the wall; the bumps tilt it towards where the room is brighter
   Air q=air(P+n*30.);float t=clamp(lum(from(q,nn))/max(lum(from(q,n)),1e-3),.35,1.8);vec3 E=L*t*mix(.6,1.,C.a);
   for(int i=0;i<manN;i++){vec3 d=man[i].xyz-P;float l=length(d),r=man[i].w;E*=1.-clamp(max(dot(n,d/l),0.)*r*r/(l*l+r*r*.3),0.,.85);}
-  vec3 f0=vec3(.08*mix(.5,.36,k)*mix(.55,1.,C.a));O=vec4(col*E+(plain>.5?vec3(0):mirror(P,nn,v,R,E)*fres(f0,dot(nn,v),R))+lamps(P,nn,v,col,f0,R),1.);
+  vec3 f0=vec3(.08*mix(.5,.36,k)*mix(.55,1.,C.a));vec3 sp=vec3(0);if(plain<.5){sp=mirror(P,nn,v,R,E);float g=ssr*(1.-smoothstep(.30,.62,R));if(g>0.&&n.z>.7){vec3 w=normalize(mix(n,nn,.55));vec3 r=reflect(-v,w);if(r.z>.0){vec4 q=pond(P+n*1.5,r,R);sp=mix(sp,q.rgb,q.a*g);}}sp*=fres(f0,dot(nn,v),R);}O=vec4(col*E+sp+lamps(P,nn,v,col,f0,R),1.);
 }`;
 // Everything the workshop builds, many of each: Art/World/Shaders/kit.hlsl, jar.hlsl, pane.hlsl and mesh.hlsl.
-GLSL.kitV=GLSL.head+GLSL.light+`
+GLSL.kitV=GLSL.head+GLSL.light+`uniform float span;
 layout(location=0)in vec3 p;layout(location=1)in vec2 s;layout(location=2)in vec4 n;layout(location=3)in vec4 c;layout(location=4)in vec2 u;layout(location=8)in vec4 i0;layout(location=9)in vec4 i1;layout(location=10)in vec4 i2;
 uniform mat4 pv;uniform vec3 lo,hi;out vec3 P,N,W,A0,A1,A2,A3;out vec4 C;out vec2 U;flat out int S;flat out float Id;
-void main(){vec4 q=vec4(mix(lo,hi,p),1.);P=vec3(dot(i0,q),dot(i1,q),dot(i2,q));N=normalize(vec3(dot(i0.xyz,n.xyz),dot(i1.xyz,n.xyz),dot(i2.xyz,n.xyz)));C=c;U=u*32.767;S=int(s.x*255.+.5);W=vec3(i0.w,i1.w,i2.w);Id=fract(sin(dot(floor(P/31.7),vec3(12.99,78.23,37.72)))*43758.5);Air a=air(P+N*22.);A0=a.a;A1=a.x;A2=a.y;A3=a.z;gl_Position=pv*vec4(P,1.);}`;
-GLSL.kitF=GLSL.head+GLSL.light+GLSL.skin+`
-in vec3 P,N,W,A0,A1,A2,A3;in vec4 C;in vec2 U;flat in int S;flat in float Id;out vec4 O;uniform float plain;uniform vec3 bulb;uniform vec4 Tone[18],Coat[18],Under[18],Look[18];uniform float Fine[18];uniform vec3 dye[16];uniform vec2 mean[24];
+void main(){vec4 q=vec4(mix(lo,hi,p),1.);P=vec3(dot(i0,q),dot(i1,q),dot(i2,q));N=normalize(vec3(dot(i0.xyz,n.xyz),dot(i1.xyz,n.xyz),dot(i2.xyz,n.xyz)));C=c;U=u*span;S=int(s.x*255.+.5);W=vec3(i0.w,i1.w,i2.w);Id=fract(sin(dot(floor(P/31.7),vec3(12.99,78.23,37.72)))*43758.5);Air a=air(P+N*22.);A0=a.a;A1=a.x;A2=a.y;A3=a.z;gl_Position=pv*vec4(P,1.);}`;
+GLSL.kitF=GLSL.head+GLSL.light+GLSL.skin+`Air q0(vec3 a,vec3 b,vec3 c,vec3 d){return Air(a,b,c,d);}
+in vec3 P,N,W,A0,A1,A2,A3;in vec4 C;in vec2 U;flat in int S;flat in float Id;out vec4 O;uniform float plain;uniform vec3 bulb;uniform vec4 Tone[18],Coat[18],Under[18],Look[18];uniform float Fine[18];uniform vec4 Real[18],mark;uniform float span;uniform vec3 dye[16];uniform vec2 mean[48];
 void main(){vec3 n=normalize(N),v=normalize(eye-P);if(!gl_FrontFacing)n=-n;Air q=Air(A0,A1,A2,A3);
   if(S==14){O=vec4(bulb,1.);return;}
   if(S==13){float f=clamp(dot(v,n),0.,1.);vec4 c=texture(cloud,U/.21+vec2(time*.013*(Id-.5),time*.021+Id*7.));float live=.62+.38*sin(time*(.7+Id*1.9)+Id*40.)*sin(time*.31+Id*9.),core=pow(f,2.6)*(.45+1.1*c.r*c.g*2.),off=step(Id,.07);vec3 g=(vec3(1.,.42,.07)*core*live*2.6+vec3(.9,.20,.03)*pow(1.-f,2.2)*.35)*3.2*(1.-off);vec3 E=from(q,n),k=mix(vec3(.055,.022,.006),vec3(.035,.034,.030),off);O=vec4(k*E+g+(plain>.5?vec3(0):mirror(P,n,v,.12,E)*fres(vec3(.04),dot(n,v),.12)),1.);return;}
   if(S==12){vec2 r=U/1.7+W.xy*.0021;vec4 a=texture(cloud,r),b=texture(cloud,vec2(U.x*2.4+U.y*2.4,W.z*.0011)),c=texture(cloud,U/.33);float film=clamp(.16+(a.r-.4)*.9+(b.g-.5)*.55+(1.-C.r)*.55+C.b*.35+(c.b-.5)*.22,0.,1.);vec3 E=max(from(q,-v),from(q,v))*.6+from(q,n)*.4;float R=mix(.06,.7,film),fr=.04+.96*pow(max(0.,1.-abs(dot(n,v))),5.);O=vec4(E*mix(vec3(.10,.12,.11),vec3(.42,.42,.38),film)*film+(plain>.5?E:mirror(P,n,v,R,E))*fr,clamp(mix(.06,.62,film)+fr*.8,0.,.94));return;}
   float mask=1.;vec3 T,col,m;float R,M;float open=C.r;
+  if(S==15&&abs(C.a*15.-7.)<.4){ // snow: runs out in single grains where it lies thin, a little blue where it is deep, glints
+    float up=P.z-W.z,g1=texture(cloud,P.xy/31.).r,g2=hash(floor(P.xy*2.6)+.5);if(C.b>.5&&up<.2+2.1*(g1*1.25-.32)+1.3*(g2-.5))discard;
+    vec2 q=P.xy/112.+.3;vec4 s=texture(picS,vec3(q,mark.w)),f=texture(picS,vec3(q*4.3+.4,mark.w));vec3 c=texture(picC,vec3(q,mark.w)).rgb;c*=c;float m0=mean[int(mark.w)].x;vec2 e=(s.xy*2.-1.)*1.1+(f.xy*2.-1.)*.7;m=normalize(frame(n,P,P.xy*.01)*vec3(e,1.));
+    col=vec3(.80,.83,.87)*mix(1.,lum(c)/m0,.8)*mix(vec3(.62,.72,.86),vec3(1),clamp(open*1.1,0.,1.));float dirt=C.b>.5?clamp(1.-up/3.5,0.,1.)*.35:0.;col=mix(col,vec3(.30,.27,.23),dirt*g1);R=.62;M=0.;vec3 E=from(q0(A0,A1,A2,A3),normalize(mix(m,n,.35)))*mix(.45,1.,open);
+    float gl=pow(hash(floor(P.xy*3.1)+floor(v.xy*70.)),90.);O=vec4(col*E*(1.+gl*2.5)+lamps(P,m,v,col,vec3(.03),R),1.);return;}
   if(S==17){vec2 w=fwidth(U)*1.2,s=abs(fract(U/vec2(.100,.034))-.5)*vec2(.100,.034);float bar=1.-clamp((s.y-.0026)/max(w.y,1e-5)+.5,0.,1.),rod=1.-clamp((s.x-.0032)/max(w.x,1e-5)+.5,0.,1.),far=clamp(max(w.y/.012,w.x/.03)-.6,0.,1.);if(mix(max(bar,rod),.30+.3*hash(gl_FragCoord.xy),far)<.45)discard;vec4 c=texture(cloud,U/1.3+W.xy*.004);float r=clamp((c.r+c.g*.6-.72)*3.,0.,1.);R=mix(.45,.86,r);M=1.-r;col=mix(vec3(.21,.205,.20),vec3(.105,.052,.030),r);m=n;}
   else{
-  vec4 tone=Tone[S],coat=Coat[S],und=Under[S],look=Look[S];vec2 d=U/look.x,r=U/1.1+W.xy*.0031;vec4 D=texture(picS,vec3(d,Fine[S])),Us=texture(picS,vec3(r,14.));vec3 Uc=texture(picC,vec3(r,14.)).rgb;Uc*=Uc;
+  vec4 tone=Tone[S],coat=Coat[S],und=Under[S],look=Look[S];vec2 d=U/look.x,r=U/1.1+W.xy*.0031;vec4 D=texture(picS,vec3(d,Fine[S])),Us=texture(picS,vec3(r,mark.x));vec3 Uc=texture(picC,vec3(r,mark.x)).rgb;Uc*=Uc;
   vec4 c1=texture(cloud,U/3.1+W.yz*.0047),c2=texture(cloud,U.yx/.62+W.xz*.0083);T=tone.w>.5?dye[int(clamp(C.a*15.+.5,0.,15.))]:tone.rgb;vec2 k=(D.xy*2.-1.)*look.y;
-  T*=.82+.36*c1.r;T=mix(T,vec3(lum(T)),.10+.16*c1.g);R=coat.x*(.72+.56*c2.r)+(D.z-.6)*.35*look.y;
-  if(look.z>.5){vec4 f=texture(cloud,vec2(U.x*.16+W.x*.01,U.y*3.7+c1.r*.35)),h=texture(cloud,vec2(U.x*.9,U.y*21.));float ring=clamp(f.r*1.6-.3,0.,1.);T*=mix(.55,1.28,ring)*mix(.80,1.12,h.g);R+=(.5-h.g)*.22;k+=vec2(0.,(h.g-.5)*.32);}
+  float grain=0.;vec4 re=Real[S];if(re.x>=0.){bool cross_=re.y<0.;vec2 q=(cross_?U.yx:U)/abs(re.y)+vec2(Id*7.31,Id*3.77);vec4 Q=texture(picS,vec3(q,re.x));vec3 qc=texture(picC,vec3(q,re.x)).rgb;qc*=qc;float m0=mean[int(re.x)].x,l=lum(qc)/m0;vec2 qm=Q.xy*2.-1.;if(cross_)qm=qm.yx;k=mix(k,qm*1.1,.85);T=mix(T*mix(1.,l,re.z),qc*lum(T)/m0,re.w);grain=Q.z-mean[int(re.x)].y;}
+  T*=.82+.36*c1.r;T=mix(T,vec3(lum(T)),.10+.16*c1.g);R=coat.x*(.76+.48*c2.r)+(D.z-.6)*.35*look.y*(re.x>=0.?.2:1.)+grain*.9;
+  if(coat.x<.55){vec4 a=texture(picS,vec3(U/.62+W.yx*.013,mark.y)),b=texture(picS,vec3(U.yx/.45+W.zx*.011,mark.z));float cut=clamp((a.z-mean[int(mark.y)].y)*2.2,0.,1.),wipe=(b.z-mean[int(mark.z)].y);R+=wipe*.55+cut*.18;k+=(a.xy*2.-1.)*.5;T*=1.+cut*.10;}
+  if(look.z>.5&&re.x<0.){vec4 f=texture(cloud,vec2(U.x*.16+W.x*.01,U.y*3.7+c1.r*.35)),h=texture(cloud,vec2(U.x*.9,U.y*21.));float ring=clamp(f.r*1.6-.3,0.,1.);T*=mix(.55,1.28,ring)*mix(.80,1.12,h.g);R+=(.5-h.g)*.22;k+=vec2(0.,(h.g-.5)*.32);}
   float rust=clamp((Uc.r-Uc.b)*5.,0.,1.),edge=C.g;float w=clamp((edge*.95*und.w+(1.-open)*.10+(c2.g-.5)*.55+(c1.b-.5)*.45+(rust-.5)*.24-.60)*7.,0.,1.)*step(.01,und.w),deep=clamp((edge*und.w+(c2.g-.5)*.4-.86)*8.,0.,1.);
   vec3 X=mix(Uc*und.rgb*1.5,vec3(.33,.31,.29),deep*coat.w);col=mix(T,X,w);k=mix(k,(Us.xy*2.-1.)*.8,w);vec2 ux=dFdx(U),uy=dFdy(U);k+=rise(w,ux,uy,-.0012)*clamp(1.-(length(ux)+length(uy))*300.,0.,1.);
   R=mix(R,mix(coat.z,.38,deep*coat.w),w);M=mix(coat.y,deep*coat.w,w);
@@ -85,6 +104,16 @@ void main(){vec3 n=normalize(N),v=normalize(eye-P);if(!gl_FrontFacing)n=-n;Air q
   col=mix(col,vec3(.052,.042,.031),g*.68);col=mix(col,vec3(.17,.150,.118),dust*.52);R=mix(R,.86,clamp(g*.72+dust*.7,0.,1.));M*=1.-clamp(g*.55+dust*.75,0.,1.);col*=mix(.50,1.,open);m=normalize(frame(n,P,U)*vec3(k,1.));}
   R=clamp(R,.05,1.);M=clamp(M,0.,1.);vec3 f0=mix(vec3(.04),col,M);col*=1.-M;vec3 E=from(q,m)*mix(.30,1.,open);O=vec4(col*E+(plain>.5?f0*E:mirror(P,m,v,R,E)*fres(f0,dot(m,v),R))+lamps(P,m,v,col,f0,R),1.);
 }`;
+// Scanned furniture: every piece has its own photographs. Old dust lies on what faces up, each copy is a little different.
+GLSL.propF=GLSL.head+GLSL.light+GLSL.skin+`
+in vec3 P,N,W,A0,A1,A2,A3;in vec4 C;in vec2 U;flat in int S;flat in float Id;out vec4 O;uniform float plain;uniform sampler2DArray bigC,bigS,lowC,lowS;uniform vec2 skinAt[128];uniform vec3 bulb;
+void main(){vec3 n=normalize(N),v=normalize(eye-P);if(!gl_FrontFacing)n=-n;Air q=Air(A0,A1,A2,A3);
+  vec2 at=skinAt[S-32],dx=dFdx(U),dy=dFdy(U);vec3 c;vec4 s;if(at.x>.5){c=textureGrad(bigC,vec3(U,at.y),dx,dy).rgb;s=textureGrad(bigS,vec3(U,at.y),dx,dy);}else{c=textureGrad(lowC,vec3(U,at.y),dx,dy).rgb;s=textureGrad(lowS,vec3(U,at.y),dx,dy);}
+  c*=c;vec2 m=s.xy*2.-1.;vec3 nn=normalize(frame(n,P,U)*vec3(m,sqrt(clamp(1.-dot(m,m),0.,1.))+.001));if(dot(nn,v)<0.)nn=normalize(nn+v*(.02-dot(nn,v)));
+  c*=.86+.26*Id;vec4 k1=texture(cloud,P.xy/187.+Id*5.),k2=texture(cloud,(P.xz+P.yx)/61.+Id*9.);float dust=clamp(n.z*1.5-.5,0.,1.)*clamp(.18+k1.r*.75+(k2.g-.5)*.6,0.,1.);float R=s.z,M=s.w;
+  float soil=clamp((1.-smoothstep(0.,26.,P.z-W.z))*(.25+k2.r*.7),0.,1.)*step(abs(n.z),.8);c=mix(c,vec3(.17,.150,.118),dust*.50);c=mix(c,c*vec3(.45,.40,.34),soil*.7);R=mix(R,.88,max(dust*.8,soil*.5));M*=1.-dust*.8;R=clamp(R,.06,1.);
+  vec3 f0=mix(vec3(.04),c,M);vec3 lit=c*(1.-M);vec3 E=from(q,nn);float up=clamp(dot(nn,n),0.,1.);E*=mix(.75,1.,up);
+  O=vec4(lit*E+(plain>.5?f0*E:mirror(P,nn,v,R,E)*fres(f0,dot(nn,v),R))+lamps(P,nn,v,lit,f0,R),1.);}`;
 // People, guns and machines: Art/Milestone1/Shaders/suit.hlsl and glow.hlsl, tinted by the game.
 GLSL.manV=GLSL.head+GLSL.light+`
 layout(location=0)in vec3 p;layout(location=1)in vec2 s;layout(location=2)in vec4 n;layout(location=3)in vec4 c;layout(location=4)in vec4 b;layout(location=5)in vec4 w;
@@ -135,14 +164,31 @@ GLSL.fullV=GLSL.head+`out vec2 U;void main(){vec2 p=vec2((gl_VertexID<<1)&2,gl_V
 GLSL.sky=`vec3 sky(vec3 d,vec3 sun){vec3 top=vec3(.62,.74,.95),low=vec3(.80,.85,.92),ground=vec3(.45,.48,.53);vec3 c=d.z>0.?mix(low,top,sqrt(d.z)):mix(low,ground,clamp(-d.z*8.,0.,1.));float s=max(dot(d,sun),0.);float n=noise(d*vec3(3.,3.,9.))*.5+noise(d*vec3(8.,8.,21.))*.25;c*=6.*(1.+.16*n);return c+vec3(1.,.72,.42)*(pow(s,24.)*3.+pow(s,900.)*60.);}`;
 GLSL.skyF=GLSL.head+GLSL.light+GLSL.sky+`in vec2 U;out vec4 O;uniform mat3 look;uniform vec2 tanf;uniform vec3 sun;void main(){vec3 d=normalize(look*vec3((U*2.-1.)*tanf,1.));vec3 c=sky(d,sun);if(d.z>.01){vec2 p=d.xy/(d.z+.12);float a=noise(vec3(p*1.1,3.))*.55+noise(vec3(p*2.7,7.))*.28+noise(vec3(p*6.3,1.))*.14+noise(vec3(p*14.,9.))*.07;float k=smoothstep(.28,.72,a);c*=mix(vec3(.34,.37,.43),vec3(1.02,1.,.97),k);c=mix(c,vec3(4.4,4.5,4.6)*.62,exp(-d.z*7.)*.8);}else c*=.5;O=vec4(c,1.);}`;
 // Dust in the air, lit by the same probes: walks from the eye to what is seen and gathers light.
-GLSL.fogF=GLSL.head+GLSL.beam+`in vec2 U;out vec4 O;uniform int lampN;uniform vec4 lampAt[8];uniform vec4 lampC[8];uniform vec4 lampD[8];uniform sampler2D deep;uniform sampler3D mist;uniform vec3 eye,mistLo,mistHi;uniform mat3 look;uniform vec2 tanf,zz;uniform float time,thick;
+GLSL.fogF=GLSL.head+GLSL.beam+`in vec2 U;out vec4 O;uniform int lampN;uniform vec4 lampAt[8];uniform vec4 lampC[8];uniform vec4 lampD[8];uniform sampler2D deep;uniform sampler3D mist;uniform vec3 eye,mistLo,mistHi;uniform mat3 look;uniform vec2 tanf,zz;uniform float time,thick;uniform sampler3D rays;uniform vec3 raysLo,raysHi,sun;uniform float raysOn;
 float ign(vec2 p){return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715))));}
-void main(){float z=texture(deep,U).r;float d=zz.x/(zz.y-z*2.+1.);vec3 r=look*vec3((U*2.-1.)*tanf,1.);float k=length(r);float far=min(d,6500.)*k;r/=k;const int N=14;vec3 s=vec3(0);float t=1.,j=ign(gl_FragCoord.xy+mod(time*60.,64.)*5.588),was=0.;
-  for(int i=0;i<N;i++){float a=(float(i)+j)/float(N);float x=far*a*a;float w=x-was;was=x;vec3 p=eye+r*x;vec3 q=(p-mistLo)/(mistHi-mistLo);vec3 l=texture(mist,q).rgb;l=l*l*60.;
+void main(){float z=texture(deep,U).r;float d=zz.x/(zz.y-z*2.+1.);vec3 r=look*vec3((U*2.-1.)*tanf,1.);float k=length(r);float far=min(d,6500.)*k;r/=k;const int N=24;float face=dot(r,sun),glow=.0796*(.62/pow(1.36-1.2*face,1.5)+.38);vec3 s=vec3(0);float t=1.,j=ign(gl_FragCoord.xy+mod(time*60.,64.)*5.588),was=0.;
+  for(int i=0;i<N;i++){float a=(float(i)+j)/float(N);float x=far*a*a;float w=x-was;was=x;vec3 p=eye+r*x;vec3 q=(p-mistLo)/(mistHi-mistLo);vec3 l=texture(mist,q).rgb;l=l*l*60.;if(raysOn>.5){vec3 h=(p-raysLo)/(raysHi-raysLo);if(all(greaterThan(h,vec3(0)))&&all(lessThan(h,vec3(1))))l+=vec3(1.,.90,.74)*(raysOn*glow*texture(rays,h).r);}
     // The dust in a beam. Whoever looks along it sees little, whoever looks into it is blind.
     for(int k=0;k<min(lampN,3);k++){if(lampD[k].w<-1.5)continue;vec3 e=(lampAt[k].xyz-p)*.01;float l2=dot(e,e);vec3 v=e/sqrt(l2+1e-6);float c=cone(v,lampD[k]);if(c<=0.)continue;if(k==beamOn)c*=shade(p,vec3(0));float m=dot(-v,-r),h=.88/pow(1.12-.7*m,1.5)*.0796;l+=lampC[k].rgb*(c*h*14./(l2+.09));}
     float dn=thick*w;float g=exp(-dn);s+=t*(1.-g)*l;t*=g;}
   O=vec4(s,t);}`;
+// How much of the half sphere over a point is open, judged from the picture's depth: three slices, both ways, five steps each.
+GLSL.nookF=GLSL.head+`in vec2 U;out vec4 O;uniform highp sampler2D deep;uniform vec2 zz,tanf,px;uniform float time;
+float lin(vec2 u){float z=textureLod(deep,u,0.).r;return z<.0402?-1.:zz.x/(zz.y-z*2.+1.);}
+vec3 at(vec2 u,float d){return vec3((u*2.-1.)*tanf*d,-d);}
+float ign(vec2 p){return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715))));}
+void main(){float d=lin(U);if(d<0.||d>9000.){O=vec4(1.,d<0.?0.:1.,0.,1.);return;}vec3 p=at(U,d);
+  vec2 ex=vec2(px.x,0.),ey=vec2(0.,px.y);float l=lin(U-ex),r=lin(U+ex),b=lin(U-ey),t=lin(U+ey);vec3 dx=abs(l-d)<abs(r-d)?p-at(U-ex,l):at(U+ex,r)-p,dy=abs(b-d)<abs(t-d)?p-at(U-ey,b):at(U+ey,t)-p;vec3 n=normalize(cross(dx,dy)),v=normalize(-p);
+  float R=min(70.,d*.35),pr=R/(d*tanf.y)*.5;vec2 as=vec2(px.x/px.y,1.);float j=ign(gl_FragCoord.xy),j2=fract(j*7.13+.37),open=0.;
+  for(int s=0;s<3;s++){float a=(float(s)+j)*1.0472;vec2 w=vec2(cos(a),sin(a));vec3 D=vec3(w,0.),o=D-dot(D,v)*v,ax=normalize(cross(D,v)),pn=n-ax*dot(n,ax);float pl=length(pn)+1e-5,sg=sign(dot(o,pn)),cn=clamp(dot(pn,v)/pl,0.,1.),g=sg*acos(cn);
+    float h[2];for(int k=0;k<2;k++){float side=k==0?-1.:1.,c=-1.;for(int i=0;i<5;i++){float f=(float(i)+.25+.75*j2)/5.;f*=f;vec2 u=U+w*side*(f*pr*as+px*1.5);if(u.x<0.||u.y<0.||u.x>1.||u.y>1.)break;float q=lin(u);if(q<0.)continue;vec3 e=at(u,q)-p;float m=length(e);float fall=clamp(1.-m*m/(R*R*1.6),0.,1.);c=max(c,mix(-1.,dot(e/m,v),fall));}h[k]=c;}
+    float a0=g+max(-acos(clamp(h[0],-1.,1.))-g,-1.5708),a1=g+min(acos(clamp(h[1],-1.,1.))-g,1.5708),sn=sin(g);
+    open+=pl*.25*((cn+2.*a0*sn-cos(2.*a0-g))+(cn+2.*a1*sn-cos(2.*a1-g)));}
+  O=vec4(clamp(open/3.,0.,1.),clamp(d/9000.,0.,1.),0.,1.);}`;
+GLSL.nookOnF=GLSL.head+`in vec2 U;out vec4 O;uniform sampler2D nook;uniform vec2 px;uniform float much;
+void main(){vec4 c=texture(nook,U);if(c.y<=0.){O=vec4(1);return;}float s=0.,w=0.;for(int y=-2;y<=2;y++)for(int x=-2;x<=2;x++){vec2 q=texture(nook,U+vec2(x,y)*px).xy;float k=q.y<=0.?0.:exp(-abs(q.y-c.y)/(c.y*.035+1e-5))*(3.-.5*length(vec2(x,y)));s+=q.x*k;w+=k;}
+  float a=w>0.?s/w:1.;a=mix(1.,a,much);O=vec4(pow(vec3(a),vec3(.94,1.,1.05)),1.);}`;
+GLSL.halfF=GLSL.head+`in vec2 U;out vec4 O;uniform sampler2D src;void main(){vec3 c=texture(src,U).rgb;O=vec4(c.r>0.?min(c.r,200.):0.,c.g>0.?min(c.g,200.):0.,c.b>0.?min(c.b,200.):0.,1.);}`;
 GLSL.downF=GLSL.head+`in vec2 U;out vec4 O;uniform sampler2D src;uniform vec2 px;uniform float first;vec3 g(vec2 o){vec3 c=texture(src,U+o*px).rgb;c=vec3(c.r>0.?c.r:0.,c.g>0.?c.g:0.,c.b>0.?c.b:0.);if(first>.5){c=min(c,6e4);float l=max(c.r,max(c.g,c.b));c*=1./(1.+l*.12);}return c;}
 void main(){vec3 c=g(vec2(0))*4.+g(vec2(1,1))+g(vec2(-1,1))+g(vec2(1,-1))+g(vec2(-1,-1))+(g(vec2(2,0))+g(vec2(-2,0))+g(vec2(0,2))+g(vec2(0,-2)))*.5;O=vec4(c/10.,1.);}`;
 GLSL.upF=GLSL.head+`in vec2 U;out vec4 O;uniform sampler2D src;uniform vec2 px;uniform float gain;void main(){vec3 c=texture(src,U).rgb*4.;for(int i=0;i<8;i++){float a=float(i)*.7854;c+=texture(src,U+vec2(cos(a),sin(a))*px*1.6).rgb;}O=vec4(c/12.*gain,1.);}`;

@@ -1,5 +1,5 @@
 #!/bin/bash
-# cecilia.sh build | export | look VIEW.. | map | bake      compiles when something changed, runs from the project root, pictures end up in Saved/World/look
+# cecilia.sh build | export | look VIEW.. | map | bake | beams      compiles when something changed, runs from the project root, pictures end up in Saved/World/look
 cd "$(dirname "$0")"; . ../../env.sh; O=$R/Saved/World/bin; mkdir -p $O $R/Saved/World/look $R/Saved/World/shell $R/Saved/World/web; . $R/Saved/Atelier/env.sh
 if [ ! -f $O/cecilia.exe ] || [ -n "$(find . ../Kit/mason.inl ../../Milestone1/Atelier/atelier.h \( -name '*.inl' -o -name '*.cpp' -o -name '*.h' \) -newer $O/cecilia.exe)" ]; then
   if [ $HOST = unix ]; then gxx $O/cecilia.exe cecilia.cpp || exit 1; else "$CL_EXE" //nologo //O2 //openmp //fp:fast //arch:AVX2 //std:c++17 //EHsc //utf-8 //bigobj //wd4244 //wd4267 //wd4305 cecilia.cpp "//Fo$(cygpath -w $O)\\cecilia.obj" "//Fe$(cygpath -w $O)\\cecilia.exe" 2>&1 | grep -E "error|fatal" | head -20 | cut -c1-300; [ ${PIPESTATUS[0]} -eq 0 ] || exit 1; fi
