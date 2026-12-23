@@ -6,6 +6,7 @@
 #include "WrenTrack.h"
 #include "Site.h"
 #include "Mind.h"
+#include "Haul.h"
 #include "Animation/AnimSequence.h"
 #include "Materials/Material.h"
 #include "Camera/CameraTypes.h"
@@ -50,7 +51,8 @@ void ARunner::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeP
     DOREPLIFETIME(ARunner,Magazine);
     DOREPLIFETIME(ARunner,Reserve);
     DOREPLIFETIME(ARunner,Packs);
-    DOREPLIFETIME(ARunner,Cargo);
+    DOREPLIFETIME(ARunner,Cargo);DOREPLIFETIME(ARunner,Digging);
+    DOREPLIFETIME_CONDITION(ARunner,Things,COND_OwnerOnly);DOREPLIFETIME_CONDITION(ARunner,Dig,COND_OwnerOnly);
     DOREPLIFETIME(ARunner,Value);
     DOREPLIFETIME(ARunner,Capacity);
     DOREPLIFETIME(ARunner,Kills);
@@ -497,7 +499,8 @@ void ARunner::Tick(float D){
     BurstTick(D);
     TimeLeft-=D;WeaponReady=FMath::Max(0.f,WeaponReady-D);Pulse=FMath::Max(0.f,Pulse-D);Scan=FMath::Max(0.f,Scan-D);
     if(TimeLeft<=0||GetActorLocation().Z< -600){Finish(false);return;}
-    if(RescueTick(D))return;
+    if(RescueTick(D)){StopDigging();return;}
+    DigTick(D);
     if(!IsRolling()&&Skid<=0)Stamina=FMath::Clamp(Stamina+(FastRun&&GetVelocity().Size2D()>0?-16:12)*D,0.f,100.f);
     if(Stamina<=0)FastRun=false;
     if(Reload>0){
@@ -550,7 +553,7 @@ void ARunner::Enter_Implementation(int32 Suit,int32 Pack,int32 Color,int32 Crew,
     Rounds[4]=Airwave::Capacity(1,Calibre&3);Rounds[5]=Airwave::Capacity(2,Calibre>>2);
     Stock[4]=160;Stock[5]=60;
     ChargeHits=8*((Color>>2)&3);RelayDrive=false;Signature=true;
-    Kills=Cargo=Value=Called=0;Tool=3;WrenHeat=0;Inspect=0;Checking=false;RecentShot=0;DrawPulse=.32f;
+    Kills=Cargo=Value=Called=0;Things.Reset();Digging=nullptr;Dig=0;Tool=3;WrenHeat=0;Inspect=0;Checking=false;RecentShot=0;DrawPulse=.32f;
     FastRun=Aiming=Archive=Boss=false;Lift=Heal=Reload=Pulse=Scan=WeaponReady=0;
     Stamina=100;Skid=SlideReady=LastSkid=SlideBlend=0;Rise=SidePull=Kick=KickSpeed=StrafeLoad=StrafeSpeed=LastLateral=Brace=AimEase=0;Packs=2;
     const auto* State=ARaidState::Of(this);TimeLeft=Site::Hospital&&State&&State->Running()?State->Left():360;
@@ -587,8 +590,9 @@ bool ARunner::MetGoal()const{
 }
 void ARunner::Finish(bool Won){
     if(!Active)return;
+    StopDigging();if(!Won&&TimeLeft>0&&Site::Within(GetActorLocation()))DropBag();
     BreakLink();Fading=Recovery=0;Active=false;Lift=0;GetCharacterMovement()->DisableMovement();SetActorEnableCollision(false);
-    Debrief(Won,Value,Cargo,Kills,Won&&MetGoal(),Airwave::Count(Stations),Carried);ForceNetUpdate();
+    Debrief(Won,Value,Cargo,Kills,Won&&MetGoal(),Airwave::Count(Stations),Carried,Things);ForceNetUpdate();
     if(auto* State=ARaidState::Of(this);State&&Won&&State->Home.IsValidIndex(CrewId-1))State->Home[CrewId-1]++;
     UE_LOG(LogTemp,Display,TEXT("DUSTWAKE result %d cargo %d"),Won,Cargo);
 }
@@ -616,28 +620,31 @@ void ARunner::TakeHit(float Points,AActor* By){
         if(!Buffer)RelayCue(0,GetActorLocation());
     }
     Hp=FMath::Max(0,Hp-Loss);Message(TEXT(""),4);
-    if(auto* Mind=Cast<ACourierMind>(GetController()))Mind->Hurt(By);
+    StopDigging();if(auto* Mind=Cast<ACourierMind>(GetController()))Mind->Hurt(By);
     if(Helper.IsValid()||Helping.IsValid())BreakLink();
     if(!Hp){
         Tumble=Skid=0;
         if(!Spent&&(Packs>0||CrewId!=0)){
             Fading=18.f;FastRun=Aiming=false;Heal=Reload=Lift=0;Crouch();
             RelayCue(1,GetActorLocation());ForceNetUpdate();
-        }else{if(From){From->Message(TEXT("Rival courier down"),2);From->Value+=Value/2;}Finish(false);}
+        }else Finish(false);
     }
 }
-void ARunner::Debrief_Implementation(bool Survived,int32 Worth,int32 Count,int32 Frags,bool Job,int32 Signals,int32 People){
+void ARunner::Debrief_Implementation(bool Survived,int32 Worth,int32 Count,int32 Frags,bool Job,int32 Signals,int32 People,const TArray<uint8>& Brought){
     auto* PC=Cast<ARelayPilot>(GetController());if(!PC||!PC->Profile)return;
     auto* P=PC->Profile.Get();P->Runs++;
     Carried=People&511;
     if(Survived){
         const int New=Reclaim::Count(Carried&~P->Freed);
         P->Coils+=Signals+New;P->Scrip+=New*60;P->Freed|=Carried;if(New&&P->Freed==511)P->Scrip+=350;P->Bank+=Worth;P->Exits++;
+        // Into the locker, and onto the shelf if nobody here has ever seen one.
+        P->Store.SetNumZeroed(FMath::Max(P->Store.Num(),Haul::Count));PC->New=0;
+        for(uint8 Id:Brought)if(Id<Haul::Count){P->Store[Id]++;if(!(P->Shelf>>Id&1)){P->Shelf|=int64(1)<<Id;PC->New|=int64(1)<<Id;P->Scrip+=10+15*Haul::Things[Id].Rank;}}
     }
     UE_LOG(LogTemp,Display,TEXT("RECLAIM outcome won=%d people=%d saved=%d coils=%d"),int(Survived),People,P->Freed,P->Coils);
     if(Job&&ContractId==6)P->Scrip+=175;
     else if(Job){P->Scrip+=120+P->Story*55;P->Story=FMath::Min(5,P->Story+1);}
-    PC->Commit();PC->Earned=Worth;PC->Recovered=Count;PC->Fragged=Frags;PC->Success=Survived;PC->Completed=Job;
+    PC->Commit();PC->Brought=Brought;PC->Feed.Reset();PC->Earned=Worth;PC->Recovered=Count;PC->Fragged=Frags;PC->Success=Survived;PC->Completed=Job;
     PC->Page(4);PC->PlayLocal(Survived?TEXT("Win"):TEXT("Lost"),.39f);
 }
 void ARunner::Message_Implementation(const FString& Text,int32 CueId){
@@ -658,17 +665,6 @@ int32 ARunner::LiftHere()const{
     // The chapel hangs over the first lift, so height counts too.
     for(int i:{1,2})if(DW::Flat(this,DW::Exit(i))<521&&(!Site::Hospital||FMath::Abs(GetActorLocation().Z-DW::Exit(i).Z-94)<250))return i;
     return 0;
-}
-// People and the archive weigh nothing. Everything else needs a place in the pack.
-bool ARunner::Fits(const ABoxCache* C)const{return C&&(C->Tier>=5||Cargo<Capacity);}
-ABoxCache* ARunner::Near()const{
-    if(ReelTime>0)return nullptr;
-    float Best=303;ABoxCache* Which=nullptr;
-    for(TActorIterator<ABoxCache> I(GetWorld());I;++I){
-        float D=DW::Flat(this,I->GetActorLocation());if(I->Tier>=6&&D<244)D*=.17f;
-        if(D<Best&&FMath::Abs(GetActorLocation().Z-I->GetActorLocation().Z)<200&&!GetWorld()->LineTraceTestByChannel(GetActorLocation(),I->GetActorLocation()+FVector(0,0,71),ECC_Visibility,FCollisionQueryParams(NAME_None,false,this))){Best=D;Which=*I;}
-    }
-    return Which;
 }
 void ARunner::ActivateLift(){
     int N=LiftHere();if(!N||Lift>0)return;
@@ -711,26 +707,21 @@ void ARunner::DoInteract(){
         ForceNetUpdate();return;
     }
     auto* C=Near();
-    if(!Fits(C)&&LiftHere()){ActivateLift();return;}
+    if(LiftFirst(C)){ActivateLift();return;}
     if(!C)return;
-    if(C->Tier>=6){
+    if(C->Person()){
         const int Person=FMath::Clamp(C->Tier-6,0,8);
-        Carried|=1<<Person;Value+=C->Price();
+        Carried|=1<<Person;Value+=95;
         Message(FString::Printf(TEXT("%s   /   %s"),Reclaim::Identity(Person),Reclaim::Memory(Person)),0);
         UE_LOG(LogTemp,Display,TEXT("RECLAIM capsule=%d mask=%d"),Person,Carried);
         C->Destroy();ForceNetUpdate();return;
     }
-    if(Cargo>=Capacity&&C->Tier!=5){Message(TEXT("Pack full  /  Reach a lift"),1);return;}
-    Cargo++;Value+=C->Price();Archive|=C->Tier==5;
-    if(C->Tier>=3)Packs++;
-    Reserve+=MagSize();
-    for(int i=0;i<6;i++)if(i!=Chamber())Stock[i]+=i<4?DW::MaxMag(i):Airwave::Capacity(i-3,i==4?Calibre&3:Calibre>>2);
-    Message(C->Label()+FString::Printf(TEXT("     +%d SC"),C->Price()),0);
-    C->Destroy();SendNoise(790);
+    StartDigging(C);
 }
 void ARunner::Act_Implementation(int32 What){
     if(!Active)return;
     if((Fading||IsRolling()||ReelTime>0)&&What!=99)return;
+    if(What!=1&&What!=2)StopDigging();
     if(What==5&&SlideReady<=0&&Stamina>=18&&GetVelocity().Size2D()>507&&GetCharacterMovement()->IsMovingOnGround()&&!Heal&&!Aiming){
         SkidDir=GetVelocity().GetSafeNormal2D();Skid=.72f;SlideReady=1.17f;Stamina-=18;FastRun=false;Crouch();SendNoise(1180);ForceNetUpdate();
         UE_LOG(LogTemp,Display,TEXT("NIGHT slide started speed=%.1f cost=18"),GetVelocity().Size2D());
@@ -797,7 +788,7 @@ void ARunner::Discharge(FRotator Facing,bool Shoulder,bool OnLeft){
     const auto& Gun=Arsenal::Get(GunId());
     const FVector Eye=ViewOrigin(),Dir=Facing.Vector();
     const double Now=GetWorld()->GetTimeSeconds();
-    Magazine--;
+    StopDigging();Magazine--;
     if(Tool==3&&FParse::Param(FCommandLine::Get(),TEXT("DustwakeTest")))
         UE_LOG(LogTemp,Display,TEXT("WREN fired time=%.5f mag=%d yaw=%.3f pitch=%.3f spread=%.5f"),Now,Magazine,Facing.Yaw,Facing.Pitch,Spread());
     FCollisionQueryParams Q(NAME_None,false,this);

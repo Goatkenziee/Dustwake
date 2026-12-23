@@ -32,13 +32,13 @@ void ARelayMode::BeginPlay(){
     GetWorld()->SpawnActor<ADistrict>();
     Populate();
 }
-// Saint Cecilia: the generator says where things may lie and who stands guard. Three places in four hold something, and the good ones always do.
+// Saint Cecilia: the generator says which furniture can hold something and who stands guard. Two pieces in three do, and the good ones always.
 void ARelayMode::Furnish(){
     for(const auto& P:Site::Caches){
-        if(P.A<3&&FMath::FRand()<.25f)continue;
-        const FTransform At(P.Turn(),P.At(5));
+        if(P.A<3&&FMath::FRand()<.34f)continue;
+        const FTransform At(P.Turn(),P.At(P.B?0:5));
         auto* Cache=GetWorld()->SpawnActorDeferred<ABoxCache>(ABoxCache::StaticClass(),At);
-        Cache->Tier=P.A>=5?5:FMath::Clamp(P.A+FMath::RandRange(0,1),1,4);Cache->FinishSpawning(At);
+        Cache->Kind=uint8(P.B);Cache->Tier=P.A>=5?5:FMath::Min(4,P.A+(FMath::FRand()<.3f?1:0));Cache->FinishSpawning(At);
     }
     int IdMind=0;
     for(const auto& P:Site::Guards){

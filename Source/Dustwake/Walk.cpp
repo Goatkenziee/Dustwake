@@ -93,8 +93,7 @@ void UWalkMap::Column(int32 c){
             if(Good){
                 FNode& N=Nodes.AddDefaulted_GetRef();
                 N.At=FVector3f(Stand);N.Free=0;N.Main=false;N.Room=255;for(int32& L:N.Next)L=-1;
-                for(int32 r=0;r<UE_ARRAY_COUNT(Site::Rooms)&&Site::Hospital;r++)
-                    if(Site::Rooms[r].Holds(FVector(X,Y,F+5))&&(N.Room==255||Site::Rooms[r].Volume()<Site::Rooms[N.Room].Volume()))N.Room=r;
+                if(const auto* In=Site::RoomAt(FVector(X,Y,F+5)))N.Room=uint8(In-Site::Rooms);
             }
             Roof=F;Z=F-3;
         }

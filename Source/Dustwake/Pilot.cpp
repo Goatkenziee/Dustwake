@@ -181,7 +181,7 @@ void ARelayPilot::Pick(int32 Item){
         case 6: if(R)R->Act(99);return;
         case 7: Profile->Dye=(Profile->Dye+1)%3;break;
         case 8: Profile->Optic=(Profile->Optic+1)%3;break;
-        case 9: Profile->Scrip+=Profile->Bank;Profile->Bank=0;break;
+        case 9: Profile->Scrip+=Profile->Bank;Profile->Bank=0;Profile->Store.Reset();break;
         case 10: if(Profile->Armor<3&&Profile->Scrip>=155){Profile->Scrip-=155;Profile->Armor++;}break;
         case 11: if(Profile->Pockets<3&&Profile->Scrip>=100){Profile->Scrip-=100;Profile->Pockets++;}break;
         case 12: Profile->First=!Profile->First;break;
@@ -689,7 +689,7 @@ void ARelayPilot::PlayerTick(float D){
         if(DemoStep>=14&&GetNetMode()==NM_Standalone&&FParse::Param(FCommandLine::Get(),TEXT("DustwakeRoute"))){
             // Walk the perimeter and call a lift through regular movement and interact actions.
             const FVector Position=R->GetActorLocation();
-            if(DemoElapsed>60||Screen==4){
+            if(DemoElapsed>95||Screen==4){
                 UE_LOG(LogTemp,Display,TEXT("DUSTWAKE route completed success=%d items=%d contract=%d elapsed=%.2f"),Success,Recovered,Completed,DemoElapsed);
                 FPlatformMisc::RequestExit(false);
                 return;
@@ -697,8 +697,10 @@ void ARelayPilot::PlayerTick(float D){
             FVector Dest=Position.Y<9220?FVector(-9670,9330,96):FVector(-1900,9330,96);
             SetControlRotation((Dest-Position).Rotation());
             if(!R->LiftHere()){
-                R->AddMovementInput((Dest-Position).GetSafeNormal2D());
-                if(R->Near())R->Act(1);
+                // Stands still while the hands are busy.
+                auto* C=R->Near();const bool Take=R->Digging||(C&&R->Room()&&R->Fits(C));
+                if(!Take)R->AddMovementInput((Dest-Position).GetSafeNormal2D());
+                else if(!R->Digging)R->Act(1);
             }else if(!R->Lift)R->Act(1);
             if(R->Hp<=60&&R->Packs&&!R->Heal)R->Act(3);
             if(!R->Pulse&&DemoElapsed>13)R->Act(2);

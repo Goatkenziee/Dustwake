@@ -1,4 +1,5 @@
 #include "Mind.h"
+#include "Haul.h"
 #include "Relay.h"
 #include "Raid.h"
 #include "Palette.h"
@@ -105,17 +106,18 @@ bool ACourierMind::Hide(ARunner* R,const UWalkMap& Map){
 }
 void ACourierMind::Pick(ARunner* R,ARelayMode* Mode,const UWalkMap& Map){
     if(Loot.IsValid()&&!Barred.Contains(Loot))return;
-    Loot.Reset();if(R->Cargo>=R->Capacity)return;
+    Loot.Reset();if(!R->Room())return;
     const auto& Plan=Mode->Plans[FMath::Clamp(R->CrewId-1,0,ARaidState::Crews-1)];
     const FVector Here=Feet(R);double Best=1e9;
     for(TActorIterator<ABoxCache> I(GetWorld());I;++I){
-        if(I->Tier>=5||Barred.Contains(*I))continue;
-        const int32 By=Map.At(I->GetActorLocation(),38);
+        if(I->Bare||I->Tier>=5||Barred.Contains(*I)||!R->Fits(*I))continue;
+        const int32 By=Map.At(I->Spot(),38);
         if(By<0||FMath::Abs(Map.Spot(By).Z-I->GetActorLocation().Z)>150){Barred.Add(*I);continue;}
         bool Taken=false;
         for(TActorIterator<ACourierMind> M(GetWorld());M&&!Taken;++M)if(*M!=this&&M->Loot.Get()==*I)if(const auto* O=Cast<ARunner>(M->GetPawn()))Taken=O->CrewId==R->CrewId;
         if(Taken)continue;
-        double Way=Map.Far(Here,I->GetActorLocation())*Dice.FRandRange(.75f,1.3f)/(1.+.3*I->Tier);
+        // The bag of somebody who fell is worth a walk.
+        double Way=Map.Far(Here,I->Spot())*Dice.FRandRange(.75f,1.3f)/(1.+.3*(I->Kind==Haul::Bag?5:I->Tier));
         // Not where they have just seen another crew.
         if(Plan.Told<75&&Plan.Temper<.7f)Way+=FMath::Max(0.,4200-FVector::Dist(I->GetActorLocation(),Plan.Contact))*1.6;
         if(Way<Best){Best=Way;Loot=*I;}
@@ -215,7 +217,7 @@ void ACourierMind::Think(ARunner* R,ARelayMode* Mode,const UWalkMap& Map,float D
         // In a crew without a person everybody looks for something, but not far from the others.
         if(!Plan.Led){
             Pick(R,Mode,Map);
-            if(Loot.IsValid()&&Map.Far(Loot->GetActorLocation(),Feet(Boss))<1900){Job=Search;return;}
+            if(Loot.IsValid()&&Map.Far(Loot->Spot(),Feet(Boss))<1900){Job=Search;return;}
         }
         Job=Follow;return;
     }
@@ -250,13 +252,16 @@ void ACourierMind::Move(ARunner* R,ARelayMode* Mode,const UWalkMap& Map,float D)
         Low=Boss->bIsCrouched&&Off<900;
         break;}
     case Search:if(auto* C=Loot.Get()){
-        // Another box may lie closer: that one is just as good.
-        const auto* At=R->Near();const double L=FVector::Dist(Here,C->GetActorLocation());
-        if(At!=C&&!(At&&At->Tier<5&&L<420)){
-            Opening=0;Go(C->GetActorLocation()-FVector(0,0,C->GetActorLocation().Z-Here.Z>150?90:0),L>3000&&Quiet>25&&!Slow?2:L<1200||Slow?.62f:1);
+        // Another one may lie closer: that is just as good.
+        auto* At=R->Near();const FVector Spot=C->Spot();const double L=FVector::Dist(Here,Spot);
+        if(R->Digging){Trail.Slow=0;Opening=0;Watch=R->Digging->Hand();break;}
+        if(!R->Fits(C)||(!R->Room()&&!R->Better(C))){Loot.Reset();Roam=0;break;}
+        if(At!=C&&!(At&&!At->Person()&&At->Tier<5&&R->Room()&&R->Fits(At)&&L<420)){
+            Opening=0;Go(Spot-FVector(0,0,Spot.Z-Here.Z>150?90:0),L>3000&&Quiet>25&&!Slow?2:L<1200||Slow?.62f:1);
+            if(L<150)Watch=C->Hand();
         }else{
-            Trail.Slow=0;Watch=At->GetActorLocation()+FVector(0,0,40);
-            if((Opening+=D)>1.1f){Opening=0;R->Act(1);Loot.Reset();Roam=0;}
+            Trail.Slow=0;Watch=At->Hand();
+            if((Opening+=D)>.3f){Opening=0;R->Act(1);if(!R->Digging&&!R->Better(At)){Barred.Add(At);Loot.Reset();Roam=0;}}
         }
         if(Trail.Lost||Stuck>5){Barred.Add(Loot);Loot.Reset();Trail.Forget();Stuck=0;}
         break;}

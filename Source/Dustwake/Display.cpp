@@ -443,8 +443,8 @@ void ARelayHUD::Field(ARunner* R){
     else if(R->Lift>0)Prompt=FString::Printf(TEXT("HOLD THE LIFT    %.1f"),R->Lift)+(R->Fits(R->Near())?TEXT("      [E]    ")+R->Near()->Label():FString());
     else if(auto* Host=R->Disconnectable())Prompt=FString::Printf(TEXT("[%s]   DISCONNECT   /   %s"),Pilot->Pad?TEXT("SQUARE"):TEXT("E"),Reclaim::Identity(Host->Mind));
     else if(R->PostHere()>=0)Prompt=TEXT("[E]   TUNE DISTRESS CALL   /   +1 COIL");
-    else if(R->LiftHere()&&!R->Fits(R->Near()))Prompt=TEXT("[E]   CALL THE LIFT    /    10s");
-    else if(auto* C=R->Near();C&&Rot.Pitch<40&&Rot.Pitch>-90&&!R->Zoom&&R->Inspect<.1f&&R->Reload<=0&&R->RecentShot<=0)Prompt=TEXT("[E]    ")+C->Label()+FString::Printf(TEXT("    +%d SC"),C->Price());
+    else if(R->LiftFirst(R->Near()))Prompt=TEXT("[E]   CALL THE LIFT    /    10s");
+    else if(auto* C=R->Near();C&&Rot.Pitch<40&&Rot.Pitch>-90&&!R->Zoom&&R->Inspect<.1f&&R->Reload<=0&&R->RecentShot<=0)Prompt=C->Person()?TEXT("[E]    ")+C->Label():R->Digging==C?FString(TEXT("SEARCHING")):!R->Fits(C)?TEXT("PACK FULL    /    ")+C->Label():(!C->Left&&!R->Room()?TEXT("[E]    SWAP    /    "):TEXT("[E]    SEARCH    /    "))+C->Label();
     if(!Prompt.IsEmpty()){
         float PromptY=R->Fading>0?Y+106:H-117;
         Plate(X-197,PromptY-20,394,40,Ink::Panel);Label(Prompt,X,PromptY,20,Mint,true);

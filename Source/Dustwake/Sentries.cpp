@@ -9,31 +9,6 @@
 #include "Reclaim.h"
 #include "Animation/AnimSequence.h"
 
-ABoxCache::ABoxCache(){
-    SetRootComponent(CreateDefaultSubobject<USceneComponent>(TEXT("Root")));
-    bReplicates=true;bAlwaysRelevant=true;
-}
-void ABoxCache::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const{
-    Super::GetLifetimeReplicatedProps(OutLifetimeProps);DOREPLIFETIME(ABoxCache,Tier);
-}
-int32 ABoxCache::Price()const{if(Tier>=6)return 95;const int V[]={30,35,60,95,135,260};return V[FMath::Clamp(Tier,0,5)];}
-FString ABoxCache::Label()const{
-    if(Tier>=6)return FString::Printf(TEXT("Rescue %s"),Reclaim::Identity(Tier-6));
-    const TCHAR* Labels[]={TEXT("Circuit"),TEXT("Copper spool"),TEXT("Signal tape"),TEXT("Ion cell"),TEXT("Prism"),TEXT("Black archive")};
-    return Labels[FMath::Clamp(Tier,0,5)];
-}
-void ABoxCache::BeginPlay(){
-    using namespace DW;
-    Super::BeginPlay();
-    auto* B=GetRootComponent();
-    if(Tier>=6){
-        Foundry::Mount(B,TEXT("Case"),{0,0,0},FRotator(0,90,0),FVector(.48));
-        for(int i=-1;i<=1;i++)Bit(B,1,{0.,i*6.,27.},{3,3,26.-FMath::Abs(i)*12.},0x63FFC5,true);
-        return;
-    }
-    Foundry::Mount(B,TEXT("Salvage"),{0,0,-3},FRotator(0,90,0),FVector(1.55));
-    Bit(B,0,{0,0,45},{19,4,2},Tier==5?0xF64128:Sun,true);
-}
 ASentry::ASentry(){
     auto* Core=CreateDefaultSubobject<UCapsuleComponent>(TEXT("Resonator"));
     SetRootComponent(Core);Core->InitCapsuleSize(35,92);

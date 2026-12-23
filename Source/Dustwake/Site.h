@@ -18,7 +18,8 @@ struct FRoom {
 inline bool Hospital=false;
 inline const FRoom* RoomAt(const FVector& P){
     const FRoom* Best=nullptr;
-    if(Hospital)for(const FRoom& R:Rooms)if(R.Holds(P)&&(!Best||R.Volume()<Best->Volume()))Best=&R;
+    // The outer walls are sixty thick. Whoever stands in a doorway there is in neither room by the numbers, so look a second time with longer arms.
+    if(Hospital)for(double Arm=25;Arm<80&&!Best;Arm+=40)for(const FRoom& R:Rooms)if(R.Holds(P,Arm)&&(!Best||R.Volume()<Best->Volume()))Best=&R;
     return Best;
 }
 // Inside the walls people play in. The street ends at a wall nobody is meant to stand on.

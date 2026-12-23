@@ -24,6 +24,7 @@ class UPoseableMeshComponent;
 class UCarillonRig;
 struct FStreamableHandle;
 struct FSignalFlight {FVector Origin; float Time; bool Royal;};
+struct FHaulNote {uint8 Id,How; float Age;};
 struct FCinderParticle
 {
     FVector Origin, Speed;
@@ -56,6 +57,8 @@ public:
     UPROPERTY() int32 Music=1;
     UPROPERTY() bool First=false;
     UPROPERTY() int32 TimmyRank=0;
+    UPROPERTY() TArray<int32> Store;                     // how many of each thing lie in the locker. Bank counts their worth and the pay from the relays
+    UPROPERTY() int64 Shelf=0;                           // which things ever came home, one bit each
 };
 
 UCLASS()
@@ -109,6 +112,7 @@ public:
     UFUNCTION(NetMulticast,Reliable) void GreenSignal(FVector At,bool Royal);
 };
 
+// Something to look through: a cabinet, a desk, a crate, the bag of somebody who fell. Or one of the nine in a jar. See Haul.h and Haul.cpp.
 UCLASS()
 class ABoxCache : public AActor
 {
@@ -116,9 +120,25 @@ class ABoxCache : public AActor
 public:
     ABoxCache();
     void BeginPlay() override;
-    UPROPERTY(Replicated) int32 Tier=0;
-    int32 Price() const;
+    UPROPERTY(Replicated) int32 Tier=0;                  // 1 to 4 how good the place is, 5 the archive, 6 to 14 one of the nine
+    UPROPERTY(Replicated) uint8 Kind=0;                  // Haul::EKind
+    UPROPERTY(ReplicatedUsing=OnRep_State) TArray<uint8> Open;   // found, and still in there
+    UPROPERTY(ReplicatedUsing=OnRep_State) uint8 Left=0;         // how many nobody has seen yet. What they are only the server knows
+    UPROPERTY(ReplicatedUsing=OnRep_State) uint8 Rounds=0;       // ammunition
+    UPROPERTY(ReplicatedUsing=OnRep_State) uint8 Patches=0;
+    UPROPERTY(ReplicatedUsing=OnRep_State) bool Bare=false;      // nothing left
+    UPROPERTY(Replicated) FString Whose;                         // a bag: who carried it
+    TArray<uint8> Hidden;
+    bool Touched=false;                                  // somebody has opened it
+    UPROPERTY() TObjectPtr<UStaticMeshComponent> Lamp;
+    bool Person() const {return Tier>=6;}
+    bool Own() const;                                    // it brought its own model and stands on the floor. Everything else is a tag on furniture
+    FVector Hand() const;                                // where the hand goes in
+    FVector Spot() const;                                // where one stands to do it
     FString Label() const;
+    void Stock(FRandomStream& Dice);
+    void Changed();
+    UFUNCTION() void OnRep_State();
     void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& Out) const override;
 };
 
@@ -267,7 +287,21 @@ public:
     bool Mine() const;                                  // the courier of whoever sits at this machine
     UPROPERTY(Replicated) uint8 Alias=0;                // the call sign of a computer courier, 0 for a person
     ABoxCache* Near() const;
+    // Haul.cpp: looking for things, the pack, and what one leaves behind.
+    static constexpr int32 MostPatches=6;
+    UPROPERTY(Replicated) TArray<uint8> Things;         // what is in the pack, in the order it came. Cargo counts them
+    UPROPERTY(Replicated) TObjectPtr<ABoxCache> Digging; // what the hands are in
+    UPROPERTY(Replicated) float Dig=0;                  // 0 to 1: how long until the next thing turns up
+    float DigSpan=1;uint8 DigAct=0;FVector DigFrom=FVector::ZeroVector;
+    bool Room() const;
+    bool Better(const ABoxCache* C) const;              // it holds something worth more than the poorest thing in the pack
     bool Fits(const ABoxCache* C) const;
+    bool LiftFirst(const ABoxCache* C) const;           // in the circle of a lift: does the hand go to the call button or into the box?
+    void StartDigging(ABoxCache* C);
+    void StopDigging();
+    void DigTick(float D);
+    void DropBag();
+    UFUNCTION(Client,Reliable) void Found(uint8 Thing,uint8 How); // 0 seen, 1 taken, 2 seen but no room, 3 put back
 
     UFUNCTION(Server,Reliable) void Enter(int32 Suit,int32 Pack,int32 Color,int32 Crew,int32 Task,bool HotDrop);
     UFUNCTION(Server,Reliable) void Act(int32 What);
@@ -303,7 +337,7 @@ public:
     float Barrel() const;
     int32 LastSample=-1;
     UFUNCTION(Client,Reliable) void Message(const FString& Text,int32 Cue);
-    UFUNCTION(Client,Reliable) void Debrief(bool Survived,int32 Worth,int32 Count,int32 Frags,bool Job,int32 Signals,int32 People);
+    UFUNCTION(Client,Reliable) void Debrief(bool Survived,int32 Worth,int32 Count,int32 Frags,bool Job,int32 Signals,int32 People,const TArray<uint8>& Brought);
     UFUNCTION(Server,Unreliable) void Radio(const TArray<uint8>& Data);
     UFUNCTION(Client,Unreliable) void Receive(ARunner* Sender,const TArray<uint8>& Data);
     UFUNCTION() void OnRep_Active();
@@ -449,6 +483,8 @@ public:
     float DemoElapsed=0;
     int32 Screen=1,Choice=0,Crew=0,FocusMenu=-1,LastTheme=-1;
     int32 Earned=0,Recovered=0,Fragged=0;
+    TArray<FHaulNote> Feed;                              // what the hands found last, newest first
+    TArray<uint8> Brought;int64 New=0;                   // the last run: what came home, and which of it nobody had seen before
     bool Success=false,Completed=false,Talk=false,ShowMap=false,ShowBag=false,WasFast=false,WasZoom=false,Muted=false;
     FString Notice,SaveNote;
     bool SaveTrouble=false;

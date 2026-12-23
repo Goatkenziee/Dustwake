@@ -1,0 +1,172 @@
+// Searching and carrying. The furniture of the building holds things, the hands need time to find them, and everybody nearby hears it.
+// What is in a drawer is known to the server alone until somebody has really looked.
+#include "Palette.h"
+#include "Foundry.h"
+#include "Haul.h"
+#include "Reclaim.h"
+#include "Mind.h"
+#include "Airwave.h"
+#include "GameFramework/CharacterMovementComponent.h"
+#include "Components/CapsuleComponent.h"
+#include "Net/UnrealNetwork.h"
+#include "EngineUtils.h"
+#include "Engine/World.h"
+#include "CollisionQueryParams.h"
+
+// ---------------------------------------------------------------- what is searched
+ABoxCache::ABoxCache(){
+    SetRootComponent(CreateDefaultSubobject<USceneComponent>(TEXT("Root")));
+    bReplicates=true;bAlwaysRelevant=true;SetNetUpdateFrequency(8);
+    NetDormancy=DORM_DormantAll;                            // more than a hundred of them, and most never change
+}
+void ABoxCache::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const{
+    Super::GetLifetimeReplicatedProps(OutLifetimeProps);
+    DOREPLIFETIME(ABoxCache,Tier);DOREPLIFETIME(ABoxCache,Kind);DOREPLIFETIME(ABoxCache,Open);DOREPLIFETIME(ABoxCache,Left);
+    DOREPLIFETIME(ABoxCache,Rounds);DOREPLIFETIME(ABoxCache,Patches);DOREPLIFETIME(ABoxCache,Bare);DOREPLIFETIME(ABoxCache,Whose);
+}
+bool ABoxCache::Own() const{return Kind==Haul::Case||Kind==Haul::Bag;}
+FVector ABoxCache::Hand() const{return GetActorLocation()+(Person()?FVector(0,0,71):Kind==Haul::Bag?FVector(0,0,26):Own()?FVector(0,0,60):GetActorForwardVector()*4);}
+FVector ABoxCache::Spot() const{return GetActorLocation()+(Own()||Person()?FVector::ZeroVector:GetActorForwardVector()*62);}
+FString ABoxCache::Label() const{
+    if(Person())return FString::Printf(TEXT("Rescue %s"),Reclaim::Identity(Tier-6));
+    return Kind==Haul::Bag&&!Whose.IsEmpty()?Whose+TEXT("'S BAG"):FString(Haul::Kind(Kind).Name);
+}
+void ABoxCache::Stock(FRandomStream& Dice){
+    Haul::Fill(Dice,Kind,Tier,Hidden);Left=uint8(Hidden.Num());
+    const auto& K=Haul::Kind(Kind);Rounds=Dice.FRand()<K.Rounds;Patches=uint8(Dice.FRand()<K.Patch)+uint8(Tier==3||Tier==4);
+}
+void ABoxCache::BeginPlay(){
+    using namespace DW;
+    Super::BeginPlay();
+    if(HasAuthority()&&!Person()&&!Left&&!Open.Num()&&!Rounds&&!Patches){FRandomStream Dice(FMath::Rand());Stock(Dice);}
+    auto* B=GetRootComponent();
+    if(Person()){
+        Foundry::Mount(B,TEXT("Case"),{0,0,0},FRotator(0,90,0),FVector(.48));
+        for(int i=-1;i<=1;i++)Bit(B,1,{0.,i*6.,27.},{3,3,26.-FMath::Abs(i)*12.},0x63FFC5,true);
+    }else if(Kind==Haul::Bag){
+        // It lies on its back where they fell, and the strap light still burns.
+        Foundry::Mount(B,TEXT("Rucksack"),{0,0,13},FRotator(0,24,82));
+        Lamp=Bit(B,1,{17,9,29},{2.4,2.4,5},Sun,true,FRotator(70,20,0));
+    }else if(Own()){
+        Foundry::Mount(B,TEXT("Salvage"),{0,0,-3},FRotator(0,90,0),FVector(1.55));
+        Lamp=Bit(B,0,{0,0,45},{19,4,2},Tier==5?0xF64128:Sun,true);
+    }else{
+        // The couriers mark furniture that is worth a look: an enamel tag on a wire and a bulb the size of a thumbnail. Dark means somebody was here first.
+        Bit(B,0,{.2,0,0},{.35,7.4,4.6},0xD9D2BE);Bit(B,0,{.45,0,-1.5},{.2,6.2,.5},Tier>=3?0xA8321F:0x3F5148);
+        Bit(B,0,{0,-2.6,4.4},{.3,.25,4.6},0x55534E,false,FRotator(0,0,14));Bit(B,0,{0,2.6,4.4},{.3,.25,4.6},0x55534E,false,FRotator(0,0,-14));
+        Bit(B,1,{1.2,0,2.9},{1.7,1.7,1.2},0x6B5A3A,false,FRotator(90,0,0));
+        Lamp=Bit(B,2,{2.1,0,2.9},{1.35,1.35,1.35},Tier>=3?0xFF7A3C:Sun,true);
+    }
+    OnRep_State();
+}
+void ABoxCache::OnRep_State(){if(Lamp)Lamp->SetVisibility(!Bare);}
+void ABoxCache::Changed(){
+    Left=uint8(Hidden.Num());Bare=Touched&&!Left&&!Open.Num()&&!Rounds&&!Patches;
+    OnRep_State();ForceNetUpdate();
+}
+
+// ---------------------------------------------------------------- whoever searches it
+static int32 Best(const TArray<uint8>& All){int32 W=-1;for(int32 i=0;i<All.Num();i++)if(W<0||Haul::Worth(All[i])>Haul::Worth(All[W]))W=i;return W;}
+static int32 Least(const TArray<uint8>& All){int32 W=-1;for(int32 i=0;i<All.Num();i++)if(All[i]!=Haul::Archive&&(W<0||Haul::Worth(All[i])<Haul::Worth(All[W])))W=i;return W;}
+bool ARunner::Room() const{return Cargo<Capacity;}
+bool ARunner::Better(const ABoxCache* C) const{
+    const int32 A=C?Best(C->Open):-1,B=Least(Things);
+    return A>=0&&B>=0&&Haul::Worth(C->Open[A])>Haul::Worth(Things[B]);
+}
+// Is there anything in it for this courier? People and the archive weigh nothing. Everything else needs a place in the pack.
+bool ARunner::Fits(const ABoxCache* C) const{
+    if(!C||C->Bare)return false;
+    if(C->Person()||C->Left||C->Rounds||(C->Patches&&Packs<MostPatches))return true;
+    return C->Open.Num()&&(Room()||C->Open.Contains(uint8(Haul::Archive))||Better(C));
+}
+// Whoever can still take something wants that. With a full pack they want to go home, and once the lift is called there is time to look.
+bool ARunner::LiftFirst(const ABoxCache* C) const{return LiftHere()&&Lift<=0&&!(Fits(C)&&(C->Person()||Room()||C->Open.Contains(uint8(Haul::Archive))));}
+ABoxCache* ARunner::Near() const{
+    if(ReelTime>0)return nullptr;
+    const FVector Here=GetActorLocation(),Eye=ViewOrigin(),Look=GetBaseAimRotation().Vector();
+    float Top=1e9f;ABoxCache* Which=nullptr;
+    for(TActorIterator<ABoxCache> I(GetWorld());I;++I){
+        if(I->Bare)continue;
+        const FVector At=I->Hand();const float D=FVector::Dist2D(Here,At);const bool Own=I->Own()||I->Person();
+        if(D>(Own?303.f:196.f)||FMath::Abs(Here.Z-(Own?I->GetActorLocation().Z:At.Z))>(Own?200.f:135.f))continue;
+        if(!Own&&((Here-At)|I->GetActorForwardVector())<8)continue;               // from behind there is only wood
+        // The one in front of the eyes, not the one behind the back. A person always comes first.
+        const float Turn=(At-Eye).GetSafeNormal()|Look,S=D*(1.5f-.75f*Turn)*(I->Person()&&D<244?.17f:1.f);
+        if(S>=Top||GetWorld()->LineTraceTestByChannel(Own?Here:Eye,At,ECC_Visibility,FCollisionQueryParams(NAME_None,false,this)))continue;
+        Top=S;Which=*I;
+    }
+    return Which;
+}
+void ARunner::StopDigging(){if(Digging){Digging=nullptr;Dig=0;ForceNetUpdate();}}
+void ARunner::StartDigging(ABoxCache* C){
+    if(Digging==C)return;
+    if(!C->Left&&!C->Rounds&&!C->Patches&&C->Touched&&!Room()){
+        // Both have been looked through: change the poorest thing in the pack for the best one in there.
+        if(!Better(C)){Message(TEXT("Pack full   /   Nothing better in here"),1);return;}
+        const int32 A=Best(C->Open),B=Least(Things);const uint8 In=C->Open[A],Out=Things[B];
+        C->FlushNetDormancy();C->Open[A]=Out;Things[B]=In;Value+=Haul::Worth(In)-Haul::Worth(Out);
+        Found(Out,3);Found(In,1);C->Changed();SendNoise(300);return;
+    }
+    Digging=C;Dig=0;DigFrom=GetActorLocation();DigAct=0;DigSpan=C->Touched?.12f:Haul::Kind(C->Kind).Open;ForceNetUpdate();
+}
+void ARunner::DigTick(float D){
+    auto* C=Digging.Get();if(!C)return;
+    // It takes both hands and it takes standing still.
+    if(C->Bare||Heal>0||Reload>0||IsRolling()||Skid>0||ReelTime>0||FVector::Dist(GetActorLocation(),DigFrom)>74){StopDigging();return;}
+    if((Dig+=D/DigSpan)<1)return;
+    Dig=0;C->FlushNetDormancy();                            // awake before anything in it changes, or the others never hear of it
+    if(DigAct==0){
+        if(!C->Touched)SendNoise(Haul::Kind(C->Kind).Loud);
+        C->Touched=true;
+        // Ammunition and patches go straight into the pouches, for every gun they carry.
+        if(C->Rounds){
+            C->Rounds=0;Reserve+=MagSize();
+            for(int i=0;i<6;i++)if(i!=Chamber())Stock[i]+=i<4?DW::MaxMag(i):Airwave::Capacity(i-3,i==4?Calibre&3:Calibre>>2);
+            Found(Haul::RoundsFound,1);
+        }
+        while(C->Patches&&Packs<MostPatches){C->Patches--;Packs++;Found(Haul::PatchFound,1);}
+    }else if(DigAct==1&&C->Hidden.Num()){
+        const uint8 Id=C->Hidden[0];C->Hidden.RemoveAt(0);C->Open.Add(Id);Found(Id,Room()||Id==Haul::Archive?0:2);SendNoise(430);
+    }else if(DigAct==2){
+        int32 A=C->Open.Find(uint8(Haul::Archive));if(A<0&&Room())A=Best(C->Open);
+        if(A>=0){
+            const uint8 Id=C->Open[A];C->Open.RemoveAt(A);Things.Add(Id);Value+=Haul::Worth(Id);
+            if(Id==Haul::Archive)Archive=true;else Cargo++;
+            Found(Id,1);
+        }
+    }
+    C->Changed();
+    if(C->Open.Num()&&(Room()||C->Open.Contains(uint8(Haul::Archive)))){DigAct=2;DigSpan=.2f;}
+    else if(C->Hidden.Num()){DigAct=1;DigSpan=Haul::Span(C->Hidden[0]);}
+    else{
+        if(C->Open.Num())Message(Better(C)?TEXT("Pack full   /   Press again to swap"):TEXT("Pack full"),1);
+        StopDigging();
+    }
+}
+// Whoever falls leaves everything where it happened. The nine they carried roll out of it.
+void ARunner::DropBag(){
+    const FVector Feet=GetActorLocation()-FVector(0,0,GetCapsuleComponent()->GetScaledCapsuleHalfHeight());
+    auto Put=[&](FVector P,int32 Tier,uint8 Kind)->ABoxCache*{
+        FHitResult Floor;const FCollisionQueryParams Not(NAME_None,false,this);
+        if(!GetWorld()->LineTraceSingleByObjectType(Floor,P+FVector(0,0,60),P-FVector(0,0,900),FCollisionObjectQueryParams(ECC_WorldStatic),Not))return nullptr;
+        const FTransform At(FRotator(0,GetActorRotation().Yaw+FMath::FRandRange(-60.f,60.f),0),Floor.ImpactPoint+FVector(0,0,Kind==Haul::Bag?0:5));
+        auto* C=GetWorld()->SpawnActorDeferred<ABoxCache>(ABoxCache::StaticClass(),At,nullptr,nullptr,ESpawnActorCollisionHandlingMethod::AlwaysSpawn);
+        if(!C)return nullptr;
+        C->Tier=Tier;C->Kind=Kind;
+        if(Kind==Haul::Bag){C->Open=Things;C->Rounds=1;C->Patches=uint8(FMath::Clamp(Packs,0,2));C->Whose=Alias?FString(ACourierMind::Name(Alias)).ToUpper():FString();}
+        C->FinishSpawning(At);return C;
+    };
+    Put(Feet,1,Haul::Bag);
+    int32 N=0;for(int32 i=0;i<9;i++)if(Carried>>i&1){const float A=2.1f*N+++GetActorRotation().Yaw*.01745f;Put(Feet+FVector(FMath::Cos(A),FMath::Sin(A),0)*74,6+i,Haul::Case);}
+    if(auto* By=Cast<ARunner>(HurtBy.Get());By&&By!=this&&By->Active)By->Message(TEXT("Courier down   /   They left a bag"),2);
+    UE_LOG(LogTemp,Display,TEXT("HAUL bag things=%d worth=%d minds=%d"),Things.Num(),Haul::Worth(Things),N);
+}
+void ARunner::Found_Implementation(uint8 Id,uint8 How){
+    auto* PC=Cast<ARelayPilot>(GetController());if(!PC)return;
+    PC->Feed.Insert(FHaulNote{Id,How,0.f},0);if(PC->Feed.Num()>7)PC->Feed.SetNum(7);
+    if(Id>=Haul::RoundsFound)PC->PlayLocal(TEXT("Seal"),.2f,Id==Haul::PatchFound?1.2f:.92f);
+    else{
+        const int32 R=Haul::Thing(Id).Rank;
+        if(How==0||How==2)PC->PlayLocal(TEXT("Field2"),.26f+.05f*R,.94f+.09f*R);else PC->PlayLocal(TEXT("Find"),.17f,How==3?.82f:1.f);
+    }
+}

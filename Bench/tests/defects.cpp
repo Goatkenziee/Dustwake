@@ -10,12 +10,12 @@ static ABoxCache* Loot(Raid& R,FVector At,int Tier){auto* C=R.W->SpawnActorDefer
 TEST(loot_in_a_lift_circle_can_be_taken){
     Raid R;auto* M=Deployed(R);const FVector Lift=DW::Exit(1);M->TeleportTo(FVector(Lift.X,Lift.Y,110),FRotator::ZeroRotator);R.Run(.3);EXPECT(M->LiftHere()==1);
     auto* C=Loot(R,FVector(Lift.X+150,Lift.Y,5),2);R.Run(.1);EXPECT(M->Near()==C);
-    M->DoInteract();EXPECT(M->Cargo==1);EXPECT(M->Lift==0);M->DoInteract();EXPECT(M->Lift>0);
+    M->DoInteract();EXPECT(M->Digging==C);R.Run(6);EXPECT(M->Cargo>=1);EXPECT(C->Bare);EXPECT(M->Lift==0);M->DoInteract();EXPECT(M->Lift>0);const int Had=M->Cargo;
     // and also while the lift is on its way
-    Loot(R,FVector(Lift.X+150,Lift.Y,5),2);R.Run(.1);M->DoInteract();EXPECT(M->Cargo==2);EXPECT(M->Lift>0);
+    Loot(R,FVector(Lift.X+150,Lift.Y,5),2);R.Run(.1);M->DoInteract();R.Run(6);EXPECT(M->Cargo>Had);EXPECT(M->Lift>0);
 }
 TEST(a_full_pack_still_calls_the_lift){
-    Raid R;auto* M=Deployed(R);const FVector Lift=DW::Exit(1);M->TeleportTo(FVector(Lift.X,Lift.Y,110),FRotator::ZeroRotator);R.Run(.3);Loot(R,FVector(Lift.X+150,Lift.Y,5),2);M->Cargo=M->Capacity;M->DoInteract();EXPECT(M->Cargo==M->Capacity);EXPECT(M->Lift>0);
+    Raid R;auto* M=Deployed(R);const FVector Lift=DW::Exit(1);M->TeleportTo(FVector(Lift.X,Lift.Y,110),FRotator::ZeroRotator);R.Run(.3);Loot(R,FVector(Lift.X+150,Lift.Y,5),2);for(int i=0;i<M->Capacity;i++)M->Things.Add(0);M->Cargo=M->Capacity;M->DoInteract();EXPECT(M->Cargo==M->Capacity);EXPECT(M->Lift>0);
 }
 TEST(the_crew_and_host_page_opens){
     Raid R(NM_Standalone);auto* P=R.Join(true);R.Run(.5);P->Pick(20);R.Run(.3);EXPECT(P->Screen!=6);EXPECT(P->Screen>1);

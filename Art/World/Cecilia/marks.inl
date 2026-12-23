@@ -9,15 +9,52 @@ struct Mark { V at; float yaw; int a, b; };
 static vector<Mark> caches, guards, starts, outs, relays;
 inline bool settle(V& p, float r) { for (int ring = 0; ring < 9; ring++) for (int k = 0; k < (ring ? 10 : 1); k++) { V q = p + V(std::cos(k * .628f), std::sin(k * .628f), 0) * (ring * .35f); int id = room_at(q * 100.f + V(0, 0, 60)); if (id < 0) continue; auto& R = rooms[id]; if (q.x * 100 < R.lo.x + r * 100 || q.x * 100 > R.hi.x - r * 100 || q.y * 100 < R.lo.y + r * 100 || q.y * 100 > R.hi.y - r * 100) continue; if (stands(q, r)) { p = q; return true; } } return false; }
 inline void loot(const char* n, int k, int tier, int seed) {  // against the walls, never in a doorway, apart from each other
+    if (string(n) == "Theatre") {  // round: two in the pit, against the parapet, the third on the topmost tier. Everything between is a stair for giants
+        for (int i = 0; i < k; i++) { float a = i == 0 ? .35f : i == 1 ? 2.75f : .6f, d = i < 2 ? 2.18f : 6.85f; caches.push_back({V(-52.21f + std::cos(a) * d, 12.4f + std::sin(a) * d, i < 2 ? 0.f : 4.8f), a * 180 / PI + 180, tier, 0}); } return; }
     Room& r = at(n); Rnd q(seed); int got = 0; for (int t = 0; t < 400 && got < k; t++) { float w = X1(r) - X0(r), h = Y1(r) - Y0(r), x, y, yaw; bool ns = q.chance(w / (w + h)); if (ns) { bool s = q.chance(.5f); x = q(X0(r) + .9f, X1(r) - .9f); y = s ? Y1(r) - .62f : Y0(r) + .62f; yaw = s ? -90.f : 90.f; } else { bool e = q.chance(.5f); y = q(Y0(r) + .9f, Y1(r) - .9f); x = e ? X1(r) - .62f : X0(r) + .62f; yaw = e ? 180.f : 0.f; } V p(x, y, r.lo.z * .01f); if (!free_(r, x, y, .8f) || !stands(p, .45f)) continue; bool near_ = false; for (auto& c : caches) if (len(c.at - p) < min(5.f, max(w, h) * .3f)) near_ = true; if (near_) continue; caches.push_back({p, yaw + q(-9, 9), tier, 0}); got++; } if (got < k) printf("  %s: only %d of %d caches\n", n, got, k);
+}
+// What people search is the furniture that stands there anyway. The kind numbers are those of Source/Dustwake/Haul.h.
+// side: where its front is, 1 towards +x, -1 towards -x, 0 whichever side has the most room in front of it. up: height of the tag, 0 = just below the top.
+struct Holder { const char* piece; int kind, side; float up, front; };
+static const Holder HOLDERS[] = {{"cabinet_file", 1, 1, 112, 0}, {"cabinet_glass", 2, 1, 138, 0}, {"cabinet_wood", 3, 1, 128, 0}, {"desk", 4, -1, 64, 0}, {"drawers", 4, 1, 74, 0},
+    {"crate_a", 5, 0, 0, 0}, {"crate_b", 5, 0, 0, 0}, {"crate_c", 5, 0, 0, 0}, {"crate_mil", 5, 0, 0, 0}, {"tote", 6, 0, 0, 0}, {"trolley", 7, 0, 82, 0}, {"cart", 7, 0, 72, 0}, {"toolcart", 7, 0, 70, 0},
+    {"carton", 8, 0, 0, 0}, {"h_station", 9, 1, 126, 0}, {"h_drawers", 10, 1, 124, 3}};
+struct Wants { const char* room; int least, most, tier; };  // a room without enough furniture gets cases
+static const Wants WANTS[] = {{"Bay", 1, 3, 1}, {"Admissions", 3, 6, 1}, {"Registry", 2, 5, 1}, {"Waiting", 1, 3, 1}, {"Matron", 3, 5, 3}, {"Porters", 2, 5, 1}, {"Throat", 2, 6, 1}, {"Court", 1, 2, 1},
+    {"DayRoom", 2, 4, 1}, {"Kitchen", 2, 4, 1}, {"NightOffice", 2, 4, 2}, {"NorthWay", 2, 6, 1}, {"Ward1", 2, 5, 1}, {"Ward2", 2, 5, 1}, {"Ward3", 2, 5, 2}, {"Theatre", 2, 3, 3}, {"Scrub", 1, 3, 2},
+    {"XRay", 2, 4, 2}, {"Records", 3, 9, 2}, {"Dispensary", 3, 6, 3}, {"Linen", 1, 3, 1}, {"LiftLobby", 1, 3, 1}, {"SouthWay", 2, 6, 1}, {"Mortuary", 3, 5, 2}, {"Autopsy", 1, 3, 3}, {"Laundry", 2, 4, 1},
+    {"Boiler", 2, 4, 2}, {"MiddleUp", 1, 4, 2}, {"NorthUp", 1, 4, 2}, {"SouthUp", 1, 4, 2}, {"Nursery", 1, 2, 4}, {"QuietRoom", 1, 2, 3}, {"Labs", 3, 6, 3}, {"Chapel", 2, 3, 2}, {"Terrace", 1, 1, 2},
+    {"Sorting", 6, 12, 2}, {"Stacks", 16, 28, 2}, {"Dock", 4, 9, 2}, {"CoalYard", 1, 3, 1}};
+inline void holders() {
+    struct Pick { V tag; float yaw; int kind, room; }; vector<Pick> all; Rnd q(4711);
+    for (auto& s : spots) for (auto& h : HOLDERS) if (s.piece == h.piece) {
+        auto it = sizes.find(s.piece); V up = s.at.m[2] / max(len(s.at.m[2]), 1e-6f); if (it == sizes.end() || up.z < .97f) continue;
+        auto& z = it->second; float hold = h.up > 0 ? h.up : z.hi.z - 7; V mid = s.at.t + V(0, 0, hold); int r = room_at(mid); if (r < 0 || s.at.t.z - rooms[r].lo.z > 70) continue;
+        float best = 0; Pick got; for (int k = 0; k < 4; k++) {
+            if (h.side && k != (h.side > 0 ? 0 : 1)) continue; V n = s.at.m[k / 2] / max(len(s.at.m[k / 2]), 1e-6f) * (k % 2 ? -1.f : 1.f);
+            float edge = k == 0 ? z.hi.x : k == 1 ? -z.lo.x : k == 2 ? z.hi.y : -z.lo.y, out = h.front ? h.front : edge, room = 0; V f = s.at.t + n * out;
+            for (float d : {42.f, 65.f, 95.f, 140.f}) { V p = s.at.t + n * (edge + d); p.z = rooms[r].lo.z; auto& R = rooms[r]; if (room_at(p + V(0, 0, 60)) != r || p.x < R.lo.x + 38 || p.x > R.hi.x - 38 || p.y < R.lo.y + 38 || p.y > R.hi.y - 38 || !stands(p * .01f, .4f)) break; room = d; }
+            if (room >= 65 && room > best) { best = room; got = {f + n * 1.4f + V(0, 0, hold), std::atan2(n.y, n.x) * 180 / PI, h.kind, r}; }
+        }
+        if (best > 0) all.push_back(got); break;
+    }
+    for (int i = int(all.size()) - 1; i > 0; i--) std::swap(all[i], all[min(i, int(q(0, float(i + 1))))]);
+    vector<Wants> wants(std::begin(WANTS), std::end(WANTS)); int cells = 0;
+    for (auto& r : rooms) if (r.name.rfind("Cell", 0) == 0 && std::find(locked.begin(), locked.end(), int(&r - &rooms[0])) == locked.end() && cells++ % 2 == 0) wants.push_back({r.name.c_str(), 1, 1, cells > 5 ? 3 : 2});
+    int seed = 100, kept = 0; for (auto& w : wants) {
+        int id = -1; for (int i = 0; i < int(rooms.size()); i++) if (rooms[i].name == w.room) id = i; if (id < 0) { printf("  no room %s\n", w.room); continue; } int have = 0;
+        for (float gap : {5.5f, 3.2f, 1.9f, 1.25f}) for (auto& c : all) { if (have >= w.most || c.room != id) continue; V at = c.tag * .01f; bool ok = true; for (auto& o : outs) ok = ok && len(o.at - at) > 9; for (auto& m : caches) ok = ok && len(m.at - at) > gap; if (!ok) continue;
+            caches.push_back({at, c.yaw, min(4, w.tier + (string(w.room) == "Stacks" && at.x > 60)), c.kind}); have++; kept++; }
+        if (have < w.least) loot(w.room, w.least - have, w.tier, ++seed);
+    }
+    if (rooms.size()) loot("Records", 1, 5, 999); printf("loot: %zu pieces of furniture could hold something, %d do, %zu places in all\n", all.size(), kept, caches.size());
 }
 inline void guard(float x, float y, float z, int grade, float yaw) { V p(x, y, z); if (!settle(p, grade >= 2 ? 1.2f : .4f)) { printf("  no room for a guard at %.1f %.1f\n", x, y); return; } guards.push_back({p, yaw, grade, 0}); }
 inline void crew(float x, float y, float z, float yaw) { float a = yaw * PI / 180; for (int i = 0; i < 4; i++) { V p = V(x, y, z) + V(-std::sin(a), std::cos(a), 0) * ((i % 2 ? 1.f : -1.f) * .65f) + V(-std::cos(a), -std::sin(a), 0) * (i / 2 * 1.2f); if (!settle(p, .38f)) printf("  crew at %.1f %.1f does not fit\n", x, y); starts.push_back({p, yaw, int(starts.size()) / 4, i}); } }
 inline void place_marks() {
     load_sizes(); for (auto& g : GATES) crew(g[0], g[1], g[2], g[3]);
     outs.push_back({V(-33.5f, 36.6f, 0), 0, 1, 0}); outs.push_back({V(97, -31, 0), 0, 2, 0}); for (int i = 0; i < 3; i++) relays.push_back({RELAYS[i], 0, i, 0});
-    int s = 100; for (auto [n, k, t] : std::initializer_list<std::tuple<const char*, int, int>>{{"Dispensary", 3, 3}, {"Records", 1, 5}, {"Records", 1, 2}, {"Registry", 2, 1}, {"Matron", 2, 3}, {"Mortuary", 2, 2}, {"Autopsy", 1, 3}, {"Boiler", 2, 2}, {"Laundry", 2, 1}, {"Linen", 1, 1}, {"Kitchen", 1, 1}, {"DayRoom", 2, 1}, {"Ward1", 1, 1}, {"Ward2", 2, 1}, {"Ward3", 1, 2}, {"NightOffice", 1, 2}, {"XRay", 1, 2}, {"Scrub", 1, 2}, {"Porters", 1, 1}, {"Waiting", 1, 1}, {"LiftLobby", 1, 1}, {"Nursery", 1, 4}, {"QuietRoom", 1, 3}, {"Labs", 2, 3}, {"Chapel", 2, 2}, {"Sorting", 4, 2}, {"Dock", 3, 2}, {"Admissions", 2, 1}}) loot(n, k, t, ++s);
-    for (float x : {39.f, 52.f, 71.f, 83.f}) for (int d : {-1, 1}) { V p(x, d * (d * x > 55 ? 19.2f : 27.8f), 0); if (settle(p, .5f)) caches.push_back({p, d * 90.f, x > 60 ? 3 : 2, 0}); }
+    holders();
     // people who were left here
     guard(-80, 5.5f, 0, 0, 180); guard(-57, .4f, 0, 0, 180); guard(-36, -.5f, 0, 0, 0); guard(-11, .5f, 0, 0, 180); guard(-70, -24, 0, 0, 0); guard(-31, -23.6f, 0, 0, 180); guard(-80, -31.8f, 0, 0, 90); guard(-30, -31.8f, 0, 1, 90); guard(-20, -12, 0, 0, 180); guard(-62.8f, 16.8f, 0, 0, -90); guard(-60, 24, 0, 0, 0); guard(-22, 24.3f, 0, 0, 180); guard(-53, 35.4f, 0, 0, 0); guard(-25, 33.4f, 0, 1, 180); guard(-22, 14, 0, 0, 0);
     guard(-86, -10.6f, UP, 0, 0); guard(-40, .3f, UP, 0, 180); guard(-60, -24, UP, 0, 0); guard(-60, 24, UP, 1, 0); guard(5, 20, 0, 0, -90); guard(10, -13.4f, 0, 2, 90); guard(44, -1, 0, 0, 180); guard(64, 1.5f, 0, 3, 180); guard(90, -14, 0, 1, 180); guard(47, 19.4f, 0, 0, 90); guard(78, -19.4f, 0, 0, 0); guard(66, -39.8f, 0, 0, 180);
