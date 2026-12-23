@@ -7,6 +7,22 @@ param([string]$Engine='',[switch]$Build,[switch]$Package,[switch]$Scans)
 $ErrorActionPreference='Stop'
 $root=$PSScriptRoot;Set-Location $root
 function Say($text,$color='Gray'){Write-Host $text -ForegroundColor $color}
+# Runs a program with exactly this command line and hands over what it says, line by line. Unreal reads its line raw, so quotes must stay where they are.
+function Run-Raw($exe,$line){
+  $p=New-Object Diagnostics.Process;$i=$p.StartInfo;$i.FileName=$exe;$i.Arguments=$line;$i.UseShellExecute=$false;$i.RedirectStandardOutput=$true;$i.WorkingDirectory=$root
+  [void]$p.Start();while($null -ne ($l=$p.StandardOutput.ReadLine())){$l};$p.WaitForExit();$script:rawCode=$p.ExitCode
+}
+# One of our import scripts inside the editor, without a window. True when it reports that it is complete.
+function Import-Work($script,$what){
+  Say "$what ..."
+  $clock=[Diagnostics.Stopwatch]::StartNew();$ok=$false
+  Run-Raw "$Engine\Engine\Binaries\Win64\UnrealEditor-Cmd.exe" "`"$root\Dustwake.uproject`" -run=pythonscript -script=`"$($root.Replace('\','/'))/Art/$script`" -unattended -nosplash -stdout -FullStdOutLogOutput"|ForEach-Object{
+    if($_ -match 'WORLD complete'){$ok=$true}
+    if($_ -match 'WORLD (failed|note|forged|rooms|kit|scans|pieces|lights|map|light)|LogPython: Error|WORLDKIT|Traceback|Fatal error|Assertion failed|Failed to compile'){Say ('  '+($_ -replace '^.*LogPython: (Display: |Error: )?',''))}
+  }
+  Say ("  {0} after {1:N0} minutes" -f $(if($ok){'done'}else{'NOT complete'}),[math]::Ceiling($clock.Elapsed.TotalMinutes)) $(if($ok){'Green'}else{'Yellow'})
+  $ok
+}
 
 # 1. The engine
 if(-not $Engine){
@@ -60,11 +76,30 @@ if($Build -or $Package){
   & "$Engine\Engine\Build\BatchFiles\Build.bat" DustwakeEditor Win64 Development "-Project=$root\Dustwake.uproject" -WaitMutex -NoUnity -NoEngineChanges
   if($LASTEXITCODE -ne 0){Say 'The compile failed. Visual Studio 2022 needs "Desktop development with C++" and a Windows SDK.' Red;exit 1}
 }
+# 5. What the workshops made outside of Unreal. Without it the game still runs, with the older guns.
+if(($Build -or $Package) -and (Test-Path 'Saved\Forge\*\info.json')){
+  if(-not (Import-Work 'Milestone1/forge.py' 'Bringing in the new guns and the hunter (5 to 20 minutes the first time)')){Say '  The game will show the older guns instead. Nothing else is affected.' Yellow}
+}
+# Packs the game. The names of materials that did not compile end up in $script:sick.
+function Pack-Game{
+  $script:sick=@()
+  Run-Raw "$env:ComSpec" "/c `"`"$Engine\Engine\Build\BatchFiles\RunUAT.bat`" BuildCookRun `"-project=$root\Dustwake.uproject`" -noP4 -platform=Win64 -clientconfig=Development -skipbuild -cook -stage -pak -archive `"-archivedirectory=$root\Builds`" -unattended -utf8output -nocompileeditor -skipbuildeditor -installed -NoDebugInfo`""|ForEach-Object{
+    Say $_
+    if($_ -match 'Failed to compile Material'){$script:sick+=$_}
+  }
+  $script:rawCode
+}
 if($Package){
   & "$Engine\Engine\Build\BatchFiles\Build.bat" Dustwake Win64 Development "-Project=$root\Dustwake.uproject" -WaitMutex -NoUnity -NoEngineChanges
   if($LASTEXITCODE -ne 0){exit 1}
-  & "$Engine\Engine\Build\BatchFiles\RunUAT.bat" BuildCookRun "-project=$root\Dustwake.uproject" -noP4 -platform=Win64 -clientconfig=Development -skipbuild -cook -stage -pak -archive "-archivedirectory=$root\Builds" -unattended -utf8output -nocompileeditor -skipbuildeditor -installed -NoDebugInfo
-  if($LASTEXITCODE -ne 0){exit 1}
+  $code=Pack-Game
+  if($code -eq 0 -and @($script:sick -match 'M_Forge').Count -and (Test-Path 'Content\World\Forge')){
+    # A gun that cannot be drawn would be a grey chequerboard. The older guns are better than that.
+    Say 'The new gun skins did not compile on this computer. Packing again with the older guns ...' Yellow
+    if(Test-Path 'Saved\ForgeAside'){Remove-Item 'Saved\ForgeAside' -Recurse -Force}
+    Move-Item 'Content\World\Forge' 'Saved\ForgeAside';$code=Pack-Game
+  }
+  if($code -ne 0){exit 1}
   Copy-Item PLAY.txt,Join.cmd,CREDITS.txt 'Builds\Windows' -Force
   Say 'Playable build: Builds\Windows\Dustwake.exe' Green
 }

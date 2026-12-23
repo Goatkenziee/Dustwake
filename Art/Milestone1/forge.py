@@ -6,6 +6,7 @@ Reads what the workshop wrote (Saved/Forge/<set>: meshes, pictures, info.json) a
 The names are the ones Source/Dustwake/Forged.cpp asks for. A set that is missing is left out, and the game then shows the older mesh.
 """
 import array
+import hashlib
 import json
 import math
 import os
@@ -22,13 +23,31 @@ ROOT, FORGE = '/Game/World/Forge', BASE / 'Saved' / 'Forge'
 SETS = os.environ.get('SETS', 'timmy cinder vespers knell wren rush oxide vielle').split()
 FRESH = os.environ.get('FRESH') == '1'
 PICTURES = {'C': ('BC', 'colour'), 'N': ('N', 'normal'), 'S': ('ORM', 'pack'), 'E': ('E', 'pack')}
+LIT = u.TranslucencyLightingMode
 LINEAR, COLOUR, BUMP = u.MaterialSamplerType.SAMPLERTYPE_LINEAR_COLOR, u.MaterialSamplerType.SAMPLERTYPE_COLOR, u.MaterialSamplerType.SAMPLERTYPE_NORMAL
 
 
+LEDGER = FORGE / 'imported.json'
+DONE = json.loads(LEDGER.read_text('utf-8')) if LEDGER.exists() else {}
+SUMS = {}
+
+
+def digest(sources):
+    """What is in the files, not when they were written: they travel in archives and copies."""
+    for f in map(str, sources):
+        if f not in SUMS:
+            SUMS[f] = hashlib.sha1(Path(f).read_bytes()).hexdigest()
+    return hashlib.sha1(''.join(SUMS[str(f)] for f in sources).encode()).hexdigest()
+
+
 def newer(sources, path):
-    """True when a source file changed after the asset was written."""
-    f = BASE / 'Content' / (path.replace('/Game/', '') + '.uasset')
-    return FRESH or not f.exists() or max(s.stat().st_mtime for s in sources) > f.stat().st_mtime
+    """True when the asset is missing or was made from other files."""
+    return FRESH or not (BASE / 'Content' / (path.replace('/Game/', '') + '.uasset')).exists() or DONE.get(path) != digest(sources)
+
+
+def made(sources, *paths):
+    DONE.update({p: digest(sources) for p in paths})
+    LEDGER.write_text(json.dumps(DONE, indent=0, sort_keys=True), 'utf-8')
 
 
 def pictures(name):
@@ -60,6 +79,7 @@ def pictures(name):
             except Exception as e:
                 print('WORLD note, no composite roughness:', str(e)[:120])
         A.save_loaded_asset(t, False)
+        made([src], f'{ROOT}/Maps/{n}')
     return out
 
 
@@ -76,7 +96,9 @@ def masters(p):
     """M_Forge for everything solid, M_ForgeGlass for the glass in it. Built once, and again when the code of a shader has changed."""
     code = [HERE / 'Shaders' / 'forge.hlsl', HERE / 'Shaders' / 'forge_glass.hlsl', HERE / 'forge.py']
     if not BUILT:
-        BUILT.extend(build(p) if newer(code, f'{ROOT}/M_Forge') or newer(code, f'{ROOT}/M_ForgeGlass') else (load(f'{ROOT}/M_Forge'), load(f'{ROOT}/M_ForgeGlass')))
+        fresh = newer(code, f'{ROOT}/M_Forge') or newer(code, f'{ROOT}/M_ForgeGlass')
+        BUILT.extend(build(p) if fresh else (load(f'{ROOT}/M_Forge'), load(f'{ROOT}/M_ForgeGlass')))
+        made(code, f'{ROOT}/M_Forge', f'{ROOT}/M_ForgeGlass')
     return BUILT
 
 
@@ -85,14 +107,14 @@ def build(p):
     uv = g.node('TextureCoordinate')
     c, n = sample(g, 'Colour', p['C'], COLOUR, uv), sample(g, 'Normal', p['N'], BUMP, uv)
     s, e = sample(g, 'Pack', p['S'], LINEAR, uv), sample(g, 'Light', p['E'], LINEAR, uv)
-    k = g.code('forge.hlsl', {'C': (c, 'RGB'), 'S': (s, 'RGB'), 'E': (e, 'RGB'), 'NW': (g.node('PixelNormalWS'), ''), 'V': (g.node('CameraVectorWS'), ''), 'Eye': (g.node('EyeAdaptation'), ''),
+    k = g.code('forge.hlsl', {'C': (c, 'RGB'), 'S': (s, 'RGB'), 'E': (e, 'RGB'), 'N': g.facing(), 'V': (g.node('CameraVectorWS'), ''),
                               'Core': g.vector('Core', (1., .4, .07)), 'Dye': g.vector('Dye', (1., 1., 1.)), 'Power': g.scalar('Power', 0.), 'Heat': g.scalar('Heat', 0.)}, 3,
                [('Fuel', 3), ('Rough', 1), ('Metal', 1), ('Occ', 1)])
     for pin, prop in (('return', 'COLOR'), ('Fuel', 'GLOW'), ('Rough', 'ROUGH'), ('Metal', 'METAL'), ('Occ', 'OCC')):
         g.out(k, pin, prop)
     g.out(n, 'RGB', 'NORMAL')
     solid = g.finish('SKELETAL_MESH', 'INSTANCED_STATIC_MESHES')
-    g = Graph('M_ForgeGlass', blend_mode=u.BlendMode.BLEND_TRANSLUCENT, two_sided=True, translucency_lighting_mode=u.TranslucencyLightingMode.TLM_SURFACE_PER_PIXEL_LIGHTING)
+    g = Graph('M_ForgeGlass', blend_mode=u.BlendMode.BLEND_TRANSLUCENT, two_sided=True, translucency_lighting_mode=getattr(LIT, 'TLM_SURFACE_PER_PIXEL_LIGHTING', LIT.TLM_VOLUMETRIC_NON_DIRECTIONAL))
     e = sample(g, 'Light', p['E'], LINEAR, g.node('TextureCoordinate'))
     k = g.code('forge_glass.hlsl', {'E': (e, 'RGB'), 'N': g.facing(), 'V': (g.node('CameraVectorWS'), ''), 'Core': g.vector('Core', (1., .4, .07)), 'Power': g.scalar('Power', 0.)}, 3,
                [('Glow', 3), ('Rough', 1), ('Fade', 1)])
@@ -122,7 +144,7 @@ def forge(name):
     flame = info.get('flame', [1., .4, .07])
     skins = [variant(f'MI_Forge_{title}', solid, {'Colour': p['C'], 'Normal': p['N'], 'Pack': p['S'], 'Light': p['E']}, {'Core': flame}),
              variant(f'MI_ForgeGlass_{title}', clear, {'Light': p['E']}, {'Core': flame})]
-    big, made, kept = name == 'vielle', 0, 0
+    big, count, kept = name == 'vielle', 0, 0
     for part in info['parts']:
         files = [f for f in (folder / f'{part}_{k}.fmd' for k in range(3)) if f.exists() and full(f)]
         if not files:
@@ -139,9 +161,10 @@ def forge(name):
             if not m:
                 raise RuntimeError(f'{path} could not be built')
             A.save_loaded_asset(m, False)
-            made += 1
+            made(files, path)
+            count += 1
     u.SystemLibrary.collect_garbage()
-    print(f'WORLD forged {name}: {made} parts, {kept} unchanged, {time.time() - t0:.0f}s')
+    print(f'WORLD forged {name}: {count} parts, {kept} unchanged, {time.time() - t0:.0f}s')
 
 
 missing = [s for s in SETS if not (FORGE / s / 'info.json').exists()]

@@ -2,7 +2,7 @@
 
 It is not Unreal. It knows the names the scripts used when they last ran on a PC and those looked up in Epic's documentation since;
 anything else stops the script with an error. It keeps the graphs of the materials, checks every wire, and hands the code of each
-Custom node to Microsoft's shader compiler with inputs of the right types (Bench/editor/run.sh fetches it).
+Custom node to Microsoft's shader compilers with inputs of the right types (Bench/editor/run.sh fetches them).
 """
 import os
 import pathlib
@@ -12,7 +12,8 @@ import sys
 
 PROJECT = pathlib.Path(os.environ.get('DW_PROJECT', pathlib.Path(__file__).resolve().parents[2]))
 ASSETS, LOG = {}, []
-DXC = os.environ.get('DXC')
+DXC, FXC = os.environ.get('DXC'), os.environ.get('FXC')
+SEEN = set()
 
 
 class Unknown(Exception):
@@ -209,17 +210,26 @@ def compile_(node, name):
     text = (PRELUDE + extra + f'{TYPE[out]} CustomExpression0({",".join(args)})\n{{\n#line 1 "{name}"\n{node.set["code"]}\n}}\n'
             + 'float4 main(float4 V:TEXCOORD0):SV_Target{FMaterialPixelParameters P;P.A=0;' + ''.join(f'{TYPE[w]} o{k}=0;' for k, (_, w) in enumerate(outs))
             + f'{TYPE[out]} r=CustomExpression0({",".join(call)});return float4(dot(r,1).xxx' + ''.join(f'+dot(o{k},1)' for k in range(len(outs))) + ',1);}')
-    if not DXC:
+    if text in SEEN:
         return
-    f = pathlib.Path(os.environ.get('TMPDIR', '/tmp')) / f'custom_{os.getpid()}.hlsl'
+    SEEN.add(text)
+    f = PROJECT / 'Saved' / 'Bench' / f'custom_{os.getpid()}.hlsl'
     f.write_text(text)
-    r = subprocess.run([DXC, '-T', 'ps_6_0', '-E', 'main', '-Wno-conversion', '-Fo', '/dev/null', str(f)], capture_output=True, text=True)
-    f.unlink()
-    if r.returncode:
-        raise Unknown(f'{name} does not compile:\n' + r.stderr[:1500])
-    for l in r.stderr.splitlines():
-        if 'warning' in l:
-            print('HLSL', name, l[:200])
+    try:
+        for who, call in (('dxc', DXC and [DXC, '-T', 'ps_6_0', '-E', 'main', '-Wno-conversion', '-Fo', '/dev/null', str(f)]),
+                          ('fxc', FXC and ['/usr/lib/wine/wine64', FXC + '/fxc.exe', '/nologo', '/T', 'ps_5_0', '/E', 'main', '/O3', '/Gec', '/Fo', 'NUL', f.name])):
+            if not call:
+                continue
+            clean = {'HOME': '/root', 'PATH': '/usr/bin:/bin', 'WINEPREFIX': f'{FXC}/prefix', 'WINEDEBUG': '-all', 'WINEDLLOVERRIDES': 'd3dcompiler_47=n;mscoree=;mshtml=;winemenubuilder.exe='}
+            r = subprocess.run(call, capture_output=True, text=True, errors='replace', cwd=f.parent, env=clean if who == 'fxc' else None)
+            said = [l for l in (r.stderr + r.stdout).splitlines() if l.strip() and 'save succeeded' not in l and not l.startswith('wine:')]
+            if r.returncode:
+                raise Unknown(f'{name} does not compile ({who}):\n' + '\n'.join(said)[:1500])
+            for l in said:
+                if 'warning' in l and 'X4717' not in l:   # that one is about the switch for old code itself
+                    print('HLSL', who, name, l[-220:])
+    finally:
+        f.unlink()
 
 
 class MaterialEditingLibrary:

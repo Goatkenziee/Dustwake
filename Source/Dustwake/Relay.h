@@ -538,6 +538,8 @@ public:
     float PingTime=0;
     int32 BenchGun=1;
     bool WasFiring=false;
+    void Pace(float D,const ARunner* R);
+    TArray<float> Frames;float Paced=0;
     int32 ListenSerial=0,SelectedVoice=3;
     bool Pad=false,Thumbs=false;                         // a gamepad in the hands, or fingers on glass
     int32 ItemFocus=0,NavIndex=0;

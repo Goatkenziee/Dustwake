@@ -91,6 +91,39 @@ std::wstring FormatV(const TCHAR* Fmt,va_list Args);
 std::string Narrow(const std::wstring& W);
 std::wstring Widen(const std::string& S);
 // What may stand for %s and friends. Handing an FString to %s without the star is a compile error, as in the engine.
+// The engine reads every format text while compiling and refuses a value that does not fit its place. So does this.
+enum class EArg:uint8_t{Int,Long,Real,Text,Pointer,Other};
+template<class T> consteval EArg ArgOf(){using D=std::decay_t<T>;
+    if constexpr(std::is_same_v<D,const TCHAR*>||std::is_same_v<D,TCHAR*>)return EArg::Text;
+    else if constexpr(std::is_floating_point_v<D>)return EArg::Real;
+    else if constexpr(std::is_integral_v<D>)return sizeof(D)>4?EArg::Long:EArg::Int;
+    else if constexpr(std::is_pointer_v<D>||std::is_null_pointer_v<D>)return EArg::Pointer;
+    else return EArg::Other;}
+void FormatTextIsWrong(const char* Why);  // never runs: reaching it stops the compile
+template<class... A> struct TFormat{const TCHAR* P;
+    template<size_t N> consteval TFormat(const TCHAR(&F)[N]):P(F){
+        const EArg Args[]={ArgOf<A>()...,EArg::Other};size_t k=0;
+        auto Next=[&]{if(k>=sizeof...(A))FormatTextIsWrong("more places than values");return Args[k++];};
+        auto Digit=[&](size_t i){return F[i]>=L'0'&&F[i]<=L'9';};
+        for(size_t i=0;i+1<N;++i){
+            if(F[i]!=L'%')continue;
+            if(F[++i]==L'%')continue;
+            while(F[i]==L'-'||F[i]==L'+'||F[i]==L' '||F[i]==L'#'||F[i]==L'0')++i;
+            if(F[i]==L'*'){if(Next()!=EArg::Int)FormatTextIsWrong("* wants an int32");++i;}else while(Digit(i))++i;
+            if(F[i]==L'.'){++i;if(F[i]==L'*'){if(Next()!=EArg::Int)FormatTextIsWrong("* wants an int32");++i;}else while(Digit(i))++i;}
+            int l=0;while(F[i]==L'l'){++l;++i;}
+            const EArg Got=Next();
+            switch(F[i]){
+            case L'd':case L'i':case L'u':case L'x':case L'X':case L'o':if(Got!=(l==2?EArg::Long:EArg::Int))FormatTextIsWrong("a whole number of the other size, or no whole number at all: %d takes 32 bits, %lld takes 64");break;
+            case L'c':if(Got!=EArg::Int)FormatTextIsWrong("%c wants a letter");break;
+            case L'f':case L'F':case L'e':case L'E':case L'g':case L'G':if(Got!=EArg::Real)FormatTextIsWrong("%f wants a float or a double");break;
+            case L's':if(Got!=EArg::Text)FormatTextIsWrong("%s wants a TCHAR*: an FString needs a star");break;
+            case L'p':if(Got!=EArg::Pointer)FormatTextIsWrong("%p wants a pointer");break;
+            default:FormatTextIsWrong("unknown letter after the percent sign");}
+        }
+        if(k!=sizeof...(A))FormatTextIsWrong("more values than places");
+    }
+};
 template<class T> struct TPrintable : std::bool_constant<std::is_arithmetic_v<std::decay_t<T>>||std::is_enum_v<std::decay_t<T>>||std::is_pointer_v<std::decay_t<T>>||std::is_null_pointer_v<std::decay_t<T>>>{};
 }
 
@@ -248,12 +281,12 @@ public:
     bool Split(const FString& P,FString* L,FString* R,ESearchCase::Type C=ESearchCase::IgnoreCase,ESearchDir::Type D=ESearchDir::FromStart)const{const int32 i=Find(P,C,D);if(i<0)return false;FString a=Left(i),b=Mid(i+P.Len());if(L)*L=a;if(R)*R=b;return true;}
     int32 ParseIntoArray(TArray<FString>& Out,const TCHAR* D,bool Cull=true)const{Out.Reset();std::wstring d=D;size_t a=0;for(;;){size_t b=S.find(d,a);auto T=S.substr(a,b==std::wstring::npos?b:b-a);if(!Cull||!T.empty())Out.Add(From_(T));if(b==std::wstring::npos)break;a=b+d.size();}return Out.Num();} int32 ParseIntoArrayLines(TArray<FString>& Out,bool Cull=true)const{return Replace(TEXT("\r"),TEXT("")).ParseIntoArray(Out,TEXT("\n"),Cull);}
     static FString FromInt(int32 N){return From_(std::to_wstring(N));} static FString SanitizeFloat(double D,int32=1){TCHAR B[64];std::swprintf(B,64,L"%g",D);return B;} static FString Chr(TCHAR c){return From_(std::wstring(1,c));} static FString ChrN(int32 N,TCHAR c){return From_(std::wstring(N,c));} bool IsNumeric()const{if(S.empty())return false;for(size_t i=S[0]=='-';i<S.size();i++)if(!std::iswdigit(S[i])&&S[i]!='.')return false;return true;} FString LeftPad(int32 N)const{return From_(int(S.size())<N?std::wstring(N-S.size(),' ')+S:S);}
-    template<size_t N,class... A> static FString Printf(const TCHAR(&F)[N],A... a){static_assert((Bench::TPrintable<A>::value&&...),"Printf was given something it cannot print. An FString needs a star.");return From_(Bench::Format(F,a...));}
+    template<class... A> static FString Printf(Bench::TFormat<std::type_identity_t<A>...> F,A... a){static_assert((Bench::TPrintable<A>::value&&...),"Printf was given something it cannot print. An FString needs a star.");return From_(Bench::Format(F.P,a...));}
     template<class C> static FString Join(const C& L,const TCHAR* D){FString R;bool f=true;for(auto& x:L){if(!f)R+=D;f=false;R+=x;}return R;}
     const TCHAR* begin()const{return S.data();} const TCHAR* end()const{return S.data()+S.size();} const TArray<TCHAR> GetCharArray()const{TArray<TCHAR> A;A.Append(S.c_str(),Len()+1);return A;}
 };
 inline uint32 GetTypeHash(const FString& S){const FString Up=S.ToUpper();uint32 h=2166136261u;for(TCHAR c:Up.Std_())h=(h^uint32(c))*16777619u;return h;}
-template<class... A> inline FString Bench_LogText(const TCHAR* F,A... a){static_assert((Bench::TPrintable<A>::value&&...),"A log line was given something it cannot print. An FString needs a star.");return FString::From_(Bench::Format(F,a...));}
+template<class... A> inline FString Bench_LogText(Bench::TFormat<std::type_identity_t<A>...> F,A... a){static_assert((Bench::TPrintable<A>::value&&...),"A log line was given something it cannot print. An FString needs a star.");return FString::From_(Bench::Format(F.P,a...));}
 namespace Bench{enum{Fatal=1,Error,Warning,Display,Log_,Verbose,VeryVerbose};}
 #define BENCH_V_Fatal 1
 #define BENCH_V_Error 2

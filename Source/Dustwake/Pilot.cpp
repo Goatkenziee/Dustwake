@@ -469,13 +469,22 @@ void ARelayPilot::PostProcessInput(float D,bool Paused){
     }
     WasFiring=Firing&&R->Reload<=0&&R->Heal<=0;
 }
+// Every twenty seconds one line in the log: how fast this computer draws the game, and where. The build script copies these lines into its report.
+void ARelayPilot::Pace(float D,const ARunner* R){
+    if(D<=0||D>2)return;
+    Frames.Add(D*1000);Paced+=D;if(Paced<20||Frames.Num()<20)return;
+    Frames.Sort();const int32 N=Frames.Num();const FVector P=R?R->GetActorLocation():FVector::ZeroVector;
+    UE_LOG(LogTemp,Display,TEXT("PACE fps=%.0f middle=%.1fms slow=%.1fms worst=%.1fms screen=%d map=%s at=%.0f,%.0f,%.0f"),N/Paced,Frames[N/2],Frames[N*95/100],Frames.Last(),Screen,*GetWorld()->GetMapName(),P.X,P.Y,P.Z);
+    Frames.Reset();Paced=0;
+}
+
 void ARelayPilot::PlayerTick(float D){
     Super::PlayerTick(D);
     if(!IsLocalController()||!Profile)return;
     if(PendingViewSave>0&&(PendingViewSave-=D)<=0)Commit();
     for(auto& N:Feed)N.Age+=D;
     PingTime=FMath::Max(0.f,PingTime-D);NoticeTime-=D;WaitInput-=D;FireTimer-=D;RadioLamp-=D;MixMusic(D);Ear::Tick(this,D);
-    auto* R=Cast<ARunner>(GetPawn());
+    auto* R=Cast<ARunner>(GetPawn());Pace(D,R);
     if(CloseTrack&&CloseTrack->InReload&&Screen!=3&&R&&(!R->Active||R->Tool!=3||R->Reload<=0||R->Fading>0))CloseTrack->CancelReload();
 #if !UE_BUILD_SHIPPING
     // Isolated test playback using the ordinary controller input path. Run with -DustwakeTest.
