@@ -55,9 +55,11 @@ FString Nice(const TCHAR* Name){
 }
 }
 void FPen::Quad(const FVector2D& A,const FVector2D& B,const FVector2D& C,const FVector2D& D,const FLinearColor& a,const FLinearColor& b,const FLinearColor& c,const FLinearColor& d){
+    if(Dim<=.002f)return;
     FCanvasUVTri T;T.V0_UV=T.V1_UV=T.V2_UV=FVector2D::ZeroVector;
-    T.V0_Pos=A*S;T.V1_Pos=B*S;T.V2_Pos=C*S;T.V0_Color=a;T.V1_Color=b;T.V2_Color=c;Tris.Add(T);
-    T.V1_Pos=C*S;T.V2_Pos=D*S;T.V1_Color=c;T.V2_Color=d;Tris.Add(T);
+    auto Now=[this](FLinearColor X){X.A*=Dim;return X;};
+    T.V0_Pos=A*S;T.V1_Pos=B*S;T.V2_Pos=C*S;T.V0_Color=Now(a);T.V1_Color=Now(b);T.V2_Color=Now(c);Tris.Add(T);
+    T.V1_Pos=C*S;T.V2_Pos=D*S;T.V1_Color=Now(c);T.V2_Color=Now(d);Tris.Add(T);
 }
 void FPen::Bar(float X,float Y,float W,float H,const FLinearColor& C){
     if(W<=0||H<=0||C.A<=.002f)return;
@@ -101,7 +103,7 @@ void FPen::Shape(const FVector2D* P,int32 N,const FLinearColor& C){
     FLinearColor Z=C;Z.A=0;const double Soft=.8/S,Side=Area>0?1:-1;
     for(int32 i=0;i<N;i++){
         const FVector2D &a=P[i],&b=P[(i+1)%N];FCanvasUVTri T;T.V0_UV=T.V1_UV=T.V2_UV=FVector2D::ZeroVector;
-        T.V0_Pos=M*S;T.V1_Pos=a*S;T.V2_Pos=b*S;T.V0_Color=T.V1_Color=T.V2_Color=C;Tris.Add(T);
+        T.V0_Pos=M*S;T.V1_Pos=a*S;T.V2_Pos=b*S;T.V0_Color=T.V1_Color=T.V2_Color=FLinearColor(C.R,C.G,C.B,C.A*Dim);Tris.Add(T);
         const FVector2D D=(b-a).GetSafeNormal(),O=FVector2D(D.Y,-D.X)*(Side*Soft);
         Quad(a,b,b+O,a+O,C,C,Z,Z);
     }
@@ -113,7 +115,7 @@ void FPen::Diamond(float X,float Y,float R,float T,const FLinearColor& C){
 }
 float FPen::Say(const FString& Text,float X,float Y,float Size,const FLinearColor& C,int32 Face,int32 Side,float Air){
     const float Long=Press::Wide(Text,Size,Face,Air);
-    if(!Text.IsEmpty()&&C.A>.02f)Words.Add(FWord{Text,Side<0?X:X-Long*(Side?1.f:.5f),Y,Size,Air,Face,C});
+    if(!Text.IsEmpty()&&C.A*Dim>.02f)Words.Add(FWord{Text,Side<0?X:X-Long*(Side?1.f:.5f),Y,Size,Air,Face,FLinearColor(C.R,C.G,C.B,C.A*Dim)});
     return Long;
 }
 // Every letter is made of plates with a gap between them, so nothing falls out of the stencil. One letter is 100 high.

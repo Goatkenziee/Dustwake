@@ -12,6 +12,7 @@
 #include "Mind.h"
 #include "Walk.h"
 #include "Haul.h"
+#include "Lineup.h"
 #include "Animation/AnimSequence.h"
 #include "Materials/Material.h"
 #include "Camera/CameraTypes.h"
@@ -45,6 +46,7 @@ void ARunner::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeP
     DOREPLIFETIME(ARunner,Active);
     DOREPLIFETIME(ARunner,CrewId);
     DOREPLIFETIME(ARunner,Alias);
+    DOREPLIFETIME(ARunner,SaidReady);
     DOREPLIFETIME(ARunner,Fading);
     DOREPLIFETIME(ARunner,Recovery);
     DOREPLIFETIME(ARunner,Buffer);
@@ -192,6 +194,13 @@ void ARunner::CalcCamera(float Dt,FMinimalViewInfo& View){
         float Dim=0;
         if(Front::Shot(GetWorld()->GetTimeSeconds(),View.Location,View.Rotation,View.FOV,Dim)){View.bUseFirstPersonParameters=false;Feel.Camera=-1;return;}
     }
+    // The crew stands at its gate and waits: one sees the people one goes in with, and oneself among them.
+    if(Viewer&&Waits()){
+        Lineup::Shot(this,View.Location,View.Rotation,View.FOV);View.bUseFirstPersonParameters=false;Feel.Camera=-1;
+        GetMesh()->SetVisibility(true,false);if(Held)Held->SetVisibility(true,true);
+        if(ViewGear&&Arms){ViewGear->SetVisibility(false,true);Arms->SetVisibility(false);}
+        return;
+    }
     const FRotator Dir=HeldAim();
     const FVector EyePos=ViewOrigin();
     const float Target=(ThirdPerson||Fading>0)?1.f:0.f;
@@ -248,6 +257,8 @@ void ARunner::CalcCamera(float Dt,FMinimalViewInfo& View){
     const float StrideMotion=FMath::SmoothStep(40.f,430.f,SpeedBlend)*(1-AimEase)*(1-SlideBlend)*(1-HipDip);
     const float Settle=-FMath::Lerp(3.25f,2.1f,Blend)*Feel.Load+StrideMotion*(.52f*FMath::Sin(2*Step-.46f)-.26f*FMath::Sin(Step))-.89f*Feel.Brake;
     P+=FVector(0,0,Settle);
+    // The first two seconds of a run: up from one knee.
+    if(Landed<1.9f)P.Z-=(1-Blend)*46*FMath::Square(1-FMath::SmoothStep(0.f,1.9f,Landed));
     P+=Dir.RotateVector({-Feel.Impulse*(1.05+1.60*Blend),StrideMotion*.41*FMath::Cos(Step)+Feel.YawJolt*.49,.47*Feel.Impulse});
     if(FParse::Param(FCommandLine::Get(),TEXT("DustwakeSurvey"))&&Shoulder)P=EyePos+Dir.RotateVector(FVector(-390,111,14));
     const double Rumble=Feel.Quake*FMath::Sin(GetWorld()->GetTimeSeconds()*43.);
@@ -474,9 +485,16 @@ void ARunner::Tick(float D){
         Hit(.472f,404+Tool,.455f); Hit(.535f,372+((Tool+2)%4),.21f); Hit(.705f,384+((Tool+1)%4),.318f);
         Feel.ReloadAge=Current;
     }else Feel.ReloadAge=0;
+    if(!Active)Standing=Landed=0;
+    else if(Waits()){Standing+=D;Landed=0;Invulnerable=0;}
+    else{
+        // The gun comes up, a breath, and it begins.
+        if(Standing>0&&Landed<=0&&Mine()){DrawPulse=.33f;Ear::Draw(this);Ear::Move(this,Ear::Breath,.8f);}
+        Standing=0;Landed+=D;
+    }
     if(!HasAuthority())return;
     SignalBudget=FMath::Max(0.f,SignalBudget-D*38000.f);
-    if(!Active)return;
+    if(!Active||Waits())return;
     SlideReady=FMath::Max(0.f,SlideReady-D);
     if(Skid>0){
         Skid=FMath::Max(0.f,Skid-D);
@@ -516,6 +534,16 @@ void ARunner::OnRep_Active(){
 void ARunner::TurnedAway_Implementation(){if(auto* PC=Cast<ARelayPilot>(GetController())){PC->Page(1);PC->Notice=TEXT("The doors are shut.");PC->NoticeTime=4;}}
 bool ARunner::Person() const{return Cast<APlayerController>(GetController())!=nullptr;}
 bool ARunner::Mine() const{return Person()&&IsLocallyControlled();}
+bool ARunner::Waits() const{return Lineup::Left(this)>0;}
+void ARunner::FaceRotation(FRotator Way,float D){
+    if(Person()&&Waits())Way=FRotator(0,Lineup::Gate(this,CrewId).Look+7*FMath::SmoothStep(.6f,.95f,FMath::Sin(Standing*.7f))-9*FMath::SmoothStep(.7f,.97f,FMath::Sin(Standing*.53f+2)),0);
+    Super::FaceRotation(Way,D);
+}
+void ARunner::StepOut(){
+    if(!Active)return;
+    Active=SaidReady=false;OnRep_Active();ForceNetUpdate();
+    if(auto* State=ARaidState::Of(this);State&&State->Men.IsValidIndex(CrewId-1)&&State->Men[CrewId-1])State->Men[CrewId-1]--;
+}
 void ARunner::Arrive_Implementation(FVector Start,float Yaw){
     if(auto* PC=Cast<ARelayPilot>(GetController()))PC->SetControlRotation(FRotator(0,Yaw,0));
     if(HasAuthority())return;
@@ -527,7 +555,7 @@ void ARunner::Arrive_Implementation(FVector Start,float Yaw){
 void ARunner::Enter_Implementation(int32 Suit,int32 Pack,int32 Color,int32 Crew,int32 Task,bool HotDrop){
     if(Active)return;
     FVector Start(-10400,0,114);FRotator Face=FRotator::ZeroRotator;int32 Team=FMath::Clamp(Crew,0,2);
-    const bool Script=FParse::Param(FCommandLine::Get(),TEXT("DustwakeTest"));
+    const bool Script=FParse::Param(FCommandLine::Get(),TEXT("DustwakeTest"));SaidReady=false;Standing=Landed=0;
     // Who goes in with whom, and through which gate. The scripted tests bring their own places.
     auto* Mode=GetWorld()->GetAuthGameMode<ARelayMode>();
     if(!Script&&Mode&&!Mode->Seat(this,Crew,Team,Start,Face)){TurnedAway();return;}
@@ -555,6 +583,7 @@ void ARunner::Enter_Implementation(int32 Suit,int32 Pack,int32 Color,int32 Crew,
     FastRun=false;UnCrouch();NextWren=0;BurstLeft=0;Feel.Climb=Feel.Hold=0;
     if(HotDrop&&GetNetMode()==NM_Standalone){
         ContractId=6;Start=FVector(3850,-120,114);Face=FRotator::ZeroRotator;
+        if(auto* Clock=ARaidState::Of(this);Clock&&Clock->Running()){Clock->Start(Clock->GetServerWorldTimeSeconds());TimeLeft=360;}
         Message(TEXT("Bellmother. Dodge across the fire."),-1);
     }
     if(Script&&Occupied)Start.Y=440*((Occupied+1)/2)*(Occupied%2?1:-1);
@@ -575,7 +604,7 @@ void ARunner::Enter_Implementation(int32 Suit,int32 Pack,int32 Color,int32 Crew,
     UE_LOG(LogTemp,Display,TEXT("DUSTWAKE entered, active couriers %d"),Occupied+1);
 }
 void ARunner::MovementFlags_Implementation(bool Fast,bool Focus){
-    if(Roped())return;
+    if(Roped()||Waits())return;
     FastRun=Active&&!Fading&&!IsRolling()&&Skid<=0&&Jolt<=0&&Fast&&!Focus&&Stamina>4;Aiming=Focus&&Active&&!Fading&&!IsRolling()&&Skid<=0;
 }
 void ARunner::SendNoise(float Radius){
@@ -600,7 +629,7 @@ void ARunner::Depart(){
     for(auto* R:All)R->Finish(true);                    // on their feet or carried
 }
 void ARunner::TakeHit(float Points,AActor* By){
-    if(!Active||!HasAuthority()||Invulnerable>0)return;
+    if(!Active||!HasAuthority()||Invulnerable>0||Waits())return;
     auto* From=Cast<ARunner>(By);
     if(From&&From!=this&&From->CrewId!=0&&From->CrewId==CrewId)return;
     // Where no person can see it the computer's crews hurt each other less, or the place would be empty before anybody meets them.
@@ -628,6 +657,7 @@ void ARunner::TakeHit(float Points,AActor* By){
     }
     Hp=FMath::Max(0,Hp-Loss);Message(TEXT(""),4);if(By&&By!=this)Struck(By->GetActorLocation(),uint8(FMath::Min(255,FMath::Max(Loss,6))));
     StopDigging();if(auto* Mind=Cast<ACourierMind>(GetController()))Mind->Hurt(By);
+    if(auto* Table=GetWorld()->GetAuthGameMode<ARelayMode>();Table&&CrewId>=1&&CrewId<=ARaidState::Crews)Table->Plans[CrewId-1].Free=GetWorld()->GetTimeSeconds()+14;
     if(Helper.IsValid()||Helping.IsValid())BreakLink();
     if(!Hp){
         Tumble=Skid=0;
@@ -736,6 +766,12 @@ void ARunner::DoInteract(){
 }
 void ARunner::Act_Implementation(int32 What){
     if(!Active)return;
+    if(What==20){if(Waits()&&!SaidReady){SaidReady=true;ForceNetUpdate();}return;}
+    if(Waits()){
+        // In the line one can choose the gun, or go home again. Nothing else.
+        if(What==99){StepOut();return;}
+        if(What<10||What>18||What==16)return;
+    }
     if((Fading||IsRolling()||Roped())&&What!=99)return;
     if(What==6){LampOn=!LampOn;ForceNetUpdate();return;}
     if(What!=1&&What!=2)StopDigging();
@@ -777,7 +813,7 @@ float ARunner::FireGap() const{
 }
 void ARunner::StartFire(){Trigger(HeldAim(),ThirdPerson,Left);}
 void ARunner::Trigger_Implementation(FRotator Facing,bool Shoulder,bool OnLeft){
-    if(!Active||Fading>0||IsRolling()||Helping.IsValid()||Reload>0||Heal>0||WeaponReady>0||Roped()||BurstLeft>0||Facing.ContainsNaN())return;
+    if(!Active||Waits()||Fading>0||IsRolling()||Helping.IsValid()||Reload>0||Heal>0||WeaponReady>0||Roped()||BurstLeft>0||Facing.ContainsNaN())return;
     if(!Magazine){Act_Implementation(4);return;}
     // Validate the requested direction before consuming ammunition.
     if(Facing.Vector().Dot(GetControlRotation().Vector())<.65)return;
@@ -843,7 +879,9 @@ void ARunner::Discharge(FRotator Facing,bool Shoulder,bool OnLeft){
             }
             if(H.GetActor()){
                 auto* Host=Cast<ASentry>(H.GetActor());
-                const float Soft=Host?Host->Weak(H,Ray):1.f;
+                // The upper end of a body is the head, and no coat covers it.
+                const auto* Other=Host?nullptr:Cast<ARunner>(H.GetActor());
+                const float Soft=Host?Host->Weak(H,Ray):Other&&H.ImpactPoint.Z>Other->GetActorLocation().Z+Other->GetCapsuleComponent()->GetScaledCapsuleHalfHeight()-32?1.5f:1.f;
                 Keen|=Soft>1.3f;
                 // Cloth gives, brass and enamel throw sparks.
                 if(!j&&Host)MaterialId=Host->Hard()||Soft>1.3f?3:4;
@@ -870,7 +908,7 @@ void ARunner::Discharge(FRotator Facing,bool Shoulder,bool OnLeft){
                 ForceNetUpdate();
             }
         }
-        else if(auto* R=Cast<ARunner>(Pair.Key)){R->TakeHit(Pair.Value*.58f,this);Message(TEXT(""),6);}
+        else if(auto* R=Cast<ARunner>(Pair.Key)){R->TakeHit(Pair.Value*Gun.Flesh,this);Message(TEXT(""),Keen?10:6);}
     }
 }
 void ARunner::Shot_Implementation(FVector Target,int32 Index,int32 Sample,int32 Surface,bool Indoor){

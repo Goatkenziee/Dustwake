@@ -2,6 +2,7 @@
 #include "Site.h"
 #include "Walk.h"
 #include "Vielle.h"
+#include "Lineup.h"
 #include "Airwave.h"
 #include "Foundry.h"
 #include "GameFramework/PlayerStart.h"
@@ -26,6 +27,8 @@ void ARelayMode::InitGame(const FString& L,const FString& O,FString& Error){
     // The scripted tests measure one courier alone. A host can also ask for a raid without the computer.
     Bots=!FParse::Param(FCommandLine::Get(),TEXT("DustwakeTest"))&&UGameplayStatics::GetIntOption(O,TEXT("Bots"),1)!=0;
     FirstGate=UGameplayStatics::GetIntOption(O,TEXT("Gate"),-1);
+    Keen=FParse::Param(FCommandLine::Get(),TEXT("DustwakeTest"));
+    Gather=float(UGameplayStatics::GetIntOption(O,TEXT("Muster"),FParse::Param(FCommandLine::Get(),TEXT("DustwakeTest"))?0:int32(Lineup::Takes)));
     Huntress=UGameplayStatics::GetIntOption(O,TEXT("Vielle"),FParse::Param(FCommandLine::Get(),TEXT("DustwakeTest"))?0:-1);
     if(Site::Hospital){for(const auto& P:Site::Starts)GetWorld()->SpawnActor<APlayerStart>(P.At(112),P.Turn());return;}
     for(int i=0;i<8;i++)GetWorld()->SpawnActor<APlayerStart>(FVector(-10400,0,(float)i*2+112)+FVector(0,((i+1)/2)*(i%2?1:-1)*175,0),FRotator::ZeroRotator);
@@ -45,6 +48,9 @@ void ARelayMode::Furnish(){
     }
     int IdMind=0;
     for(const auto& P:Site::Guards){
+        // Nobody is received by a guard. Around the six gates it is quiet at first, and whoever is sent later comes from elsewhere.
+        bool Near=false;for(const auto& S:Site::Starts)Near|=P.A<2&&FVector::Dist(S.At(),P.At())<2300;
+        if(Near)continue;
         const FTransform At(P.Turn(),P.At(P.A==3?165:P.A==2?124:95+P.A*8));
         auto* B=GetWorld()->SpawnActorDeferred<ASentry>(ASentry::StaticClass(),At);
         B->Grade=P.A;B->Mind=P.A==3?8:IdMind++%8;B->FinishSpawning(At);

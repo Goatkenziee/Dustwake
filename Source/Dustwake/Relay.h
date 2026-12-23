@@ -88,6 +88,8 @@ public:
     bool Bots=true;
     TArray<uint8> Muster;                               // crews that still wait for a computer courier, in the order they come in
     float MusterClock=0,StageClock=0;
+    float Gather=0;                                     // ?Muster=11: seconds a crew gathers at its gate before the run begins. 0: in at once
+    bool Keen=false;                                    // the scripted checks are timed for machines that never doubt
     FCrewPlan Plans[ARaidState::Crews];
     bool Seat(ARunner* Courier,int32 Wish,int32& Crew,FVector& Start,FRotator& Face);
     void CallCrews(int32 Ahead);
@@ -151,6 +153,7 @@ public:
     UPROPERTY(Replicated) FString Whose;                         // a bag: who carried it
     TArray<uint8> Hidden;
     bool Touched=false;                                  // somebody has opened it
+    int32 Zone=-1;                                       // the gate it lies nearest to, once somebody has asked
     UPROPERTY() TObjectPtr<UStaticMeshComponent> Lamp;
     bool Person() const {return Tier>=6;}
     bool Own() const;                                    // it brought its own model and stands on the floor. Everything else is a tag on furniture
@@ -219,6 +222,12 @@ public:
     UPROPERTY(Replicated) FVector TargetPoint=FVector::ZeroVector;
     UPROPERTY(Replicated) float Plume=0;
     UPROPERTY(Replicated) bool Chasing=false;
+    // It does not know at once what it sees. It stops, it looks, and only when it is sure it screams. Until then one can still step back behind the corner.
+    UPROPERTY(Replicated) uint8 Sure=0;                         // the same for everybody else's screen, 0 to 200
+    float Hunch=0;bool Wondered=false;
+    FVector Glimpse=FVector::ZeroVector;
+    float Takes(const ARunner* Who,float Gap) const;            // seconds until it is sure
+    float Drowsy() const;
     float SearchDelay=0,VoiceClock=0,GlowTime=0,FireTick=0,FlightBeat=0;
     bool Rage=false,Warned=false;
     UPROPERTY(Replicated) int32 Volley=0;
@@ -230,7 +239,7 @@ public:
     FVector Mark=FVector::ZeroVector;
     float Seek=0,Pause=0;int32 Looks=0;bool HasMark=false,Knows=false;
     FVector Feet() const {return GetActorLocation()-FVector(0,0,Stand()+2);}
-    void Move(float Delta,ARunner* Victim,float Gap);
+    void Move(float Delta,ARunner* Victim,float Gap,const ARunner* Doubtful=nullptr);
     UFUNCTION(NetMulticast,Unreliable) void Spark(FVector From,FVector End,int32 Type);
     void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& Out) const override;
 };
@@ -314,6 +323,14 @@ public:
     bool Person() const;                                // somebody at a keyboard, not the computer. Only the server can tell
     bool Mine() const;                                  // the courier of whoever sits at this machine
     UPROPERTY(Replicated) uint8 Alias=0;                // the call sign of a computer courier, 0 for a person
+    // Lineup.h: before a run the crew stands side by side and waits for each other.
+    UPROPERTY(Replicated) bool SaidReady=false;
+    int32 LinePlace=0;                                  // its number in the line. Only the server needs it
+    float Standing=0,Landed=0;                          // seconds in the line, and then seconds since the crew set off
+    UPROPERTY() TObjectPtr<class USpotLightComponent> Portrait;
+    bool Waits() const;
+    void FaceRotation(FRotator Way,float D) override;      // in the line a person looks into the picture, wherever the mouse points
+    void StepOut();                                     // home again before it began: nothing was risked, nothing is lost
     ABoxCache* Near() const;
     // Haul.cpp: looking for things, the pack, and what one leaves behind.
     static constexpr int32 MostPatches=6;

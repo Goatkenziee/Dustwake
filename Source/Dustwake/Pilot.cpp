@@ -332,6 +332,27 @@ void ARelayPilot::PostProcessInput(float D,bool Paused){
         return;
     }
     if(!R->Active)return;
+    auto Rack=[&]{
+        if(Tap(EKeys::One))R->Act(13);
+        if(Tap(EKeys::Five))R->Act(15);
+        if(Tap(EKeys::Six))R->Act(17);
+        if(Tap(EKeys::Seven))R->Act(18);
+        if(Tap(EKeys::Four))R->Act(10);
+        if(Tap(EKeys::Two))R->Act(11);
+        if(Tap(EKeys::Three))R->Act(12);
+        if(North||Tap(EKeys::MouseScrollUp)||Tap(EKeys::MouseScrollDown)){
+            const int Order[]={3,1,2,0,4,5};
+            int i=0;while(i<5&&Order[i]!=R->Chamber())++i;
+            const int Slot=Order[(i+(North||Tap(EKeys::MouseScrollDown)?1:5))%6];
+            R->Act(Slot>=4?13+Slot:10+Slot);
+        }
+    };
+    if(R->Waits()){
+        // The crew gathers. One can take another gun, say that one is ready, or go home again.
+        if(Tap(EKeys::Escape)||Tap(EKeys::P)||Start||East){R->Act(99);Page(1);return;}
+        if(South||Tap(EKeys::E)||Tap(EKeys::Enter)||Tap(EKeys::SpaceBar)||(WaitInput<=0&&Tap(EKeys::LeftMouseButton))){if(!R->SaidReady)Ear::Ui(this,Ear::Press);R->Act(20);}
+        Rack();return;
+    }
     if(Tap(EKeys::Escape)||Tap(EKeys::P)||Start){Page(5);return;}
     float DX=0,DY=0;GetInputMouseDelta(DX,DY);
     auto Stick=[this](FKey H,FKey V,float Dead){
@@ -441,20 +462,8 @@ void ARelayPilot::PostProcessInput(float D,bool Paused){
     if(Tap(EKeys::F)||Tap(EKeys::Gamepad_DPad_Up))R->Act(3);
     if(Tap(EKeys::R)||(West&&!Use&&!NearAlly))R->Act(4);
     R->Checking=Down(EKeys::I);
-    if(Tap(EKeys::One))R->Act(13);
-    if(Tap(EKeys::Five))R->Act(15);
-    if(Tap(EKeys::Six))R->Act(17);
-    if(Tap(EKeys::Seven))R->Act(18);
+    Rack();
     if(Tap(EKeys::J)||(Tap(EKeys::Gamepad_Special_Left)&&Down(EKeys::Gamepad_RightShoulder)))R->Act(16);
-    if(Tap(EKeys::Four))R->Act(10);
-    if(Tap(EKeys::Two))R->Act(11);
-    if(Tap(EKeys::Three))R->Act(12);
-    if(North||Tap(EKeys::MouseScrollUp)||Tap(EKeys::MouseScrollDown)){
-        const int Order[]={3,1,2,0,4,5};
-        int i=0;while(i<5&&Order[i]!=R->Chamber())++i;
-        const int Slot=Order[(i+(North||Tap(EKeys::MouseScrollDown)?1:5))%6];
-        R->Act(Slot>=4?13+Slot:10+Slot);
-    }
     ShowMap=Down(EKeys::M)||Down(EKeys::Gamepad_Special_Left);ShowBag=Down(EKeys::Tab);
     if(Tap(EKeys::T)&&GetNetMode()!=NM_Standalone)PushToTalk(true);
     if(Talk&&!Down(EKeys::T))PushToTalk(false);

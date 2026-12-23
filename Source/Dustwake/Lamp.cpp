@@ -1,5 +1,6 @@
 #include "Foundry.h"
 #include "Earshot.h"
+#include "Lineup.h"
 #include "Components/SpotLightComponent.h"
 #include "Camera/PlayerCameraManager.h"
 // The lamp on the shoulder strap. It shows the way through dark wards, and it shows everybody else where you are.
@@ -10,6 +11,7 @@ static float Tremble(float T){                                  // a bad contact
 }
 void ARunner::LampTick(float D){
     if(GetNetMode()==NM_DedicatedServer)return;
+    if(Mine())Lineup::Light(this);
     if(LampOn!=LampWas){LampWas=LampOn;if(Active)Ear::Move(this,Ear::Lamp);}
     if((Heal>0)!=HealWas){HealWas=Heal>0;if(HealWas&&Active)Ear::Move(this,Ear::Heal);}
     // Somebody on the floor: the lamp goes with them.

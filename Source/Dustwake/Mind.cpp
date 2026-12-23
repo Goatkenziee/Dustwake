@@ -4,6 +4,7 @@
 #include "Haul.h"
 #include "Relay.h"
 #include "Raid.h"
+#include "Lineup.h"
 #include "Palette.h"
 #include "Arsenal.h"
 #include "Site.h"
@@ -26,7 +27,7 @@ ACourierMind* ACourierMind::Send(UWorld* World,int32 Crew,int32 Place){
     if(!R||!M){if(R)R->Destroy();if(M)M->Destroy();return nullptr;}
     M->Dice.Initialize(FMath::Rand()*31+Serial);M->Place=Place;
     M->Skill=M->Dice.FRandRange(.2f,.85f);M->Nerve=M->Dice.FRandRange(.1f,.95f);M->Phase=M->Dice.FRandRange(0.f,90.f);M->Next=M->Dice.FRandRange(0.f,.2f);
-    M->Possess(R);R->Alias=uint8(1+Serial++%UE_ARRAY_COUNT(Names));R->ThirdPerson=false;
+    M->Wavers=M->Dice.FRandRange(.35f,1.05f);M->Possess(R);R->Alias=uint8(1+Serial++%UE_ARRAY_COUNT(Names));R->ThirdPerson=false;
     const int32 Good=M->Dice.RandRange(0,2);
     R->Enter(M->Dice.RandRange(0,2),M->Dice.RandRange(0,2),((Crew-1)%3)|(Good<<2)|(M->Dice.RandRange(0,1)<<4)|(Good<<6)|(Good<<8),Crew,0,false);
     if(!R->Active){R->Destroy();M->Destroy();return nullptr;}
@@ -112,11 +113,19 @@ bool ACourierMind::Hide(ARunner* R,const UWalkMap& Map){
     if(Best>=1e9)return false;
     Goal=Spot;return true;
 }
+// Which of the six gates a thing lies nearest to. In the first minutes every crew keeps to its own corner of the building.
+static int32 Corner(const UWalkMap& Map,ABoxCache* I){
+    if(I->Zone<0){double Near=1e9;for(const auto& S:Site::Starts)if(S.B==0){const double L=Map.Far(I->Spot(),S.At());if(L<Near){Near=L;I->Zone=S.A;}}}
+    return I->Zone;
+}
 void ACourierMind::Pick(ARunner* R,ARelayMode* Mode,const UWalkMap& Map){
     if(Loot.IsValid()&&!Barred.Contains(Loot))return;
     Loot.Reset();if(!R->Room())return;
     const auto& Plan=Mode->Plans[FMath::Clamp(R->CrewId-1,0,ARaidState::Crews-1)];
     const FVector Here=Feet(R);double Best=1e9;
+    const auto* Clock=ARaidState::Of(this);const bool Early=Site::Hospital&&Clock&&Clock->Age()<170;const int32 Ours=Early?(R->CrewId-1+Clock->Shift)%Site::Gates:0;
+    // At first only what lies around their own gate, then a little further with every minute.
+    const FVector Gate_=Early?Lineup::Gate(this,R->CrewId).Floor:Here;const double Leash=!Early||Mode->Plans[FMath::Clamp(R->CrewId-1,0,ARaidState::Crews-1)].Led?1e9:Clock->Age()<55?1500:Clock->Age()<110?3300:5600;
     for(TActorIterator<ABoxCache> I(GetWorld());I;++I){
         if(I->Bare||I->Tier>=5||Barred.Contains(*I)||!R->Fits(*I))continue;
         const int32 By=Map.At(I->Spot(),38);
@@ -128,6 +137,7 @@ void ACourierMind::Pick(ARunner* R,ARelayMode* Mode,const UWalkMap& Map){
         double Way=Map.Far(Here,I->Spot())*Dice.FRandRange(.75f,1.3f)/(1.+.3*(I->Kind>=Haul::Bag?5:I->Tier));
         // Not where they have just seen another crew.
         if(Plan.Told<75&&Plan.Temper<.7f)Way+=FMath::Max(0.,4200-FVector::Dist(I->GetActorLocation(),Plan.Contact))*1.6;
+        if(Early&&Way<Best){if(Leash<1e8&&Map.Far(Gate_,I->Spot())>Leash)continue;if(Corner(Map,*I)!=Ours)Way+=9000;}
         if(Way<Best){Best=Way;Loot=*I;}
     }
 }
@@ -146,6 +156,9 @@ void ACourierMind::Think(ARunner* R,ARelayMode* Mode,const UWalkMap& Map,float D
         if(!Lead||(I->Person()&&!Lead->Person()))Lead=*I;
     }
     Plan.Lead=Lead;Plan.Led=Lead&&Lead->Person();
+    // In a crew with a person the person decides when it gets loud.
+    const double Time=GetWorld()->GetTimeSeconds();if(Plan.Led&&Lead->RecentShot>0)Plan.Free=Time+14;
+    const bool Free=!Plan.Led||Time<Plan.Free;
     if(Place==0||Lead==R)Plan.Told+=D;
     // What is dangerous, and which of it first.
     const AActor* Old=Foe.Get();AActor* Now=nullptr;float Worst=0;
@@ -158,6 +171,9 @@ void ACourierMind::Think(ARunner* R,ARelayMode* Mode,const UWalkMap& Map,float D
         const bool Sore=Pain<4&&R->HurtBy.Get()==A;
         if(const auto* M=Cast<ASentry>(A)){
             if(M->Jam>0)W*=.4f;
+            // Mates hold their fire until it is about to shoot at one of them, and in the first minutes nobody goes looking for noise.
+            const auto* Whom=M->Chasing?M->Eyed.Get():nullptr;const bool AtUs=Whom&&Whom->CrewId==R->CrewId;
+            if(!Sore&&((!Free&&!(AtUs&&(M->Charge>0||L<800)))||(Early&&!Plan.Led&&!AtUs)))continue;
             // A guard that has not noticed anybody is left alone, so is one that is after somebody else, and the big ones are only fought together.
             if(!Sore&&L>(M->Chasing?2700:M->Grade>=2?700:1050))continue;
             if(M->Grade>=2)W*=Mates>1?1.1f:.7f;
@@ -166,6 +182,8 @@ void ACourierMind::Think(ARunner* R,ARelayMode* Mode,const UWalkMap& Map,float D
             if(P->Fading>0)continue;
             W*=1.8f;if(P->RecentShot>0)W*=1.3f;
             if(!Sore){
+                // They keep an eye on strangers, no more. The first shot is not theirs.
+                if(!Free&&L>450){if(S.Clear&&Curious<=.3f){Watch=S.At;Curious=1.1f;}continue;}
                 // Careful crews see somebody far off and quietly go another way.
                 if(!Plan.Led&&(Plan.Temper<.5f||(Early&&Plan.Temper<.7f))&&L>1500&&Plan.Away<=0&&Plan.Fight<=0&&S.Clear){Plan.Away=Dice.FRandRange(16.f,26.f);Plan.Contact=S.At;Plan.Told=0;Loot.Reset();}
                 if(Plan.Away>0&&L>1300)continue;
@@ -296,10 +314,10 @@ void ACourierMind::Move(ARunner* R,ARelayMode* Mode,const UWalkMap& Map,float D)
         const bool Prowl=!Wait&&!Hunting&&Site::Hospital&&Clock&&Plan.Temper>=.5f;
         const double Off=Wait?Map.Far(Here,DW::Exit(Wait)):0;
         // The place it has chosen counts, not the one where it stands. Or it would choose again with every step until it is there.
-        if(!Hunting&&(Trail.Lost||Stuck>3||(Wait?Rested<=0||(Off>3400&&Map.Far(Goal,DW::Exit(Wait))>3400):Prowl?Rested<=0:FVector::Dist2D(Here,Goal)<120))){
+        if(!Hunting&&(Trail.Lost||Stuck>3||(Wait?Rested<=0||(!Slow&&Off>3400&&Map.Far(Goal,DW::Exit(Wait))>3400):Prowl?Rested<=0:FVector::Dist2D(Here,Goal)<120))){
             const int32 Any=Dice.RandRange(0,UE_ARRAY_COUNT(Site::Caches)-1);
-            const FVector Home=Wait?DW::Exit(Wait):!Prowl?Here:Dice.FRand()<.4f?DW::Exit(Dice.RandRange(1,2)):Site::Caches[Any].At();
-            FVector P;if(Map.Stroll(Home,Wait?3000:Prowl?1400:2400,40,Dice,P)&&(!Wait||Map.Far(P,DW::Exit(Wait))>1100)){Goal=P;Rested=Prowl?Dice.FRandRange(6.f,28.f):Dice.FRandRange(25.f,60.f);}
+            const FVector Home=Slow&&!Plan.Led?Lineup::Gate(this,R->CrewId).Floor:Wait?DW::Exit(Wait):!Prowl?Here:Dice.FRand()<.4f?DW::Exit(Dice.RandRange(1,2)):Site::Caches[Any].At();
+            FVector P;if(Map.Stroll(Home,Slow?Clock->Age()<55?500:1300:Wait?3000:Prowl?1400:2400,40,Dice,P)&&(!Wait||Slow||Map.Far(P,DW::Exit(Wait))>1100)){Goal=P;Rested=Prowl?Dice.FRandRange(6.f,28.f):Dice.FRandRange(25.f,60.f);}
             Trail.Forget();Stuck=0;
         }
         if(FVector::Dist2D(Here,Goal)>110)Go(Goal,Off>5000||Hunting?1:.6f);else{Rested-=D;Low=true;}
@@ -477,11 +495,42 @@ void ACourierMind::Shoot(ARunner* R,float D){
     R->StartFire();
     if(Rounds<=0){Rounds=Burst(L);Rest=Dice.FRandRange(.35f,.95f)*FMath::Lerp(1.5f,.8f,Skill)*(OnStage?1.f:1.5f)*(R->GunId()==2?2.f:1.f);}
 }
+// Before the run. It comes in, takes its place beside the others, looks where they look, shifts its weight and says that it is ready.
+void ACourierMind::Gather(ARunner* R,const UWalkMap& Map,float D){
+    const auto* S=ARaidState::Of(this);const int32 i=R->CrewId-1;
+    if(!S||!S->People.IsValidIndex(i)||!S->People[i]){R->SaidReady=true;return;}       // nobody is there to see it
+    const FVector Here=Feet(R),To=Lineup::Mark(this,R->CrewId,R->LinePlace);const double Off=FVector::Dist2D(To,Here);Waited+=D;
+    FVector Walk=FVector::ZeroVector;
+    if(!There){
+        if(Off<9||Waited>6)There=true;
+        else if(Off>70)Walk=Trail.Steer(Map,Here,To,34,D);
+        else Walk=(To-Here).GetSafeNormal2D()*FMath::Clamp(Off/46,.34,1.);
+        if(Off>70&&Walk.IsNearlyZero())Walk=(To-Here).GetSafeNormal2D();
+        // Around the others, not through them.
+        const double Much=Walk.Size2D();
+        for(TActorIterator<ARunner> I(GetWorld());I;++I)if(*I!=R&&I->Active&&I->CrewId==R->CrewId){
+            // Only whoever really stands between it and its place, not whoever it is going to stand beside.
+            const FVector Way=(To-Here)*FVector(1,1,0),Off_=(Feet(*I)-Here)*FVector(1,1,0);const double Ahead=FMath::Clamp((Off_|Way)/FMath::Max(1.,Way.SizeSquared()),0.,1.);
+            const FVector Past=Off_-Way*Ahead;if(Ahead<=0||Off_.Size()>190||Past.Size()>82)continue;
+            const FVector Along=FVector(-Way.Y,Way.X,0).GetSafeNormal();Walk+=Along*((Along|Off_)>0?-1.5:1.5);
+        }
+        if(!There)R->AddMovementInput(Walk.GetSafeNormal2D(),float(.5*FMath::Min(1.,Much)));
+    }else if((InLine+=D)>Wavers)R->SaidReady=true;
+    // On the way it looks ahead. In the line it looks into the picture, and now and then at whoever stands beside it.
+    const float Straight=Lineup::Gate(this,R->CrewId).Look,Inner=R->LinePlace==2?1.f:-1.f;
+    const float Glance=FMath::SmoothStep(.55f,.9f,FMath::Sin(Phase*.9f+R->LinePlace*2.1f));
+    const FVector V=R->GetVelocity();const bool Going=!There&&V.Size2D()>45&&Off>55;
+    const FRotator Now=GetControlRotation();FRotator Want(Going?-3.f:-1.f,Going?float(V.Rotation().Yaw):Straight+Inner*(5+34*Glance),0);
+    const FRotator Turn=(Want-Now).GetNormalized();const float K=1-FMath::Exp(-D*(Going?7.f:3.4f));
+    FRotator New(FRotator::NormalizeAxis(Now.Pitch)+Turn.Pitch*K,Now.Yaw+FMath::Clamp(float(Turn.Yaw)*K,-260.f*D,260.f*D),0);New.Normalize();
+    SetControlRotation(New);R->FaceRotation(New,D);
+}
 void ACourierMind::Tick(float D){
     Super::Tick(D);
     auto* R=Cast<ARunner>(GetPawn());auto* Mode=GetWorld()->GetAuthGameMode<ARelayMode>();const auto* Map=UWalkMap::Of(this);
     if(!R||!Mode||!R->Active||!Map||!Map->Ready())return;
-    Phase+=D;Since+=D;Pain+=D;OnStage=Mode->Plans[FMath::Clamp(R->CrewId-1,0,ARaidState::Crews-1)].Stage;
+    Phase+=D;if(R->Waits()){Gather(R,*Map,D);return;}
+    Since+=D;Pain+=D;OnStage=Mode->Plans[FMath::Clamp(R->CrewId-1,0,ARaidState::Crews-1)].Stage;
     if((Next-=D)<=0){Look(R,Since);Think(R,Mode,*Map,Since);Since=0;Next=Dice.FRandRange(.11f,.17f);}
     // They need a lamp where everybody needs one. The hunters among them turn it off before they come close.
     if((LampWait-=D)<=0&&Site::Hospital){

@@ -30,7 +30,7 @@ inline int Paint(int i){return i==1?0x167878:i==2?0xE9AC37:0xE85123;}
 inline const TCHAR* Device(int i){return i==0?TEXT("CINDER"):i==1?TEXT("VESPERS"):i==3?TEXT("WREN"):TEXT("KNELL");}
 inline const TCHAR* Cue(int i){return i==0?TEXT("Cinder"):i==1?TEXT("Knell"):i==3?TEXT("Wren"):TEXT("Vespers");}
 inline int MaxMag(int i){ return i==0?24:i==1?6:i==3?30:8; }
-inline float Period(int i){return i==0?.128f:i==1?.74f:i==3?.064f:.57f;}
+inline float Period(int i){return i==0?.128f:i==1?.74f:i==3?.064f:1.05f;}
 inline const TCHAR* Optic(int i){return i==0?TEXT("HALO"):i==1?TEXT("SPLIT"):TEXT("NEEDLE");}
 inline FVector Exit(int i){if(Site::Hospital)return Site::Ways[i==1?0:1].At();return i==1?FVector(-1900,9300,0):FVector(9750,-7100,0);}
 inline FString Job(int i){

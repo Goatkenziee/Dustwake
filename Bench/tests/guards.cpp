@@ -9,8 +9,12 @@ static UWalkMap* Ground(Raid& R){auto* M=R.W->GetSubsystem<UWalkMap>();M->Finish
 static bool InWall(Raid& R,ASentry* S){const double T=S->Stand()*2,H=(T-46)*.5,G=S->Girth()*.82;
     return R.W->OverlapAnyTestByObjectType(S->Feet()+FVector(0,0,50+FMath::Max(G+1,H)),FQuat::Identity,FCollisionObjectQueryParams(ECC_WorldStatic),FCollisionShape::MakeCapsule(G,FMath::Max(G+1,H)-3),FCollisionQueryParams(NAME_None,false));}
 TEST(guards_stand_where_the_table_says){
-    Raid R(NM_ListenServer,true);Ground(R);R.Run(.5);auto L=R.Find<ASentry>();L.erase(std::remove_if(L.begin(),L.end(),[](ASentry* S){return S->Grade==4;}),L.end());EXPECT(L.size()==UE_ARRAY_COUNT(Site::Guards));std::string W;int Off=0,In=0;
-    for(size_t i=0;i<L.size();i++){const auto& P=Site::Guards[i];const FVector F=L[i]->Feet();if(FMath::Abs(F.Z-P.Z)>30||FVector::Dist2D(F,P.At())>260){Off++;W+=Text("%d is at %.0f %.0f %.0f instead of %.0f %.0f %.0f, ",int(i),F.X,F.Y,F.Z,P.X,P.Y,P.Z);}In+=InWall(R,L[i]);}
+    Raid R(NM_ListenServer,true);Ground(R);R.Run(.5);auto L=R.Find<ASentry>();L.erase(std::remove_if(L.begin(),L.end(),[](ASentry* S){return S->Grade==4;}),L.end());std::string W;int Off=0,In=0,Left=0;
+    // In the beginning nobody stands where a crew comes in: those posts are filled later. All others are taken, by exactly one each.
+    std::vector<int> Taken(UE_ARRAY_COUNT(Site::Guards));
+    for(size_t i=0;i<Taken.size();i++){const auto& P=Site::Guards[i];double Start=1e9;for(const auto& S:Site::Starts)Start=std::min(Start,FVector::Dist(S.At(),P.At()));Taken[i]=P.A<2&&Start<2300?1:0;Left+=Taken[i];}
+    W=Text("%d stand, %d posts are left out, ",int(L.size()),Left);EXPECT(L.size()+size_t(Left)==UE_ARRAY_COUNT(Site::Guards));EXPECT(Left>5&&Left<14);
+    for(size_t i=0;i<L.size();i++){const FVector F=L[i]->Feet();int Mine=-1;for(size_t k=0;k<Taken.size();k++)if(!Taken[k]&&FMath::Abs(F.Z-Site::Guards[k].Z)<=30&&FVector::Dist2D(F,Site::Guards[k].At())<=260){Mine=int(k);break;}if(Mine<0){Off++;W+=Text("%d at %.0f %.0f %.0f has no post, ",int(i),F.X,F.Y,F.Z);}else Taken[size_t(Mine)]=1;In+=InWall(R,L[i]);}
     EXPECT(Off==0);EXPECT(In==0);Note=W;
 }
 TEST(guards_patrol_without_touching_walls){

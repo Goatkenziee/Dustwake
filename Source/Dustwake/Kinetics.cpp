@@ -13,7 +13,7 @@ FVector ARunner::ViewOrigin() const
 void ARunner::Dodge_Implementation(FVector Direction)
 {
     auto* Move=GetCharacterMovement();
-    if(!Active||Fading>0||Helping.IsValid()||Heal>0||Tumble>0||RollCooldown>0||Skid>.21f||Stamina<24||Direction.ContainsNaN()||!Move->IsMovingOnGround())return;
+    if(!Active||Waits()||Fading>0||Helping.IsValid()||Heal>0||Tumble>0||RollCooldown>0||Skid>.21f||Stamina<24||Direction.ContainsNaN()||!Move->IsMovingOnGround())return;
     Direction=Direction.GetSafeNormal2D();
     if(Direction.IsNearlyZero())return;
     DodgeAxis=Direction;Tumble=.83f;RollCooldown=1.06f;Skid=0;Stamina-=24.f;

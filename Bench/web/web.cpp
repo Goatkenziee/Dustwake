@@ -99,7 +99,7 @@ WEB int dw_draw(){
             if(auto* S=Cast<UStaticMeshComponent>(P)){if(!S->GetStaticMesh())continue;const FTransform W=S->GetComponentTransform();if(!Hand&&FVector::Dist(W.GetLocation(),From)>12000)continue;Add(Asset(S->GetStaticMesh()),Paint(S),Flag,0,0,W);}
         }}
     if(Me&&Me->PlayerCameraManager){const auto& V=Me->PlayerCameraManager->View_;const FQuat Q=V.Rotation.Quaternion();float* e=Eye.data();auto v=[&](const FVector& p){*e++=float(p.X);*e++=float(p.Y);*e++=float(p.Z);};v(V.Location);v(Q.RotateVector(FVector(1,0,0)));v(Q.RotateVector(FVector(0,1,0)));v(Q.RotateVector(FVector(0,0,1)));*e++=V.FOV;*e++=V.bUseFirstPersonParameters?V.FirstPersonFOV:V.FOV;*e++=V.bUseFirstPersonParameters?V.FirstPersonScale:1.f;*e++=float(Game->W->Time_);
-        auto* R=Cast<ARunner>(Me->GetPawn());*e++=float(Me->Screen);*e++=R?float(R->Hp):0;*e++=R?float(R->Maximum):1;*e++=R&&R->Active?1:0;{const auto* r=Site::RoomAt(V.Location);*e++=r?float(r-Site::Rooms):-1.f;}}
+        auto* R=Cast<ARunner>(Me->GetPawn());*e++=float(Me->Screen);*e++=R?float(R->Hp):0;*e++=R?float(R->Maximum):1;*e++=R&&R->Active?1:0;{const auto* r=Site::RoomAt(V.Location);*e++=r?float(r-Site::Rooms):-1.f;}*e++=R&&R->Active&&R->Waits()?1:0;}
     return int(Draws.size()/20);
 }
 // Texts and shapes of the screen: 24 numbers each, the words behind each other in one string.
@@ -127,7 +127,7 @@ WEB int dw_sound(int Frames){
 }
 WEB void dw_enter(int Crew){if(auto* R=Me?Cast<ARunner>(Me->GetPawn()):nullptr)R->Enter(0,0,0,Crew,0,false);}
 // For pictures: puts the courier somewhere and turns the head.
-WEB void dw_place(float x,float y,float z,float Yaw,float Pitch){auto* R=Me?Cast<ARunner>(Me->GetPawn()):nullptr;if(!R)return;R->SetActorLocation(FVector(x,y,z));R->SetActorRotation(FRotator(0,Yaw,0));Me->SetControlRotation(FRotator(Pitch,Yaw,0));R->GetCharacterMovement()->Velocity=FVector::ZeroVector;}
+WEB void dw_place(float x,float y,float z,float Yaw,float Pitch){auto* R=Me?Cast<ARunner>(Me->GetPawn()):nullptr;if(!R)return;if(auto* S=ARaidState::Of(R);S&&R->Waits())S->Start(S->GetServerWorldTimeSeconds());R->Landed=9;R->SetActorLocation(FVector(x,y,z));R->SetActorRotation(FRotator(0,Yaw,0));Me->SetControlRotation(FRotator(Pitch,Yaw,0));R->GetCharacterMovement()->Velocity=FVector::ZeroVector;}
 WEB void dw_thumbs(int On){if(Me)Me->Thumbs=On!=0;}
 WEB void dw_pick(int n){if(Me){Me->WaitInput=0;Me->Pick(n);}}
 WEB void dw_page(int n){if(Me)Me->Page(n);}

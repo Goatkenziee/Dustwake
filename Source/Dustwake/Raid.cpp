@@ -4,6 +4,7 @@
 #include "Palette.h"
 #include "Site.h"
 #include "Mind.h"
+#include "Lineup.h"
 #include "Net/UnrealNetwork.h"
 #include "EngineUtils.h"
 #include "Kismet/GameplayStatics.h"
@@ -16,6 +17,7 @@ ARaidState* ARaidState::Of(const UObject* Asker){
 void ARaidState::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const{
     Super::GetLifetimeReplicatedProps(OutLifetimeProps);
     DOREPLIFETIME(ARaidState,Began);
+    DOREPLIFETIME(ARaidState,Sets);
     DOREPLIFETIME(ARaidState,First);
     DOREPLIFETIME(ARaidState,Shift);
     DOREPLIFETIME(ARaidState,Woken);
@@ -25,9 +27,13 @@ void ARaidState::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifeti
     DOREPLIFETIME(ARaidState,People);
 }
 void ARaidState::Clear(){
-    Began=-1;Woken=0;
+    Began=-1;Woken=0;Sets.Init(0.f,Crews);
     for(auto* List:{&Men,&Inside,&Home,&People})List->Init(0,Crews);
 }
+float ARaidState::ToGo(int32 Crew) const{
+    return Running()&&Sets.IsValidIndex(Crew-1)&&Sets[Crew-1]>0?FMath::Max(0.f,float(Sets[Crew-1]-GetServerWorldTimeSeconds())):0.f;
+}
+void ARaidState::Start(double When){Began=When;Sets.Init(float(When),Crews);ForceNetUpdate();}
 float ARaidState::Age() const{return Running()?FMath::Max(0.f,float(GetServerWorldTimeSeconds()-Began)):0.f;}
 float ARaidState::Left() const{return FMath::Max(0.f,Span-Age());}
 int32 ARaidState::Phase() const{
@@ -42,8 +48,6 @@ float ARaidState::OpensIn(int32 Way) const{
 bool ARaidState::Shut() const{return Site::Hospital&&Running()&&Age()>Doors;}
 
 // ---------------------------------------------------------------- the crews
-// The six corners of the old street where a crew steps out. The walk map moves each of them to firm ground nearby.
-static const FVector4 Corners[ARaidState::Crews]={{-10400,0,0,0},{-7600,-9700,0,60},{1500,-9900,0,95},{9800,-1500,0,180},{7700,9500,0,-120},{-6900,9600,0,-60}};
 bool ARelayMode::Seat(ARunner* R,int32 Wish,int32& Crew,FVector& Start,FRotator& Face){
     auto* S=ARaidState::Of(this);if(!S)return false;
     const bool Person=R->Person();
@@ -52,8 +56,10 @@ bool ARelayMode::Seat(ARunner* R,int32 Wish,int32& Crew,FVector& Start,FRotator&
     for(TActorIterator<ARunner> I(GetWorld());I;++I)if(*I!=R&&I->Active&&I->CrewId>=1&&I->CrewId<=ARaidState::Crews){In[I->CrewId-1]++;Humans[I->CrewId-1]+=I->Person();}
     if(!S->Running()){
         S->Clear();Fallen=0;if(!Site::Hospital)Came=false;S->Began=S->GetServerWorldTimeSeconds();S->First=uint8(FMath::RandRange(1,2));S->Shift=!Site::Hospital?0:uint8(FirstGate>=0?FirstGate%ARaidState::Crews:FMath::RandRange(0,ARaidState::Crews-1));FirstGate=-1;
+        // The clock starts when the crew has gathered, not while they still shake hands.
+        if(Person&&Gather>0)S->Start(S->Began+Gather);
         UE_LOG(LogTemp,Display,TEXT("RAID began first=%d shift=%d"),S->First,S->Shift);
-    }
+    }else if(const double Least=S->GetServerWorldTimeSeconds()+FMath::Min(Gather,Lineup::Joins);Person&&S->Age()<=0&&S->Began<Least)S->Start(Least);
     int32 Mine=Wish-1;
     if(Mine<0||Mine>=ARaidState::Crews||(Person?Humans[Mine]>=ARaidState::Seats:In[Mine]>=ARaidState::Seats)){
         // Nobody asked for a crew: people come together in threes, then the next crew begins.
@@ -74,7 +80,13 @@ bool ARelayMode::Seat(ARunner* R,int32 Wish,int32& Crew,FVector& Start,FRotator&
         if(Out){In[Mine]--;S->Men[Mine]--;Out->Destroy();}
     }
     Crew=Mine+1;S->Men[Mine]++;
-    if(Site::Hospital){
+    if(S->ToGo(Crew)>0&&(Person||Humans[Mine])){
+        // Side by side. People stand there at once, the computer's couriers come in from the side.
+        uint32 Held=0;for(TActorIterator<ARunner> I(GetWorld());I;++I)if(*I!=R&&I->Active&&I->CrewId==Crew)Held|=1u<<I->LinePlace;
+        R->LinePlace=0;while(R->LinePlace<3&&(Held>>R->LinePlace&1))R->LinePlace++;
+        FVector Floor=Lineup::Mark(this,Crew,R->LinePlace);if(!Person)Lineup::Wing(this,Crew,R->LinePlace,Floor);
+        Start=Floor+FVector(0,0,100);Face=FRotator(0,Lineup::Gate(this,Crew).Yaw,0);
+    }else if(Site::Hospital){
         const int32 Gate=(Mine+S->Shift)%Site::Gates;
         // The seat farthest from everybody who already stands there.
         const Site::FMark* Place=nullptr;double Room=-2;       // -2: when every seat is taken to the centimetre, the first one still counts
@@ -85,9 +97,9 @@ bool ARelayMode::Seat(ARunner* R,int32 Wish,int32& Crew,FVector& Start,FRotator&
         }
         Start=Place->At(100);Face=Place->Turn();
     }else{
-        const FVector4& C=Corners[Mine];Face=FRotator(0,C.W,0);
+        const auto C=Lineup::Gate(this,Crew);Face=FRotator(0,C.Yaw,0);
         const int32 n=In[Mine];
-        Start=FVector(C.X,C.Y,114)+Face.RotateVector(FVector(-90.*(n/2),220.*((n+1)/2)*(n%2?1:-1),0));
+        Start=C.Floor+FVector(0,0,114)+Face.RotateVector(FVector(-90.*(n/2),220.*((n+1)/2)*(n%2?1:-1),0));
         const auto* Map=UWalkMap::Of(this);
         if(Map&&Map->Ready()&&(Mine||n)){const int32 At=Map->At(Start-FVector(0,0,90),60);if(At>=0)Start=Map->Spot(At)+FVector(0,0,100);}
     }
@@ -102,7 +114,7 @@ void ARelayMode::CallCrews(int32 Ahead){
         if(i==0?Man<ARaidState::Full-1:true)Muster.Add(uint8(Crew+1));
     }
     Muster.StableSort([Ahead](uint8 A,uint8 B){return (A==Ahead+1)>(B==Ahead+1);});
-    MusterClock=0;
+    MusterClock=S->ToGo(Ahead+1)>0?.9f:0;
     // Every crew has its own way of doing this. Two are careful and leave with the first lift, two stay long, one or two come for the others.
     TArray<float> Kinds={.05f,.2f,.4f,.55f,.8f,.95f};
     for(int32 i=0;i<ARaidState::Crews;i++){
@@ -112,7 +124,7 @@ void ARelayMode::CallCrews(int32 Ahead){
 }
 void ARelayMode::Fill(float D){
     if(!Muster.Num()||(MusterClock-=D)>0)return;
-    auto* S=ARaidState::Of(this);const int32 Crew=Muster[0];Muster.RemoveAt(0);MusterClock=.22f;
+    auto* S=ARaidState::Of(this);const int32 Crew=Muster[0];Muster.RemoveAt(0);MusterClock=S&&S->ToGo(Crew)>0&&S->People[Crew-1]?1.35f:.22f;
     int32 In=0;for(TActorIterator<ARunner> I(GetWorld());I;++I)In+=I->Active&&I->CrewId==Crew;
     if(!S||In>=ARaidState::Full)return;
     ACourierMind::Send(GetWorld(),Crew,In);
@@ -140,7 +152,13 @@ void ARelayMode::Tick(float D){
         if(Was&&!I->Stage)I->Heard=FMath::Min(I->Heard,3.f);                       // the person is gone, so it goes home
     }
     if(S)for(int32 i=0;i<ARaidState::Crews;i++)if(S->Inside[i]!=In[i]||S->People[i]!=Humans[i]){S->Inside[i]=In[i];S->People[i]=Humans[i];S->ForceNetUpdate();}
-    if(Persons){WasActive=true;EmptyTicks=0;Fill(D);if(Bots)Reinforce(D);if(Glance)Loose();}
+    if(Persons){WasActive=true;EmptyTicks=0;Fill(D);if(Bots&&S&&S->Age()>0)Reinforce(D);if(Glance)Loose();}
+    // Everybody has said that they are ready. No reason to stand around any longer.
+    if(const double Soon=S?S->GetServerWorldTimeSeconds()+1.6:0;S&&S->Running()&&S->Began>Soon&&Persons){
+        bool All_=true;for(TActorIterator<ARunner> I(GetWorld());I;++I)if(I->Active&&I->CrewId>=1&&I->CrewId<=ARaidState::Crews&&Humans[I->CrewId-1])All_&=I->SaidReady;
+        for(const uint8 Crew:Muster)All_&=!Humans[Crew-1];
+        if(All_)S->Start(Soon);
+    }
     // Nobody is watching any more. The building is swept and filled again for the next run.
     if(!Persons&&(WasActive||All)&&++EmptyTicks>=2){
         WasActive=false;Muster.Reset();
@@ -210,7 +228,7 @@ void ARelayMode::Loose(){
 }
 void ARelayMode::Reinforce(float D){
     const auto* S=ARaidState::Of(this);const auto* Map=UWalkMap::Of(this);
-    if(!Site::Hospital||!S||!S->Running()||!Map||!Map->Ready()||(SendClock-=D)>0)return;
+    if(!Site::Hospital||!S||!S->Running()||S->Age()<75||!Map||!Map->Ready()||(SendClock-=D)>0)return;
     static constexpr int32 Many[]={24,26,32,38};static constexpr float Pause[]={14,12,7,5};
     const int32 Phase=S->Phase();SendClock=Pause[Phase]*FMath::FRandRange(.7f,1.3f);
     TArray<FVector> Held;for(TActorIterator<ASentry> I(GetWorld());I;++I)if(I->Hull>0&&I->Grade<4)Held.Add(I->Beat.IsZero()?I->GetActorLocation():I->Beat);

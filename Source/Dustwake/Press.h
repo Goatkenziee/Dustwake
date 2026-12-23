@@ -32,6 +32,7 @@ struct FPen
     UCanvas* Canvas=nullptr;
     UFont* Base=nullptr;                                // what the engine falls back on
     float S=1;
+    float Dim=1;                                        // how much of everything that follows is there already
     TArray<FCanvasUVTri> Tris;
     TArray<FWord> Words;
     // Y is the middle of the capital letters. Side: -1 the line starts at X, 0 X is its middle, 1 it ends there. The answer is its width.

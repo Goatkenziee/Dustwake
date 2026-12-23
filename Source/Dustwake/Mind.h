@@ -45,6 +45,8 @@ private:
     FVector Out=FVector::ZeroVector,Anchor=FVector::ZeroVector;     // the way it takes for a moment when nothing else helps, and where it last got on
     float Pinned=0,Made=400,Thin=0;int32 Tries=0;FVector Stood=FVector::ZeroVector,Gap=FVector::ZeroVector;
     bool Watched(const ARunner* R) const;
+    void Gather(ARunner* R,const UWalkMap& Map,float D);     // before the run: to its place in the line
+    float Waited=0,InLine=0,Wavers=0;bool There=false;       // how long it is on its way, how long it stands there, and how long it takes until it says that it is ready
     int32 Rounds=5,LastMag=0;
     bool Fast=false,Sights=false,Holding=false,OnStage=true,Crowd=false,Casting=false;    // Casting: it wants its friend on the chain
     TArray<TWeakObjectPtr<ABoxCache>> Barred;               // things it could not get to

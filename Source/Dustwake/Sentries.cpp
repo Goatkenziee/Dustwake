@@ -23,7 +23,7 @@ void ASentry::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeP
     DOREPLIFETIME(ASentry,Mind);DOREPLIFETIME(ASentry,Hollow);
     DOREPLIFETIME(ASentry,Plume);DOREPLIFETIME(ASentry,Chasing);DOREPLIFETIME(ASentry,TargetPoint);
     DOREPLIFETIME(ASentry,Grade);DOREPLIFETIME(ASentry,Hull);DOREPLIFETIME(ASentry,Charge);DOREPLIFETIME(ASentry,Jam);
-    DOREPLIFETIME(ASentry,Mode);DOREPLIFETIME(ASentry,Volley);
+    DOREPLIFETIME(ASentry,Mode);DOREPLIFETIME(ASentry,Volley);DOREPLIFETIME(ASentry,Sure);
 }
 void ASentry::BeginPlay(){
     using namespace DW;
@@ -45,7 +45,7 @@ void ASentry::Listen(FVector At,float Radius){
 }
 void ASentry::Strike(ARunner* Source,float HowMuch){
     if(!HasAuthority()||Hull<=0)return;
-    Listen(Source->GetActorLocation(),25000);Hull=FMath::Max(0.f,Hull-HowMuch);
+    Listen(Source->GetActorLocation(),25000);Hunch=1;Hull=FMath::Max(0.f,Hull-HowMuch);
     if(Hull>0)Drift*=.63;
     if(Grade==3&&Hull>0&&Hull<=540&&!Rage){
         Rage=true;Spark(GetActorLocation(),Source->GetActorLocation(),3);
@@ -212,6 +212,22 @@ void ASentry::Tick(float D)
     if(HasAuthority())Pursue(D);
 }
 
+// One at the beginning of a run, nothing any more after two and a half minutes.
+float ASentry::Drowsy() const{const auto* S=Site::Hospital?ARaidState::Of(this):nullptr;return S&&S->Running()?1-FMath::SmoothStep(60.f,150.f,S->Age()):0.f;}
+// Far away it takes longer. Whoever runs, shoots or carries a lamp is recognised sooner, whoever ducks or stands behind its back much later. After a noise it is awake.
+float ASentry::Takes(const ARunner* Who,float Gap) const{
+    if(const auto* Mode_=GetWorld()->GetAuthGameMode<ARelayMode>();Mode_&&Mode_->Keen)return .001f;
+    float T=.16f+Gap*.00062f;const double Fast=Who->GetVelocity().Size2D();
+    if(Fast>430)T*=.5f;else if(Fast<60)T*=1.3f;
+    if(Who->RecentShot>0)T*=.3f;
+    if(Who->bIsCrouched)T*=1.8f;
+    if(Who->LampOn)T*=.7f;
+    if(Gap>280&&(GetActorForwardVector()|(Who->GetActorLocation()-GetActorLocation()).GetSafeNormal2D())<-.15)T*=2.4f;
+    if(Seek>0||Heard>0)T*=.36f;
+    // The building wakes slowly. What the computer's couriers do meanwhile hardly disturbs it.
+    T*=1+.8f*Drowsy()*(Who->Alias?3:1);
+    return FMath::Max(.12f,Grade>=2?T*.8f:T);
+}
 void ASentry::Pursue(float D)
 {
     Wait-=D;TollWait-=D;Heard-=D;SearchDelay-=D;
@@ -221,23 +237,35 @@ void ASentry::Pursue(float D)
     const FVector Lookout=Rig?Rig->Core():P;
     ARunner* Victim=nullptr;float Best=Queen?5400:4700;
     // Ten looks around in a second are enough for anybody. In between it keeps its eyes on whom it saw last.
-    LookClock-=D;const bool Look_=LookClock<=0;
+    LookClock-=D;const bool Look_=LookClock<=0;const float Slow_=Look_?Drowsy():0;
     if(Look_)LookClock=FMath::Max(0.f,LookClock+.1f);
     else if(auto* R=Eyed.Get();R&&R->Active&&R->Fading<=0){Victim=R;Best=FVector::Dist(P,R->GetActorLocation());}
     if(Look_)for(TActorIterator<ARunner> I(GetWorld());I;++I){
-        if(!I->Active||I->Fading>0||(!Stage&&I->Alias))continue;
+        if(!I->Active||I->Fading>0||(!Stage&&I->Alias)||I->Waits())continue;
         float Gap=FVector::Dist(P,I->GetActorLocation());
         if(I->FastRun&&Gap<2510)Listen(I->GetActorLocation(),2510);
-        float Reach=Queen?4200.f:Heard>0?4100.f:I->bIsCrouched?1150.f:2150.f+Grade*490.f;
+        float Reach=Queen?4200.f:Heard>0?3000.f+Grade*300.f:I->bIsCrouched?1150.f:2150.f+Grade*490.f;
         // A lamp is seen from far away. Without one a dark room hides whoever stands in it.
         if(I->LampOn)Reach=FMath::Max(Reach*1.34f,I->bIsCrouched?2150.f:0.f);
         else if(const auto* In=Site::Hospital&&Heard<=0?Site::RoomAt(I->GetActorLocation()):nullptr;In&&In->Dark)Reach*=.58f;
+        if(!Queen&&Heard<=0)Reach*=1-.25f*Slow_;
         if(Gap>Best||Gap>Reach)continue;
         FHitResult H;
         if(GetWorld()->LineTraceSingleByChannel(H,Lookout,I->GetActorLocation(),ECC_Visibility,FCollisionQueryParams(NAME_None,false,this))&&H.GetActor()!=*I)continue;
         Best=Gap;Victim=*I;
     }
     if(Look_)Eyed=Victim;
+    ARunner* Doubtful=nullptr;
+    if(Victim&&!Chasing&&Hunch<1){
+        Hunch=FMath::Min(1.f,Hunch+D/Takes(Victim,Best));Glimpse=Victim->GetActorLocation();
+        if(!Wondered&&Hunch>.22f&&Hunch<.8f){Wondered=true;Spark(P,Glimpse,6);}
+        if(Hunch<1){if(Hunch>.22f)Doubtful=Victim;Victim=nullptr;}
+    }else if(!Victim){
+        // Gone again. If it was half sure it walks over and looks.
+        if(Hunch>.5f&&Hunch<1&&Seek<=0&&!Chasing){NoisePoint=Glimpse;Seek=17;Looks=2+(Hunch>.75f);Pause=.8f;HasMark=false;}
+        Hunch=FMath::Max(0.f,(Chasing?FMath::Min(Hunch,.9f):Hunch)-D*.2f);if(Hunch<=0)Wondered=false;
+    }
+    if(const uint8 Now=uint8(FMath::CeilToInt32(Hunch*20)*10);Now!=Sure)Sure=Now;
     if(Victim){
         if(!Chasing&&SearchDelay<=0){
             Spark(P,Victim->GetActorLocation(),3);
@@ -295,9 +323,9 @@ void ASentry::Pursue(float D)
             }
         }
     }
-    Move(D,Victim,Best);
+    Move(D,Victim,Best,Doubtful);
 }
-void ASentry::Move(float D,ARunner* Victim,float Gap)
+void ASentry::Move(float D,ARunner* Victim,float Gap,const ARunner* Doubtful)
 {
     const bool Queen=Grade==3,Busy=Plume>0||Charge>0||Volley>0;
     const FVector Here=Feet();
@@ -347,6 +375,8 @@ void ASentry::Move(float D,ARunner* Victim,float Gap)
             }
             // Standing still it lets its head go round.
             if(V.IsNearlyZero())Look=FRotator(0,GetActorRotation().Yaw+FMath::Sin(Phase*.61)*(Alert?70:24),0).Vector();
+            // Is there somebody? It stands and stares.
+            if(Doubtful){Look=Doubtful->GetActorLocation()-FVector(0,0,90)-Here;V*=Alert?.45:0;}
         }
         if(Busy)V*=.12;
         // Nobody stands inside anybody.

@@ -138,21 +138,22 @@ TEST(stuck_between_two_fights){
     Note+=Text(", at the other one %.0f s later",Late);EXPECT(Late<34);
 }
 // Nothing left to do but wait for the first lift: it picks one place near it and walks there.
-TEST(stuck_on_the_way_to_the_first_lift){
-    double Worst=1e9;std::string Tale;
-    for(const FVector& From:{FVector(-225,-2075,480),FVector(-5025,125,480),FVector(-1225,2825,0),FVector(-7875,-1750,0)}){
-        Raid R(NM_ListenServer,true,TEXT("?Bots=0"));R.Run(.1);UWalkMap::Of(R.Mode)->Finish();FMath::RandInit(3);
-        for(auto* G:R.Find<ASentry>())G->Destroy();for(auto* C:R.Find<ABoxCache>())C->Destroy();
-        R.Join(true);R.Man(0)->Enter(0,0,0,1,0,false);R.Man(0)->Maximum=R.Man(0)->Hp=2000000000;
-        auto* M=ACourierMind::Send(R.W,3,0);auto* B=Cast<ARunner>(M->GetPawn());R.Mode->Plans[2].Patience=99999;R.Mode->Plans[2].Temper=.3f;
-        B->SetActorLocation(From+FVector(0,0,97));R.Man(0)->SetActorLocation(FVector(-8090,-2870,580));
-        if(auto* C=ARaidState::Of(R.W))C->First=2;
-        double Walked=0;FVector Was=B->GetActorLocation();int Goals=0;FVector G=M->Goal;
-        for(int k=0;k<30;k++){R.Run(.5,.05);const FVector A=B->GetActorLocation();Walked+=FVector::Dist2D(A,Was);Was=A;if(FVector::Dist2D(G,M->Goal)>60){Goals++;G=M->Goal;}}
-        const double Got=FVector::Dist2D(Was,From);Tale+=Text(" %.0f m away after %.0f m on foot, %d goals;",Got/100,Walked/100,Goals);Worst=std::min(Worst,Got);
-    }
-    Note=Text("15 s:%s",Tale.c_str());EXPECT(Worst>1800);
+static void Early(const FVector& From,std::string& Note){
+    Raid R(NM_ListenServer,true,TEXT("?Bots=0"));R.Run(.1);auto* Map=UWalkMap::Of(R.Mode);Map->Finish();FMath::RandInit(3);
+    for(auto* G:R.Find<ASentry>())G->Destroy();for(auto* C:R.Find<ABoxCache>())C->Destroy();
+    R.Join(true);R.Man(0)->Enter(0,0,0,1,0,false);R.Man(0)->Maximum=R.Man(0)->Hp=2000000000;
+    auto* M=ACourierMind::Send(R.W,3,0);auto* B=Cast<ARunner>(M->GetPawn());R.Mode->Plans[2].Patience=99999;R.Mode->Plans[2].Temper=.3f;
+    B->SetActorLocation(From+FVector(0,0,97));R.Man(0)->SetActorLocation(FVector(-8090,-2870,580));R.W->Time_+=200;
+    if(auto* C=ARaidState::Of(R.W))C->First=2;
+    double Walked=0;FVector Was=B->GetActorLocation();int Goals=0;R.Run(.5,.05);FVector G=M->Goal;const double Whole=Map->Far(From,G);
+    for(int k=0;k<30;k++){R.Run(.5,.05);const FVector A=B->GetActorLocation();Walked+=FVector::Dist2D(A,Was);Was=A;if(FVector::Dist2D(G,M->Goal)>60){Goals++;G=M->Goal;}}
+    const double Rest=Map->Far(Was-FVector(0,0,97),G);
+    Note=Text("the lift place is %.0f m on foot, %.0f m are left after 15 s and %.0f m of walking, %d other goals",Whole/100,Rest/100,Walked/100,Goals);EXPECT(Goals<2);EXPECT(Rest<400||Whole-Rest>2600);
 }
+TEST(stuck_on_the_way_to_the_first_lift_a){Early(FVector(-225,-2075,480),Note);}
+TEST(stuck_on_the_way_to_the_first_lift_b){Early(FVector(-5025,125,480),Note);}
+TEST(stuck_on_the_way_to_the_first_lift_c){Early(FVector(-1225,2825,0),Note);}
+TEST(stuck_on_the_way_to_the_first_lift_d){Early(FVector(-7875,-1750,0),Note);}
 // Behind the wall of the nursery there is nothing: no floor of its own, no way out. A person and a computer courier have to come back from there.
 TEST(stuck_behind_a_wall_comes_back){
     Raid R(NM_ListenServer,true,TEXT("?Bots=0"));R.Run(.1);UWalkMap::Of(R.Mode)->Finish();auto* P=R.Join(true);R.Run(.6);P->Pick(0);R.Run(.8);auto* M=R.Man(0);

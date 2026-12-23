@@ -19,6 +19,7 @@ struct Raid{
     ARelayPilot* Join(bool Local=false);
     ARunner* Man(int i)const{return Cast<ARunner>(Pilots[size_t(i)]->GetPawn());}
     void Run(double Seconds,double Step=1/30.);
+    void Press(ARelayPilot* P,const FKey& K);void Release(ARelayPilot* P,const FKey& K);
     template<class F> bool Until(double Seconds,F&& f,double Step=1/30.){for(double t=0;t<Seconds;t+=Step){W->Tick_(float(Step));if(f())return true;}return false;}
     template<class T> std::vector<T*> Find()const{std::vector<T*> L;for(TActorIterator<T> i(W);i;++i)L.push_back(*i);return L;}
 };

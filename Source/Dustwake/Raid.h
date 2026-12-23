@@ -25,6 +25,7 @@ struct FCrewPlan
         Hunt=At;Trail=20;
     }
     bool Stage=true;                                        // a person is near enough to watch
+    double Free=-99;                                        // until then the mates of a person shoot at whatever they like. It begins when the person shoots or one of them is hurt
     int32 Way=0;                                            // the lift they are going for, 0 while they are still searching
     FVector Contact=FVector::ZeroVector;                    // where one of them last saw an enemy
     float Told=99;                                          // how long ago that was
@@ -42,6 +43,7 @@ public:
     void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& Out) const override;
 
     UPROPERTY(Replicated) double Began=-1;                  // server time when the first one went in. Below zero: nobody is in there
+    UPROPERTY(Replicated) TArray<float> Sets;               // per crew: server time at which it sets off. Until then it stands at its gate, see Lineup.h
     UPROPERTY(Replicated) uint8 First=1;                    // the way out that wakes first
     UPROPERTY(Replicated) uint8 Shift=0;                    // which gate the first crew got
     UPROPERTY(Replicated) float Woken=0;                    // seconds the bells came early, because somebody was loud in the wrong place
@@ -51,6 +53,8 @@ public:
     UPROPERTY(Replicated) TArray<uint8> People;             // how many of those inside are people
 
     bool Running() const {return Began>=0;}
+    float ToGo(int32 Crew) const;                           // seconds until this crew sets off, zero when it is on its way
+    void Start(double When);                                // everybody sets off then
     float Age() const;                                      // seconds since the run began
     float Left() const;                                     // seconds until it is over
     int32 Phase() const;                                    // 0 quiet, 1 one way out, 2 the bells, 3 last call

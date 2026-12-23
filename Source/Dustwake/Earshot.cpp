@@ -1,4 +1,5 @@
 #include "Earshot.h"
+#include "Lineup.h"
 #include "Chain.h"
 #include "Relay.h"
 #include "Arsenal.h"
@@ -23,6 +24,7 @@ struct FSounds
     struct FHunter{uint32 Drone=0,Hum=0,Wheel=0,Note=0,String[6]={};double Next=0,Scratch=0;int32 At=0;uint8 Act=255;};TMap<TWeakObjectPtr<const ASentry>,FHunter> Songs;
     struct FHands{const void* Box=nullptr;double Next=0;};TMap<TWeakObjectPtr<const ARunner>,FHands> Hands;
     double Now=0,Slow=0,Life=6,Fear=40,Bell=0,Loud=-99,Puff=0,Cry=0,Alarm=0,Song=0;float Under=0;bool Eyed=false;
+    int32 Set=0,Count=-1;                               // in the line at the gate: how many mates are ready, and the last second that was counted
     struct FRun{uint32 Id=0;FVector A,B;double T=0,Span=1;} Air;
     bool Inside=false;
 };
@@ -271,6 +273,10 @@ bool Spark(ASentry* Who,int32 Type,const FVector& From,const FVector& To){
         return true;
     }
     if(Type==4){H->Any(TorchStart,&From,T(1.02f,2300,Who->Grade==3?.76f:.95f));return true;}
+    if(Type==6){                                             // it has heard or seen something and stops: cloth, metal, a breath through the mask
+        if(Big)H->Any(BellServo,&From,T(.5f,1900,1.15f));else{H->Any(Rattle,&From,T(1.3f,1100,.72f*V));H->Any(HostTurn,&From,T(.42f,1500,V*.86f,.12f));}
+        return true;
+    }
     H->Any(ReedShot,&From,T(Big?.9f:.72f,2300,Big?.62f:.80f,0,FTone::Guns));H->Any(ReedHall,&From,T(.5f,2200,.8f,.005f,FTone::Guns));
     if(Far(H,From)>2200)H->Any(ReedFar,&From,T(2.f,10000,.8f,0,FTone::Guns));
     const FVector Way=(To-From).GetSafeNormal(),E=H->Ear();const double Along=(E-From)|Way,Long=FVector::Dist(From,To);
@@ -398,6 +404,13 @@ void Tick(ARelayPilot* Me,float D){
     if(S.Heart){H->Set(S.Heart,FMath::Max(.0001f,Weak*.9f),.92f+.30f*Weak);if(Weak<=.02f){H->End(S.Heart,1.2f);S.Heart=0;}}
     if(R->Carried&&!S.Jar){FTone T(.34f,260);T.Loop=true;T.In=.8f;T.Wet=.2f;S.Jar=H->Play(JarHum.First,nullptr,T);}
     if(!R->Carried&&S.Jar){H->End(S.Jar,.4f);S.Jar=0;}
+    // In the line at the gate a radio clicks for every mate who is ready, and the last three seconds are counted.
+    if(const float Left=Lineup::Left(R);Left>0){
+        int32 Set=0;for(TActorIterator<ARunner> I(World);I;++I)Set+=*I!=R&&I->Active&&I->CrewId==R->CrewId&&I->SaidReady;
+        if(Set>S.Set)H->Any(RadioOpen,nullptr,FTone(.30f,900,Vary(.06f),0,FTone::Own));
+        const int32 Count=FMath::CeilToInt32(Left);if(Count!=S.Count&&Count<=3)H->Any(UiMove,nullptr,FTone(.8f,900,1,0,FTone::Own));
+        S.Set=Set;S.Count=Count;
+    }else if(S.Count>0){S.Count=-1;S.Set=0;H->Any(RadioClose,nullptr,FTone(.34f,900,1,0,FTone::Own));}
     // The gun comes up to the eye and goes down again: straps and sleeves.
     if(R->Aiming!=S.Eyed){S.Eyed=R->Aiming;H->Any(S.Eyed?Raise:Lower,nullptr,FTone(S.Eyed?.55f:.42f,900,Vary(.04f)));}
     // The shoulder lamp loses its current when a machine of the Choir is near. That is heard, too.

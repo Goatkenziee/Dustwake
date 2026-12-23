@@ -62,6 +62,7 @@ bool ARunner::PickPoint(bool Hook,FVector& Out,FVector* Lip) const {
     return H.ImpactNormal.Z>.68&&Safe(H.ImpactPoint,FVector(Wall.X,Wall.Y,H.ImpactPoint.Z));
 }
 void ARunner::Reel_Implementation(bool Hook){
+    if(Waits())return;
     if(Hook){Throw();return;}
     // Without the chain: a hand on the edge, and over it.
     if(!Active||Fading||Roped()||IsRolling()||Helping.IsValid()||Skid>0||Heal||bIsCrouched||!GetCharacterMovement()->IsMovingOnGround())return;

@@ -5,11 +5,13 @@
 #include "Vielle.h"
 #include "Haul.h"
 #include "Mind.h"
+#include "Lineup.h"
 #include "Walk.h"
 #include "Airwave.h"
 #include "Chain.h"
 #include "Reclaim.h"
 #include "Engine/Canvas.h"
+#include "CollisionQueryParams.h"
 #include "Engine/Font.h"
 #include "Camera/PlayerCameraManager.h"
 // What a courier sees while in there. The building is the picture, so this stays thin: signs at the edges, one line under the crosshair,
@@ -57,6 +59,7 @@ struct FSheet
     }
 
     void Draw();
+    void Line();
     void Start();
     void Edges();
     void Compass(float Alpha);
@@ -66,6 +69,7 @@ struct FSheet
     void Mark(const FVector& Where,int32 Sign,const FString& Name,const FString& Small,const FLinearColor& C,bool Edge=false);
     void Aim();
     void Blows();
+    void Watched();
     void Vital(float Alpha);
     void Crew();
     void Gun();
@@ -285,6 +289,25 @@ void FSheet::Blows(){
         const float Far=138-14*Ease(B.Age*6);
         Pen.Ring(W*.5f,H*.5f,Far-2,Far+11,Turn-Half-.02f,Turn+Half+.02f,FLinearColor(0,0,0,.35f*A));
         Pen.Ring(W*.5f,H*.5f,Far,Far+9,Turn-Half,Turn+Half,Tone(Red,.92f*A));
+    }
+}
+// Somebody is looking this way and is not sure yet. An arc on that side fills while it makes up its mind, and turns red when it has.
+void FSheet::Watched(){
+    struct FLook{float Sure,Turn;bool Seen;};FLook Most[3]={};int32 N=0;
+    for(TActorIterator<ASentry> I(R->GetWorld());I;++I){
+        if(I->Hull<=0||I->Sure<20||I->Jam>0||I->Grade==4)continue;
+        const FVector P=I->GetActorLocation();if(FVector::Dist(P,At)>4600)continue;
+        if(R->HasAuthority()?I->Eyed.Get()!=R:R->GetWorld()->LineTraceTestByObjectType(P+FVector(0,0,60),Cam,FCollisionObjectQueryParams(ECC_WorldStatic),FCollisionQueryParams(NAME_None,false)))continue;
+        FLook L{I->Sure/200.f,float(FRotator::NormalizeAxis((P-At).Rotation().Yaw-Eye.Yaw)),I->Chasing};
+        for(int32 k=0;k<3;k++)if(k>=N||L.Sure>Most[k].Sure){Swap(L,Most[k]);if(k>=N){N=k+1;break;}}
+        // Over its head the same thing small, where one looks anyway.
+        if(!I->Chasing){float U,V;if(Spot(P+FVector(0,0,I->Grade==3?400:I->Grade==2?255:118),U,V)){Pen.Ring(U,V,5.5f,10.5f,0,2*PI,Tone(Dark,.55f));Pen.Ring(U,V,7,9.5f,0,2*PI*I->Sure/200.f,Tone(Amber,.95f));}}
+    }
+    for(int32 k=0;k<N;k++){
+        const auto& L=Most[k];if(L.Seen)continue;
+        const float Turn=FMath::DegreesToRadians(L.Turn),Half=.30f,A=FMath::Clamp(L.Sure*2.4f,0.f,1.f),In=104,Out=112;
+        Pen.Ring(W*.5f,H*.5f,In-1.5f,Out+1.5f,Turn-Half-.012f,Turn+Half+.012f,Tone(Dark,.42f*A));
+        Pen.Ring(W*.5f,H*.5f,In,Out,Turn-Half*L.Sure,Turn+Half*L.Sure,Tone(L.Sure>.75f?Red:Amber,.95f*A));
     }
 }
 void FSheet::Vital(float Alpha){
@@ -579,15 +602,61 @@ void FSheet::Plan(){
     }
     Person(At,Eye.Yaw,Tone(0xFFFFFF),10);
 }
+static const TCHAR* Carries(int32 Id){
+    static const TCHAR* const Names[]={TEXT("CINDER"),TEXT("VESPERS"),TEXT("KNELL"),TEXT("TIMMY II"),TEXT("WREN"),TEXT("RUSH-9"),TEXT("OXIDE")};return Names[FMath::Clamp(Id,0,6)];
+}
+// Before the run: the crew in front of the camera. Who they are, what they carry, whether they are ready, and where they are about to go.
+void FSheet::Line(){
+    const float Left=Lineup::Left(R),Age=R->Standing,Out=FMath::Clamp(Left/Lineup::Dims,0.f,1.f),A=Ease((Age-.55f)/.8f)*Out;
+    Pen.Bar(0,0,W,H,Tone(0x020303,FMath::Max(1-Ease((Age-.1f)/1.1f),1-Out)));
+    Pen.Fade(0,0,W,H*.24f,Tone(Dark,.84f*A),Tone(Dark,0),true);Pen.Fade(0,H*.70f,W,H*.30f,Tone(Dark,0),Tone(Dark,.94f*A),true);
+    const auto& Ours=Post::Of(R->CrewId);const float Top=54;
+    Pen.Bar(44,Top-20,5,66,Tone(Ours.Color,A));Pen.Say(Ours.Name,62,Top,40,Tone(Bone,A),Heavy,-1,.03f);Pen.Say(Ours.Motto,62,Top+36,18,Tone(Muted,A),Typed);
+    const auto* In=Site::Hospital?Site::RoomAt(At):nullptr;
+    Pen.Say(In?Nice(In->Name).ToUpper():FString(TEXT("THE DISTRICT")),Rx,Top,30,Tone(Amber,A),Strong,1,.06f);
+    const float B=A*Ease((Age-1.6f)/.8f);
+    Pen.Say(Site::Hospital?TEXT("Six crews go in tonight."):TEXT("Six crews go out tonight."),Rx,Top+34,17,Tone(Bone,B),Typed,1);
+    Pen.Wrap(Front::Task(R->ContractId),Rx,Top+62,17,22,270,Tone(Muted,B),Typed,1);
+    // Everybody under their own feet. The computer is called what it is.
+    const float Unit=W*.5f/Lens,Y=H-(Thumbs?150:128);int32 Here=0;bool All=true;
+    for(TActorIterator<ARunner> I(R->GetWorld());I;++I){
+        if(!I->Active||I->CrewId!=R->CrewId)continue;
+        Here++;const bool Self=*I==R;if(!Self)All&=I->SaidReady;
+        const FVector To=Eye.UnrotateVector(I->GetActorLocation()-Cam);if(To.X<40)continue;
+        const float U=W*.5f+float(To.Y/To.X)*Unit,C=A*(1-FMath::SmoothStep(W*.40f,W*.48f,FMath::Abs(U-W*.5f)));if(C<=.01f)continue;
+        const FString Name=I->Alias?FString(ACourierMind::Name(I->Alias)):Self?FString(TEXT("YOU")):I->GetPlayerState()?I->GetPlayerState()->GetPlayerName().ToUpper():FString(TEXT("MATE"));
+        Pen.Say(Name,U,Y,28,Tone(Self?Amber:Bone,C),Strong,0,.04f);Pen.Say(Carries(I->GunId()),U,Y+25,17,Tone(Bone,.72f*C),Plain,0,.06f);
+        if(I->Alias)Pen.Say(TEXT("COMPUTER"),U,Y-25,13,Tone(Muted,.85f*C),Plain,0,.16f);
+        const bool Set=I->SaidReady;const FString Word=Set?TEXT("READY"):I->Alias?TEXT("COMING IN"):TEXT("NOT READY");const float Long=Wide(Word,16,Strong,.10f);
+        Pen.Diamond(U-Long*.5f-13,Y+50,5,Set?0:1.4f,Tone(Set?Verdigris:Muted,C));Pen.Say(Word,U+3,Y+50,16,Tone(Set?Verdigris:Muted,C),Strong,0,.10f);
+    }
+    // The clock in the middle, and what one can do until it has run down.
+    const int32 Many=FMath::CeilToInt32(Left);const float Beat=Many-Left,Big=Left<3.5f?1+.18f*FMath::Square(1-FMath::Min(1.f,Beat*2.6f)):1;
+    Pen.Say(TEXT("SETTING OFF IN"),W*.5f,Top-14,15,Tone(Muted,A),Strong,0,.16f);Pen.Say(FString::FromInt(Many),W*.5f,Top+22,46*Big,Tone(Left<3.5f?Amber:Bone,A),Heavy,0);
+    if(!Thumbs){
+        float X=W*.5f-(R->SaidReady?150:200);const float V=H-30;
+        if(!R->SaidReady){X+=Cap(Key(TEXT("E"),TEXT("A")),X,V,A)+9;X+=Pen.Say(TEXT("READY"),X,V,17,Tone(Bone,A),Plain,-1,.05f)+30;}
+        else if(!All||Here<ARaidState::Full)X+=Pen.Say(TEXT("WAITING FOR THE OTHERS"),X,V,16,Tone(Verdigris,A),Plain,-1,.05f)+30;
+        X+=Cap(Key(TEXT("1 - 7"),TEXT("Y")),X,V,A)+9;X+=Pen.Say(TEXT("ANOTHER GUN"),X,V,17,Tone(Bone,A),Plain,-1,.05f)+30;
+        X+=Cap(Key(TEXT("ESC"),TEXT("B")),X,V,A)+9;Pen.Say(TEXT("GO HOME"),X,V,17,Tone(Bone,A),Plain,-1,.05f);
+    }
+    else if(!R->SaidReady)Pen.Say(TEXT("TAP WHEN YOU ARE READY"),W*.5f,H-30,18,Tone(Bone,A),Strong,0,.05f);
+    else if(!All||Here<ARaidState::Full)Pen.Say(TEXT("WAITING FOR THE OTHERS"),W*.5f,H-30,17,Tone(Verdigris,A),Plain,0,.05f);
+    Pen.Flush();
+}
 void FSheet::Draw(){
     Start();
     if(Me->ShowMap&&R->Fading<=0){Plan();Compass(1);Times();Vital(1);Pen.Flush();return;}
-    Edges();Blows();
+    // The first seconds: out of the dark, and then one thing after the other instead of everything at once.
+    const float Since=R->Landed;auto From=[Since](float When){return Since>7?1.f:Ease((Since-When)/.9f);};
+    if(Since<1.8f)Pen.Bar(0,0,W,H,Tone(0x020303,1-Ease((Since-.12f)/1.6f)));
+    Edges();Blows();if(!Me->ShowMap&&!Me->ShowBag&&R->Fading<=0)Watched();
     if(Me->ShowBag&&R->Fading<=0){Compass(1);Times();Bag();Pen.Flush();return;}
     const bool Down=R->Fading>0;
-    World();Aim();Compass(R->Zoom?.45f:1);Times();Boss();
-    if(!Down){Contract();Vital(1);Gun();Found();Search();}
-    Crew();Prompt();Fallen();Telegram();Hints();
+    Pen.Dim=From(1.f);World();Aim();
+    Pen.Dim=From(2.6f);Compass(R->Zoom?.45f:1);Times();Pen.Dim=1;Boss();
+    if(!Down){Pen.Dim=From(3.2f);Contract();Pen.Dim=From(1.7f);Vital(1);Gun();Pen.Dim=1;Found();Search();}
+    Pen.Dim=From(2.1f);Crew();Pen.Dim=1;Prompt();Fallen();Telegram();Pen.Dim=From(4.f);Hints();Pen.Dim=1;
     Pen.Flush();
 }
 }
@@ -602,5 +671,6 @@ void ARelayHUD::Field(ARunner* R){
     Sheet.Cam=Camera->GetCameraLocation();Sheet.Eye=Camera->GetCameraRotation();Sheet.Lens=FMath::Tan(FMath::DegreesToRadians(.5f*Camera->GetFOVAngle()));Sheet.At=R->GetActorLocation();
     // The long rifle's tube lies under everything else.
     if(R->GunId()==2&&!R->ThirdPerson&&R->Feel.ViewAim>.86f&&!R->IsRolling()&&!Pilot->ShowMap)Scope(FMath::SmoothStep(.86f,.98f,R->Feel.ViewAim));
-    Sheet.Draw();Face->Last=Now;
+    if(R->Waits())Sheet.Line();else Sheet.Draw();
+    Face->Last=Now;
 }

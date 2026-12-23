@@ -25,10 +25,10 @@ TEST(lamp_gives_you_away){
     // The same guard, the same distance, the same corridor. Only the lamp is different.
     for(bool On:{false,true}){
         Raid R(NM_ListenServer,true);auto* P=R.Join(true);R.Run(.6);P->Pick(0);R.Run(.8);auto* M=R.Man(0);
-        for(TActorIterator<ASentry> I(R.W);I;++I)I->Hull=0;
+        for(TActorIterator<ASentry> I(R.W);I;++I)I->Hull=0;R.W->Time_+=200;                       // the building is awake
         M->SetActorLocation(FVector(-6300,0,96));P->SetControlRotation(FRotator(0,0,0));
         auto* G=R.Mode->Post(FVector(-6300+2480,0,0),180,0,0,false);EXPECT(G!=nullptr);
-        if(On)M->Act(6);R.Run(1.2);
+        if(On)M->Act(6);for(int k=0;k<30&&!G->Chasing;k++){G->Pause=9;G->HasMark=false;R.Run(.1);}
         Note=On?"lit":"unlit";EXPECT(G->Chasing==On);
     }
 }
