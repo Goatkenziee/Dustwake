@@ -72,6 +72,7 @@ struct Forge {
     double clock() const { return omp_get_wtime() - t0; }
     int part(const string& n, Pose joint = Pose(), V axis = V(1, 0, 0), float travel = 0, float angle = 0) { Part p; p.name = n; p.joint = joint; p.seats = {joint}; p.axis = axis; p.travel = travel; p.angle = angle; parts.push_back(p); return int(parts.size()) - 1; }
     Piece& add(int part, const string& n, V lo, V hi, float cell, Fn base) { Piece p; p.name = n; p.part = part; p.lo = lo; p.hi = hi; p.cell = cell; V d = hi - lo; p.solid = min(d.x, min(d.y, d.z)) > 1.2f; p.base = p.fine = std::move(base); p.coat = [](const Spot& s, Matter& k) { k = phosphate(s); }; pieces.push_back(std::move(p)); return pieces.back(); }
+    V flame = V(.10f, 1, .36f);                                                    // colour of what glows, for the pictures
     void note(const string& key, V v) { char b[160]; snprintf(b, 160, "\"%s\": [%.3f, %.3f, %.3f]", key.c_str(), v.x, v.y, v.z); notes.push_back(b); }
     void note(const string& key, float v) { char b[160]; snprintf(b, 160, "\"%s\": %.3f", key.c_str(), v); notes.push_back(b); }
     void note_raw(const string& key, const string& json) { notes.push_back("\"" + key + "\": " + json); }
@@ -225,7 +226,7 @@ struct Forge {
         if (all || said("mesh")) export_meshes();
         if (all || said("bake")) if (!bake()) return more ? 3 : 1;
         if (all || said("paint")) { if (!paint()) return 1; save_maps(); }
-        if (all || said("look")) { Room room; room.wire = said("wire"); room.clay = said("clay") || room.wire; if (!room.clay && !load_maps()) { printf("paint first\n"); return 1; } if (guests) guests(room); if (value("level").size()) room.level = atoi(value("level").c_str()); if (value("rays").size()) for (auto& s : shots) s.rays = atoi(value("rays").c_str()); room.build(*this); string which = value("shot"); for (auto& s : shots) if (which.empty() || ("," + which + ",").find("," + s.name + ",") != string::npos) { if (clock() > limit * 3) { printf("out of time before %s\n", s.name.c_str()); break; } room.shoot(s, out + "/look/" + s.name + ".png"); printf("  %s (%.1fs)\n", s.name.c_str(), clock()); } }
+        if (all || said("look")) { Room room; room.wire = said("wire"); room.clay = said("clay") || room.wire; if (!room.clay && !load_maps()) { printf("paint first\n"); return 1; } if (guests) guests(room); if (value("level").size()) room.level = atoi(value("level").c_str()); if (value("rays").size()) for (auto& s : shots) s.rays = atoi(value("rays").c_str()); room.flame = flame; room.build(*this); string which = value("shot"); for (auto& s : shots) if (which.empty() || ("," + which + ",").find("," + s.name + ",") != string::npos) { if (clock() > limit * 3) { printf("out of time before %s\n", s.name.c_str()); break; } room.shoot(s, out + "/look/" + s.name + ".png"); printf("  %s (%.1fs)\n", s.name.c_str(), clock()); } }
         printf("done (%.1fs)\n", clock()); return 0;
     }
 };
