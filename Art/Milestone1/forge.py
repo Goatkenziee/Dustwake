@@ -1,0 +1,159 @@
+"""Brings the forged things into Unreal: the guns, the hunter, everything with a skin of its own.
+
+  make.sh script forge        SETS="timmy vielle" takes only those, FRESH=1 brings everything in again
+
+Reads what the workshop wrote (Saved/Forge/<set>: meshes, pictures, info.json) and writes /Game/World/Forge.
+The names are the ones Source/Dustwake/Forged.cpp asks for. A set that is missing is left out, and the game then shows the older mesh.
+"""
+import array
+import json
+import math
+import os
+import struct
+import time
+import traceback
+from pathlib import Path
+
+import unreal as u
+
+BASE = Path(u.Paths.convert_relative_path_to_full(u.Paths.project_dir())).resolve()
+exec((BASE / 'Art' / 'Milestone1' / 'materials.py').read_text('utf-8').split('def main')[0])
+ROOT, FORGE = '/Game/World/Forge', BASE / 'Saved' / 'Forge'
+SETS = os.environ.get('SETS', 'timmy cinder vespers knell wren rush oxide vielle').split()
+FRESH = os.environ.get('FRESH') == '1'
+PICTURES = {'C': ('BC', 'colour'), 'N': ('N', 'normal'), 'S': ('ORM', 'pack'), 'E': ('E', 'pack')}
+LINEAR, COLOUR, BUMP = u.MaterialSamplerType.SAMPLERTYPE_LINEAR_COLOR, u.MaterialSamplerType.SAMPLERTYPE_COLOR, u.MaterialSamplerType.SAMPLERTYPE_NORMAL
+
+
+def newer(sources, path):
+    """True when a source file changed after the asset was written."""
+    f = BASE / 'Content' / (path.replace('/Game/', '') + '.uasset')
+    return FRESH or not f.exists() or max(s.stat().st_mtime for s in sources) > f.stat().st_mtime
+
+
+def pictures(name):
+    """The four pictures of a set, with the settings each kind needs."""
+    folder, out, jobs = FORGE / name, {}, []
+    for k, (stem, kind) in PICTURES.items():
+        src = next((f for f in (folder / f'{stem}.png', folder / f'{stem}.jpg') if f.exists()), None)
+        if not src:
+            raise RuntimeError(f'{name} has no picture {stem}')
+        jobs.append((k, src, f'T_{name.capitalize()}_{k}', kind))
+    todo = [j for j in jobs if newer([j[1]], f'{ROOT}/Maps/{j[2]}')]
+    if todo:
+        T.import_asset_tasks([put(u.AssetImportTask(), filename=str(s), destination_path=f'{ROOT}/Maps', destination_name=n, automated=True, save=False, replace_existing=True) for _, s, n, _ in todo])
+    for k, src, n, kind in jobs:
+        t = out[k] = load(f'{ROOT}/Maps/{n}')
+        if not t:
+            raise RuntimeError(f'No texture {n}')
+        if (k, src, n, kind) not in todo:
+            continue
+        C, G = u.TextureCompressionSettings, u.TextureGroup
+        put(t, srgb=kind == 'colour', never_stream=False, compression_settings=C.TC_NORMALMAP if kind == 'normal' else C.TC_BC7,
+            lod_group=G.TEXTUREGROUP_WORLD_NORMAL_MAP if kind == 'normal' else G.TEXTUREGROUP_WORLD)
+        if kind == 'normal':
+            put(t, flip_green_channel=False)
+        if k == 'S':
+            # Bumps too small to see from afar make the metal duller there instead of making it sparkle.
+            try:
+                put(t, composite_texture=out['N'], composite_texture_mode=u.CompositeTextureMode.CTM_NORMAL_ROUGHNESS_TO_GREEN)
+            except Exception as e:
+                print('WORLD note, no composite roughness:', str(e)[:120])
+        A.save_loaded_asset(t, False)
+    return out
+
+
+def sample(g, name, texture, kind, uv):
+    n = g.node('TextureSampleParameter2D', parameter_name=name, texture=texture, sampler_type=kind)
+    g.link(uv, '', n, 'UVs')
+    return n
+
+
+BUILT = []
+
+
+def masters(p):
+    """M_Forge for everything solid, M_ForgeGlass for the glass in it. Built once, and again when the code of a shader has changed."""
+    code = [HERE / 'Shaders' / 'forge.hlsl', HERE / 'Shaders' / 'forge_glass.hlsl', HERE / 'forge.py']
+    if not BUILT:
+        BUILT.extend(build(p) if newer(code, f'{ROOT}/M_Forge') or newer(code, f'{ROOT}/M_ForgeGlass') else (load(f'{ROOT}/M_Forge'), load(f'{ROOT}/M_ForgeGlass')))
+    return BUILT
+
+
+def build(p):
+    g = Graph('M_Forge')
+    uv = g.node('TextureCoordinate')
+    c, n = sample(g, 'Colour', p['C'], COLOUR, uv), sample(g, 'Normal', p['N'], BUMP, uv)
+    s, e = sample(g, 'Pack', p['S'], LINEAR, uv), sample(g, 'Light', p['E'], LINEAR, uv)
+    k = g.code('forge.hlsl', {'C': (c, 'RGB'), 'S': (s, 'RGB'), 'E': (e, 'RGB'), 'NW': (g.node('PixelNormalWS'), ''), 'V': (g.node('CameraVectorWS'), ''), 'Eye': (g.node('EyeAdaptation'), ''),
+                              'Core': g.vector('Core', (1., .4, .07)), 'Dye': g.vector('Dye', (1., 1., 1.)), 'Power': g.scalar('Power', 0.), 'Heat': g.scalar('Heat', 0.)}, 3,
+               [('Fuel', 3), ('Rough', 1), ('Metal', 1), ('Occ', 1)])
+    for pin, prop in (('return', 'COLOR'), ('Fuel', 'GLOW'), ('Rough', 'ROUGH'), ('Metal', 'METAL'), ('Occ', 'OCC')):
+        g.out(k, pin, prop)
+    g.out(n, 'RGB', 'NORMAL')
+    solid = g.finish('SKELETAL_MESH', 'INSTANCED_STATIC_MESHES')
+    g = Graph('M_ForgeGlass', blend_mode=u.BlendMode.BLEND_TRANSLUCENT, two_sided=True, translucency_lighting_mode=u.TranslucencyLightingMode.TLM_SURFACE_PER_PIXEL_LIGHTING)
+    e = sample(g, 'Light', p['E'], LINEAR, g.node('TextureCoordinate'))
+    k = g.code('forge_glass.hlsl', {'E': (e, 'RGB'), 'N': g.facing(), 'V': (g.node('CameraVectorWS'), ''), 'Core': g.vector('Core', (1., .4, .07)), 'Power': g.scalar('Power', 0.)}, 3,
+               [('Glow', 3), ('Rough', 1), ('Fade', 1)])
+    for pin, prop in (('return', 'COLOR'), ('Glow', 'GLOW'), ('Rough', 'ROUGH'), ('Fade', 'FADE')):
+        g.out(k, pin, prop)
+    return solid, g.finish('INSTANCED_STATIC_MESHES')
+
+
+def span(path):
+    """The diagonal of a mesh in metres."""
+    raw = path.read_bytes()
+    v = array.array('f')
+    v.frombytes(raw[16:16 + struct.unpack_from('<4i', raw, 0)[1] * 64])
+    return math.sqrt(sum((max(v[k::16]) - min(v[k::16])) ** 2 for k in range(3))) / 100
+
+
+def full(path):
+    with open(path, 'rb') as f:
+        return struct.unpack('<4i', f.read(16))[2] > 0
+
+
+def forge(name):
+    t0, folder, title = time.time(), FORGE / name, name.capitalize()
+    info = json.loads((folder / 'info.json').read_text('utf-8'))
+    p = pictures(name)
+    solid, clear = masters(p)
+    flame = info.get('flame', [1., .4, .07])
+    skins = [variant(f'MI_Forge_{title}', solid, {'Colour': p['C'], 'Normal': p['N'], 'Pack': p['S'], 'Light': p['E']}, {'Core': flame}),
+             variant(f'MI_ForgeGlass_{title}', clear, {'Light': p['E']}, {'Core': flame})]
+    big, made, kept = name == 'vielle', 0, 0
+    for part in info['parts']:
+        files = [f for f in (folder / f'{part}_{k}.fmd' for k in range(3)) if f.exists() and full(f)]
+        if not files:
+            continue
+        d = span(files[0])
+        # When the simpler levels take over: metres from the eye, turned into the share of the screen the part fills there.
+        sizes = [2.] + [min(1.9, 1.37 * d / far) for far in ((9., 23.) if big else (4.2, 11.))]
+        for left in ('', '|L') if big else ('',):
+            path = f'{ROOT}/SM_{title}_{part.capitalize()}' + ('_L' if left else '')
+            if not newer(files, path):
+                kept += 1
+                continue
+            m = u.WorldKit.mesh(path, [str(f) + left for f in files], skins, [], sizes[:len(files)], 0, -1)
+            if not m:
+                raise RuntimeError(f'{path} could not be built')
+            A.save_loaded_asset(m, False)
+            made += 1
+    u.SystemLibrary.collect_garbage()
+    print(f'WORLD forged {name}: {made} parts, {kept} unchanged, {time.time() - t0:.0f}s')
+
+
+missing = [s for s in SETS if not (FORGE / s / 'info.json').exists()]
+if missing:
+    print('WORLD note, not here:', ' '.join(missing))
+bad = 0
+for s in SETS:
+    if s in missing:
+        continue
+    try:
+        forge(s)
+    except Exception:
+        bad += 1
+        print('WORLD failed ' + s + ' ' + traceback.format_exc().replace('\n', ' | '))
+print('WORLD complete' if not bad else f'WORLD failed {bad} sets')
