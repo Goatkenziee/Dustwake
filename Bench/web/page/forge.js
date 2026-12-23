@@ -17,7 +17,8 @@ void main(){vec3 n0=normalize(N),v=normalize(eye-P);vec4 c=texture(fc,U),s=textu
   vec3 col=pow(c.rgb,vec3(2.2));float open=c.a,metal=s.w,R=clamp(s.z,.06,1.);vec3 dx=dFdx(n),dy=dFdy(n);R=sqrt(min(1.,R*R+min(.09,.25*(dot(dx,dx)+dot(dy,dy)))));
   vec3 f0=mix(vec3(.04),col,metal),d=col*(1.-metal),E=from(q0,n)+lift+held(n);float way=clamp(pow(w+open,exp2(-16.*R-1.))-1.+open,0.,1.);
   vec3 o=d*E*mix(.28,1.,open)+(plain>.5?f0*E*open:mirror(P,n,v,R,E)*give(f0,R,w)*way)+lamps(P,n,v,d,f0,R)*mix(.35,1.,open)+gleam(n,v,f0,R)*mix(.2,1.,open);
-  o+=core.rgb*max(core.a,0.)*e.r*2.3;float h=clamp(heat,0.,1.)*e.g;o+=vec3(1.,.14+.42*h,.02+.20*h*h)*h*h*6.;O=vec4(o,1.);}`;
+  float a0=max(texelFetch(meter0,ivec2(0),0).r,1e-4),X=clamp(.115/a0*pow(a0/.12,.30),.055,3.6);   // what glows looks the same in the dark cellar and in the snow: the eye has set itself to the room
+  o+=core.rgb*max(core.a,0.)*e.r*1.15*mix(.14,1.,w*w)*pow(X,-.6);float h=clamp(heat,0.,1.)*e.g;o+=vec3(1.,.14+.42*h,.02+.20*h*h)*h*h*6.;O=vec4(o,1.);}`;
 // Two files become three pictures. The grey sheet: normal right, normal down, roughness, then metal | openness over glow | heat.
 GLSL.forgeCopy=GLSL.head+`layout(location=0)out vec4 A;layout(location=1)out vec4 B;uniform sampler2D a,b;uniform float side,part;
 float g(float x,float y){return texelFetch(b,ivec2(gl_FragCoord.xy)+ivec2(x*side,y*side),0).r;}
@@ -29,7 +30,8 @@ void main(){ivec2 p=ivec2(gl_FragCoord.xy)*2;vec4 c=vec4(0),s=vec4(0);float z=0.
 Object.assign(Renderer.prototype,{
  forgePrograms(){this.prog('forge',GLSL.forgeV,GLSL.forgeF);this.prog('forgeZ',GLSL.forgeV,GLSL.nothing);this.prog('forgeCopy',GLSL.fullV,GLSL.forgeCopy);this.prog('forgeMip',GLSL.fullV,GLSL.forgeMip);},
  async forgeFiles(base,say){const W=this.world;if(!W.forge||!W.forge.length)return null;const [m,...p]=await Promise.all([unzip(base+'forged.txt',say)].concat(W.forge.flatMap(s=>['c','s'].map(k=>this.picture(`${base}forge_${s[0]}_${k}512.webp`,say)))));return{m,p};},
- forgeReady(f){const g=this.g,W=this.world;this.mesh('forged',unpackMesh(f.m),v=>{v(0,3,g.UNSIGNED_SHORT,true,0);v(1,2,g.UNSIGNED_BYTE,true,6);v(2,4,g.INT_2_10_10_10_REV,true,8);v(3,4,g.INT_2_10_10_10_REV,true,12);v(4,2,g.UNSIGNED_SHORT,true,16);});
+ forgeMesh(name,m){const g=this.g;this.mesh(name,m,v=>{v(0,3,g.UNSIGNED_SHORT,true,0);v(1,2,g.UNSIGNED_BYTE,true,6);v(2,4,g.INT_2_10_10_10_REV,true,8);v(3,4,g.INT_2_10_10_10_REV,true,12);v(4,2,g.UNSIGNED_SHORT,true,16);});},
+ forgeReady(f){const g=this.g,W=this.world;this.forgeMesh('forged',unpackMesh(f.m));
   this.forgeF=g.createFramebuffer();this.irons_=W.forge.map((s,i)=>({name:s[0],sides:[s[1],s[2]],low:this.forgeSkin(f.p[i*2],f.p[i*2+1]),sharp:null,asked:false,last:0}));},
  // Makes the three pictures of a set, with their smaller levels.
  forgeSkin(ci,si){const g=this.g,n=ci.width,put=im=>{const t=g.createTexture();g.bindTexture(g.TEXTURE_2D,t);g.texImage2D(g.TEXTURE_2D,0,g.RGBA8,g.RGBA,g.UNSIGNED_BYTE,im);g.texParameteri(g.TEXTURE_2D,g.TEXTURE_MIN_FILTER,g.LINEAR);for(const k of [g.TEXTURE_WRAP_S,g.TEXTURE_WRAP_T])g.texParameteri(g.TEXTURE_2D,k,g.CLAMP_TO_EDGE);return t;};
@@ -42,14 +44,14 @@ Object.assign(Renderer.prototype,{
  // The sharp skin of a set is fetched when it comes close for the first time. Only a few stay on the graphics card.
  forgeSet(i,near){const s=this.irons_[i];if(near){s.last=this.frameNo;if(!s.sharp&&!s.asked)this.forgeFetch(i);}return s.sharp||s.low;},
  async forgeFetch(i){const s=this.irons_[i];if(!s||s.asked||s.sharp)return;s.asked=true;const n=s.sides[this.opt.pictures>600?0:1];if(n<=512)return;
-  try{const [c,b]=await Promise.all(['c','s'].map(k=>this.picture(`${this.base}forge_${s.name}_${k}${n}.webp`)));this.forgeNew=(this.forgeNew||[]);this.forgeNew.push({s,c,b});}catch(e){console.warn(s.name,String(e));s.asked=false;}},
- forgeSettle(){const q=this.forgeNew&&this.forgeNew.shift();if(!q)return;const g=this.g;q.s.sharp=this.forgeSkin(q.c,q.b);const L=this.irons_.filter(s=>s.sharp).sort((a,b)=>a.last-b.last),most=this.opt.pictures>600?4:2;
+  try{const fine=this.opt.pictures>600&&s.name!=='timmy'&&!this.vao['fine_'+s.name];const [c,b,m]=await Promise.all(['c','s'].map(k=>this.picture(`${this.base}forge_${s.name}_${k}${n}.webp`)).concat(fine?[unzip(`${this.base}forge_${s.name}_m.txt`)]:[]));this.forgeNew=(this.forgeNew||[]);this.forgeNew.push({s,c,b,m:m&&unpackMesh(m)});}catch(e){console.warn(s.name,String(e));s.asked=false;}},
+ forgeSettle(){const q=this.forgeNew&&this.forgeNew.shift();if(!q)return;const g=this.g;q.s.sharp=this.forgeSkin(q.c,q.b);if(q.m)this.forgeMesh('fine_'+q.s.name,q.m);const L=this.irons_.filter(s=>s.sharp).sort((a,b)=>a.last-b.last),most=this.opt.pictures>600?4:2;
   while(L.length>most){const o=L.shift();if(o===q.s)continue;for(const k of 'CSE')g.deleteTexture(o.sharp[k]);o.sharp=null;o.asked=false;}},
- irons(cam,S,own){const list=(this.iron||[]).filter(j=>!!(j.fl&1)===own);if(!list.length)return;const g=this.g,D=S.draws,K=S.looks,u=this.use('forge'),show=[];this.common(u,cam,false);g.bindVertexArray(this.vao.forged);if(u.lift)g.uniform1f(u.lift,own?.012:.004);this.shoulder(u,cam,own);
+ irons(cam,S,own){const list=(this.iron||[]).filter(j=>!!(j.fl&1)===own);if(!list.length)return;const g=this.g,D=S.draws,K=S.looks,u=this.use('forge'),show=[];this.common(u,cam,false);if(u.lift)g.uniform1f(u.lift,own?.012:.004);this.shoulder(u,cam,own);
   for(const j of list){const o=j.o,m=j.m,s=Math.max(len3([D[o+8],D[o+9],D[o+10]]),1),far=len3(sub(j.p,cam.p)),size=Math.hypot(m.hi[0]-m.lo[0],m.hi[1]-m.lo[1],m.hi[2]-m.lo[2])*s;if(!own&&(far>9000||size/Math.max(far,1)<.0016||!cam.sees(j.p,size)))continue;
-   if(j.room===undefined)j.room=this.roomAt(own?cam.p:j.p);if(!own&&j.room>=0&&!this.seen.includes(j.room))continue;const big=this.irons_[m.set].name==='vielle',lv=own?0:far<(big?900:420)?0:far<(big?2300:1100)?1:2;show.push([m.set,Math.max(0,j.room),j,m.lod[Math.min(lv,m.lod.length-1)],own||far<(big?1500:260)]);}
+   if(j.room===undefined)j.room=this.roomAt(own?cam.p:j.p);if(!own&&j.room>=0&&!this.seen.includes(j.room))continue;const big=this.irons_[m.set].name==='vielle',lv=own?0:far<(big?900:420)?0:far<(big?2300:1100)?1:2;const fine=lv===0&&m.fine&&this.vao['fine_'+this.irons_[m.set].name];show.push([m.set,Math.max(0,j.room),j,fine?m.fine:m.lod[Math.min(lv,m.lod.length-1)],own||far<(big?1500:260),fine||this.vao.forged]);}
   show.sort((a,b)=>a[0]-b[0]||a[1]-b[1]);
-  const pass=clear=>{let set=-1,room=-1;if(u.clear)g.uniform1f(u.clear,clear);for(const [n,r,j,l,near] of show){const c=l[2+clear];if(!c)continue;const o=j.o,m=j.m,q=j.look+clear*8;if(n!==set){set=n;const t=this.forgeSet(n,near);this.tex('fc',t.C);this.tex('fs',t.S);this.tex('fe',t.E);}if(r!==room){room=r;this.inRoom(u,this.world.rooms[r]);}
+  const pass=clear=>{let set=-1,room=-1,vao=null;if(u.clear)g.uniform1f(u.clear,clear);for(const [n,r,j,l,near,va] of show){const c=l[2+clear];if(!c)continue;if(va!==vao){vao=va;g.bindVertexArray(va);}const o=j.o,m=j.m,q=j.look+clear*8;if(n!==set){set=n;const t=this.forgeSet(n,near);this.tex('fc',t.C);this.tex('fs',t.S);this.tex('fe',t.E);}if(r!==room){room=r;this.inRoom(u,this.world.rooms[r]);}
     g.uniform3fv(u.lo,m.lo);g.uniform3fv(u.hi,m.hi);g.uniform1f(u.flip,m.flip?-1:1);g.uniform4f(u.m0,D[o+8],D[o+11],D[o+14],D[o+17]);g.uniform4f(u.m1,D[o+9],D[o+12],D[o+15],D[o+18]);g.uniform4f(u.m2,D[o+10],D[o+13],D[o+16],D[o+19]);
     if(u.core){g.uniform4f(u.core,K[q+4],K[q+5],K[q+6],K[q+7]);g.uniform1f(u.heat,K[q]);}g.drawElements(g.TRIANGLES,c,g.UNSIGNED_INT,(l[1]+(clear?l[2]:0))*4);this.tris+=c/3;this.calls++;}};
   pass(0);if(!this.zed&&show.some(q=>q[3][3])){g.enable(g.BLEND);g.blendFunc(g.ONE,g.ONE_MINUS_SRC_ALPHA);g.depthMask(false);pass(1);g.depthMask(true);g.disable(g.BLEND);}},

@@ -37,7 +37,7 @@ inline void rims(Shell& M, const Room& R) {
 inline void outsides(Shell& M, const Room& R) {
     auto all = [&](std::initializer_list<int> sides, float z0, float z1, float deep, int slot) { for (int s : sides) outer(M, R, s, z0 * 100, z1 * 100, deep, slot); }; const string& n = R.name; const vector<P2> cap = {{0, -40}, {3, -39}, {5, -34}, {6, -26}, {12, -22}, {20, -16}, {22, -8}, {22, 0}, {-60, 6}, {-60, -4}, {-30, -4}};
     if (n == "Court") { cornice(M, R, R.hi.z, cap, MARBLE); for (int s = 0; s < 4; s++) outer(M, R, s, 830, R.hi.z, 30, BRICK_RED, false); }
-    else if (n == "Terrace" || n == "CoalYard") { cornice(M, R, R.hi.z, cap, MARBLE); outer(M, R, 0, n == "Terrace" ? 480.f : 0.f, R.hi.z, 30, BRICK_RED, false); }
+    else if (n == "Terrace" || n == "CoalYard") { cornice(M, R, R.hi.z, cap, MARBLE, n == "Terrace" ? 9 : 15); outer(M, R, 0, n == "Terrace" ? 480.f : 0.f, R.hi.z, 30, BRICK_RED, false); }   // boiler house and chapel stand higher than the terrace
     else if (n == "Nursery") all({0}, 4.8f, 9.2f, 30, BRICK_RED);
     else if (n == "Admissions") { all({0, 1}, 6.4f, 12.1f, 30, BRICK_RED); all({2, 3}, 4.4f, 12.1f, 30, BRICK_RED); }
     else if (n == "Sorting") { all({0}, 8.3f, 13.9f, 55, BRICK_WORKS); all({2, 3}, 0, 13.9f, 55, BRICK_WORKS); all({1}, 12, 13.9f, 30, BRICK_WORKS); }

@@ -62,7 +62,7 @@ static void grip(Forge& f, int body, int kind, Coat frame) {
 }
 static void trigger_group(Forge& f, int body, int trigger, Coat bow_coat) {
     auto bow = std::make_shared<vector<V>>(xz({{2.5f, .9f}, {3.0f, -.1f}, {3.9f, -.45f}, {6.0f, -.55f}, {8.6f, -.20f}, {9.75f, .9f}, {10.1f, 2.4f}}, 9)); auto guard = [=](V p) { float d = Curve(V(p.x, p.y * .42f, p.z), *bow, .25f); d = Us(d, Bev(max(In(p.x, 9.3f, 11.9f), In(p.z, 1.45f, 1.95f)), std::fabs(p.y) - .95f, .08f), .35f); d = Us(d, Bev(max(In(p.x, 1.4f, 3.3f), In(p.z, .9f, 1.95f)), std::fabs(p.y) - .80f, .10f), .3f); return max(d, -max(len(p.x - 10.9f, p.y) - .17f, -5.f)); };
-    f.add(body, "guard", V(1, -1.3f, -1.2f), V(12.3f, 1.3f, 2.2f), .025f, guard).detail([=](V p) { return guard(p) + dings(p, .008f); }).paint(bow_coat);
+    f.add(body, "guard", V(.6f, -1.6f, -1.4f), V(12.8f, 1.6f, 2.7f), .025f, guard).detail([=](V p) { return guard(p) + dings(p, .008f); }).paint(bow_coat);
     auto latch = [](V p) { V q = p - V(11.95f, 0, 1.35f); float d = Bev(max(In(q.x, -.18f, .22f), In(q.z, -1.75f, .7f)), std::fabs(q.y) - .62f, .06f); return min(d, Bev(Rect(q.x + .3f, q.z + 1.65f, .55f, .14f), std::fabs(q.y) - .82f, .05f)); };
     f.add(body, "mag_latch", V(10.7f, -1.2f, -.9f), V(12.6f, 1.2f, 2.5f), .025f, latch).detail([=](V p) { return latch(p) + .02f * ramp(-.12f, -.2f, p.z) * weave(p.y / .14f); }).paint(steel(.8f));
     auto blade = std::make_shared<vector<V>>(xz({{5.0f, 3.4f}, {5.5f, 2.2f}, {5.25f, 1.2f}, {5.9f, .25f}}, 8)); auto trig = [=](V p) { return Curve(V(p.x, p.y * .55f, p.z), *blade, .24f); };
@@ -84,7 +84,7 @@ static void witness_glass(Forge& f, const Slope& w, int body, int witness, int g
         V c = p - w.at(s0), q(c.y, dot(c, w.N), dot(c, w.D) * dir); float r = len(q.x, q.y), d = Bev(Six(q.x, q.y, .70f), In(q.z, 0, .62f), .02f); d = max(d, (r - .77f + std::fabs(q.z - .31f) * 1.2f - .28f) * .64f); float cap = Bev(r - .69f, In(q.z, .60f, 1.02f), .06f);
         if (fine) cap += .03f * sat((r - .60f) * 50) * sat((q.z - .64f) * 40) * sat((1 - q.z) * 40) * (1 - weave(std::atan2(q.x, q.y) * 28 / (2 * PI))); d = min(d, cap); d = min(d, Rnd(r - .52f, In(q.z, -.75f, .1f), .05f)); d = Us(d, len(r - .50f, q.z + .52f) - .13f, .08f); return max(d, -max(r - .585f, .5f - q.z)); };
     for (int k = 0; k < 2; k++) { float s0 = k ? w.l - .3f : .35f, dir = k ? -1.f : 1.f; V c = w.at(s0); f.add(body, k ? "gauge_high" : "gauge_low", c - V(1.3f, 1.1f, 1.2f), c + V(1.3f, 1.1f, 1.2f), .02f, [=](V p) { return gland(p, s0, dir, false); }).detail([=](V p) { return gland(p, s0, dir, true); }).paint(cast(worn, .28f)).dense(1.4f); }
-    float a = 1.15f, b = w.l - 1.1f; V mid = w.at((a + b) / 2); f.add(witness, "column", mid - V(w.l * .5f, .6f, w.l * .4f), mid + V(w.l * .5f, .6f, w.l * .4f), .03f, [=](V p) { V q = p - w.at(0); return Rnd(len(p.y, dot(q, w.N)) - .37f, In(dot(q, w.D), a, b), .08f); }).tube({w.at(a - .15f), w.at(b + .2f)}, -w.N).paint([=](const Spot& s, Matter& m) { m = matter(light, .5f); m.glow = .85f + .15f * grit(V(dot(s.p, w.D) * 2.2f, s.p.y * 4, 0), 541); });
+    float a = 1.15f, b = w.l - 1.1f; V mid = w.at((a + b) / 2); f.add(witness, "column", mid - V(w.l * .5f, .6f, w.l * .4f), mid + V(w.l * .5f, .6f, w.l * .4f), .03f, [=](V p) { V q = p - w.at(0); return Rnd(len(p.y, dot(q, w.N)) - .37f, In(dot(q, w.D), a, b), .08f); }).tube({w.at(a - .15f), w.at(b + .2f)}, -w.N).paint([=](const Spot& s, Matter& m) { float l = dot(s.p - w.at(0), w.D), e = min(l - a, b - l); m = matter(light * .55f, .45f); m.glow = sat(.40f + .20f * grit(V(l * 1.7f, s.p.y * 3, 0), 541) + .22f * grit(s.p * 7, 542) + .16f * grit(s.p * 19, 543)) * mix(.25f, 1.f, ramp(0, .45f, e)); });
     f.add(glass_, "gauge", mid - V(w.l * .55f, .9f, w.l * .45f), mid + V(w.l * .55f, .9f, w.l * .45f), .03f, [=](V p) { V q = p - w.at(0); float r = len(p.y, dot(q, w.N)); return Bev(max(r - .575f, .47f - r), In(dot(q, w.D), .95f, b + .2f), .015f); }).tube({w.at(.9f), w.at(b + .3f)}, -w.N).glass().dense(1.5f).paint([](const Spot& s, Matter& m) { m = glass(s, V(.030f, .046f, .038f)); m.mask *= .5f; });
     f.note("witness_from", w.at(a)); f.note("witness_toward", w.D); f.note("witness_length", b - a); f.note("witness_radius", .37f); f.note("flame", light); f.flame = light;
 }
@@ -126,8 +126,9 @@ static void jacket(Forge& f, int body, float a, float b, float r, int rows, floa
 
 // ------------------------------------------------------------------------------------------------ stocks
 // Carved from one board: outline seen from the side, thinner at the wrist, a steel plate over the end.
+static Fn stock_form(std::shared_ptr<vector<V>> line, float wrist, float butt, float end) { return [=](V p) { float t = sat((-6 - p.x) / 20), w = mix(wrist, butt, t * t * (3 - 2 * t)); float d = Rnd(Poly2(p.x, p.z, *line), std::fabs(p.y) - w, min(w * .72f, 1.45f)); return max(d, end + .32f - p.x); }; }
 static void wooden_stock(Forge& f, int body, std::shared_ptr<vector<V>> line, float wrist, float butt, float end, Coat plate_coat, std::function<void(const Spot&, Matter&)> extra = nullptr) {
-    auto wood = [=](V p) { float t = sat((-6 - p.x) / 20), w = mix(wrist, butt, t * t * (3 - 2 * t)); float d = Rnd(Poly2(p.x, p.z, *line), std::fabs(p.y) - w, min(w * .72f, 1.45f)); return max(d, end + .32f - p.x); }; V lo(1e9f), hi(-1e9f); for (V v : *line) lo = mn(lo, V(v.x, 0, v.y)), hi = mx(hi, V(v.x, 0, v.y));
+    Fn wood = stock_form(line, wrist, butt, end); V lo(1e9f), hi(-1e9f); for (V v : *line) lo = mn(lo, V(v.x, 0, v.y)), hi = mx(hi, V(v.x, 0, v.y));
     f.add(body, "stock", V(lo.x - .4f, -butt - .5f, lo.z - .5f), V(hi.x + .4f, butt + .5f, hi.z + .5f), .05f, wood).detail([=](V p) { return wood(p) + dings(p, .020f, 1.5f); }).paint([=](const Spot& s, Matter& m) { m = walnut(s, unit(V(1, 0, .16f)), .55f); polish(m, s, V(-16, -1, 7.4f), 6, .6f); if (extra) extra(s, m); street(s, m, .8f); }).dense(.5f).loose(.008f);
     auto plate = [=](V p) { float d = Rnd(Poly2(p.x, p.z, *line) - .03f, std::fabs(p.y) - butt - .03f, 1.35f); return Bev(d, In(p.x, end - .05f, end + .34f), .06f); }; f.add(body, "butt_plate", V(end - .4f, -butt - .5f, lo.z - .5f), V(end + .8f, butt + .5f, hi.z + .5f), .04f, plate).detail([=](V p) { return plate(p) + .03f * sat((end + .02f - p.x) * 30) * knurl(p.z, p.y, .28f) + dings(p, .012f); }).paint(plate_coat).dense(.4f).loose(.007f);
 }
@@ -141,6 +142,42 @@ static void wire_stock(Forge& f, int body, float x0, Coat coat, Coat wrap_coat) 
     f.add(body, "stock_wrap", V(-24.8f, -2.4f, 6.2f), V(-10, 2.4f, 8.6f), .04f, [=](V p) { return wound(p, false); }).detail([=](V p) { return wound(p, true); }).paint(wrap_coat).dense(.55f).loose(.008f);
     auto hinge = [=](V p) { return Bev(Rect(p.x - x0 - .1f, p.z - 4.8f, .75f, 2.6f) - .15f, std::fabs(p.y) - 1.9f, .1f); }; f.add(body, "stock_hinge", V(x0 - 1.4f, -2.2f, 1.6f), V(x0 + 1.4f, 2.2f, 8), .035f, hinge).paint(steel(.6f)).dense(.8f); screws(f, body, "hinge_pins", {on(V(x0 + .1f, -1.9f, 6.5f), -Y), on(V(x0 + .1f, -1.9f, 3.0f), -Y), on(V(x0 + .1f, 1.9f, 6.5f), Y), on(V(x0 + .1f, 1.9f, 3.0f), Y)}, .36f, RIVET, bare(.4f), 63, false);
 }
+
+// Strips of cloth wound round something that lies along x: every turn covers the edge of the last. Cord ties down both ends.
+static void wrap(Forge& f, int part, const string& name, Fn under, V lo, V hi, float cz, float a, float b, float wide, float thick, Coat coat, Coat cord, int seed) {
+    auto turns = [=](V p, bool fine) { float t = std::atan2(p.y, p.z - cz) / (2 * PI), n = cloud(V(p.x * 1.2f, p.y * .9f, p.z * .9f), 3, 700 + seed), s = (p.x + .22f * std::sin(t * 4 * PI + seed) + .15f * n) / wide + t, u = s - std::floor(s), e = ramp(1.f, .93f, u), h = thick * (.50f + .95f * u * e + .40f * n);
+        if (fine) h += (.016f * std::sin((u * 5.5f + n * 3) * 2 * PI) + .010f * grit(p * 6, 705 + seed)) * e; return Is(under(p) - h, In(p.x + .16f * n, a, b), .12f); };
+    f.add(part, name, lo, hi, .04f, [=](V p) { return turns(p, false); }).detail([=](V p) { return turns(p, true); }).paint(coat).loose(.008f).dense(.9f).solid = false;
+    auto ties = [=](V p, bool fine) { float t = std::atan2(p.y, p.z - cz), u = under(p) - thick * 1.40f, d = 9, r = .100f + (fine ? .018f * (1 - weave((t * 3 + p.x * 9) / 1.05f)) : 0.f); for (float e : {a + .65f, b - .65f}) for (int k = -1; k < 2; k++) d = min(d, len(u, p.x - e - k * .20f - .06f * std::sin(t + k * 2 + seed)) - r); return d; };
+    f.add(part, name + "_cord", lo, hi, .025f, [=](V p) { return ties(p, false); }).detail([=](V p) { return ties(p, true); }).paint(cord).loose(.007f).dense(.8f).solid = false;
+}
+static Coat linen(V col, float worn = .5f) { return [=](const Spot& s, Matter& m) { static const Photo P("linen"); m = cloth(s, P, 5, col, X, worn); street(s, m, .9f); }; }
+static Coat duck(V col, float worn = .5f) { return [=](const Spot& s, Matter& m) { static const Photo P("canvas"); m = cloth(s, P, 7, col, X, worn); street(s, m, .9f); }; }
+static Coat hide(V col, float worn = .5f) { return with([=](const Spot& s) { return leather(s, col, worn); }, .8f); }
+static Coat twine() { return [](const Spot& s, Matter& m) { m = matter(V(.215f, .165f, .095f) * (1 + .25f * grit(s.p * 7, 711)), .88f); street(s, m, .8f); }; }
+// The tray under every receiver: trigger and lever sit in it, the guard hangs from it.
+static float tray(V p) {
+    static const vector<V> c = {V(-5.7f, 4.6f, 0), V(-5.7f, 3.0f, 0), V(-4.5f, 1.85f, 0), V(10.4f, 1.85f, 0), V(11.6f, 2.5f, 0), V(12.7f, 2.5f, 0), V(12.7f, 4.6f, 0)};
+    float d = Slab(p, c, 1.74f, .05f); d = max(d, (std::fabs(p.y) - 1.74f - p.z + 1.85f + .45f) * .70711f); return Cut(d, max(Rect(p.x - 5.9f, p.y, 1.9f, .42f), p.z - 3.6f), .05f);
+}
+static void housing_(Forge& f, int body, Coat coat, uint32_t seed) {
+    f.add(body, "housing", V(-6, -2.1f, 1.5f), V(13.1f, 2.1f, 4.9f), .03f, tray).detail([](V p) { return tray(p) + dings(p, .010f); }).paint(coat);
+    screws(f, body, "housing_pins", {on(V(-2.6f, -1.74f, 3.0f), -Y), on(V(9.6f, -1.74f, 3.3f), -Y), on(V(4.2f, -1.74f, 3.1f), -Y), on(V(-2.6f, 1.74f, 3.0f), Y), on(V(9.6f, 1.74f, 3.3f), Y)}, .24f, RIVET, bare(.35f), seed, false);
+}
+// Port, slot of the handle and bolt way: the same hole for every gun that is loaded from the right.
+static float ports(float d, V p) {
+    d = Cut(d, max(Rect(p.x - 13.4f, p.z - 6.7f, 2.9f, 1.15f) - .28f, .8f - p.y), .06f); d = Cut(d, max(Rect(p.x - 11.4f, p.z - 7.3f, 3.6f, .06f) - .3f, 1.f - p.y), .04f);
+    d = Cut(d, max(ringed(p) - 1.28f, In(p.x, 5.8f, 23)), .03f); return Cut(d, max(Rect(p.x - 16.6f, p.y, 3.05f, 1.35f), p.z - 6), .03f);
+}
+// The post that stands in the ring: a frame on a collar round the barrel, ears beside the blade.
+static void post(Forge& f, int body, float x, float z, float r, Coat coat) {
+    float foot = B + r * .6f; auto o = shape({{x - 2.5f, foot}, {x - .85f, z - 1.7f}, {x - .85f, z - .85f}, {x + .85f, z - .85f}, {x + .85f, z - 1.7f}, {x + 1.9f, foot}}), i = shape({{x - 1.35f, foot + 1.4f}, {x - .35f, z - 2.3f}, {x + .35f, z - 2.3f}, {x + .95f, foot + 1.4f}});
+    auto d_ = [=](V p) { float d = Bev(Poly2(p.x, p.z, *o), std::fabs(p.y) - mix(.62f, .40f, ramp(foot + .6f, z - 2, p.z)), .06f); d = Cut(d, Poly2(p.x, p.z, *i) - .12f, .06f); d = Us(d, Bev(ringed(p) - r - .42f, In(p.x, x - 2.7f, x + 2.1f), .10f), .22f); d = max(d, r - .06f - ringed(p)); V q = p - V(x, 0, z); float e = len(q.y, q.z), ear = Bev(max(e - 1.10f, .86f - e), max(std::fabs(q.x) - .72f + .25f * sat(q.z), q.z - .62f), .04f); d = Us(d, ear, .10f); return min(d, Bev(len(q.x, q.y) - .105f, In(q.z, -1.1f, 0), .015f)); };
+    f.add(body, "post", V(x - 3, -r - .8f, B - r - .8f), V(x + 2.5f, r + .8f, z + 1.0f), .025f, d_).detail([=](V p) { return d_(p) + dings(p, .010f); }).paint(coat).loose(.005f);
+    screws(f, body, "post_pins", {on(V(x - 1.7f, -.62f, B + r + .75f), -Y), on(V(x + 1.2f, -.62f, B + r + .75f), -Y), on(V(x - 1.7f, .62f, B + r + .75f), Y), on(V(x + 1.2f, .62f, B + r + .75f), Y)}, .17f, RIVET, bare(.4f), 151, false);
+}
+// A loop of wire for the sling.
+static void loop(Forge& f, int body, const string& name, V at, Coat coat) { auto d = [=](V p) { V q = p - at; return min(max(std::fabs(len(q.x, q.z + .35f) - .82f), std::fabs(q.y)) - .15f, Bev(len(q.x, q.z - .55f) - .30f, In(q.y, -.25f, .55f), .04f)); }; f.add(body, name, at - V(1.2f, .6f, 1.6f), at + V(1.2f, .8f, 1.2f), .025f, d).paint(coat).loose(.005f).solid = false; }
 
 // ------------------------------------------------------------------------------------------------ magazines
 // A box of pressed steel on an arc: bend is how far its foot swings forward. Ribs, floor plate, witness holes with rounds behind them, lips.

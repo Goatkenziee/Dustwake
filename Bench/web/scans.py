@@ -8,7 +8,7 @@ import json, os, struct, subprocess
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageEnhance
 Image.MAX_IMAGE_PIXELS = None
 ROOT = Path(__file__).resolve().parents[2]
 SCANS, SAVED = ROOT / 'Supply/scans', ROOT / 'Saved'
@@ -101,6 +101,10 @@ BIG = {'bed', 'wheelchair', 'cabinet_glass', 'cabinet_file', 'cabinet_wood', 'de
        'generator', 'barrier', 'hoist', 'toolcart', 'drawers', 'tote'}
 
 
+# New goods from the scan studio that nobody has left lying in a wet hall for forty years: how much of their colour stays.
+DULL = {'steel_frame_shelves': .42, 'cardboard_box': .8}
+
+
 def skin(job):
     key, m, out, n = job
     done = fresh('skin_' + key, out, Path(__file__), *[SCANS / m[k] for k in ('color', 'normal', 'arm') if m[k]])
@@ -119,6 +123,9 @@ def skin(job):
         r, k = Image.new('L', (n, n), 150), Image.new('L', (n, n), 0)
     else:
         ao, r, k = arm.convert('RGB').split(); c = shade(c.convert('RGB').resize((n, n), Image.LANCZOS), ao, .5)
+    for word, much in DULL.items():
+        if word in key:
+            c = ImageEnhance.Brightness(ImageEnhance.Color(c.convert('RGB')).enhance(much)).enhance(.84)
     return pair('skin_' + key, out, c, x, y, r, k, n, 82, 74)
 
 

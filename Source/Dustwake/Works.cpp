@@ -96,7 +96,8 @@ double FGunWorks::Turned(const ARunner& R) const{
 double FGunWorks::Pumped(const ARunner& R) const{
     if(R.Kit||R.Tool!=1)return 0;
     const double T=R.LoadPhase();
-    return 7.*FMath::Max(Beat(Since,.200,.310,.350,.480),R.Reload>0?Beat(T,.655,.705,.712,.765):0.);
+    const Forged::FPart* P=View[0].Set?View[0].Set->Find(TEXT("Pump")):nullptr;      // as far as the slide of this gun really goes
+    return (P?P->Travel:7.)*FMath::Max(Beat(Since,.200,.310,.350,.480),R.Reload>0?Beat(T,.655,.705,.712,.765):0.);
 }
 FTransform FGunWorks::Palm(const ARunner& R) const{
     const double Up=Turned(R);

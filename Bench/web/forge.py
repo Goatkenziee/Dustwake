@@ -1,10 +1,12 @@
 """The forged things of the page: guns and the hunter with the skins the workshop painted for them (Saved/Forge/<set>).
 A set has three files at each of its two sizes: <set>_c.webp, the colour, and <set>_s.webp, a grey sheet four pictures high:
 normal to the right, normal downwards, roughness, and at half the size metal | openness over glow | heat (on glass: dirt).
-A third, small size of every set is there from the first moment."""
+A third, small size of every set is there from the first moment. So are the two coarser meshes of every part; the finest mesh is a
+file of its own per set (forge_<set>_m.txt) and is fetched together with the sharp skin, except for the gun everybody starts with."""
 import json, pathlib
 import numpy as np
 from PIL import Image
+FIRST = 'timmy'
 SETS = ['cinder', 'vespers', 'knell', 'timmy', 'wren', 'rush', 'oxide', 'vielle']
 V = np.dtype([('p', '<u2', 3), ('s', 'u1', 2), ('n', '<u4'), ('t', '<u4'), ('u', '<u2', 2)])
 
@@ -57,22 +59,27 @@ def pack(saved, out, Pool, box16, tight):
         folder = saved / 'Forge' / name
         if not (folder / 'info.json').exists() or not (folder / 'E.png').exists(): continue
         info = json.loads((folder / 'info.json').read_text()); number = len(sets)
-        sets.append([name] + pictures(folder, out, name) + [info.get('flame', [1, .4, .07])])
+        sets.append([name] + pictures(folder, out, name) + [info.get('flame', [1, .4, .07])]); own = Pool()
         for part in info['parts']:
             levels = [read(p) for p in (folder / f'{part}_{k}.fmd' for k in range(3)) if p.exists()]
             levels = [l for l in levels if len(l[1])]
             if not levels: continue
             all_ = np.concatenate([l[0][:, :3] for l in levels]); lo, hi = all_.min(0), all_.max(0); lod = []
-            for v, t in levels:
+            fine = None
+            for k, (v, t) in enumerate(levels):
                 order, I = tight(t[:, :3], len(v)); v = v[order]; slot = t[:, 3]
                 a = np.zeros(len(v), V)
                 a['p'] = box16(v[:, :3], lo, hi); a['n'] = ten(v[:, 3:6], np.ones(len(v))); a['t'] = ten(v[:, 6:9], v[:, 9])
                 a['u'] = np.clip(np.round(v[:, 10:12] * 65535), 0, 65535); a['s'][I.reshape(-1), 0] = np.repeat(slot, 3)
-                I = np.concatenate([I[slot == 0], I[slot != 0]]); at = pool.add(a, I)
-                lod.append([at[0], at[1], int((slot == 0).sum() * 3), int((slot != 0).sum() * 3)])
+                I = np.concatenate([I[slot == 0], I[slot != 0]]); apart = k == 0 and len(levels) > 1 and name != FIRST; at = (own if apart else pool).add(a, I)
+                one = [at[0], at[1], int((slot == 0).sum() * 3), int((slot != 0).sum() * 3)]
+                if apart: fine = one
+                else: lod.append(one)
+            if fine: lod.insert(0, lod[0])
             title = f'SM_{name.capitalize()}_{part.capitalize()}'
-            one = {'set': number, 'lo': [round(float(x), 3) for x in lo], 'hi': [round(float(x), 3) for x in hi], 'lod': lod}
+            one = {'set': number, 'lo': [round(float(x), 3) for x in lo], 'hi': [round(float(x), 3) for x in hi], 'lod': lod, **({'fine': fine} if fine else {})}
             models[title] = one
             if name == 'vielle': models[title + '_L'] = {**one, 'flip': 1}
+        if name != FIRST: own.save(f'forge_{name}_m')
     if models: print('forged', pool.save('forged') >> 10, 'kB raw,', len(models), 'parts of', len(sets), 'sets')
     return models, sets

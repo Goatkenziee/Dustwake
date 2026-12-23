@@ -10,7 +10,8 @@ inline Stain weather(const Room& R) { return [&R](V p, V n, float* c) { age(R, p
 static const vector<P2> CORNICE = {{0, -34}, {1.5f, -33}, {2.5f, -30}, {2.6f, -24}, {5, -22}, {9, -19}, {12, -14}, {13, -9}, {16, -8}, {21, -5}, {24, -1.5f}, {24.5f, 0}};
 // The lines are written from the wall outwards, but push() has its outside on the left of the walk: from the ceiling back to the wall.
 inline vector<P2> back(vector<P2> line) { std::reverse(line.begin(), line.end()); return line; }
-inline void cornice(Shell& M, const Room& R, float z, const vector<P2>& way = CORNICE, int slot = MARBLE) { const vector<P2> line = back(way); V a(R.lo.x, R.lo.y, z), b(R.hi.x, R.lo.y, z), c(R.hi.x, R.hi.y, z), d(R.lo.x, R.hi.y, z); auto s = weather(R); push(M, slot, a, b, V(0, 1, 0), line, s, 120); push(M, slot, b, c, V(-1, 0, 0), line, s, 120); push(M, slot, c, d, V(0, -1, 0), line, s, 120); push(M, slot, d, a, V(1, 0, 0), line, s, 120); }
+inline void cornice(Shell& M, const Room& R, float z, const vector<P2>& way = CORNICE, int slot = MARBLE, int sides = 15) {   // sides: 1 -y, 2 +x, 4 +y, 8 -x
+    const vector<P2> line = back(way); V a(R.lo.x, R.lo.y, z), b(R.hi.x, R.lo.y, z), c(R.hi.x, R.hi.y, z), d(R.lo.x, R.hi.y, z); auto s = weather(R); if (sides & 1) push(M, slot, a, b, V(0, 1, 0), line, s, 120); if (sides & 2) push(M, slot, b, c, V(-1, 0, 0), line, s, 120); if (sides & 4) push(M, slot, c, d, V(0, -1, 0), line, s, 120); if (sides & 8) push(M, slot, d, a, V(1, 0, 0), line, s, 120); }
 // Railing pieces from a to b, 2 m each, stretched a little to fit.
 inline void rail(V a, V b, const char* piece = "c_rail", float unit_ = 2, float climbs = 0) { float L = len(b - a); int n = max(1, int(L / unit_ + .5f)); V d = (b - a) / float(n); float yaw = std::atan2(d.y, d.x) * 180 / PI; for (int i = 0; i < n; i++) { stand(piece, a + d * float(i) + V(0, 0, climbs * i), yaw); spots.back().at.m[0] = spots.back().at.m[0] * (L / n / unit_); } }
 

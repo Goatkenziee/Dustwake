@@ -10,5 +10,5 @@ want page || want walk || want data || want code && { cp Bench/web/page/* $out/;
 if want walk; then node Bench/web/walk.js; fi
 rm -f $out/data/*.bin $out/data/world.json
 # What has to be there before the game starts. The sharp pictures follow while it already runs.
-bytes=$(cd $out && ls game.wasm data/*.txt data/*.webp data/*.mp3 | grep -v 'data/pic_\|data/skin_\|data/forge_.*[cs]\(1024\|2048\)' | xargs cat | wc -c); sed -i "s/data-bytes=\"[0-9]*\"/data-bytes=\"$bytes\"/" $out/index.html
+bytes=$(cd $out && ls game.wasm data/*.txt data/*.webp data/*.mp3 | grep -v 'data/pic_\|data/skin_\|data/forge_.*[cs]\(1024\|2048\)\|data/forge_.*_m.txt' | xargs cat | wc -c); sed -i "s/data-bytes=\"[0-9]*\"/data-bytes=\"$bytes\"/" $out/index.html
 echo "$(find $out -type f | wc -l) files, $((bytes/1000000)) MB"

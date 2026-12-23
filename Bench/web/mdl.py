@@ -17,6 +17,8 @@ def title(n):
 def pack(root,saved,out,Pool,pieces,fold,box16,tight,split):
     pool=Pool();o={};order={n:i for i,n in enumerate(joints(root))};D=np.dtype([('p','<u2',3),('s','u1',2),('n','i1',4),('c','u1',4),('b','u1',4),('w','u1',4)])
     found=sorted({re.sub(r'_[012]$','',p.stem) for p in (saved/'Atelier').glob('*_[012].mdl')})
+    # the guns of the first art stay at home as soon as the forge has made new ones
+    if all((saved/'Forge'/s/'E.png').exists() for s in ('cinder','vespers','knell','timmy','wren','rush','oxide')):found=[n for n in found if not re.match(r'mag_|gun_(cinder|vespers|knell|timmy|wren|rush|oxide|bolt|jewel|relay)$',n)]
     for name in found:
         files=[p for p in (saved/'Atelier'/f'{name}_{k}.mdl' for k in range(3)) if p.exists()];lv=[read(p) for p in files];P=np.concatenate([a[0]['p'] for a in lv]);lo,hi=P.min(0),P.max(0);L=[]
         for v,t,names in lv:

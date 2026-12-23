@@ -111,14 +111,14 @@ inline Matter raw_steel(const Spot& s, V dir = V(1, 0, 0), float dull = .35f) {
 }
 // Zinc or manganese phosphate: the dark, slightly greenish, fine-grained coat of service rifles.
 inline Matter phosphate(const Spot& s, float worn = .4f, V dir = V(1, 0, 0)) {
-    float n = cloud(s.p * 1.2f, 4, 111), g = grit(s.p * 48, 112), g2 = grit(s.p * 21, 113), hand = ramp(-.1f, .6f, n); Matter k = matter(V(.066f, .066f, .062f) * (1 + .20f * n + .14f * g), .56f + .07f * g2 + .06f * n - .10f * hand * worn, .55f); k.high = g * .0004f;
+    float n = cloud(s.p * 1.2f, 4, 111), g = grit(s.p * 48, 112), g2 = grit(s.p * 21, 113), hand = ramp(-.1f, .6f, n); Matter k = matter(V(.092f, .092f, .087f) * (1 + .20f * n + .14f * g), .56f + .07f * g2 + .06f * n - .10f * hand * worn, .55f); k.high = g * .0004f;
     static const Photo C_("coat"), D_("dull"); Real c0 = real(C_, s, 10, dir, 1), d0 = real(D_, s, 17, dir, 4); k.col = shade(shade(k.col, c0, .75f), d0, .45f); k.rough += c0.rough * .55f + d0.rough * .4f; k.high += c0.high * .0012f;
     float shine = sat(max(s.bend, 0.f) * 1.4f + max(s.edge, 0.f) + .35f * n) * worn; k.col = mix(k.col, V(.135f, .130f, .122f), shine * .8f); k.rough = mix(k.rough, .36f, shine * .7f); k.metal = mix(k.metal, .9f, shine);
     float a = rubbed(s, worn * .8f), l = max(scratch(s, 1.5f, .011f, .30f * worn, .2f, 2.4f, 1), scratch(s, .55f, .006f, .32f * worn, 1.1f, 3, 2) * .55f); Matter b = raw_steel(s, dir, .3f); b.high = 0; lay(k, b, max(a, l * .8f)); k.high -= max(a * .0008f, l * .0016f); handled(k, s, .9f, dir); return k;
 }
 // Rust blue, polished before it went in the tank.
 inline Matter blued(const Spot& s, float worn = .35f, V dir = V(1, 0, 0)) {
-    float n = cloud(s.p * .9f, 4, 121), m = cloud(s.p * 5.5f, 3, 122); V o = cross(s.g, dir); float line = grit(V(dot(s.p, dir) * .9f, dot(s.p, o) * 80, dot(s.p, s.g) * 6), 123); Matter k = matter(mix(V(.050f, .058f, .078f), V(.072f, .062f, .058f), ramp(-.3f, .6f, n)) * (1 + .1f * m), .30f + .07f * n + .05f * m + .035f * line, .88f); k.high = line * .0002f;
+    float n = cloud(s.p * .9f, 4, 121), m = cloud(s.p * 5.5f, 3, 122); V o = cross(s.g, dir); float line = grit(V(dot(s.p, dir) * .9f, dot(s.p, o) * 80, dot(s.p, s.g) * 6), 123); Matter k = matter(mix(V(.074f, .083f, .106f), V(.098f, .086f, .080f), ramp(-.3f, .6f, n)) * (1 + .1f * m), .30f + .07f * n + .05f * m + .035f * line, .88f); k.high = line * .0002f;
     static const Photo C_("coat"), D_("blue"); Real c0 = real(C_, s, 12, dir, 2), d0 = real(D_, s, 15, dir, 6); k.col = shade(shade(k.col, c0, .26f), d0, .30f); k.rough += c0.rough * .40f + d0.rough * .45f;
     float a = rubbed(s, min(worn, .52f + worn * .12f)), thin = sat(max(s.bend, 0.f) * 1.3f + max(s.edge, 0.f) * 1.1f + .10f * n) * worn; k.col = mix(k.col, V(.18f, .165f, .15f), thin * .7f); float l = max(scratch(s, 1.8f, .009f, .30f * worn, .1f, 2, 4), scratch(s, .6f, .005f, .35f * worn, .9f, 3, 5) * .5f); Matter b = raw_steel(s, dir, .25f); b.high = 0; lay(k, b, max(a, l * .75f)); k.high -= l * .0012f;
     float r = ramp(.45f, .8f, cloud(s.p * 3.1f, 4, 124) + hollow(s) * .35f) * .5f; lay(k, matter(V(.13f, .062f, .032f), .8f), r * (1 - a) * .55f); handled(k, s, 1, dir); return k;
@@ -172,7 +172,7 @@ inline Matter cloth(const Spot& s, const Photo& P, float cm, V col, V along = V(
 }
 // Steel hardened in bone charcoal: clouds of straw, blue and grey under a clear skin.
 inline Matter case_hard(const Spot& s, float worn = .35f) {
-    float a = cloud(s.p * .62f, 4, 261), b = cloud(s.p * .95f + V(7), 4, 262), t = sat(.52f + .62f * a + .30f * b); V c = mix(tint(t), V(.235f, .230f, .225f), .30f + .30f * ramp(-.3f, .5f, b)); float rim = ramp(.10f, 0, std::fabs(a + .12f * b)); Matter k = matter(c * (.70f - .30f * rim), .27f + .08f * b, 1); static const Photo P("dull"); Real p = real(P, s, 14, V(1, 0, 0), 9); k.col = shade(k.col, p, .5f); k.rough += p.rough * .5f; float r = rubbed(s, worn); Matter w = raw_steel(s, V(1, 0, 0), .3f); w.high = 0; lay(k, w, r); handled(k, s, 1); return k;
+    float a = cloud(s.p * .62f, 4, 261), b = cloud(s.p * .95f + V(7), 4, 262), t = sat(.52f + .62f * a + .30f * b); V c = mix(tint(t), V(.225f, .220f, .215f), .46f + .26f * ramp(-.3f, .5f, b)); c = mix(V(gray(c)), c, .72f); float rim = ramp(.10f, 0, std::fabs(a + .12f * b)); Matter k = matter(c * (.70f - .30f * rim), .27f + .08f * b, 1); static const Photo P("dull"); Real p = real(P, s, 14, V(1, 0, 0), 9); k.col = shade(k.col, p, .5f); k.rough += p.rough * .5f; float r = rubbed(s, worn); Matter w = raw_steel(s, V(1, 0, 0), .3f); w.high = 0; lay(k, w, r); handled(k, s, 1); return k;
 }
 // Lime and glue brushed over a whole gun for the winter: thick in the corners, gone where it is held.
 inline void whitewash(Matter& k, const Spot& s, float much, V dir = V(1, 0, 0)) {
