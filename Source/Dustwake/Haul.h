@@ -5,15 +5,15 @@
 namespace Haul {
 // What people search. The furniture belongs to the building and stands there anyway. Only the old street and bare rooms get a case of their own.
 // marks.inl in the generator writes these numbers.
-enum EKind:uint8{Case,Files,Medicine,Wardrobe,Desk,Crate,Tote,Trolley,Carton,Post,Morgue,Kinds,Bag=32};
+enum EKind:uint8{Case,Files,Medicine,Wardrobe,Desk,Crate,Tote,Trolley,Carton,Post,Morgue,Kinds,Bag=32,Hoard=33};
 struct FKind{const TCHAR* Name;float Open,Loud,Rounds,Patch;};   // seconds until it is open, how far that is heard, and the chance of ammunition and of a patch
 inline const FKind& Kind(int32 K){
     static const FKind List[Kinds]={
         {TEXT("COURIER CASE"),.55f,650,1.f,.25f},{TEXT("FILE CABINET"),.70f,740,.25f,0},{TEXT("MEDICINE CABINET"),.60f,620,0,.75f},{TEXT("WARDROBE"),.75f,560,.30f,.10f},
         {TEXT("DESK"),.55f,480,.55f,.05f},{TEXT("CRATE"),.95f,900,1.f,.12f},{TEXT("TRANSIT TOTE"),.60f,620,.80f,.10f},{TEXT("TROLLEY"),.40f,560,.15f,.40f},
         {TEXT("CARTON"),.45f,420,.35f,.08f},{TEXT("POST STATION"),.85f,790,0,0},{TEXT("COLD DRAWER"),1.10f,990,0,0}};
-    static const FKind Pack={TEXT("COURIER'S BAG"),.35f,380,1.f,0};
-    return K==Bag?Pack:List[FMath::Clamp(K,0,Kinds-1)];
+    static const FKind Pack={TEXT("COURIER'S BAG"),.35f,380,1.f,0},Nest={TEXT("WHAT SHE KEPT"),.80f,700,1.f,0};
+    return K==Bag?Pack:K==Hoard?Nest:List[FMath::Clamp(K,0,Kinds-1)];
 }
 struct FThing{const TCHAR* Name;const TCHAR* Line;uint16 Worth;uint8 Rank;uint16 In;};  // Rank 0 to 4, In: one bit for every kind of furniture
 inline constexpr uint16 InCase=1<<Case,InFiles=1<<Files,InMeds=1<<Medicine,InWard=1<<Wardrobe,InDesk=1<<Desk,InCrate=1<<Crate,InTote=1<<Tote,InCart=1<<Trolley,InBox=1<<Carton,InPost=1<<Post,InCold=1<<Morgue;
@@ -69,9 +69,13 @@ inline constexpr FThing Things[]={
     {TEXT("Conductor's baton"),TEXT("Things turn towards it."),420,4,InWard|InDesk|InCase|InFiles},
     {TEXT("Cecilia's metronome"),TEXT("It keeps time when you stop it."),480,4,InWard|InDesk|InCase|InMeds},
     {TEXT("Founder's seal"),TEXT("The stamp behind every other stamp."),560,4,InFiles|InPost|InCold|InTote},
-    {TEXT("The first jar"),TEXT("No label. It hums your name."),680,4,InCrate|InTote|InCold|InPost|InCart|InBox}};
-inline constexpr int32 Count=UE_ARRAY_COUNT(Things),Archive=41;
-static_assert(Count==46,"saved games count by this order");
+    {TEXT("The first jar"),TEXT("No label. It hums your name."),680,4,InCrate|InTote|InCold|InPost|InCart|InBox},
+    // Only the Vielle has these
+    {TEXT("Wheel tooth"),TEXT("It is still turning a little in the hand."),150,3,0},
+    {TEXT("Nursery roll"),TEXT("Punched paper. The tune stops at bar nine."),390,4,0},
+    {TEXT("Her porcelain face"),TEXT("It looks at you. It did not before."),640,4,0}};
+inline constexpr int32 Count=UE_ARRAY_COUNT(Things),Archive=41,Tooth=46,Roll=47,Face=48;
+static_assert(Count==49,"saved games count by this order");
 inline constexpr uint8 RoundsFound=250,PatchFound=251;            // not things: they go straight into the pouches
 inline const FThing& Thing(int32 Id){return Things[FMath::Clamp(Id,0,Count-1)];}
 inline int32 Worth(int32 Id){return Id>=0&&Id<Count?Things[Id].Worth:0;}

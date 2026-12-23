@@ -30,6 +30,7 @@ void ASentry::BeginPlay(){
     Super::BeginPlay();Home=GetActorLocation();Phase=FMath::FRandRange(1.f,17.f);
     if(HasAuthority())Hull=Grade==3?1080:Grade==2?610:Grade==1?165:78;
     Ground();
+    if(Grade==4)return;                                     // she builds herself
     if(Grade>=2){
         Rig=NewObject<UCarillonRig>(this);Rig->SetupAttachment(RootComponent);Rig->RegisterComponent();
         Rig->Build(Grade==3?1.25f:.80f,Grade==3);

@@ -1,4 +1,5 @@
 #include "Carry.h"
+#include "Works.h"
 #include "Foundry.h"
 #include "Animation/AnimSequence.h"
 #include "Animation/Skeleton.h"
@@ -153,6 +154,8 @@ void UTransitMesh::HoldGun(ARunner* R,TArray<FTransform>& P,const FReferenceSkel
         Firm=1-Ease(.03,.10,T)+Ease(.80,.90,T);
         FTransform Busy=Palm;Busy.BlendWith(Grip,Firm);Grip=Busy;
     }
+    if(R->Works)Grip.AddToTranslation(FVector(-R->Works->Pumped(*R)*Firm,0,0));      // the pump of the shotgun
+    const FTransform Hold=R->Works?R->Works->Palm(*R):Right();
     if(F.ClipTime>0){
         const double S=1-F.ClipTime/.59,Touch=Ease(.02,.33,S)*(1-Ease(.75,1,S)),Away=1-R->CoilSeat();
         Grip.BlendWith(FTransform(Grip.GetRotation(),Arsenal::Coil+FVector(-9,-11,-21)*Away+FVector(-7,-6.5,-3.5)),Touch);
@@ -162,12 +165,12 @@ void UTransitMesh::HoldGun(ARunner* R,TArray<FTransform>& P,const FReferenceSkel
     for(int Pass=0;Pass<2;Pass++)for(int k=0;k<2;k++){
         if(k&&(Firm<.5||Free>.5))continue;
         const FArm& A=k?Lt:Rt;
-        const FVector Delta=Gun.TransformPosition(k?Grip.GetLocation():Right().GetLocation())-P[A.Top].GetLocation();
+        const FVector Delta=Gun.TransformPosition(k?Grip.GetLocation():Hold.GetLocation())-P[A.Top].GetLocation();
         const double Dist=Delta.Length(),Excess=Dist-(Reach(P,A)-.56),Soft=Pass?0.:2.7;
         if(Dist<1||Excess<=-Soft)continue;
         Gun.AddToTranslation(-Delta*((Excess>=Soft?Excess:FMath::Square(Excess+Soft)/(4*Soft))/Dist));
     }
-    Limb(P,Sk,Rt,Right()*Gun);
+    Limb(P,Sk,Rt,Hold*Gun);
     FTransform Hand=Grip*Gun;
     if(R->ReelBlend>.001){
         // The chain: the arm points down it. A ledge: the palm goes flat onto the lip and the body swings over it.

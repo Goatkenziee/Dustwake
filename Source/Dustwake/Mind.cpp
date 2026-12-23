@@ -1,5 +1,6 @@
 #include "Mind.h"
 #include "Chain.h"
+#include "Vielle.h"
 #include "Haul.h"
 #include "Relay.h"
 #include "Raid.h"
@@ -85,7 +86,7 @@ void ACourierMind::Look(ARunner* R,float D){
         if(S->Known>.15f&&S->Known<1&&!Foe.IsValid()){Watch=At;Curious=FMath::Max(Curious,.9f);}
     };
     for(auto& S:Seen){S.Gone+=D;if(!S.Clear)S.Known=FMath::Max(S.Known>=1?1.f:0.f,S.Known-D*.4f);}
-    for(TActorIterator<ASentry> I(GetWorld());I;++I)if(I->Hull>0&&I->Stage)Notice(*I,I->Drift,I->Grade==3?6200:4300,I->Chasing?1.6f:1.f);
+    for(TActorIterator<ASentry> I(GetWorld());I;++I)if(I->Hull>0&&I->Stage&&!I->Dormant())Notice(*I,I->Drift,I->Grade==3?6200:4300,I->Chasing?1.6f:1.f);
     for(TActorIterator<ARunner> I(GetWorld());I;++I)if(*I!=R&&I->Active&&(!R->CrewId||I->CrewId!=R->CrewId))Notice(*I,I->GetVelocity(),I->RecentShot>0||I->LampOn?6600:4400,(I->bIsCrouched?.5f:I->RecentShot>0?2.5f:1.f)*(I->LampOn?1.7f:1.f));
     Seen.RemoveAll([](const FSight& S){
         if(!S.Who.IsValid()||S.Gone>9)return true;
@@ -124,7 +125,7 @@ void ACourierMind::Pick(ARunner* R,ARelayMode* Mode,const UWalkMap& Map){
         for(TActorIterator<ACourierMind> M(GetWorld());M&&!Taken;++M)if(*M!=this&&M->Loot.Get()==*I)if(const auto* O=Cast<ARunner>(M->GetPawn()))Taken=O->CrewId==R->CrewId;
         if(Taken)continue;
         // The bag of somebody who fell is worth a walk.
-        double Way=Map.Far(Here,I->Spot())*Dice.FRandRange(.75f,1.3f)/(1.+.3*(I->Kind==Haul::Bag?5:I->Tier));
+        double Way=Map.Far(Here,I->Spot())*Dice.FRandRange(.75f,1.3f)/(1.+.3*(I->Kind>=Haul::Bag?5:I->Tier));
         // Not where they have just seen another crew.
         if(Plan.Told<75&&Plan.Temper<.7f)Way+=FMath::Max(0.,4200-FVector::Dist(I->GetActorLocation(),Plan.Contact))*1.6;
         if(Way<Best){Best=Way;Loot=*I;}
@@ -392,9 +393,10 @@ void ACourierMind::Move(ARunner* R,ARelayMode* Mode,const UWalkMap& Map,float D)
         if(L<2||Thin<=0){Thin=0;Trail.Forget();Stuck=0;Wary=9;R->GetCharacterMovement()->SetMovementMode(MOVE_Walking);}
         return;
     }
-    if(Pace>0&&(Pinned+=D)>7&&!Holding&&!Watched(R)){
-        for(int32 i=0;i<12;i++){
-            FVector P;if(!Map.Stroll(Here,i<6?260:700,40,Dice,P)||FVector::Dist2D(P,Here)<70)continue;
+    // Behind the leaf of a door there is no floor to stand on and no way out. Better a small jump in somebody's sight than a statue.
+    if(Pace>0&&(Pinned+=D)>7&&!Holding&&(Pinned>11||!Watched(R))){
+        for(int32 i=0;i<16;i++){
+            FVector P;if(!Map.Stroll(Here,i<10?260:700,40,Dice,P)||FVector::Dist2D(P,Here)<(i<10?45:70))continue;
             if(R->TeleportTo(P+FVector(0,0,R->GetCapsuleComponent()->GetScaledCapsuleHalfHeight()+3),R->GetActorRotation())){UE_LOG(LogTemp,Display,TEXT("CREW %d freed at %.0f %.0f %.0f"),R->CrewId,Here.X,Here.Y,Here.Z);break;}
         }
         Pinned=0;Stuck=0;Trail.Forget();
@@ -407,7 +409,8 @@ void ACourierMind::Move(ARunner* R,ARelayMode* Mode,const UWalkMap& Map,float D)
     if(R->IsRolling()||R->Skid>0||R->ReelTime>0)return;
     // A bolt or a jet is coming: out of the line.
     DodgeClock-=D;
-    if(const auto* M=Cast<ASentry>(Foe.Get());M&&DodgeClock<=0&&M->Charge>0&&M->Charge<.38f&&FVector::Dist2D(M->TargetPoint,R->GetActorLocation())<190){
+    const auto* Her=Cast<AVielle>(Foe.Get());const bool Rears=Her&&Her->Act==AVielle::Shred&&Her->Clock<.34f&&FVector::Dist2D(Her->GetActorLocation(),R->GetActorLocation())<430;
+    if(const auto* M=Cast<ASentry>(Foe.Get());M&&DodgeClock<=0&&(Rears||(M->Charge>0&&M->Charge<.38f&&!Her&&FVector::Dist2D(M->TargetPoint,R->GetActorLocation())<190))){
         DodgeClock=Dice.FRandRange(1.2f,2.4f);
         if(Dice.FRand()<.25f+.6f*Skill&&R->Reload<=0&&R->Heal<=0){
             FVector Aside(-(M->TargetPoint-M->GetActorLocation()).Y,(M->TargetPoint-M->GetActorLocation()).X,0);Aside=Aside.GetSafeNormal2D()*(Dice.FRand()<.5f?-1:1);

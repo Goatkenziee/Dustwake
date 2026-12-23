@@ -153,3 +153,17 @@ TEST(stuck_on_the_way_to_the_first_lift){
     }
     Note=Text("15 s:%s",Tale.c_str());EXPECT(Worst>1800);
 }
+// Behind the wall of the nursery there is nothing: no floor of its own, no way out. A person and a computer courier have to come back from there.
+TEST(stuck_behind_a_wall_comes_back){
+    Raid R(NM_ListenServer,true,TEXT("?Bots=0"));R.Run(.1);UWalkMap::Of(R.Mode)->Finish();auto* P=R.Join(true);R.Run(.6);P->Pick(0);R.Run(.8);auto* M=R.Man(0);
+    for(TActorIterator<ASentry> I(R.W);I;++I)I->Destroy();
+    M->SetActorLocation(FVector(-5080,-3300,578));R.Run(1);const FVector Good=M->GetActorLocation();
+    M->SetActorLocation(FVector(-5198,-3300,516));double T=0;while(T<6&&FVector::Dist(M->GetActorLocation(),Good)>60){R.Run(.1);T+=.1;}
+    EXPECT(T<2.5);EXPECT(M->GetActorLocation().Z>560);
+    // On a table, in the air after a jump and in a doorway nobody is moved.
+    const FVector Before=M->GetActorLocation();M->Jump();R.Run(.9);M->StopJumping();EXPECT(FVector::Dist2D(M->GetActorLocation(),Before)<12);
+    M->SetActorLocation(FVector(-6300,0,300));R.Run(2);EXPECT(FVector::Dist2D(M->GetActorLocation(),FVector(-6300,0,0))<12);
+    // Below the whole building.
+    M->SetActorLocation(FVector(-6300,0,-900));T=0;while(T<6&&M->GetActorLocation().Z<0){R.Run(.1);T+=.1;}
+    EXPECT(T<3);Note=Text("back on firm ground after %.1f s",T);
+}

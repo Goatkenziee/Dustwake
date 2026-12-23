@@ -25,8 +25,8 @@ void ABoxCache::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetim
     DOREPLIFETIME(ABoxCache,Tier);DOREPLIFETIME(ABoxCache,Kind);DOREPLIFETIME(ABoxCache,Open);DOREPLIFETIME(ABoxCache,Left);
     DOREPLIFETIME(ABoxCache,Rounds);DOREPLIFETIME(ABoxCache,Patches);DOREPLIFETIME(ABoxCache,Bare);DOREPLIFETIME(ABoxCache,Whose);
 }
-bool ABoxCache::Own() const{return Kind==Haul::Case||Kind==Haul::Bag;}
-FVector ABoxCache::Hand() const{return GetActorLocation()+(Person()?FVector(0,0,71):Kind==Haul::Bag?FVector(0,0,26):Own()?FVector(0,0,60):GetActorForwardVector()*4);}
+bool ABoxCache::Own() const{return Kind==Haul::Case||Kind>=Haul::Bag;}
+FVector ABoxCache::Hand() const{return GetActorLocation()+(Person()?FVector(0,0,71):Kind>=Haul::Bag?FVector(0,0,26):Own()?FVector(0,0,60):GetActorForwardVector()*4);}
 FVector ABoxCache::Spot() const{return GetActorLocation()+(Own()||Person()?FVector::ZeroVector:GetActorForwardVector()*62);}
 FString ABoxCache::Label() const{
     if(Person())return FString::Printf(TEXT("Rescue %s"),Reclaim::Identity(Tier-6));
@@ -48,6 +48,11 @@ void ABoxCache::BeginPlay(){
         // It lies on its back where they fell, and the strap light still burns.
         Foundry::Mount(B,TEXT("Rucksack"),{0,0,13},FRotator(0,24,82));
         Lamp=Bit(B,1,{17,9,29},{2.4,2.4,5},Sun,true,FRotator(70,20,0));
+    }else if(Kind==Haul::Hoard){
+        // A box out of the nursery, and a red thread round it.
+        Foundry::Mount(B,TEXT("Case"),{0,0,0},FRotator(0,8,0),FVector(.62,.62,.44));
+        Bit(B,0,{0,0,15},{64,1.2,31},0xA32A1C);Bit(B,0,{0,0,15},{1.2,46,31},0xA32A1C);
+        Lamp=Bit(B,2,{0,0,33},{3.4,3.4,3.4},0xFF5A32,true);
     }else if(Own()){
         Foundry::Mount(B,TEXT("Salvage"),{0,0,-3},FRotator(0,90,0),FVector(1.55));
         Lamp=Bit(B,0,{0,0,45},{19,4,2},Tier==5?0xF64128:Sun,true);

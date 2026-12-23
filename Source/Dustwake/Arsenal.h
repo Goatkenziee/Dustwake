@@ -15,6 +15,8 @@ struct FGun{
     float Near,Far,Floor;             // full power up to Near, this share of it from Far on
     float Climb,Punch,Snap;           // degrees the view rises, how hard the gun jumps back, how fast that jump is over
 };
+// The same guns by the names the new workshop uses (Forged.h).
+inline const TCHAR* Set(int Slot){static const TCHAR* Names[]={TEXT("Cinder"),TEXT("Vespers"),TEXT("Knell"),TEXT("Timmy"),TEXT("Wren"),TEXT("Rush"),TEXT("Oxide")};return Names[FMath::Clamp(Slot,0,Count-1)];}
 inline const FGun& Get(int Slot){
     static const FGun Guns[]={
         {TEXT("GunCinder"), TEXT("MagSlab"),70.6,19.6,14.6,28, 2.00f,55,1.15f,  28,.0105f,.0011f, 4500,11000,.55f,  .34f,34,31},

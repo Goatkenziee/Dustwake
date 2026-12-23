@@ -9,7 +9,7 @@ static UWalkMap* Ground(Raid& R){auto* M=R.W->GetSubsystem<UWalkMap>();M->Finish
 static bool InWall(Raid& R,ASentry* S){const double T=S->Stand()*2,H=(T-46)*.5,G=S->Girth()*.82;
     return R.W->OverlapAnyTestByObjectType(S->Feet()+FVector(0,0,50+FMath::Max(G+1,H)),FQuat::Identity,FCollisionObjectQueryParams(ECC_WorldStatic),FCollisionShape::MakeCapsule(G,FMath::Max(G+1,H)-3),FCollisionQueryParams(NAME_None,false));}
 TEST(guards_stand_where_the_table_says){
-    Raid R(NM_ListenServer,true);Ground(R);R.Run(.5);auto L=R.Find<ASentry>();EXPECT(L.size()==UE_ARRAY_COUNT(Site::Guards));std::string W;int Off=0,In=0;
+    Raid R(NM_ListenServer,true);Ground(R);R.Run(.5);auto L=R.Find<ASentry>();L.erase(std::remove_if(L.begin(),L.end(),[](ASentry* S){return S->Grade==4;}),L.end());EXPECT(L.size()==UE_ARRAY_COUNT(Site::Guards));std::string W;int Off=0,In=0;
     for(size_t i=0;i<L.size();i++){const auto& P=Site::Guards[i];const FVector F=L[i]->Feet();if(FMath::Abs(F.Z-P.Z)>30||FVector::Dist2D(F,P.At())>260){Off++;W+=Text("%d is at %.0f %.0f %.0f instead of %.0f %.0f %.0f, ",int(i),F.X,F.Y,F.Z,P.X,P.Y,P.Z);}In+=InWall(R,L[i]);}
     EXPECT(Off==0);EXPECT(In==0);Note=W;
 }

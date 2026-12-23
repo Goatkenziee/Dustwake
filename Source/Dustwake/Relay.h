@@ -96,6 +96,10 @@ public:
     void Reinforce(float D);                            // the Choir sends new ones for those that fell, more of them as the run gets later
     float SendClock=12;
     int32 FirstGate=-1;                                 // ?Gate=0 to 5: where the first crew of the first run starts
+    int32 Huntress=-1;                                  // ?Vielle=0: a run without her. 1: she is up and close by from the beginning
+    bool Came=false;                                    // once in a run, and not again when somebody has stopped her
+    class AVielle* Nest(const FVector& Floor,float Yaw);
+    void Loose();
     // Nobody is there to see most of what the computer's crews do to each other. It counts, but it may not empty the building before a person has met them.
     int32 Fallen=0;                                     // computer couriers lost for good in this run
     bool Raw=false;                                     // for tests: as if everything were watched
@@ -167,8 +171,8 @@ public:
     ASentry();
     void BeginPlay() override;
     void Tick(float D) override;
-    void Strike(ARunner* Source,float HowMuch);
-    void Listen(FVector At,float Radius);
+    virtual void Strike(ARunner* Source,float HowMuch);
+    virtual void Listen(FVector At,float Radius);
     UPROPERTY(Replicated) int32 Grade=0;
     UPROPERTY(Replicated) int32 Mind=0;
     UPROPERTY(Replicated) bool Hollow=false;                    // sent later: nobody left in there to save, so no flare and no jar
@@ -185,12 +189,17 @@ public:
     void Disconnect(ARunner* Courier);
     // Grades 0 and 1 are borrowed people. 2 and 3 are walking bells, and their legs, bell and lamp are what a bullet can strike.
     UPROPERTY() TObjectPtr<UCarillonRig> Rig;
+    // 4 is the Vielle, who has a file of her own.
     float Height() const {return Grade>=2?1.f:Grade==1?1.12f:1.04f;}
-    float Girth() const {return Grade==3?104.f:Grade==2?80.f:35.f*Height();}
-    float Stand() const {return Grade==3?165.f:Grade==2?122.f:92.f*Height();}
-    FVector Heart() const;                                      // where to aim at it
+    float Girth() const {return Grade==4?40.f:Grade==3?104.f:Grade==2?80.f:35.f*Height();}
+    float Stand() const {return Grade==4?92.f:Grade==3?165.f:Grade==2?122.f:92.f*Height();}
+    virtual bool Hard() const {return Rig!=nullptr;}             // sparks, not cloth
+    virtual bool Dormant() const {return false;}
+    virtual float Gloom() const {return Hull<=0||Jam>0?0.f:Grade==3?2600.f:Grade==2?1700.f:620.f;}      // how far around it lamps go weak
+    virtual void Touch(const FHitResult& Hit,float Power) {}       // where a bullet went in, before the damage is counted
+    virtual FVector Heart() const;                                      // where to aim at it
     FVector SweepPoint() const;                                 // where it is shouting at this moment
-    float Weak(const FHitResult& Hit,const FVector& Ray) const; // share of a bullet's damage that counts there
+    virtual float Weak(const FHitResult& Hit,const FVector& Ray) const; // share of a bullet's damage that counts there
     void Bolt(int32 Points);
     void Waves(float Delta);
     UPROPERTY(Replicated) uint8 Mode=0;                         // what the charge will become: 0 shots or flame, 1 the ground toll
@@ -214,7 +223,7 @@ public:
     UPROPERTY(Replicated) int32 Volley=0;
 
     void CastJet(float Delta);
-    void Pursue(float Delta);
+    virtual void Pursue(float Delta);
     // Finding its way. Calm it wanders around its post, then it follows a noise, looks around there, and goes home again.
     FTrail Trail;FRandomStream Dice;
     FVector Mark=FVector::ZeroVector;
@@ -412,6 +421,8 @@ public:
     float BeamLife=0,Dread=0;                                   // Dread: something that eats current is close
     bool LampWas=false,HealWas=false;
     void LampTick(float D);
+    void Astray(float D);                                        // back from behind a wall or under a floor, Astray.cpp
+    FVector Firm=FVector::ZeroVector;float AstrayClock=0,Adrift=0;
     UPROPERTY(Replicated) bool FastRun=false;
     UPROPERTY(Replicated) bool Aiming=false;
     UPROPERTY(Replicated) float TimeLeft=360;
@@ -447,6 +458,7 @@ public:
     UPROPERTY() TObjectPtr<UStaticMeshComponent> KnobPart[2];
     UPROPERTY() TObjectPtr<UStaticMeshComponent> CoilPart[2];
     UPROPERTY() TObjectPtr<UStaticMeshComponent> Gems[8];
+    TSharedPtr<struct FGunWorks> Works;                         // the parts that move on a gun from the new workshop, Works.cpp
     UPROPERTY() TObjectPtr<UPoseableMeshComponent> Arms;
     UPROPERTY() TObjectPtr<UMaterialInterface> Glass;
     UPROPERTY(Replicated) float Skid=0;

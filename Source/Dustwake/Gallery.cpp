@@ -65,9 +65,9 @@ float Show(ARelayPilot* Me,int32 Which){
         case 12:{for(int i=0;i<6;i++){const FVector P=At(1100-i*110,300-i*110,-120);Out(BellStep,P,.1f+i*.62f,.82f,1900,Vary(.04f));if(i%2)Out(BellServo,P,.28f+i*.62f,.45f,1300,Vary(.06f));}Out(BellToll,At(560,-240),4.f,.68f,4200,.96f);return 7.f;}
         case 13:{for(int i=0;i<5;i++){const FVector P=At(1500-i*180,-500+i*150,-120);Out(BellStep,P,.1f+i*.86f,1.f,2600,.84f*Vary(.03f));Out(BellServo,P,.30f+i*.86f,.45f,1300,.8f);}Out(BellToll,At(700,100),4.5f,.86f,4200,.80f);Out(BellToll,At(700,100),5.7f,.7f,4200,.80f);return 9.f;}
         case 14:{ // The nursery tune. It asks, it asks again, and then it stops.
-            static const uint8 Air[][2]={{0,1},{5,1},{2,1},{3,2},{1,1},{2,1},{3,1},{1,1},{0,3},{0,1},{5,1}};
+            const auto Air=Ear::Tune();
             const FVector P=At(900,-120,0),Close=At(260,60,20);float T=.3f;Loop(VielleDrone.First,&P,.05f,.3f+17*.40f*.92f,.8f,1,.5f,2600);
-            for(const auto& B:Air){FTone N(.58f,2600,1,T);H->Play(VielleNote.First+B[0],&P,N);T+=B[1]*.40f;}
+            for(int32 i=0;i<11;i++){const auto& B=Air[i];FTone N(.58f,2600,1,T);H->Play(VielleNote.First+B.Key,&P,N);T+=B.Beats*.40f;}
             Out(VielleStop,P,T,.66f,2600);Out(VielleHum,At(800,-60),1.6f,.42f,1500);Out(VielleCreak,At(700,-40),T+1.9f,.9f,1700);
             T+=3.1f;Out(VielleRise,At(620,0),T,.84f,3200);T+=1.28f;
             for(int i=0;i<6;i++){FTone N(.33f,3200,2.02f*Vary(.02f),T);N.Loop=true;N.Long=i<2?1.6f:2.5f+.1f*i;N.In=.05f;H->Play(VielleString.First+i,&Close,N);}

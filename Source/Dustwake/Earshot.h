@@ -2,6 +2,7 @@
 #include "Hearing.h"
 class ARunner;
 class ASentry;
+class AVielle;
 class ARelayPilot;
 // What everything in this game sounds like, made from our own bank. Each function answers whether it has played something.
 // If it has not, because the bank is missing or somebody prefers the old recordings, the old mix takes over.
@@ -30,6 +31,10 @@ bool Spark(ASentry* Who,int32 Type,const FVector& From,const FVector& To);
 bool Tread(ASentry* Who,const FVector& At,int32 Beat,float Size);
 bool Clank(ASentry* Who,const FVector& At,float Force,bool Down);
 bool Struck(ASentry* Who,bool Dead);
+enum EHunter:uint8{HStep,HGallop,HCreak,HSnap,HJam,HSpit,HBite,HScrape,HDeath};
+bool Hunter(AVielle* Who,EHunter What,const FVector& At,float Force=1);      // what she does. Her tune, her strings and her wheel are in Tick
+struct FNote{uint8 Key,Beats;};
+TArrayView<const FNote> Tune();                             // what she plays: the key on her neck, and for how many beats of .4 seconds
 // ---- the menu
 enum EUi:uint8{Over,Press,Back,Deny,Money,Stamp,Good,Bad};
 bool Ui(const UObject* Any,EUi What);

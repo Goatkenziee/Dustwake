@@ -6,6 +6,8 @@
 #include "Palette.h"
 #include "Raid.h"
 #include "Walk.h"
+#include "Vielle.h"
+#include "VielleRig.h"
 #include "Kismet/GameplayStatics.h"
 #include "EngineUtils.h"
 #include "Camera/PlayerCameraManager.h"
@@ -18,6 +20,7 @@ struct FSounds
     TMap<TWeakObjectPtr<const AActor>,uint32> Burn,Lift,Glass;uint32 Buzz[4]={};int32 Lamp[4]={-1,-1,-1,-1};
     struct FRope{uint32 Run=0,Volt=0,Winch=0;bool Hung=false;};TMap<TWeakObjectPtr<const ARunner>,FRope> Ropes;
     TMap<TWeakObjectPtr<const ASentry>,float> Next;TMap<TWeakObjectPtr<const ASentry>,int32> Health;
+    struct FHunter{uint32 Drone=0,Hum=0,Wheel=0,Note=0,String[6]={};double Next=0,Scratch=0;int32 At=0;uint8 Act=255;};TMap<TWeakObjectPtr<const ASentry>,FHunter> Songs;
     struct FHands{const void* Box=nullptr;double Next=0;};TMap<TWeakObjectPtr<const ARunner>,FHands> Hands;
     double Now=0,Slow=0,Life=6,Fear=40,Bell=0,Loud=-99,Puff=0,Cry=0,Alarm=0,Song=0;float Under=0;bool Eyed=false;
     struct FRun{uint32 Id=0;FVector A,B;double T=0,Span=1;} Air;
@@ -331,7 +334,7 @@ static void Rummage(UHearing* H,const ARunner* Who,const ABoxCache* Box,bool Ope
         case Haul::Morgue:H->Any(DoorSwing,&P,T(1.1f,.62f));H->Any(HitSheet,&P,T(.32f,.62f,.55f));return;
         default:H->Any(Gear,&P,T(1.2f,.85f));H->Any(Loot,&P,T(.8f,.8f,.1f));return;
     }
-    if(!Who->DigAct){H->Any(K==Haul::Crate?HitWood:K==Haul::Carton||K==Haul::Bag?Gear:Rattle,&P,T(K==Haul::Crate?.2f:.7f,.95f));return;}
+    if(!Who->DigAct){H->Any(K==Haul::Crate||K==Haul::Hoard?HitWood:K==Haul::Carton||K==Haul::Bag?Gear:Rattle,&P,T(K==Haul::Crate||K==Haul::Hoard?.2f:.7f,.95f));return;}
     H->Any(Loot,&P,T(.8f));if(FMath::FRand()<.35f)H->Any(K==Haul::Files||K==Haul::Desk?Scuff:Rattle,&P,T(.5f,1.15f,.12f));
 }
 // A place somewhere around that has the same air as here: things that creak and whisper do it where one could walk to.
@@ -343,6 +346,29 @@ static bool Around(ARelayPilot* Me,double Least,double Most,FVector& Out){
         const int32 n=Map->At(P,30);if(n>=0&&FMath::Abs(Map->Spot(n).Z-Eye.Z+160)<140){Out=Map->Spot(n);return true;}
     }
     return false;
+}
+// ---------------------------------------------------------------------------------------------- the hunter
+TArrayView<const FNote> Tune(){
+    static const FNote Air[]={{0,1},{5,1},{2,1},{3,2},{1,1},{2,1},{3,1},{1,1},{0,3},{0,1},{5,1},{2,1},{6,2},{3,1},{5,1},{6,1},{4,1},{5,3},
+        {9,1},{9,1},{7,1},{8,2},{5,1},{7,1},{7,1},{6,1},{5,3},{0,1},{5,1},{2,1},{3,2},{1,1},{4,2},{1,1},{0,3}};
+    return TArrayView<const FNote>(Air,UE_ARRAY_COUNT(Air));
+}
+bool Hunter(AVielle* Who,EHunter What,const FVector& At,float Force){
+    auto* H=Of(Who);if(!H)return false;
+    const float Off=Far(H,At);if(Off>9000)return true;
+    auto Out=[&](const FSet& Set,float Gain,float Reach,float Pitch=1,float Wait=0){H->Any(Set,&At,FTone(Gain,Reach,Pitch*Vary(.03f),Wait).From(Who));};
+    switch(What){
+        case HStep:Out(VielleStep,.5f+.45f*Force,1300,1.f);break;
+        case HGallop:Out(VielleGallop,.8f+.3f*Force,2400);break;
+        case HCreak:Out(VielleCreak,.9f*Force,1700);break;
+        case HSnap:Out(VielleSnap,.86f,2600);Out(VielleSnap,.6f,2600,.88f,.03f);break;
+        case HJam:Out(VielleJam,.72f,2600);Out(HitMetal,.9f,2200,.7f);break;
+        case HSpit:Out(VielleSpit,.9f,2600);break;
+        case HBite:Out(HitCloth,1.1f,1500,.9f);Out(HitMetal,.4f,1400,1.4f);break;
+        case HScrape:Out(HitMachine,.8f,2200,1.2f);break;
+        case HDeath:Out(VielleDeath,1.f,4200);Out(VielleStop,.7f,3000,.8f);break;
+    }
+    return true;
 }
 void Tick(ARelayPilot* Me,float D){
     auto* H=Of(Me);if(!Me||!Me->Hearing||!Me->Hearing->Works())return;
@@ -395,11 +421,50 @@ void Tick(ARelayPilot* Me,float D){
         else if(Rope.Hung){Rope.Hung=false;const FVector P=I->GetActorLocation()-FVector(0,0,80);H->Any(ChainLand,Own?nullptr:&P,FTone(Own?.8f:1.1f,1500,Vary(.02f)).From(*I));}
         if(!Out)S.Ropes.Remove(*I);
     }
+    // ---- the hunter. As long as she plays she is only looking. When the music stops she has heard something.
+    for(TActorIterator<AVielle> I(World);I;++I){
+        AVielle* V=*I;auto& Q=S.Songs.FindOrAdd(V);const bool Lives=V->Hull>0&&V->Body;
+        const FVector At=V->Body?V->Body->Chest():V->GetActorLocation(),Face=V->Body?V->Body->Eyes():At;
+        const uint8 Act=Lives?V->Act:uint8(AVielle::Broken);
+        auto Hold=[&](uint32& Id,int32 Take,bool On,const FVector& P,float Gain,float Reach,float Pitch,float In,float Fade){
+            if(On&&!H->Runs(Id)){FTone T(FMath::Max(.0001f,Gain),Reach,Pitch);T.Loop=true;T.In=In;Id=H->Play(Take,&P,T.From(V));}
+            else if(On){H->Move(Id,P);H->Set(Id,FMath::Max(.0001f,Gain),Pitch);}
+            else if(Id){H->End(Id,Fade);Id=0;}
+        };
+        if(Q.Act!=Act){
+            if(Q.Act==AVielle::Prowl){                                       // in the middle of a bar
+                if(Q.Drone){H->End(Q.Drone,.035f);Q.Drone=0;}if(Q.Note){H->End(Q.Note,.03f);Q.Note=0;}
+                H->Any(VielleStop,&At,FTone(.66f,2600).From(V));Q.Scratch=S.Now+1.7;
+            }
+            if(Act==AVielle::Prowl){Q.Next=S.Now+1.1;Q.At=0;}
+            if(Act==AVielle::Wind)H->Any(VielleRise,&At,FTone(.84f,3200,1-.03f*V->Torn_()).From(V,true));
+            Q.Act=Act;
+        }
+        const bool Plays=Act==AVielle::Prowl&&V->Jam<=0;
+        Hold(Q.Drone,VielleDrone.First,Plays,At,.8f,2600,1-.012f*V->Torn_(),.8f,.05f);
+        if(Q.Note&&H->Runs(Q.Note))H->Move(Q.Note,At);
+        if(Plays&&S.Now>=Q.Next){
+            const auto Air=Tune();const FNote& N=Air[Q.At%Air.Num()];
+            // A string that is gone leaves a hole in the tune, and the bare key is heard falling into it.
+            const bool There=V->Holding>>(N.Key%6)&1;
+            if(There)Q.Note=H->Play(VielleNote.First+N.Key%VielleNote.Count,&At,FTone(.58f,2600,1-.012f*V->Torn_()).From(V));
+            else H->Any(VielleCreak,&At,FTone(.34f,1300,1.5f*Vary(.05f)).From(V));
+            Q.Next=FMath::Max(Q.Next,S.Now-.2)+N.Beats*.40;Q.At++;
+            if(Q.At%Air.Num()==0)Q.Next+=1.2;
+        }
+        // She holds her breath and hums on one tone. Then wood creaks, much closer than before.
+        const bool Hush=Act==AVielle::Listening||Act==AVielle::Creep;
+        Hold(Q.Hum,VielleHum.First,Hush&&S.Now>Q.Scratch,Face,Act==AVielle::Creep?.26f:.42f,1500,Act==AVielle::Creep?.94f:1.f,1.4f,.12f);
+        const bool Fast=Act==AVielle::Hunt||Act==AVielle::Shred||Act==AVielle::Spit;
+        for(int32 k=0;k<6;k++)Hold(Q.String[k],VielleString.First+k,Fast&&V->Holding>>k&1,At,.33f,3200,(Act==AVielle::Shred?2.18f:2.02f)*(1+.006f*(k-2.5f)),.05f,.09f);
+        Hold(Q.Wheel,VielleShred.First,Act==AVielle::Shred,V->Body?V->Body->Teeth():At,.92f,2600,1,.05f,.16f);
+    }
+    for(auto It=S.Songs.CreateIterator();It;++It)if(!It.Key().IsValid()){auto& Q=It.Value();for(uint32 Id:{Q.Drone,Q.Hum,Q.Wheel,Q.Note,Q.String[0],Q.String[1],Q.String[2],Q.String[3],Q.String[4],Q.String[5]})if(Id)H->End(Id,.2f);It.RemoveCurrent();}
     if(S.Now<S.Slow)return;
     S.Slow=S.Now+.1;
     // ---- the machines: a song when nobody is about, breath and fire, a cry when they are hit
     for(TActorIterator<ASentry> I(World);I;++I){
-        ASentry* M=*I;const double L=FVector::Dist(M->GetActorLocation(),Eye);
+        ASentry* M=*I;if(M->Grade>3)continue;const double L=FVector::Dist(M->GetActorLocation(),Eye);
         int32& Was=S.Health.FindOrAdd(M,int32(M->Hull));if(M->Hull<Was&&L<6000){const float Rest=S.Next.FindRef(M);if(M->Hull<=0)Struck(M,true);else if(float(S.Now)>Rest-2.2f){Struck(M,false);S.Next.FindOrAdd(M)=float(S.Now)+3.f;}}Was=int32(M->Hull);
         const bool Flame=M->Plume>0&&!M->Jam&&M->Hull>0&&L<7000;uint32& Fire=S.Burn.FindOrAdd(M);
         if(Flame&&!H->Runs(Fire)){const FVector P=M->GetActorLocation()+FVector(0,0,40);FTone T(.95f,2200,M->Grade==3?.8f:1.f);T.Loop=true;T.In=.12f;Fire=H->Play(TorchRun.First,&P,T.From(M,true));}

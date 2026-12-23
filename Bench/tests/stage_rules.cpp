@@ -28,7 +28,7 @@ TEST(seen_they_fight_for_real){int Dead,Shots;float Low;Meet(true,60,Dead,Shots,
 static float Hunt(bool Watched){
     Raid R(NM_ListenServer,true,TEXT("?Bots=0"));Empty(R);R.Join(true);auto* P=R.Man(0);P->Enter(0,0,0,1,0,false);P->Maximum=P->Hp=2000000000;
     P->SetActorLocation(Watched?FVector(5200,2500,100):FVector(-8090,-2870,580));R.Run(.2);
-    auto* M=Man(R,3,0,FVector(4300,-250,100));auto* G=R.Mode->Post(FVector(5300,-250,4),180,0,0,false);
+    auto* M=Man(R,3,0,FVector(4300,-250,100));auto* G=R.Mode->Post(FVector(5300,-250,4),180,0,0,false);G->Hull=9000;      // the question is what it does, not how long it lives
     float Chased=0;for(double t=0;t<8;t+=.1){R.Run(.1,.05);if(M&&M->GetPawn())M->GetPawn()->SetActorLocation(FVector(4300,-250,100));Chased+=G->Chasing?.1f:0;}
     return Chased;
 }

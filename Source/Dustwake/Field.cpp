@@ -2,6 +2,7 @@
 #include "Press.h"
 #include "Front.h"
 #include "Raid.h"
+#include "Vielle.h"
 #include "Haul.h"
 #include "Mind.h"
 #include "Walk.h"
@@ -212,17 +213,18 @@ void FSheet::World(){
         const double L=FVector::Dist(I->GetActorLocation(),At);
         if(I->Person()){if(L<4500&&L>230)Mark(I->GetActorLocation()+FVector(0,0,90),0,Reclaim::Identity(I->Tier-6),Far(I->GetActorLocation()),Tone(Verdigris));}
         else if(I->Tier==5&&(R->ContractId==4||R->Scan>0))Mark(I->GetActorLocation()+FVector(0,0,60),0,TEXT("ARCHIVE"),Far(I->GetActorLocation()),Tone(Amber));
-        else if(R->Scan>0&&L<3900)Mark(I->GetActorLocation()+FVector(0,0,I->Own()?70:0),0,FString(),FString(),Tone(I->Kind==Haul::Bag?Amber:Bone,FMath::Min(1.f,R->Scan)*.9f));
+        else if(R->Scan>0&&L<3900)Mark(I->GetActorLocation()+FVector(0,0,I->Own()?70:0),0,FString(),FString(),Tone(I->Kind>=Haul::Bag?Amber:Bone,FMath::Min(1.f,R->Scan)*.9f));
         else if(!Site::Hospital&&L<1850&&L>280)Mark(I->GetActorLocation()+FVector(0,0,139),0,FString(),FString(),Tone(Amber,.8f));
     }
     for(TActorIterator<ASentry> I(R->GetWorld());I;++I){
         if(I->Hull<=0)continue;
-        const double L=FVector::Dist(I->GetActorLocation(),At);const FVector P=I->GetActorLocation()+FVector(0,0,I->Grade==3?420:I->Grade==2?270:128);
+        const double L=FVector::Dist(I->GetActorLocation(),At);const FVector P=I->GetActorLocation()+FVector(0,0,I->Grade==4?205:I->Grade==3?420:I->Grade==2?270:128);
+        const TCHAR* Whom=I->Grade==4?TEXT("THE VIELLE"):I->Grade==3?TEXT("BELLMOTHER"):I->Grade==2?TEXT("CARILLON"):TEXT("");
         if(I->Jam>0&&L<2600){Mark(P,0,I->Grade<2&&L<1050?Reclaim::Identity(I->Mind):FString(),FString::Printf(TEXT("%.1f"),I->Jam),Tone(Verdigris));continue;}
         if(L>5200)continue;
         if(I->Charge>0&&L<4200)Mark(P,6,I->Mode?TEXT("JUMP"):FString(),FString(),Tone(Red));
-        else if(R->Scan>0&&L<4400)Mark(P,6,I->Grade==3?TEXT("BELLMOTHER"):I->Grade==2?TEXT("CARILLON"):FString(),FString(),Tone(Red,FMath::Min(1.f,R->Scan)));
-        else if((R->ContractId==3&&I->Grade>=2)||(R->ContractId==6&&I->Grade==3))Mark(P,6,I->Grade==3?TEXT("BELLMOTHER"):TEXT("CARILLON"),Far(P),Tone(Red,.8f));
+        else if(R->Scan>0&&L<4400)Mark(P,6,Whom,I->Dormant()?FString(TEXT("asleep")):FString(),Tone(I->Dormant()?Bone:Red,FMath::Min(1.f,R->Scan)));
+        else if((R->ContractId==3&&(I->Grade==2||I->Grade==3))||(R->ContractId==6&&I->Grade==3))Mark(P,6,Whom,Far(P),Tone(Red,.8f));
     }
     for(int32 i=0;i<3;i++){const FVector P=Airwave::Tower(i)+FVector(0,0,Site::Hospital?80:184);const double L=FVector::Dist(P,At);if(!(R->Stations&(1<<i))&&L>245&&L<(R->Scan>0?6000:Site::Hospital?1600:3600))Mark(P,0,TEXT("DEAD AIR"),Far(P),Tone(Bone,.85f));}
     if(R->HookReady&&R->HookKind==Claw::Ledge&&!R->Roped()&&R->ReelCooldown<=0&&!R->Digging)Mark(R->HookSpot+FVector(0,0,Site::Hospital?0:60),5,FString(),FString(),Tone(Red,.95f));
@@ -471,6 +473,19 @@ void FSheet::Telegram(){
     if(m>0)Pen.Say(Face.Line.Left(m),X-Line*.5f,Y+34,19,Tone(Amber,A),Typed);
 }
 void FSheet::Boss(){
+    // Six strings instead of a bar. What is torn hangs down, and while she winds the way to her crank is open.
+    for(TActorIterator<AVielle> I(R->GetWorld());I;++I){
+        if(I->Hull<=0||I->Act==AVielle::Asleep||FVector::Dist2D(I->GetActorLocation(),At)>3600||!(I->Chasing||I->Jam>0||I->Hull<AVielle::Whole))continue;
+        const float X=W*.5f,Y=98,Long=300,Part=FMath::Clamp(I->Hull/AVielle::Whole,0.f,1.f);const bool Open=I->Jam>0||I->Act==AVielle::Wind;
+        Pen.Smudge(X-Long*.5f,Y-12,Long,52,30,Tone(Dark,.42f));Pen.Say(TEXT("THE VIELLE"),X-Long*.5f,Y,19,Tone(Bone),Strong,-1,.06f);
+        Pen.Say(I->Jam>0?TEXT("UNWOUND"):Open?TEXT("SHOOT THE CRANK"):TEXT(""),X+Long*.5f,Y,18,Tone(Verdigris),Strong,1);
+        for(int32 k=0;k<6;k++){
+            const float V=Y+17+k*4.2f;const bool Taut=I->Holding>>k&1;const float Shiver=Taut&&I->Chasing?.7f*FMath::Sin(float(Face.Last)*(61+7*k)):0;
+            if(Taut)Pen.Line(X-Long*.5f,V+Shiver,X+Long*.5f,V-Shiver,1.1f,Tone(Red,.55f+.45f*Part));
+            else{Pen.Line(X-Long*.5f,V,X-Long*.5f+26,V+5,1.1f,Tone(Muted,.6f));Pen.Line(X+Long*.5f,V,X+Long*.5f-34,V+4,1.1f,Tone(Muted,.6f));}
+        }
+        return;
+    }
     for(TActorIterator<ASentry> I(R->GetWorld());I;++I){
         if(I->Hull<=0||I->Grade!=3||FVector::Dist2D(I->GetActorLocation(),At)>4850||!(I->Chasing||I->Hull<1070))continue;
         const float Part=FMath::Clamp(I->Hull/1080.f,0.f,1.f),X=W*.5f,Y=98,Long=390;const bool Jammed=I->Jam>0;
@@ -543,7 +558,7 @@ void FSheet::Plan(){
     for(int32 i=0;i<3;i++)if(!(R->Stations&(1<<i))){const auto O=P(Airwave::Tower(i));Pen.Ring(float(O.X),float(O.Y),3.4f,5,0,2*PI,Tone(Bone,.85f));Pen.Disc(float(O.X),float(O.Y),1.7f,Tone(Bone,.85f));}
     if(!Site::Hospital){
         for(TActorIterator<ABoxCache> I(R->GetWorld());I;++I)if(!I->Bare){const auto O=P(I->GetActorLocation());Pen.Diamond(float(O.X),float(O.Y),3.2f,0,Tone(Amber,.8f));}
-        for(TActorIterator<ASentry> I(R->GetWorld());I;++I)if(I->Hull>0&&(R->Scan>0||I->Grade>=2)){const auto O=P(I->GetActorLocation());Pen.Disc(float(O.X),float(O.Y),I->Grade==3?7.f:4.f,Tone(Red));}
+        for(TActorIterator<ASentry> I(R->GetWorld());I;++I)if(I->Hull>0&&(R->Scan>0||I->Grade==2||I->Grade==3)){const auto O=P(I->GetActorLocation());Pen.Disc(float(O.X),float(O.Y),I->Grade==3?7.f:4.f,Tone(Red));}
     }
     for(int32 i:{1,2}){
         const auto O=P(DW::Exit(i));const bool Up=!State||(State->Open(i)&&!State->Shut());

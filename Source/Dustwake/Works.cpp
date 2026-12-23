@@ -1,0 +1,166 @@
+#include "Works.h"
+#include "Relay.h"
+#include "Arsenal.h"
+#include "Carry.h"
+#include "Crew.h"
+
+namespace {
+FGunWorks::EMove MoveOf(const FString& Name){
+    if(Name==TEXT("Trigger"))return FGunWorks::Trigger;
+    if(Name==TEXT("Selector"))return FGunWorks::Selector;
+    if(Name==TEXT("Witness"))return FGunWorks::Level;
+    if(Name==TEXT("Vents"))return FGunWorks::Vents;
+    if(Name==TEXT("Pump"))return FGunWorks::Pump;
+    if(Name==TEXT("Spine"))return FGunWorks::Spine;
+    return FGunWorks::Still;
+}
+// Out and back inside one beat: 0 closed, 1 all the way open.
+double Beat(double T,double Go,double Open,double Come,double Shut){return Carry::Ease(Go,Open,T)*(1-Carry::Ease(Come,Shut,T));}
+constexpr double Reach=5.8;                                    // the travel of a bolt, centimetres
+}
+// Another gun, or the first one. Parts it does not have are put away and used again by the next.
+void FGunWorks::Dress(ARunner& R,int32 v,int32 Gun){
+    FView& V=View[v];
+    V.Set=Has(Gun)?Forged::Of(Arsenal::Set(Gun)):nullptr;
+    V.Column=V.Iron=nullptr;
+    int32 Next=0;
+    if(V.Set){
+        USceneComponent* Base=v?R.ViewGear.Get():R.Held.Get();
+        for(int32 i=0;i<V.Set->Num;i++){
+            const Forged::FPart& P=V.Set->Parts[i];
+            const FString Name(P.Name);
+            if(Name==TEXT("Body")||Name==TEXT("Mag")||Name==TEXT("Bolt"))continue;
+            auto* Mesh=Forged::Piece(V.Set->Name,P.Name);
+            if(!Mesh)continue;
+            if(!V.Rest.IsValidIndex(Next)){
+                FHung New;New.Part=Crew::Hang(Base,nullptr);
+                if(v){New.Part->SetFirstPersonPrimitiveType(EFirstPersonPrimitiveType::FirstPerson);New.Part->SetCastShadow(false);New.Part->SetForcedLodModel(1);}
+                else New.Part->SetCullDistance(2600);
+                New.Part->SetVisibility(Base->IsVisible());
+                V.Rest.Add(New);
+            }
+            FHung& H=V.Rest[Next++];
+            H.Part->EmptyOverrideMaterials();H.Part->SetStaticMesh(Mesh);H.Part->SetHiddenInGame(false);
+            H.Of=&P;H.Move=MoveOf(Name);
+            H.Part->SetRelativeTransform(FTransform(P.Turn,P.At));
+            if(H.Move==Level){
+                V.Column=Forged::Skin(H.Part);
+                if(V.Column)V.Column->SetVectorParameterValue(TEXT("Core"),V.Set->Flame);
+            }
+        }
+        V.Iron=Forged::Skin(R.Shell[v]);
+        if(V.Iron)V.Iron->SetVectorParameterValue(TEXT("Core"),V.Set->Flame);
+    }
+    for(int32 i=Next;i<V.Rest.Num();i++){V.Rest[i].Part->SetHiddenInGame(true);V.Rest[i].Of=nullptr;}
+    Pull=0;Since=9;Heat=0;Flash=0;Dry=false;Was=R.Feel.Blowback;
+}
+void FGunWorks::Tick(ARunner& R,float D){
+    Since+=D;
+    if(R.Feel.Blowback>Was+.0001f){
+        Since=0;Flash=1;
+        Heat=FMath::Min(1.f,Heat+(R.Tool==3||R.Kit==1?.016f:R.Kit==2?.13f:R.Tool==0?.030f:.09f));
+    }
+    Was=R.Feel.Blowback;
+    Heat*=FMath::Exp(-D*(Since>.5f?.21f:.05f));
+    Flash*=FMath::Exp(-D*9.f);
+    if(R.Reload>0||R.Magazine>0)Dry=false;
+    else if(Since<.2f)Dry=R.Kit!=2&&R.Tool!=1&&R.Tool!=2;      // pump, bolt action and copper gun do not stay open
+    // The finger lies along the guard and only goes to the trigger when it means it.
+    auto* PC=Cast<ARelayPilot>(R.Controller);
+    const bool Squeeze=R.Active&&R.Reload<=0&&(Since<.11f||(PC&&R.Mine()&&PC->WasFiring));
+    Pull=FMath::Lerp(Pull,Squeeze?1.f:R.Zoom||R.Aiming?.30f:.08f,1.f-FMath::Exp(-D*(Squeeze?48.f:20.f)));
+    Safe=FMath::Lerp(Safe,R.RunBlend>.5f?1.f:0.f,1.f-FMath::Exp(-D*9.f));
+    // What stands in the glass sinks with every round, and swings a little when the gun is moved.
+    const float T=R.LoadPhase();
+    const float Want=R.Reload>0?(T<.17f?FMath::Clamp(float(R.Magazine)/FMath::Max(1,R.MagSize()),0.f,1.f):T<.49f?0.f:1.f):FMath::Clamp(float(R.Magazine)/FMath::Max(1,R.MagSize()),0.f,1.f);
+    const float Step=FMath::Min(D,.033f);
+    FillRate+=((Want-Fill)*150.f-FillRate*15.f)*Step+float(R.Drift.Y*.012-R.Feel.Impulse*.05*Step);
+    Fill=FMath::Clamp(Fill+FillRate*Step,0.f,1.04f);
+}
+double FGunWorks::Slide(const ARunner& R) const{
+    const double T=R.LoadPhase();
+    const double Load=R.Reload>0?Beat(T,.655,.705,.710,.742):0;
+    if(!R.Kit&&R.Tool==2)return FMath::Max(Beat(Since,.250,.345,.420,.520),Load)*7.4;
+    if(!R.Kit&&R.Tool==1)return FMath::Max(Beat(Since,0,.022,.030,.075)*.55,Load)*Reach;
+    const double Gap=!R.Kit&&R.Tool==0?.058:R.FireGap(),Open=FMath::Min(.026,Gap*.40),Shut=FMath::Min(.080,Gap*.96);
+    double Back=Beat(Since,0,Open,Open+.004,Shut)*.80;
+    if(Dry)Back=FMath::Max(Back,.80*Carry::Ease(0,.02,Since));
+    if(R.Reload>0&&R.Magazine<=0&&R.Kit!=2)Back=FMath::Max(Back,.80*(1-Carry::Ease(.710,.735,T)));
+    return FMath::Max(Back,Load)*Reach;
+}
+double FGunWorks::Turned(const ARunner& R) const{
+    if(R.Kit||R.Tool!=2)return 0;
+    const double T=R.LoadPhase();
+    return FMath::Max(Beat(Since,.170,.250,.520,.610),R.Reload>0?Beat(T,.635,.660,.742,.775):0.);
+}
+double FGunWorks::Pumped(const ARunner& R) const{
+    if(R.Kit||R.Tool!=1)return 0;
+    const double T=R.LoadPhase();
+    return 7.*FMath::Max(Beat(Since,.200,.310,.350,.480),R.Reload>0?Beat(T,.655,.705,.712,.765):0.);
+}
+FTransform FGunWorks::Palm(const ARunner& R) const{
+    const double Up=Turned(R);
+    const Forged::FSet* Set=View[0].Set;
+    const Forged::FPart* P=Set&&!R.Kit&&R.Tool==2?Set->Find(TEXT("Bolt")):nullptr;
+    if(!P)return Carry::Right();
+    const double T=R.LoadPhase(),W=FMath::Max(Beat(Since,.075,.170,.610,.760),R.Reload>0?Beat(T,.560,.635,.775,.860):0.);
+    if(W<.001)return Carry::Right();
+    // The palm sits in the origin of the gun. It closes over the ball of the handle and goes where the handle goes.
+    const FQuat Lift(FVector::ForwardVector,FMath::DegreesToRadians(P->Angle*Up));
+    const FVector Ball=P->At+Lift.RotateVector(Set->Knob-P->At)+P->Axis*Slide(R);
+    const FTransform There=Carry::Right()*FTransform(FQuat(FVector::ForwardVector,FMath::DegreesToRadians(-38-24*Up)),Ball+FVector(-1.2,.8,.4));
+    FTransform Out=Carry::Right();Out.BlendWith(There,W);
+    Out.AddToTranslation(FVector(-1.5,2.2,1.1)*4*W*(1-W));       // round the stock, not through it
+    return Out;
+}
+void FGunWorks::Place(ARunner& R,int32 v){
+    FView& V=View[v];
+    if(!V.Set||!R.MagPart[v]||!R.KnobPart[v])return;
+    const float T=R.LoadPhase();
+    // Magazine: down out of the well first, then with the hand that took it.
+    if(const auto* P=V.Set->Find(TEXT("Mag"))){
+        FTransform Mag(P->Turn,P->At);
+        const double Out=R.Reload>0?Carry::Ease(.150,.185,T)*(1-Carry::Ease(.455,.480,T)):0.;
+        if(Out>0)Mag.BlendWith(Carry::Magazine()*R.Feel.Left,Out);
+        // The palm that makes sure of it.
+        if(R.Reload>0)Mag.AddToTranslation(FVector(0,0,.35)*Beat(T,.520,.535,.540,.580)*-1);
+        R.MagPart[v]->SetRelativeTransform(Mag);
+    }
+    if(const auto* P=V.Set->Find(TEXT("Bolt"))){
+        const FQuat Up(FVector::ForwardVector,FMath::DegreesToRadians(P->Angle*Turned(R)));
+        R.KnobPart[v]->SetRelativeTransform(FTransform(P->Turn*Up,P->At+P->Axis*Slide(R)));
+    }
+    const float Beating=R.Timmy()&&R.AnimalStage()==3?.80f+.20f*FMath::Sin(9.f*R.GetWorld()->GetTimeSeconds()):1.f;
+    for(FHung& H:V.Rest){
+        if(!H.Of)continue;
+        const Forged::FPart& P=*H.Of;
+        switch(H.Move){
+        case Trigger:H.Part->SetRelativeRotation(P.Turn*FQuat(P.Axis,FMath::DegreesToRadians(P.Angle*Pull)));break;
+        case Selector:H.Part->SetRelativeRotation(P.Turn*FQuat(P.Axis,FMath::DegreesToRadians(-P.Angle*Safe)));break;
+        case Level:H.Part->SetRelativeScale3D(FVector(FMath::Max(.004f,Fill),1,1));break;
+        case Vents:{
+            // The copper gun breathes out after every shot. The flaps open from front to back, and stay ajar while the iron is hot.
+            const double Late=.012*FMath::Max(0.,(39.-P.At.X)*.4);
+            const double Open=FMath::Max(Beat(Since,.012+Late,.060+Late,.40+Late,.86+Late),.22*Heat);
+            H.Part->SetRelativeRotation(P.Turn*FQuat(P.Axis,FMath::DegreesToRadians(P.Angle*Open)));
+            break;}
+        case Pump:H.Part->SetRelativeLocation(P.At+P.Axis*Pumped(R));break;
+        case Spine:{
+            // The flux spine comes up from below with the left hand and snaps on under the barrel.
+            const float C=1.f-R.Feel.ClipTime/.59f,Seat=R.CoilSeat(),Away=1.f-Seat;
+            const float Snap=FMath::Exp(-FMath::Square((C-.72f)*20.f));
+            H.Part->SetHiddenInGame(!R.Timmy()||Seat<.003f);
+            H.Part->SetRelativeLocationAndRotation(P.At+FVector(-9*Away,-11*Away+.29*Snap,-21*Away),P.Turn*FRotator(-16*Away,-12*Away,21*Away).Quaternion());
+            if(auto* M=Forged::Skin(H.Part)){M->SetVectorParameterValue(TEXT("Core"),FLinearColor(.16f,.95f,.72f));M->SetScalarParameterValue(TEXT("Power"),R.RelayDrive?.85f+.12f*Beating+.35f*R.Kick:.08f);}
+            break;}
+        default:break;
+        }
+    }
+    if(V.Column){
+        // Timmy off the lead: the amber turns to fire as the hits add up.
+        const float Wild=R.Timmy()?R.AnimalStage()/3.f:0.f;
+        V.Column->SetVectorParameterValue(TEXT("Core"),FMath::Lerp(V.Set->Flame,FLinearColor(1.f,.085f,.02f),Wild*.85f));
+        V.Column->SetScalarParameterValue(TEXT("Power"),(.75f+.35f*Wild+(R.Kit==2?1.6f:.35f)*Flash)*Beating);
+    }
+    if(V.Iron)V.Iron->SetScalarParameterValue(TEXT("Heat"),FMath::Square(Heat));
+}

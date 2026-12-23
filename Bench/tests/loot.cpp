@@ -16,7 +16,7 @@ TEST(loot_lies_where_it_belongs){
     const double N=2500.*Haul::Kinds;for(int t=1;t<=4;t++)Pay[t]/=N;
     EXPECT(Pay[1]>30&&Pay[1]<65);EXPECT(Pay[2]>Pay[1]*1.4);EXPECT(Pay[3]>Pay[2]*1.4);EXPECT(Pay[4]>Pay[3]*1.3);
     bool Seen[Haul::Count]={};for(int k=0;k<Haul::Kinds;k++)for(int i=0;i<Haul::Count;i++)Seen[i]|=Haul::Things[i].In>>k&1;
-    for(int i=0;i<Haul::Count;i++)EXPECT(Seen[i]||i==Haul::Archive);
+    for(int i=0;i<Haul::Count;i++)EXPECT(Seen[i]!=(i==Haul::Archive||i==Haul::Tooth||i==Haul::Roll||i==Haul::Face));      // the archive has a place of its own, and three things only the hunter has
     Haul::Fill(Dice,1,5,Out);EXPECT(Out.Contains(uint8(Haul::Archive)));
     Note=Text("a place of the first kind holds %.0f SC, then %.0f, %.0f and %.0f; one thing in %.0f is a relic",Pay[1],Pay[2],Pay[3],Pay[4],double(All)/FMath::Max(1,Relics));
 }

@@ -1,6 +1,9 @@
 #include "Walk.h"
+#include "Relay.h"
 #include "Site.h"
 #include "Components/PrimitiveComponent.h"
+#include "Components/CapsuleComponent.h"
+#include "EngineUtils.h"
 #include "Engine/World.h"
 #include "Engine/HitResult.h"
 #include "Engine/OverlapResult.h"
@@ -488,4 +491,28 @@ FVector TakeStep(const UWorld* World,const AActor* Self,const FVector& Feet,FVec
     // Up a step only when the head fits as well: the lowest shelf of a rack is a step too.
     if(P.Z>Feet.Z+6&&World->OverlapAnyTestByObjectType(P+Up,FQuat::Identity,Still,FCollisionShape::MakeCapsule(Girth*.9,FMath::Max(Girth*.9+1,(High-Knee)*.5)),Query))return Feet;
     return P;
+}
+FVector ShoveStep(UWorld* World,const AActor* Self,const FVector& Feet,FVector Step,double Girth,double High,ARunner** Bumped){
+    const FVector Next=TakeStep(World,Self,Feet,Step,Girth,High),Way=(Next-Feet).GetSafeNormal2D();
+    for(TActorIterator<ARunner> I(World);I;++I){
+        if(!I->Active||I->Towed||I->ReelTime>0)continue;
+        const auto* Body=I->GetCapsuleComponent();const double r=Body->GetScaledCapsuleRadius(),Half=Body->GetScaledCapsuleHalfHeight(),Need=Girth+r+1.5;
+        const FVector From=I->GetActorLocation()-FVector(0,0,Half);
+        if(From.Z>Next.Z+High||From.Z+Half*2<Next.Z||FVector::Dist2D(From,Next)>=Need)continue;
+        if(Bumped)*Bumped=*I;
+        // Away from it and a little to the side, so that they come past it instead of being ploughed along.
+        FVector Off=From-Next;Off.Z=0;const double L=Off.Size();Off=L>1?Off/L:FVector(-Way.Y,Way.X,0);
+        const FVector Side=FVector(-Way.Y,Way.X,0)*((Off.X*-Way.Y+Off.Y*Way.X)<0?-1.:1.);
+        FVector Best=From;double Room=FVector::Dist2D(From,Next);
+        for(const FVector& Dir:{(Off+Side*.7).GetSafeNormal2D(),Off,Side,-Side}){
+            if(Dir.IsNearlyZero())continue;
+            FVector P=From;for(int32 k=0;k<14&&FVector::Dist2D(P,Next)<Need;k++){const FVector To=TakeStep(World,*I,P,Dir*8,r-4,Half*2);if(FVector::Dist2D(To,P)<.5)break;P=To;}
+            const double Far=FVector::Dist2D(P,Next);if(Far>Room+.5){Room=Far;Best=P;}
+            if(Room>=Need-1)break;
+        }
+        if(Room>L+.5)I->SetActorLocation(FVector(Best.X,Best.Y,FMath::Max(Best.Z+2.2,From.Z)+Half),false,nullptr,ETeleportType::TeleportPhysics);
+        // No room left behind them: it stays where it is, unless they already stood closer than this before.
+        if(Room<Need-4&&Room<FVector::Dist2D(From,Feet)-.5)return Feet;
+    }
+    return Next;
 }

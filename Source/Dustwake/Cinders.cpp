@@ -95,6 +95,21 @@ void ADistrict::Emit(FVector A,FVector B,int Effect,int Surface)
         if(Surface){Add(B-Way*6,-Way*52+FVector(0,0,20),.5f,26.f,8);for(int k=0;k<6;k++)Add(B,(FMath::VRand()*.7-Way*.7+FVector(0,0,.3))*FMath::FRandRange(90.f,330.f),FMath::FRandRange(.3f,.6f),FMath::FRandRange(.8f,2.2f),3);}
         return;
     }
+    if(Effect==10){
+        // Steel on her: a short shower along the way of whatever hit. 1 brings copper green with it, 2 is cloth and dust off a person.
+        const FVector Way=Ray.GetSafeNormal();
+        for(int k=0;k<26;k++)Add(B,(FMath::VRand()*.9+Way*.55+FVector(0,0,.35))*FMath::FRandRange(160.f,Surface==2?520.f:1250.f),FMath::FRandRange(.14f,.5f),FMath::FRandRange(.35f,Surface==2?1.6f:1.05f),Surface==2?(k%3?1:3):Surface==1?(k%2?5:2):k%4?2:4);
+        if(Surface==2)Add(B,Way*46+FVector(0,0,14),.42f,24.f,8);
+        else LightAt(B,DW::C(Surface==1?0x55F0B0:0xFFB46A),52000,300,.07f);
+        return;
+    }
+    if(Effect==11){
+        // A tooth of her wheel, flying: a short bright line, and what it does where it lands.
+        const float Span=FMath::Max(1.f,float(Ray.Size())),T=FMath::Clamp(Span/5200.f,.02f,.5f);
+        for(int k=0;k<3;k++)Add(A-Ray/Span*(k*16),Ray/T,T,1.5f-.35f*k,2);
+        for(int k=0;k<7;k++)Add(B,(FMath::VRand()*.8-Ray/Span*.6)*FMath::FRandRange(120.f,700.f),T+FMath::FRandRange(.1f,.34f),FMath::FRandRange(.3f,.8f),k%3?2:1);
+        return;
+    }
     if(Effect==5){
         // The forward velocity and the lifetime end the fire at the actual blocking trace.
         if(Cinders.Num()>334)return;

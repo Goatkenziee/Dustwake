@@ -85,7 +85,7 @@ void ARunner::Bite(){
         M->Strike(this,16);Message(TEXT(""),6);
         if(M->Hull>0){
             // The current goes through it: whatever it was about to do is over. The big bells only stagger.
-            M->Charge=M->Plume=0;M->Volley=0;M->Jam=FMath::Max(M->Jam,M->Grade==3?.7f:M->Grade==2?1.f:ChainWay+1.9f);M->Drift=FVector::ZeroVector;M->ForceNetUpdate();
+            M->Charge=M->Plume=0;M->Volley=0;M->Jam=FMath::Max(M->Jam,M->Grade>=3?.7f:M->Grade==2?1.f:ChainWay+1.9f);M->Drift=FVector::ZeroVector;M->ForceNetUpdate();
         }
         return;
     }

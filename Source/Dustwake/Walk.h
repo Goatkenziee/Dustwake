@@ -83,3 +83,6 @@ struct FTrail {
 };
 // One step of a body that is not a Character: slides along walls, climbs stairs, never leaves the floor. Feet in, feet out.
 FVector TakeStep(const UWorld* World,const AActor* Self,const FVector& Feet,FVector Step,double Girth,double Tall);
+// The same for a heavy machine among people: whoever is in the way is shoved aside, as far as the walls allow. Where there is no room left for
+// them the machine has to wait. Bumped is the last one it touched.
+FVector ShoveStep(UWorld* World,const AActor* Self,const FVector& Feet,FVector Step,double Girth,double Tall,class ARunner** Bumped=nullptr);

@@ -1,4 +1,5 @@
 #include "Raid.h"
+#include "Vielle.h"
 #include "Relay.h"
 #include "Palette.h"
 #include "Site.h"
@@ -36,7 +37,7 @@ int32 ARaidState::Phase() const{
 }
 float ARaidState::OpensIn(int32 Way) const{
     if(!Site::Hospital)return 0;
-    return FMath::Max(0.f,(Way==First?Early:FMath::Min(Late,Bells-Woken))-Age());
+    return FMath::Max(0.f,FMath::Min(Way==First?Early:Late,Bells-Woken)-Age());
 }
 bool ARaidState::Shut() const{return Site::Hospital&&Running()&&Age()>Doors;}
 
@@ -50,7 +51,7 @@ bool ARelayMode::Seat(ARunner* R,int32 Wish,int32& Crew,FVector& Start,FRotator&
     int32 In[ARaidState::Crews]={},Humans[ARaidState::Crews]={};
     for(TActorIterator<ARunner> I(GetWorld());I;++I)if(*I!=R&&I->Active&&I->CrewId>=1&&I->CrewId<=ARaidState::Crews){In[I->CrewId-1]++;Humans[I->CrewId-1]+=I->Person();}
     if(!S->Running()){
-        S->Clear();Fallen=0;S->Began=S->GetServerWorldTimeSeconds();S->First=uint8(FMath::RandRange(1,2));S->Shift=!Site::Hospital?0:uint8(FirstGate>=0?FirstGate%ARaidState::Crews:FMath::RandRange(0,ARaidState::Crews-1));FirstGate=-1;
+        S->Clear();Fallen=0;if(!Site::Hospital)Came=false;S->Began=S->GetServerWorldTimeSeconds();S->First=uint8(FMath::RandRange(1,2));S->Shift=!Site::Hospital?0:uint8(FirstGate>=0?FirstGate%ARaidState::Crews:FMath::RandRange(0,ARaidState::Crews-1));FirstGate=-1;
         UE_LOG(LogTemp,Display,TEXT("RAID began first=%d shift=%d"),S->First,S->Shift);
     }
     int32 Mine=Wish-1;
@@ -139,7 +140,7 @@ void ARelayMode::Tick(float D){
         if(Was&&!I->Stage)I->Heard=FMath::Min(I->Heard,3.f);                       // the person is gone, so it goes home
     }
     if(S)for(int32 i=0;i<ARaidState::Crews;i++)if(S->Inside[i]!=In[i]||S->People[i]!=Humans[i]){S->Inside[i]=In[i];S->People[i]=Humans[i];S->ForceNetUpdate();}
-    if(Persons){WasActive=true;EmptyTicks=0;Fill(D);if(Bots)Reinforce(D);}
+    if(Persons){WasActive=true;EmptyTicks=0;Fill(D);if(Bots)Reinforce(D);if(Glance)Loose();}
     // Nobody is watching any more. The building is swept and filled again for the next run.
     if(!Persons&&(WasActive||All)&&++EmptyTicks>=2){
         WasActive=false;Muster.Reset();
@@ -147,6 +148,7 @@ void ARelayMode::Tick(float D){
         for(TActorIterator<ASentry> It(GetWorld());It;++It)It->Destroy();
         for(TActorIterator<ABoxCache> It(GetWorld());It;++It)It->Destroy();
         if(S){S->Clear();S->ForceNetUpdate();}
+        Came=false;
         UE_LOG(LogTemp,Display,TEXT("RAID over"));
         Populate();
     }
@@ -183,12 +185,35 @@ static double Lonely(const UWorld* World,const UWalkMap& Map,const FVector& P,bo
     }
     return Near;
 }
+// The hunter. In the hospital she lies in the nursery until the bells ring, or until somebody is loud next door. The street has no nursery:
+// there she comes out of the far end of the district when two thirds of the time are gone.
+AVielle* ARelayMode::Nest(const FVector& Floor,float Yaw){
+    const FTransform At(FRotator(0,Yaw,0),Floor+FVector(0,0,96));
+    auto* V=GetWorld()->SpawnActorDeferred<AVielle>(AVielle::StaticClass(),At,nullptr,nullptr,ESpawnActorCollisionHandlingMethod::AlwaysSpawn);
+    if(V){V->Stage=Attended(Floor);V->FinishSpawning(At);}
+    return V;
+}
+void ARelayMode::Loose(){
+    const auto* S=ARaidState::Of(this);const auto* Map=UWalkMap::Of(this);const bool Soon=Huntress>0;
+    if(Came||!Huntress||!S||!S->Running()||!Map||!Map->Ready()||S->Age()<(Soon?2.f:216.f))return;
+    const ARunner* Them=nullptr;for(TActorIterator<ARunner> I(GetWorld());I&&!Them;++I)if(I->Active&&I->Person())Them=*I;
+    if(!Them)return;
+    const FVector Here=Them->GetActorLocation()-FVector(0,0,90);FRandomStream Dice(FMath::Rand());FVector Best;double Top=-1e9;
+    for(int32 i=0;i<24;i++){
+        FVector P;if(!Map->Stroll(Here,Soon?2900:8200,58,Dice,P))continue;
+        bool Seen;const double L=Lonely(GetWorld(),*Map,P,Seen);if(L<(Soon?1000:3000))continue;
+        const double Score=(Seen?-6000:0)-FMath::Abs(L-(Soon?1900:5200));if(Score>Top){Top=Score;Best=P;}
+    }
+    if(Top<-1e8)return;
+    Came=true;
+    if(auto* V=Nest(Best,(Here-Best).Rotation().Yaw))V->Wake(FVector::ZeroVector,true);
+}
 void ARelayMode::Reinforce(float D){
     const auto* S=ARaidState::Of(this);const auto* Map=UWalkMap::Of(this);
     if(!Site::Hospital||!S||!S->Running()||!Map||!Map->Ready()||(SendClock-=D)>0)return;
     static constexpr int32 Many[]={24,26,32,38};static constexpr float Pause[]={14,12,7,5};
     const int32 Phase=S->Phase();SendClock=Pause[Phase]*FMath::FRandRange(.7f,1.3f);
-    TArray<FVector> Held;for(TActorIterator<ASentry> I(GetWorld());I;++I)if(I->Hull>0)Held.Add(I->Beat.IsZero()?I->GetActorLocation():I->Beat);
+    TArray<FVector> Held;for(TActorIterator<ASentry> I(GetWorld());I;++I)if(I->Hull>0&&I->Grade<4)Held.Add(I->Beat.IsZero()?I->GetActorLocation():I->Beat);
     if(Held.Num()>=Many[Phase])return;
     // It comes in somewhere out of sight and walks to a post nobody holds any more. Late in the run that is where the people are.
     const Site::FMark *From=nullptr,*To=nullptr;double Best=-1e9;

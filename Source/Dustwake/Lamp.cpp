@@ -33,8 +33,8 @@ void ARunner::LampTick(float D){
     }
     // Every machine of the Choir drinks from it: the walking bells across a whole hall, the small ones only up close.
     float Pull=0;
-    for(TActorIterator<ASentry> I(GetWorld());I;++I)if(I->Hull>0&&I->Jam<=0){
-        const float Reach=I->Grade==3?2600.f:I->Grade==2?1700.f:620.f,Gap=float(FVector::Dist(I->GetActorLocation(),GetActorLocation()));
+    for(TActorIterator<ASentry> I(GetWorld());I;++I){
+        const float Reach=I->Gloom(),Gap=float(FVector::Dist(I->GetActorLocation(),GetActorLocation()));
         if(Gap<Reach)Pull=FMath::Max(Pull,(1-Gap/Reach)*(I->Charge>0?1.5f:1.f));
     }
     Dread=FMath::FInterpTo(Dread,FMath::Max(Pull,DamageGlow*1.6f),D,3.1f);

@@ -3,6 +3,7 @@
 #include "Carry.h"
 #include "Earshot.h"
 #include "WrenTrack.h"
+#include "Works.h"
 #include "Components/PoseableMeshComponent.h"
 
 // What a courier wears and carries, for the body everyone sees and for the hands only its owner sees.
@@ -38,8 +39,14 @@ void ARunner::SuitLights(){
 
 // Everything is made once, while loading. Drawing another gun only swaps which mesh a part shows.
 void ARunner::BuildGuns(){
-    for(int k=0;k<Arsenal::Count;k++)Racks.Add(Crew::Piece(Arsenal::Get(k).Body));
-    for(int k=0;k<Arsenal::Count;k++)Racks.Add(Crew::Piece(Arsenal::Get(k).Mag));
+    // Guns from the new workshop where they have been brought in, the older ones everywhere else.
+    Works=MakeShared<FGunWorks>();
+    for(int k=0;k<Arsenal::Count;k++){
+        UStaticMesh* Body=Forged::Of(Arsenal::Set(k))?Forged::Piece(Arsenal::Set(k),TEXT("Body")):nullptr;
+        if(Body)Works->Fine|=1<<k;
+        Racks.Add(Body?Body:Crew::Piece(Arsenal::Get(k).Body));
+    }
+    for(int k=0;k<Arsenal::Count;k++)Racks.Add(Works->Has(k)?Forged::Piece(Arsenal::Set(k),TEXT("Mag")):Crew::Piece(Arsenal::Get(k).Mag));
     auto* Handle=Crew::Piece(TEXT("GunBolt"));auto* Bank=Crew::Piece(TEXT("GunRelay"));auto* Gem=Crew::Piece(TEXT("GunJewel"));
     Glass=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/World/M_Lens.M_Lens"));
     for(int v=0;v<2;v++){
@@ -81,8 +88,13 @@ void ARunner::Appearance(){
     DrawPulse=Active?.34f:0;
     for(int v=0;v<2;v++){
         Shell[v]->EmptyOverrideMaterials();
+        MagPart[v]->EmptyOverrideMaterials();KnobPart[v]->EmptyOverrideMaterials();
         Shell[v]->SetStaticMesh(Racks[Now]);MagPart[v]->SetStaticMesh(Racks[Arsenal::Count+Now]);
-        for(int i=0;i<4;i++)Gems[v*4+i]->SetHiddenInGame(Now!=Arsenal::Animal);
+        const bool Fine=Works->Has(Now);
+        KnobPart[v]->SetStaticMesh(Fine?Forged::Piece(Arsenal::Set(Now),TEXT("Bolt")):Crew::Piece(TEXT("GunBolt")));
+        if(!Fine)KnobPart[v]->SetRelativeRotation(FRotator(0,180,0));
+        for(int i=0;i<4;i++)Gems[v*4+i]->SetHiddenInGame(Now!=Arsenal::Animal||Fine);
+        Works->Dress(*this,v,Now);
     }
     // From behind, the sight glass has to be glass. Everyone else only sees it from the outside.
     if(const int Pane=Crew::Slot(Shell[1],TEXT("Visor"));Pane!=INDEX_NONE&&Glass)Shell[1]->SetMaterial(Pane,Glass);
@@ -100,6 +112,7 @@ float ARunner::CoilSeat() const{
 // Timmy's four lamps count the hits. Off the lead, the coils under the barrel wake up.
 void ARunner::SignalDrive(){
     if(!CoilPart[0]||!CoilPart[1])return;
+    if(Works->Has(GunId())){for(auto& Part:CoilPart)Part->SetHiddenInGame(true);return;}      // the new gun shows it in its glass
     const int Stage=AnimalStage();
     const float T=1.f-Feel.ClipTime/.59f,Seat=CoilSeat(),Away=1.f-Seat;
     const float Snap=FMath::Exp(-FMath::Square((T-.72f)*20.f)),Beat=FMath::Sin(9.f*GetWorld()->GetTimeSeconds());
@@ -116,6 +129,7 @@ void ARunner::SignalDrive(){
 void ARunner::PlaceParts(bool Near){
     const int v=Near?1:0;
     if(!MagPart[v]||!KnobPart[v])return;
+    if(Works&&Works->Has(GunId())){Works->Place(*this,v);return;}
     const double T=LoadPhase(),Age=.087-Feel.Blowback;
     FTransform Mag(Arsenal::Well);
     const double Out=Reload>0?Carry::Ease(.150,.185,T)*(1-Carry::Ease(.455,.480,T)):0.;
@@ -137,7 +151,7 @@ void ARunner::PoseArms(const FVector& Eye,const FQuat& View){
     for(int k=0;k<2;k++){
         const Carry::FArm A{Sk.FindBoneIndex(k?TEXT("upperarm_l"):TEXT("upperarm_r")),Sk.FindBoneIndex(k?TEXT("lowerarm_l"):TEXT("lowerarm_r")),Sk.FindBoneIndex(k?TEXT("hand_l"):TEXT("hand_r"))};
         if(!A.Good())return;
-        const FTransform Goal=(k?Feel.Left:Carry::Right())*Gun;
+        const FTransform Goal=(k?Feel.Left:Works?Works->Palm(*this):Carry::Right())*Gun;
         // The shoulder rides behind the lens and leans in when the hand is far out. Nobody sees it.
         FVector Seat(k?19.:-19.,-2.6,143.6);
         const FVector Span=Goal.GetLocation()-Seat;

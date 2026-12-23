@@ -6,6 +6,7 @@
 #include "ChoirMix.h"
 #include "Earshot.h"
 #include "WrenTrack.h"
+#include "Works.h"
 #include "Site.h"
 #include "Front.h"
 #include "Mind.h"
@@ -363,7 +364,7 @@ void ARunner::CalcCamera(float Dt,FMinimalViewInfo& View){
 }
 void ARunner::Tick(float D){
     Super::Tick(D);
-    ReelTick(D);Kinetics(D);LampTick(D);
+    ReelTick(D);Kinetics(D);LampTick(D);Astray(D);
     // One's own chain is drawn after the camera has found its place, see CalcCamera. Everybody else's here.
     if(Chain&&GFrameCounter>ChainFrame+1)Chain->Tick(this,D);
     if(Active&&Timmy()&&RelayDrive!=Feel.Attaching){
@@ -438,6 +439,7 @@ void ARunner::Tick(float D){
     if(Move->IsComponentTickEnabled()!=Active)Move->SetComponentTickEnabled(Active);
     if(Held){
         Appearance();
+        if(Works)Works->Tick(*this,D);
         if(Timmy())SignalDrive();
         if(!Mine()){
             GetMesh()->SetVisibility(Active,false);
@@ -838,13 +840,13 @@ void ARunner::Discharge(FRotator Facing,bool Shoulder,bool OnLeft){
                 MaterialId=(Name.Contains(TEXT("cement"))||Name.Contains(TEXT("road"))||Name.Contains(TEXT("Slab"))||Name.Contains(TEXT("Tarmac")))?1:2;
             }
             if(H.GetActor()){
-                const auto* Host=Cast<ASentry>(H.GetActor());
+                auto* Host=Cast<ASentry>(H.GetActor());
                 const float Soft=Host?Host->Weak(H,Ray):1.f;
                 Keen|=Soft>1.3f;
                 // Cloth gives, brass and enamel throw sparks.
-                if(!j&&Host)MaterialId=Host->Rig||Soft>1.3f?3:4;
+                if(!j&&Host)MaterialId=Host->Hard()||Soft>1.3f?3:4;
                 const float Power=(Gun.Power+(Timmy()?AnimalStage():0))*FMath::Lerp(1.f,Gun.Floor,FMath::Clamp((float(H.Distance)-Gun.Near)/(Gun.Far-Gun.Near),0.f,1.f));
-                Hits.FindOrAdd(H.GetActor())+=Power*Soft;
+                Hits.FindOrAdd(H.GetActor())+=Power*Soft;if(Host)Host->Touch(H,Power);
             }
         }
     }
