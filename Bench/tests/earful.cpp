@@ -17,7 +17,7 @@
 using namespace Stage;
 namespace {
 constexpr int Hz=48000;
-bool Here(){return std::filesystem::exists("Content/FieldTakes/Foundry.dwpcm");}
+bool Here(){return std::filesystem::exists("Content/FieldTakes/Foundry.dwr");}
 struct Loud{double All=-99,Short=-99,Peak=0;};
 // Loudness the way broadcasters measure it (ITU-R BS.1770): what an ear thinks of it, not what a voltmeter says.
 Loud Measure(const std::vector<float>& O){

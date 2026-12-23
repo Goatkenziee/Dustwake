@@ -7,7 +7,11 @@
 #undef protected
 #include "Earshot.h"
 #include "Walk.h"
+#include "../../Art/Milestone1/Sound/squeeze.h"
 #include <chrono>
+#include <filesystem>
+#include <fstream>
+#include <random>
 #include <cmath>
 using namespace Stage;
 namespace {
@@ -38,6 +42,50 @@ struct Listener{
     double Edge()const{double L=0,Hi=0,All=1e-12;for(size_t i=0;i*2+1<Out.size();i++){const double X=Out[i*2]+Out[i*2+1];L+=(X-L)*.325;Hi+=(X-L)*(X-L);All+=X*X;}return Hi/All;}
 };
 FTone Dry(float G=1,float R=900,float P=1,float D=0){FTone T(G,R,P,D);T.Wet=0;return T;}
+}
+// The packed bank has to come out exactly as it went in, and a damaged one has to be refused instead of crashing the game or screaming.
+TArray<uint8> Packed(const std::vector<std::vector<int16>>& In){
+    TArray<uint8> Raw;auto Word=[&](uint32 V){const int At=Raw.Num();Raw.SetNum(At+4);std::memcpy(&Raw[At],&V,4);};
+    std::vector<std::vector<uint8_t>> Small;for(auto& T:In)Small.push_back(ricebank::pack(T.data(),uint32_t(T.size()/2)));
+    Word(0x31525744u);Word(Hz);Word(uint32(In.size()));for(size_t i=0;i<In.size();i++){Word(uint32(In[i].size()/2));Word(uint32(Small[i].size()));}
+    for(auto& B:Small){const int At=Raw.Num();Raw.SetNum(At+int(B.size()));std::memcpy(&Raw[At],B.data(),B.size());}
+    return Raw;
+}
+TEST(sound_bank_unpacks_exactly){
+    std::mt19937 Dice(5);std::vector<std::vector<int16>> In;
+    for(int t=0;t<Foundry::Total;t++){
+        const int N=1+int(Dice()%3000),Kind=t%7;std::vector<int16> S(size_t(N)*2);double P=0;
+        for(int i=0;i<N;i++){
+            const double Noise=double(Dice()%65536)-32768;P+=.02+.0001*(t%50);double L=0,Rt=0;
+            if(Kind==0){L=Noise;Rt=double(Dice()%65536)-32768;}                          // the worst there is: noise at full scale, both sides different
+            else if(Kind==1){L=i%2?32767:-32768;Rt=-L-1;}                                // from end to end with every sample
+            else if(Kind==2)L=Rt=0;
+            else if(Kind==3){L=20000*std::sin(P);Rt=L*.7;}
+            else if(Kind==4){L=Noise*std::exp(-i/300.);Rt=L;}
+            else if(Kind==5){L=i==N/2?32767:0;Rt=i==N/2?-32768:0;}
+            else{L=9000*std::sin(P)+Noise*.01;Rt=8000*std::sin(P*1.01)+Noise*.02;}
+            S[size_t(i)*2]=int16(L);S[size_t(i)*2+1]=int16(Rt);
+        }
+        In.push_back(S);
+    }
+    Raid R(NM_Standalone);auto* P=R.Join(true);R.Run(.1);
+    auto Read=[&](TArray<uint8>&& Raw){UHearing::Offer(MoveTemp(Raw));auto* H=NewObject<UHearing>(P);return H->OpenBank()?H:nullptr;};
+    int Wrong=0;const auto* H=Read(Packed(In));EXPECT(H!=nullptr);if(!H)return;
+    for(int t=0;t<Foundry::Total;t++){int32 N=0;const int16* S=H->Samples(t,N);if(!S||size_t(N)*2!=In[size_t(t)].size()||std::memcmp(S,In[size_t(t)].data(),size_t(N)*4))Wrong++;}
+    EXPECT_NEAR(Wrong,0,0);
+    const auto Good=Packed(In);int Refused=0;for(int Cut:{1,3,500,100000}){auto Raw=Good;Raw.SetNum(Raw.Num()-Cut);Refused+=Read(MoveTemp(Raw))==nullptr;}EXPECT_NEAR(Refused,4,0);
+    // bits turned over at random: whatever comes out, it must not read or write outside
+    for(int k=0;k<40;k++){auto Raw=Good;for(int j=0;j<30;j++)Raw[int(Dice()%uint32(Raw.Num()))]^=uint8(1<<(Dice()%8));Read(MoveTemp(Raw));}
+    double Size=0,Whole=0;const char* Real="Content/FieldTakes/Foundry.dwr";const char* Plain="Saved/Sound/Foundry.dwpcm";int Same=-1;double Took=0;
+    if(std::filesystem::exists(Real)&&std::filesystem::exists(Plain)){
+        auto Load=[](const char* F){std::ifstream f(F,std::ios::binary);std::string B((std::istreambuf_iterator<char>(f)),{});return B;};
+        const std::string A=Load(Real),B=Load(Plain);Size=double(A.size());Whole=double(B.size());TArray<uint8> Raw;Raw.SetNum(int(A.size()));std::memcpy(Raw.GetData(),A.data(),A.size());
+        const auto T0=std::chrono::steady_clock::now();const auto* G=Read(MoveTemp(Raw));Took=std::chrono::duration<double>(std::chrono::steady_clock::now()-T0).count();Same=0;size_t At=12;
+        for(int t=0;G&&t<Foundry::Total;t++){uint32 N;std::memcpy(&N,&B[At],4);int32 M=0;const int16* S=G->Samples(t,M);Same+=S&&uint32(M)==N&&!std::memcmp(S,&B[At+4],size_t(N)*4);At+=4+size_t(N)*4;}
+        EXPECT_NEAR(Same,Foundry::Total,0);
+    }
+    UHearing::Offer(TArray<uint8>());
+    Note=Text("511 made-up takes: %d wrong; %d of 4 cut ones refused; the real bank: %d of 511 the same, %.0f of %.0f MB, %.2f s on one core",Wrong,Refused,Same,Size/1e6,Whole/1e6,Took);
 }
 TEST(sound_has_a_side){
     Raid R(NM_Standalone);auto* P=R.Join(true);R.Run(.1);Listener A(P);A.Look(FVector(0,0,150));

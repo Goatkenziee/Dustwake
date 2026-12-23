@@ -24,7 +24,7 @@ struct FTone
     FTone& From(const AActor* A,bool Along=false){Who=A;Stays=Along;return *this;}
     FTone& Round(float Up){Loop=true;In=Up;return *this;}
 };
-// Plays our own bank, Content/FieldTakes/Foundry.dwpcm. Every sound has a place: it comes from the left or from behind, goes through
+// Plays our own bank, Content/FieldTakes/Foundry.dwr. Every sound has a place: it comes from the left or from behind, goes through
 // open doors and round corners, gets dull on the way and rings in the room the listener stands in.
 UCLASS()
 class UHearing final : public USynthComponent
@@ -53,6 +53,7 @@ public:
     float Dull=0;                                           // 0 clear, 1 as under water: close to death, or right after a blast
     float Seconds(int32 Take) const;
     float Energy(int32 Take) const;                         // what is in it: the mean of its squares, times its seconds
+    const int16* Samples(int32 Take,int32& Frames) const;    // the take itself, left and right in turn
     float Peak() const;                                     // loudest sample since the last question, for the checks
     // What a sound goes through on its way. Seems: where it appears to come from.
     struct FWay{FVector Seems;double Path=0;float Cut=20000,Loud=1,Wet=.2f;};

@@ -2,6 +2,7 @@
 // foundry only A,B   makes only the groups whose names start like that: WAV files and readings, no bank
 // foundry mean A,B   the same, but prints one line of averages per group
 // foundry sheets A,B pictures of the finished takes
+#include "squeeze.h"
 #include "bank.h"
 #include "desk.h"
 #include "draw.h"
@@ -77,10 +78,17 @@ int main(int Args,char** Arg){
     if(Mode=="mean")for(size_t g=0;g<G.size();g++){double K=0,V[8]={};std::array<double,10> E{},L{};for(Take& T:All)if(T.Group==int(g)){const Reading& Z=T.Z;K++;double R[8]={Z.Seconds,Z.Peak,Z.Lufs,Z.Crest,Z.Attack,Z.Drop20,Z.Drop40,Z.Centroid};for(int i=0;i<8;i++)V[i]+=R[i];auto X=octaves(T.Out.L,T.Out.R,0,2400),Y=octaves(T.Out.L,T.Out.R,4800,int(T.Out.L.size()));for(int i=0;i<10;i++){E[i]+=X[i];L[i]+=Y[i];}}
         if(K){std::printf("%-14s x%d %5.2fs pk%6.1f lufs%6.1f cr%5.1f at%6.2f d20%5.0f d40%5.0f cen%6.0f |",G[g].Name.c_str(),int(K),V[0]/K,V[1]/K,V[2]/K,V[3]/K,V[4]/K,V[5]/K,V[6]/K,V[7]/K);for(double O:E)std::printf("%4.0f",O/K);if(V[0]/K>.2){std::printf(" |");for(double O:L)std::printf("%4.0f",O/K);}std::printf("\n");}}
     if(Mode=="all"&&!Faults){
-        std::string P="Content/FieldTakes/Foundry.dwpcm",H="Source/Dustwake/Takes.h";FILE* F=std::fopen((P+".new").c_str(),"wb");uint32_t Head[3]={0x31594446,48000,uint32_t(All.size())};bool Ok=F&&std::fwrite(Head,4,3,F)==3;
+        std::string P="Saved/Sound/Foundry.dwpcm",Z="Content/FieldTakes/Foundry.dwr",H="Source/Dustwake/Takes.h"; // plain for the tools here, packed for the game
+        FILE* F=std::fopen((P+".new").c_str(),"wb");uint32_t Head[3]={0x31594446,48000,uint32_t(All.size())};bool Ok=F&&std::fwrite(Head,4,3,F)==3;
         for(Take& T:All){uint32_t Fr=uint32_t(T.Pcm.size()/2);Ok=Ok&&std::fwrite(&Fr,4,1,F)==1&&std::fwrite(T.Pcm.data(),4,Fr,F)==Fr;}if(F)Ok=std::fclose(F)==0&&Ok;
-        F=std::fopen((H+".new").c_str(),"wb");Ok=Ok&&F;if(F){std::fprintf(F,"#pragma once\n// Where each group of takes lies in Content/FieldTakes/Foundry.dwpcm. Written by Art/Milestone1/Sound; build the bank again instead of editing this.\nnamespace Foundry {\nstruct FSet{int First,Count;};\n");int First=0;for(auto& g:G){std::fprintf(F,"constexpr FSet %s{%d,%d};%s\n",g.Name.c_str(),First,g.Count,g.Loop?" // loop":"");First+=g.Count;}std::fprintf(F,"constexpr int Total=%d;\n}\n",First);Ok=std::fclose(F)==0&&Ok;}
-        if(!Ok||!swap(P)||!swap(H)){std::printf("could not write the bank\n");return 1;}}
+        std::vector<std::vector<uint8_t>> Small(All.size());
+#pragma omp parallel for schedule(dynamic,4)
+        for(int i=0;i<int(All.size());i++)Small[i]=ricebank::pack(All[i].Pcm.data(),uint32_t(All[i].Pcm.size()/2));
+        F=std::fopen((Z+".new").c_str(),"wb");Head[0]=0x31525744;Ok=Ok&&F&&std::fwrite(Head,4,3,F)==3;
+        for(size_t i=0;i<All.size();i++){uint32_t W[2]={uint32_t(All[i].Pcm.size()/2),uint32_t(Small[i].size())};Ok=Ok&&std::fwrite(W,4,2,F)==2;}
+        for(auto& S:Small)Ok=Ok&&std::fwrite(S.data(),1,S.size(),F)==S.size();if(F)Ok=std::fclose(F)==0&&Ok;
+        F=std::fopen((H+".new").c_str(),"wb");Ok=Ok&&F;if(F){std::fprintf(F,"#pragma once\n// Where each group of takes lies in Content/FieldTakes/Foundry.dwr. Written by Art/Milestone1/Sound; build the bank again instead of editing this.\nnamespace Foundry {\nstruct FSet{int First,Count;};\n");int First=0;for(auto& g:G){std::fprintf(F,"constexpr FSet %s{%d,%d};%s\n",g.Name.c_str(),First,g.Count,g.Loop?" // loop":"");First+=g.Count;}std::fprintf(F,"constexpr int Total=%d;\n}\n",First);Ok=std::fclose(F)==0&&Ok;}
+        if(!Ok||!swap(P)||!swap(Z)||!swap(H)){std::printf("could not write the bank\n");return 1;}}
     {std::vector<std::pair<double,std::string>> Slow;for(size_t g=0;g<G.size();g++){double S=0;for(size_t i=0;i<All.size();i++)if(All[i].Group==int(g))S+=Cost[i];Slow.push_back({S,G[g].Name});}std::sort(Slow.rbegin(),Slow.rend());std::printf("most work:");for(int i=0;i<8&&i<int(Slow.size())&&Slow[i].first>.2;i++)std::printf(" %s %.1f s",Slow[i].second.c_str(),Slow[i].first);std::printf("\n");}
     double Bytes=12;for(Take& T:All)Bytes+=4+T.Pcm.size()*2.;
     std::printf("%s: %d takes, %d groups, %.1f s of sound, %.1f MB, %d recorded layers, %d faults, %.1f s, %.0f MB of memory\n",Mode=="all"?(Faults?"NOT WRITTEN":"bank written"):"part",int(All.size()),int(G.size()),Seconds,Bytes/1e6,int(shelf::Used),Faults,std::chrono::duration<double>(std::chrono::steady_clock::now()-Begin).count(),host::memory()/1e6);

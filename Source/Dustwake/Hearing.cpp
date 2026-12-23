@@ -3,6 +3,7 @@
 #include "Walk.h"
 #include "Site.h"
 #include "Async/Async.h"
+#include "Async/ParallelFor.h"
 #include "Engine/World.h"
 #include "GameFramework/Pawn.h"
 #include "Camera/PlayerCameraManager.h"
@@ -20,6 +21,7 @@ struct FFoundryBank
     bool Read(){
         auto Word=[this](int64 At){uint32 V=0;FMemory::Memcpy(&V,Raw.GetData()+At,4);return V;};
         if(Raw.Num()<12)return false;
+        if(Word(0)==0x31525744u)return Unfold();
         const uint32 Magic=Word(0);Ways=Magic==0x31594446u?2:Magic==0x31594D46u?1:0;Rate=int32(Word(4));const int32 N=int32(Word(8));
         if(!Ways||Rate<8000||Rate>96000||N!=Foundry::Total)return false;
         int64 At=12;Takes.SetNum(N);
@@ -28,6 +30,41 @@ struct FFoundryBank
             T.Frames=int32(Word(At));T.At=At+4;At=T.At+int64(T.Frames)*Ways*2;if(T.Frames<=0||At>Raw.Num())return false;
         }
         return true;
+    }
+    // The packed bank, see Art/Milestone1/Sound/squeeze.h: differences of the sound in Rice codes, nothing is lost.
+    bool Unfold(){
+        const TArray<uint8> In=MoveTemp(Raw);Raw.Reset();
+        auto Word=[&In](int64 At){uint32 V=0;FMemory::Memcpy(&V,In.GetData()+At,4);return V;};
+        Rate=int32(Word(4));Ways=2;const int32 N=int32(Word(8));if(Rate<8000||Rate>96000||N!=Foundry::Total||In.Num()<12+int64(N)*8)return false;
+        TArray<int64> From;From.SetNum(N+1);Takes.SetNum(N);int64 At=12+int64(N)*8,Whole=0;
+        for(int32 i=0;i<N;i++){const uint32 Long=Word(12+i*8);if(Long==0||Long>uint32(Rate)*120)return false;Takes[i].Frames=int32(Long);Takes[i].At=Whole;Whole+=int64(Long)*4;From[i]=At;At+=Word(16+i*8);}
+        From[N]=At;if(At>In.Num())return false;
+        Raw.SetNumUninitialized(Whole);std::atomic<int32> Bad{0};
+        ParallelFor(N,[&](int32 i){if(!Take(In.GetData()+From[i],In.GetData()+From[i+1],reinterpret_cast<int16*>(Raw.GetData()+Takes[i].At),Takes[i].Frames))++Bad;});
+        return Bad.load()==0;
+    }
+    static bool Take(const uint8* P,const uint8* End,int16* Out,int32 Frames){
+        uint64 Hold=0;int32 Have=0,Over=0;                       // the next bits stand at the top of Hold
+        auto Fill=[&]{while(Have<=56){Hold|=uint64(P<End?*P:0)<<(56-Have);if(P<End)++P;else Over+=8;Have+=8;}};
+        auto Bits=[&](int32 K){if(!K)return 0u;Fill();const uint32 V=uint32(Hold>>(64-K));Hold<<=K;Have-=K;return V;};
+        const bool Joint=Bits(1)!=0;
+        for(int32 c=0;c<2;c++){
+            int32 A=0,B=0,C=0;
+            for(int32 i=0;i<Frames;){
+                const int32 Order=int32(Bits(2)),K=int32(Bits(4)),Stop=FMath::Min(Frames,i+512);
+                for(;i<Stop;i++){
+                    Fill();const int32 Ones=int32(FMath::CountLeadingZeros64(~Hold));uint32 V;
+                    if(Ones>=40){Hold<<=40;Have-=40;V=Bits(24);}
+                    else{Hold<<=Ones+1;Have-=Ones+1;V=(uint32(Ones)<<K)|Bits(K);}
+                    int32 X=int32(V>>1)^-int32(V&1);
+                    X+=Order==0?0:Order==1?A:Order==2?2*A-B:3*A-3*B+C;C=B;B=A;A=X;
+                    if(!c)Out[i*2]=int16(X);                                                        // the first channel waits in its place
+                    else if(!Joint)Out[i*2+1]=int16(X);
+                    else{const int32 Both=int32(Out[i*2])*2+(X&1);Out[i*2]=int16((Both+X)>>1);Out[i*2+1]=int16((Both-X)>>1);}
+                }
+            }
+        }
+        return Over<=Have;                                       // it may not have read past its end
     }
 };
 // One message from the game to the mixer.
@@ -268,7 +305,7 @@ public:
     virtual bool IsFinished() const override{return false;}
     virtual int32 GetDesiredNumSamplesToRenderPerCallback() const override{return 1024;}
 };
-// The bank is 130 megabytes: it is read once and kept, whatever map is opened next.
+// The bank takes 130 megabytes of memory: it is read once and kept, whatever map is opened next.
 TSharedPtr<FFoundryBank,ESPMode::ThreadSafe> Shelf;
 // A bank that somebody else has brought into memory, for a build without files.
 TArray<uint8> Given;
@@ -305,9 +342,9 @@ bool UHearing::OpenBank(){
         auto New=MakeShared<FFoundryBank,ESPMode::ThreadSafe>();New->Raw=MoveTemp(Given);Given.Reset();if(!New->Read())return false;
         Shelf=New;Stream->Bank=New;Stream->Ready=true;return true;
     }
-    const FString File=FPaths::ProjectContentDir()/TEXT("FieldTakes/Foundry.dwpcm");
+    const FString File=FPaths::ProjectContentDir()/TEXT("FieldTakes/Foundry.dwr");
     if(!FPaths::FileExists(File)){Stream.Reset();return false;}
-    // 130 megabytes. The menu does not wait for them.
+    // 46 megabytes to read and 130 to unpack. The menu does not wait for them.
     AsyncTask(ENamedThreads::AnyBackgroundThreadNormalTask,[Line=Stream,File](){
         auto New=MakeShared<FFoundryBank,ESPMode::ThreadSafe>();
         if(!FFileHelper::LoadFileToArray(New->Raw,*File)||!New->Read()){UE_LOG(LogTemp,Warning,TEXT("EAR the sound bank cannot be read"));return;}
@@ -319,6 +356,10 @@ bool UHearing::OpenBank(){
 bool UHearing::Works() const{return Stream.IsValid()&&Stream->Ready.load();}
 float UHearing::Peak() const{return Stream.IsValid()?Stream->Peak.exchange(0.f):0.f;}
 float UHearing::Seconds(int32 Take) const{return Works()&&Stream->Bank->Takes.IsValidIndex(Take)?float(Stream->Bank->Takes[Take].Frames)/Stream->Bank->Rate:0.f;}
+const int16* UHearing::Samples(int32 Take,int32& Frames) const{
+    if(!Works()||!Stream->Bank->Takes.IsValidIndex(Take)||Stream->Bank->Ways!=2){Frames=0;return nullptr;}
+    Frames=Stream->Bank->Takes[Take].Frames;return Stream->Bank->Data(Take);
+}
 float UHearing::Energy(int32 Take) const{
     if(!Works()||!Stream->Bank->Takes.IsValidIndex(Take))return 0;
     const auto& B=*Stream->Bank;const int64 N=int64(B.Takes[Take].Frames)*B.Ways;const int16* S=B.Data(Take);double E=0;for(int64 i=0;i<N;i++)E+=double(S[i])*S[i];

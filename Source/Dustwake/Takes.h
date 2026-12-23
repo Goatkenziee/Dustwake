@@ -1,5 +1,5 @@
 #pragma once
-// Where each group of takes lies in Content/FieldTakes/Foundry.dwpcm. Written by Art/Milestone1/Sound; build the bank again instead of editing this.
+// Where each group of takes lies in Content/FieldTakes/Foundry.dwr. Written by Art/Milestone1/Sound; build the bank again instead of editing this.
 namespace Foundry {
 struct FSet{int First,Count;};
 constexpr FSet CinderShot{0,6};

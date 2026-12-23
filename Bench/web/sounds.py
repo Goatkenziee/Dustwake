@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 """Packs the game's sounds for the page: python3 Bench/web/sounds.py [kbit/s]
-The bank (Content/FieldTakes/Foundry.dwpcm, built by Art/Milestone1/Sound/build.sh all) becomes a few MP3 files of about a minute, because a browser
+The bank (Saved/Sound/Foundry.dwpcm, built by Art/Milestone1/Sound/build.sh all) becomes a few MP3 files of about a minute, because a browser
 that decodes eleven minutes in one go needs 260 MB for it. Each piece starts with a click: every browser adds its own silence in front, and the click
 tells how much. sound.js puts the takes back together in the form the game reads."""
 import json,pathlib,struct,subprocess,sys
 import numpy as np
 root=pathlib.Path(__file__).resolve().parents[2];out=root/'Saved/Web/page/data';RATE=48000;GAP=1200;LEAD=9600;CLICK=4800;PIECE=60*RATE
 kbit=int(sys.argv[1]) if len(sys.argv)>1 else 96
-b=(root/'Content/FieldTakes/Foundry.dwpcm').read_bytes();magic,rate,count=struct.unpack_from('<3I',b);assert magic==0x31594446 and rate==RATE,'not the bank this was written for'
+b=(root/'Saved/Sound/Foundry.dwpcm').read_bytes();magic,rate,count=struct.unpack_from('<3I',b);assert magic==0x31594446 and rate==RATE,'not the bank this was written for'
 at=12;T=[]
 for _ in range(count):n,=struct.unpack_from('<I',b,at);at+=4;T.append(np.frombuffer(b,'<i2',n*2,at).reshape(n,2));at+=n*4
 assert at==len(b)

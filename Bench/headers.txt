@@ -7,6 +7,7 @@ UObject/Package.h = UPackage CreatePackage GetTransientPackage
 UObject/ConstructorHelpers.h = ConstructorHelpers
 UObject/SoftObjectPath.h = FSoftObjectPath
 Async/Async.h = AsyncTask ENamedThreads
+Async/ParallelFor.h = ParallelFor
 Containers/Queue.h = TQueue EQueueMode
 Templates/Atomic.h = TAtomic
 Misc/FileHelper.h = FFileHelper > HAL/FileManager.h

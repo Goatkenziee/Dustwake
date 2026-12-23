@@ -317,6 +317,7 @@ struct FPaths{static FString ConvertRelativePathToFull(const FString& P){return 
 struct FFileHelper{static bool LoadFileToArray(TArray<uint8>& Out,const TCHAR* Path,uint32=0);static bool SaveArrayToFile(const TArray<uint8>& In,const TCHAR* Path);static bool LoadFileToString(FString& Out,const TCHAR* Path);static bool SaveStringToFile(const FString& In,const TCHAR* Path);static bool LoadFileToStringArray(TArray<FString>& Out,const TCHAR* Path);};
 struct IFileManager{static IFileManager& Get();bool MakeDirectory(const TCHAR* P,bool Tree=false);bool Delete(const TCHAR* P,bool=false,bool=false,bool=false);bool Move(const TCHAR* To,const TCHAR* From,bool=true,bool=false,bool=false,bool=false);uint32 Copy(const TCHAR* To,const TCHAR* From,bool=true,bool=false);int64 FileSize(const TCHAR* P);};
 // Work for another thread. Here it is done at once.
+template<class F> inline void ParallelFor(int32 N,F&& Body,bool=false){for(int32 i=0;i<N;i++)Body(i);}
 namespace ENamedThreads{enum Type{GameThread,AnyThread,AnyBackgroundThreadNormalTask,AnyBackgroundHiPriTask};} template<class F> using TUniqueFunction=TFunction<F>; inline void AsyncTask(ENamedThreads::Type,TUniqueFunction<void()> F){F();}
 namespace Bench{inline bool Audible=false;}                      // true: this machine has ears, so the game starts its mixers
 extern uint64 GFrameCounter; inline bool IsInGameThread(){return true;}
