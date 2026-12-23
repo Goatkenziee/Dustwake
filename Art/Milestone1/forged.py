@@ -32,4 +32,5 @@ for s in SETS+['vielle']:
     for k,a in json.loads(p.read_text())['parts'].items():
         keep.append('World/Forge/SM_%s_%s'%(s.capitalize(),k.capitalize()))
         if s=='vielle':keep.append(keep[-1]+'_L')               # what she has on both sides, she has twice
+keep.append('World/Forge/IES_Torch')                          # the reflector of the shoulder lamp, forge.py makes it
 later.write_text('\n'.join(keep)+'\n','utf-8',newline='\n')

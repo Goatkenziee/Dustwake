@@ -5,7 +5,8 @@ precision highp float;precision highp int;precision highp sampler3D;precision hi
 `;
 // A lamp with a cone, and the picture of what stands in its way.
 GLSL.beam=`uniform mat4 beamPv;uniform highp sampler2DShadow beamMap;uniform int beamOn;
-float cone(vec3 l,vec4 D){if(D.w<-1.5)return 1.;float c=dot(-l,D.xyz);if(c<=D.w)return 0.;float q=(1.-c)/(1.-D.w);return .80*exp(-q*10.)+.24*(1.-smoothstep(.12,1.,q))+.05*exp(-pow((q-.40)*15.,2.));}
+// The reflector: a hard core, a halo, a weak wide rest with an edge. The same curve as in Art/Milestone1/torch.py. Wide cones are walls that shine back, the ones between are soft lamps.
+float cone(vec3 l,vec4 D){if(D.w<-1.5)return 1.;float c=dot(-l,D.xyz);if(D.w<.2)return max(c,0.);if(D.w<.74)return smoothstep(D.w,mix(D.w,1.,.7),c);if(c<=.78)return 0.;float q=6566.*(1.-c);return .78*exp(-q/30.)+.172*exp(-q/170.)+.036*(1.-smoothstep(1010.,1260.,q))+.012*exp(-pow((sqrt(q)-15.5)/1.5,2.));}
 float shade(vec3 p,vec3 n){vec4 q=beamPv*vec4(p+n*1.4,1.);if(q.w<=4.)return 1.;q=beamPv*vec4(p+n*(1.+q.w*.0035),1.);vec3 s=q.xyz/q.w*.5+.5;if(any(lessThan(s.xy,vec2(.002)))||any(greaterThan(s.xy,vec2(.998))))return 1.;s.z-=8.*(1.2+q.w*.003)/(q.w*q.w);
   float r=1.1/float(textureSize(beamMap,0).x);return .25*(textureLod(beamMap,s+vec3(r,.4*r,0),0.)+textureLod(beamMap,s+vec3(-.4*r,r,0),0.)+textureLod(beamMap,s+vec3(-r,-.4*r,0),0.)+textureLod(beamMap,s+vec3(.4*r,-r,0),0.));}
 `;
@@ -176,7 +177,7 @@ float ign(vec2 p){return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715))
 void main(){float z=textureLod(deep,U,0.).r;float d=zz.x/(zz.y-z*2.+1.);vec3 r=look*vec3((U*2.-1.)*tanf,1.);float k=length(r);float far=min(d,6500.)*k;r/=k;const int N=24;int few=min(lampN,3);float face=dot(r,sun),glow=.0796*(.62/pow(1.36-1.2*face,1.5)+.38);vec3 s=vec3(0);float t=1.,j=ign(gl_FragCoord.xy+mod(time*60.,64.)*5.588),was=0.;
   for(int i=0;i<N;i++){float a=(float(i)+j)/float(N);float x=far*a*a;float w=x-was;was=x;vec3 p=eye+r*x;vec3 q=(p-mistLo)/(mistHi-mistLo);vec3 l=textureLod(mist,q,0.).rgb;l=l*l*60.;if(raysOn>.5){vec3 h=(p-raysLo)/(raysHi-raysLo);if(all(greaterThan(h,vec3(0)))&&all(lessThan(h,vec3(1)))){vec3 e=min(h,1.-h)*(raysHi-raysLo);l+=vec3(1.,.90,.74)*(raysOn*glow*textureLod(rays,h,0.).r*smoothstep(0.,320.,min(e.x,e.y))*smoothstep(0.,620.,raysHi.z-p.z));}}
     // The dust in a beam. Whoever looks along it sees little, whoever looks into it is blind.
-    for(int k=0;k<few;k++){vec3 e=(lampAt[k].xyz-p)*.01;float l2=dot(e,e);vec3 v=e*inversesqrt(l2+1e-6);float c=lampD[k].w<-1.5?0.:cone(v,lampD[k]);if(k==beamOn&&c>.001)c*=shade(p,vec3(0));float h=.88/pow(max(1.12-.7*dot(v,r),.1),1.5)*.0796;l+=lampC[k].rgb*(c*h*14./(l2+.09));}
+    for(int k=0;k<few;k++){vec3 e=(lampAt[k].xyz-p)*.01;float l2=dot(e,e);vec3 v=e*inversesqrt(l2+1e-6);float c=lampD[k].w<-1.5?0.:cone(v,lampD[k]);if(k==beamOn&&c>.001)c*=shade(p,vec3(0));float h=.88/pow(max(1.12-.7*dot(v,r),.1),1.5)*.0796;l+=lampC[k].rgb*(c*h*(k==beamOn?2.8:lampD[k].w>-1.5&&lampD[k].w<.2?1.5:14.)/(l2+.09));}
     float dn=thick*w;float g=exp(-dn);s+=t*(1.-g)*l;t*=g;}
   O=vec4(s,t);}`;
 // How much of the half sphere over a point is open, judged from the picture's depth: three slices, both ways, five steps each.

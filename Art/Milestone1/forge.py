@@ -167,6 +167,28 @@ def forge(name):
     print(f'WORLD forged {name}: {count} parts, {kept} unchanged, {time.time() - t0:.0f}s')
 
 
+def torch():
+    """The reflector of the shoulder lamp. The game takes a plain cone when this is not there, so nothing stops because of it."""
+    path, src = f'{ROOT}/IES_Torch', FORGE / 'Torch.ies'
+    space = {'__name__': 'torch_', '__file__': str(BASE / 'Art' / 'Milestone1' / 'torch.py')}
+    exec((BASE / 'Art' / 'Milestone1' / 'torch.py').read_text('utf-8'), space)
+    FORGE.mkdir(parents=True, exist_ok=True)
+    space['write'](src)
+    if not newer([src], path):
+        return
+    T.import_asset_tasks([put(u.AssetImportTask(), filename=str(src), destination_path=ROOT, destination_name='IES_Torch', automated=True, save=False, replace_existing=True)])
+    t = load(path)
+    if not t or t.get_class().get_name() != 'TextureLightProfile':
+        raise RuntimeError('the light profile came out as ' + (t.get_class().get_name() if t else 'nothing'))
+    A.save_loaded_asset(t, False)
+    made([src], path)
+    print('WORLD torch profile imported')
+
+
+try:
+    torch()
+except Exception as e:
+    print('WORLD note, the lamp keeps a plain cone:', str(e)[:200])
 missing = [s for s in SETS if not (FORGE / s / 'info.json').exists()]
 if missing:
     print('WORLD note, not here:', ' '.join(missing))

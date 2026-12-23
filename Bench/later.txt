@@ -85,3 +85,4 @@ World/Forge/SM_Vielle_Peg
 World/Forge/SM_Vielle_Peg_L
 World/Forge/SM_Vielle_String
 World/Forge/SM_Vielle_String_L
+World/Forge/IES_Torch

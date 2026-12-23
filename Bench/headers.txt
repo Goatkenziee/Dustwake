@@ -47,6 +47,7 @@ Engine/Canvas.h = UCanvas FCanvas
 Engine/Font.h = UFont
 Engine/Texture.h = UTexture
 Engine/Texture2D.h = UTexture2D > Engine/Texture.h
+Engine/TextureLightProfile.h = UTextureLightProfile > Engine/Texture2D.h
 Engine/StaticMesh.h = UStaticMesh FStaticMaterial
 Engine/SkeletalMesh.h = USkeletalMesh > ReferenceSkeleton.h
 Engine/PostProcessVolume.h = APostProcessVolume

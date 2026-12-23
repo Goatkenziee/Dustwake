@@ -49,3 +49,27 @@ TEST(flares_stay_in_the_room){
     Note=Text("%.0f in the dispensary, %.0f in the bay",Low,High);
     EXPECT(Low>60&&Low<420);EXPECT(High>Low);
 }
+
+// A torch in a room: the bright spot sits where one looks, and the wall it finds lights the rest of the room.
+TEST(lamp_lights_the_room){
+    Raid R(NM_ListenServer,true);auto* P=R.Join(true);R.Run(.6);UWalkMap::Of(R.Mode)->Finish();P->Pick(0);R.Run(.8);auto* M=R.Man(0);
+    for(TActorIterator<ASentry> I(R.W);I;++I)I->Hull=0;
+    struct FSpot{FVector At;FRotator Look;const char* Name;};
+    const FSpot Spots[]={{FVector(-1100,1900,96),FRotator(-4,200,0),"dispensary"},{FVector(-8650,1700,96),FRotator(0,150,0),"matron"},{FVector(-3700,1300,96),FRotator(-2,100,0),"records"},{FVector(-9200,1500,96),FRotator(0,180,0),"nose to the wall"}};
+    M->Act(6);
+    for(const auto& S:Spots){
+        M->SetActorLocation(S.At);P->SetControlRotation(S.Look);R.Run(1.2);Note=S.Name;
+        auto* B=M->Beam.Get();auto* W=M->Bounce.Get();EXPECT(B&&W&&B->IsVisible());if(!B||!W)return;
+        // The middle of the beam and the middle of the picture meet.
+        const FVector Eye=M->ViewOrigin(),Dir=P->GetControlRotation().Vector();FHitResult H,G;FCollisionQueryParams Q(NAME_None,false,M);
+        const bool Seen=R.W->LineTraceSingleByChannel(H,Eye,Eye+Dir*3000,ECC_Visibility,Q),Lit=R.W->LineTraceSingleByChannel(G,B->GetComponentLocation(),B->GetComponentLocation()+B->GetForwardVector()*3000,ECC_Visibility,Q);
+        EXPECT(Seen&&Lit);const double Off=FVector::Dist(H.ImpactPoint,G.ImpactPoint),Gap=FVector::Dist(Eye,H.ImpactPoint);
+        Note+=Text(": %.0f cm away, beam %.0f cm beside it, bounce %.1f cd",Gap,Off,W->Intensity);printf("  %s\n",Note.c_str());
+        EXPECT(Gap<120||Off<Gap*.09+6);
+        // The lamp is on this side of whatever it lights, and so is the light that comes back.
+        EXPECT(!R.W->LineTraceSingleByChannel(G,Eye,B->GetComponentLocation(),ECC_Visibility,Q));
+        EXPECT(W->IsVisible()&&W->Intensity>.5f&&W->Intensity<60);EXPECT(!W->CastShadows);
+        EXPECT((W->GetForwardVector()|Dir)<.35);
+    }
+    M->Act(6);R.Run(.7);EXPECT(!M->Beam->IsVisible()&&!M->Bounce->IsVisible());
+}

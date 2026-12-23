@@ -435,6 +435,8 @@ public:
     UPROPERTY(Replicated) bool LampOn=false;                    // the lamp on the strap. Whoever carries it sees, and is seen. Lamp.cpp
     UPROPERTY() TObjectPtr<class USpotLightComponent> Beam;
     UPROPERTY() TObjectPtr<UStaticMeshComponent> Glare;
+    UPROPERTY() TObjectPtr<class USpotLightComponent> Bounce;   // the lit wall, which is a lamp itself
+    TSharedPtr<struct FTorch> Torch;                            // what the beam finds, Lamp.cpp
     FRotator BeamTurn=FRotator::ZeroRotator;
     float BeamLife=0,Dread=0;                                   // Dread: something that eats current is close
     bool LampWas=false,HealWas=false;

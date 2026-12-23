@@ -84,7 +84,7 @@ class Thing:
         return self.set[k]
 
     def get_class(self):
-        return self
+        return Thing('Class', self.kind)
 
     def get_name(self):
         return (self.path or self.kind).split('/')[-1]
@@ -156,6 +156,15 @@ class Tools:
         for t in tasks:
             f = pathlib.Path(t.set['filename'])
             head = f.read_bytes()[:8]
+            if f.suffix == '.ies':
+                rows = f.read_text('ascii').split('TILT=NONE')[1].split()
+                up, round_ = int(rows[3]), int(rows[4])
+                if len(rows) != 13 + up + round_ + up * round_ or not head.startswith(b'IESNA'):
+                    raise Unknown(f'{f}: {len(rows)} numbers do not fit {up} x {round_}')
+                p = t.set['destination_path'] + '/' + t.set['destination_name']
+                ASSETS[p] = Thing('TextureLightProfile', p)
+                LOG.append(('profile', p, f.name))
+                continue
             if not (head.startswith(b'\x89PNG') or head.startswith(b'\xff\xd8\xff')):
                 raise Unknown(f'{f} is neither a PNG nor a JPEG')
             p = t.set['destination_path'] + '/' + t.set['destination_name']
