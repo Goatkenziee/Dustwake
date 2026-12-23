@@ -21,5 +21,6 @@ struct FGunWorks {
     double Slide(const ARunner& R) const;                      // centimetres the bolt or the pump is back right now, 0 when closed
     double Turned(const ARunner& R) const;                     // 0..1, how far the handle of the long rifle is up
     double Pumped(const ARunner& R) const;                     // centimetres the fore-end is back
+    double Bolting(const ARunner& R) const;                    // 0..1: the right hand has left the grip and works the bolt
     FTransform Palm(const ARunner& R) const;                   // hand_r in gun space: round the grip, or away from it to work the bolt
 };

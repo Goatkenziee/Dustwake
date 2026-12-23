@@ -134,7 +134,7 @@ void ARunner::PlaceParts(bool Near){
     const double T=LoadPhase(),Age=.087-Feel.Blowback;
     FTransform Mag(Arsenal::Well);
     const double Out=Reload>0?Carry::Ease(.150,.185,T)*(1-Carry::Ease(.455,.480,T)):0.;
-    if(Out>0)Mag.BlendWith(Carry::Magazine()*Feel.Left,Out);
+    if(Out>0)Mag.BlendWith(Carry::OnMagazine(GunId()).Wrist().Inverse()*Feel.Left,Out);
     MagPart[v]->SetRelativeTransform(Mag);
     const double Back=3.7*Carry::Ease(0,.019,Age)*(1-Carry::Ease(.024,.087,Age))+(Reload>0?5.2*Carry::Ease(.655,.705,T)*(1-Carry::Ease(.710,.745,T)):0.);
     KnobPart[v]->SetRelativeLocation(Arsenal::Knob-FVector(Back,0,0));
@@ -152,7 +152,7 @@ void ARunner::PoseArms(const FVector& Eye,const FQuat& View){
     for(int k=0;k<2;k++){
         const Carry::FArm A{Sk.FindBoneIndex(k?TEXT("upperarm_l"):TEXT("upperarm_r")),Sk.FindBoneIndex(k?TEXT("lowerarm_l"):TEXT("lowerarm_r")),Sk.FindBoneIndex(k?TEXT("hand_l"):TEXT("hand_r"))};
         if(!A.Good())return;
-        const FTransform Goal=(k?Feel.Left:Works?Works->Palm(*this):Carry::Right())*Gun;
+        const FTransform Goal=(k?Feel.Left:Works?Works->Palm(*this):Carry::OnGrip().Wrist())*Gun;
         // The shoulder rides behind the lens and leans in when the hand is far out. Nobody sees it.
         FVector Seat(k?19.:-19.,-2.6,143.6);
         const FVector Span=Goal.GetLocation()-Seat;

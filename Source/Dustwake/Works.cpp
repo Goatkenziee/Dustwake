@@ -99,18 +99,21 @@ double FGunWorks::Pumped(const ARunner& R) const{
     const Forged::FPart* P=View[0].Set?View[0].Set->Find(TEXT("Pump")):nullptr;      // as far as the slide of this gun really goes
     return (P?P->Travel:7.)*FMath::Max(Beat(Since,Arsenal::Pump.Back,Arsenal::Pump.Backed,Arsenal::Pump.Home,Arsenal::Pump.Homed),R.Reload>0?Beat(T,.655,.705,.712,.765):0.);
 }
+double FGunWorks::Bolting(const ARunner& R) const{
+    if(R.Kit||R.Tool!=2||!View[0].Set||!View[0].Set->Find(TEXT("Bolt")))return 0;
+    return FMath::Max(Beat(Since,Arsenal::Bolt.Up-.12f,Arsenal::Bolt.Up,Arsenal::Bolt.Downed,Arsenal::Bolt.Downed+.15f),R.Reload>0?Beat(R.LoadPhase(),.560,.635,.775,.860):0.);
+}
 FTransform FGunWorks::Palm(const ARunner& R) const{
-    const double Up=Turned(R);
+    const FTransform Round=Carry::OnGrip().Wrist();
+    const double Up=Turned(R),W=Bolting(R);
     const Forged::FSet* Set=View[0].Set;
-    const Forged::FPart* P=Set&&!R.Kit&&R.Tool==2?Set->Find(TEXT("Bolt")):nullptr;
-    if(!P)return Carry::Right();
-    const double T=R.LoadPhase(),W=FMath::Max(Beat(Since,Arsenal::Bolt.Up-.12f,Arsenal::Bolt.Up,Arsenal::Bolt.Downed,Arsenal::Bolt.Downed+.15f),R.Reload>0?Beat(T,.560,.635,.775,.860):0.);
-    if(W<.001)return Carry::Right();
+    const Forged::FPart* P=W>.001?Set->Find(TEXT("Bolt")):nullptr;
+    if(!P)return Round;
     // The palm sits in the origin of the gun. It closes over the ball of the handle and goes where the handle goes.
     const FQuat Lift(FVector::ForwardVector,FMath::DegreesToRadians(P->Angle*Up));
     const FVector Ball=P->At+Lift.RotateVector(Set->Knob-P->At)+P->Axis*Slide(R);
-    const FTransform There=Carry::Right()*FTransform(FQuat(FVector::ForwardVector,FMath::DegreesToRadians(-38-24*Up)),Ball+FVector(-1.2,.8,.4));
-    FTransform Out=Carry::Right();Out.BlendWith(There,W);
+    const FTransform There=Round*FTransform(FQuat(FVector::ForwardVector,FMath::DegreesToRadians(-38-24*Up)),Ball+FVector(-1.2,.8,.4));
+    FTransform Out=Round;Out.BlendWith(There,W);
     Out.AddToTranslation(FVector(-1.5,2.2,1.1)*4*W*(1-W));       // round the stock, not through it
     return Out;
 }
@@ -122,7 +125,7 @@ void FGunWorks::Place(ARunner& R,int32 v){
     if(const auto* P=V.Set->Find(TEXT("Mag"))){
         FTransform Mag(P->Turn,P->At);
         const double Out=R.Reload>0?Carry::Ease(.150,.185,T)*(1-Carry::Ease(.455,.480,T)):0.;
-        if(Out>0)Mag.BlendWith(Carry::Magazine()*R.Feel.Left,Out);
+        if(Out>0)Mag.BlendWith(Carry::OnMagazine(R.GunId()).Wrist().Inverse()*R.Feel.Left,Out);
         // The palm that makes sure of it.
         if(R.Reload>0)Mag.AddToTranslation(FVector(0,0,.35)*Beat(T,.520,.535,.540,.580)*-1);
         R.MagPart[v]->SetRelativeTransform(Mag);

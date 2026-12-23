@@ -265,6 +265,7 @@ public:
     void Settle(TArray<FTransform>& Pose,const FReferenceSkeleton& Skeleton);
     // Carry.cpp: the reference pose, the recorded rifle stance, and the arms and head laid over whatever the legs do.
     TArray<FTransform> Bind;
+    TArray<int32> Digits;                                      // fifteen finger joints of the right hand, then of the left
     TArray<FQuat> Stance,StanceBody;
     TArray<uint8> Upper;
     void Study(const FReferenceSkeleton& Skeleton);

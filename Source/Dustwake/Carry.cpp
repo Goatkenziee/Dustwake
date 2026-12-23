@@ -5,6 +5,24 @@
 #include "Animation/Skeleton.h"
 
 namespace Carry {
+#include "Grasp.inl"
+const FGrasp& OnGrip(){return RightGrip;}
+const FGrasp& OnFore(int32 Gun){return LeftFore[FMath::Clamp(Gun,0,Arsenal::Count-1)];}
+const FGrasp& OnMagazine(int32 Gun){return LeftMagazine[FMath::Clamp(Gun,0,Arsenal::Count-1)];}
+void Close(TArray<FTransform>& P,const FReferenceSkeleton& Sk,const TArray<int32>& Digits,bool Left,const FGrasp& Grasp,double Hold,double Slack,double Pull){
+    if(Digits.Num()<30)return;
+    const auto& Rest=Sk.GetRefBonePose();
+    // Joint after joint, from the knuckle outwards: every one hangs on the one before it.
+    FTransform Was[15];
+    for(int32 k=0;k<15;k++){const int32 i=Digits[(Left?15:0)+k];if(i<0)return;Was[k]=P[i].GetRelativeTransform(P[Sk.GetParentIndex(i)]);}
+    for(int32 k=0;k<15;k++){
+        const int32 i=Digits[(Left?15:0)+k],Up=Sk.GetParentIndex(i);
+        FQuat Bent=Grasp.Joint(k);
+        if(Pull>0&&(k==4||k==5))Bent=FQuat(FVector::UpVector,FMath::DegreesToRadians(-(k==4?9.:7.)*Pull))*Bent;
+        const FQuat Base=Rest[i].GetRotation(),Local=FQuat::Slerp(FQuat::Slerp(Was[k].GetRotation(),Base*Bent,Hold),Base,Slack).GetNormalized();
+        P[i]=FTransform(Local,Rest[i].GetLocation())*P[Up];
+    }
+}
 void Turn(TArray<FTransform>& P,const FReferenceSkeleton& Sk,int Root,const FQuat& Q){
     if(Root<0)return;
     const FVector At=P[Root].GetLocation();
@@ -54,6 +72,9 @@ void UTransitMesh::Study(const FReferenceSkeleton& Sk){
     if(Bind.Num()==Sk.GetNum())return;
     Bind=Sk.GetRefBonePose();
     for(int i=0;i<Bind.Num();i++)if(Sk.GetParentIndex(i)>=0)Bind[i]*=Bind[Sk.GetParentIndex(i)];
+    Digits.Reset();
+    static const TCHAR* Finger[]={TEXT("thumb"),TEXT("index"),TEXT("middle"),TEXT("ring"),TEXT("pinky")};
+    for(int32 Side=0;Side<2;Side++)for(auto* Name:Finger)for(int32 k=1;k<4;k++)Digits.Add(Sk.FindBoneIndex(FName(*FString::Printf(TEXT("%s_%02d_%s"),Name,k,Side?TEXT("l"):TEXT("r")))));
 }
 // The recorded aiming stance, joint by joint. The upper body borrows it whenever the gun is up, whatever the legs do.
 bool UTransitMesh::LearnStance(UAnimSequence* Aim,const FReferenceSkeleton& Sk){
@@ -148,14 +169,18 @@ void UTransitMesh::HoldGun(ARunner* R,TArray<FTransform>& P,const FReferenceSkel
     // The gun goes back into the shoulder and the muzzle climbs. The body's own answer is in ApplyMovement.
     Gun=FTransform(FRotator(3*R->Kick+.6*F.Impulse,.8*F.YawJolt,1.4*F.YawJolt),FVector(-2.2*R->Kick-1.2*F.Impulse,0,.3*R->Kick))*Gun;
 
-    FTransform Grip=Carry::Left(Arsenal::Get(R->GunId()).Fore);
-    double Firm=1;
+    FTransform Grip=OnFore(R->GunId()).Wrist();
+    double Firm=1,Take=0,Shut=0;                              // Shut: the fingers start earlier and let go later than the wrist
     if(Loading){
         Firm=1-Ease(.03,.10,T)+Ease(.80,.90,T);
-        FTransform Busy=Palm;Busy.BlendWith(Grip,Firm);Grip=Busy;
+        FTransform Busy=Palm;
+        // The clip knows the way of a magazine, the grasp knows how a hand lies on this one.
+        Take=Ease(.105,.150,T)*(1-Ease(.482,.535,T));Shut=Ease(.065,.150,T)*(1-Ease(.482,.580,T));
+        if(Take>0)Busy.BlendWith(OnMagazine(R->GunId()).Wrist()*(Carry::Magazine()*Palm),Take);
+        Busy.BlendWith(Grip,Firm);Grip=Busy;
     }
     if(R->Works)Grip.AddToTranslation(FVector(-R->Works->Pumped(*R)*Firm,0,0));      // the pump of the shotgun
-    const FTransform Hold=R->Works?R->Works->Palm(*R):Right();
+    const FTransform Hold=R->Works?R->Works->Palm(*R):OnGrip().Wrist();
     if(F.ClipTime>0){
         const double S=1-F.ClipTime/.59,Touch=Ease(.02,.33,S)*(1-Ease(.75,1,S)),Away=1-R->CoilSeat();
         Grip.BlendWith(FTransform(Grip.GetRotation(),Arsenal::Coil+FVector(-9,-11,-21)*Away+FVector(-7,-6.5,-3.5)),Touch);
@@ -189,10 +214,12 @@ void UTransitMesh::HoldGun(ARunner* R,TArray<FTransform>& P,const FReferenceSkel
     if(F.Tend>.001)Hand.BlendWith(FTransform(FRotationMatrix::MakeFromXY(Trunk.RotateVector(FVector(.1,.95,.3)),Trunk.RotateVector(FVector(1,0,.1))).ToQuat(),
         P[Chest].GetLocation()+Trunk.RotateVector(FVector(16+1.6*FMath::Sin(Time*9),-9,1))),F.Tend);
     Limb(P,Sk,Lt,Hand);
+    Close(P,Sk,Digits,false,OnGrip(),1,R->Works?.55*R->Works->Bolting(*R):0.,R->Works?R->Works->Pull:0.);
+    Close(P,Sk,Digits,true,Shut>Firm?OnMagazine(R->GunId()):OnFore(R->GunId()),FMath::Max(Shut,Firm)*(1-Free),Free*.8);
     F.Gun=Gun*Body;F.Left=P[Lt.End].GetRelativeTransform(Gun);F.Firm=Firm;
     static const bool Track=FParse::Param(FCommandLine::Get(),TEXT("TrackGrips"));
     if(Track&&R->Active)UE_LOG(LogTemp,Display,TEXT("BIND right=%.3f left=%.3f raise=%.2f rest=%.2f load=%.2f roll=%.2f"),
-        FVector::Dist(P[Rt.End].GetLocation(),(Right()*Gun).GetLocation()),FVector::Dist(P[Lt.End].GetLocation(),Hand.GetLocation()),Raise,Calm,R->Reload,Roll);
+        FVector::Dist(P[Rt.End].GetLocation(),(Hold*Gun).GetLocation()),FVector::Dist(P[Lt.End].GetLocation(),Hand.GetLocation()),Raise,Calm,R->Reload,Roll);
 }
 
 // The borrowed walk with a person's clips and something else's attention: the head finds you first, then the gun.

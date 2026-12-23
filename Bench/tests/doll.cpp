@@ -8,7 +8,7 @@ TEST(doll_steps_and_holds_the_gun){
     EXPECT(B->GetNumBones()==87);EXPECT(M->Clips.Num()>20);
     double Low=1e9,High=-1e9,Grip=0;
     auto Look=[&]{const double Floor=M->GetActorLocation().Z-M->GetCapsuleComponent()->GetScaledCapsuleHalfHeight();for(const TCHAR* f:{TEXT("ball_l"),TEXT("ball_r")}){const double z=B->GetSocketLocation(FName(f)).Z-Floor;Low=std::min(Low,z);High=std::max(High,z);}
-        const FTransform Gun=M->Held->GetComponentTransform();Grip=std::max(Grip,FVector::Dist((Carry::Right()*Gun).GetLocation(),B->GetSocketLocation(TEXT("hand_r"))));};
+        const FTransform Gun=M->Held->GetComponentTransform();Grip=std::max(Grip,FVector::Dist((Carry::OnGrip().Wrist()*Gun).GetLocation(),B->GetSocketLocation(TEXT("hand_r"))));};
     M->Held->SetVisibility(true,true);R.Run(1);Look();EXPECT(Low>-3&&High<8);
     M->GetCharacterMovement()->MaxWalkSpeed=414;
     for(int i=0;i<90;i++){M->AddMovementInput(M->GetActorForwardVector(),1);R.Run(1/30.);Look();}
