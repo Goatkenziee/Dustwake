@@ -335,7 +335,7 @@ void FFront::Sounds(){
 void FFront::Settings(){
     const auto* R=Cast<ARunner>(Me->GetPawn());const bool Out=R&&R->Active;
     Title(TEXT("SETTINGS"),Tone(Bone),Out?FString(TEXT("The run goes on around you.")):FString(TEXT("Everything is kept with your locker.")));
-    const float Gap=48,C=(W-2*M-Gap)/2,High=Tall?48:40,St=High+(Tall?10:7),Top=Tall?262:206;float X=M,Y=Top;int32 n=1;
+    const float Gap=48,C=(W-2*M-Gap)/2,High=Tall?48:40,St=High+(Tall?10:7),Top=Tall?300:234;float X=M,Y=Top;int32 n=1;
     auto Share=[](float V){return FString::FromInt(FMath::RoundToInt(V*100));};
     Head(TEXT("HANDS"),X,Y-(Tall?48:38),In(1));Rule(X,Y-(Tall?33:26),C,In(1));
     Slide(170,TEXT("MOUSE"),P->Hand,.2f,3,FString::Printf(TEXT("%.2f"),P->Hand),X,Y,C,TEXT("How fast the view follows your hand."),n++,High);Y+=St;

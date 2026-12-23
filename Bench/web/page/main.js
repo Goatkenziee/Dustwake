@@ -3,7 +3,7 @@
 const $=q=>document.querySelector(q),Q=new URLSearchParams(location.search),TOUCH=matchMedia('(pointer:coarse)').matches;
 const App={ready:false,running:false,sense:.5,frame:0,ms:16};
 // The locker: what the game saves is kept in this browser, so that it is still there the next time.
-const Keep={at:'Saved/SaveGames',name:'dustwake.locker',was:'',
+const Keep={at:'Saved/Bench/play/any/SaveGames',name:'dustwake.locker',was:'',
   back(FS){try{const o=JSON.parse(localStorage.getItem(this.name)||'{}');let n=0;for(const k in o){put(FS,this.at+'/'+k,Uint8Array.from(atob(o[k]),c=>c.charCodeAt(0)));n++;}return n>0;}catch(e){return false;}},
   look(FS){try{const L=FS.readdir(this.at).filter(f=>f.endsWith('.sav')),now=L.map(f=>{const s=FS.stat(this.at+'/'+f);return f+s.size+'.'+(+s.mtime);}).join();if(now===this.was)return;this.was=now;
     const o={};for(const f of L){let s='';for(const c of FS.readFile(this.at+'/'+f))s+=String.fromCharCode(c);o[f]=btoa(s);}localStorage.setItem(this.name,JSON.stringify(o));}catch(e){}}};
@@ -34,7 +34,7 @@ async function boot(say){
   const R=App.R=new Renderer($('#view'),{pictures:+(Q.get('tex')||(TOUCH?512:1024)),samples:+(Q.get('aa')||(TOUCH?1:4)),scale:+(Q.get('scale')||1),keep:Q.has('keep'),mirrors:Q.get('mirror')!=='0',shadow:+(Q.get('shadow')??(TOUCH?512:1024))});
   const bytes=u=>fetch(u).then(async r=>{if(!r.ok)throw new Error(u);const b=await r.arrayBuffer();note(b.byteLength);return b;}),code=bytes('game.wasm'),paths=unzip('data/walk.txt',note).catch(()=>null);const real=R.mesh.bind(R),kept={};R.mesh=(n,m,...a)=>{kept[n]=m;return real(n,m,...a);};
   const M=App.M=await Dustwake({wasmBinary:await code,print:s=>console.log(s),printErr:s=>console.log(s)});const list=await(await fetch('data/content.txt')).text(),later=await(await fetch('data/later.txt')).text();
-  for(const l of list.trim().split('\n'))put(M.FS,l,'');put(M.FS,'Bench/later.txt',later);put(M.FS,'Saved/SaveGames/x','');App.known=Keep.back(M.FS);
+  for(const l of list.trim().split('\n'))put(M.FS,l,'');put(M.FS,'Bench/later.txt',later);put(M.FS,Keep.at+'/x','');App.known=Keep.back(M.FS);
   await Promise.all([R.load('data/',note),LETTERS,Q.get('sound')==='0'?0:Sound.load(M,note)]);say(.9,'building the walls');await new Promise(r=>setTimeout(r));
   put(M.FS,'Saved/Bench/cecilia.soup',soup(R.world,kept.rooms,kept.pieces));const w=await paths;if(w)put(M.FS,'Saved/walk.bin',w);
   say(.95,'calling the crews');await new Promise(r=>setTimeout(r));const ok=M.ccall('dw_start','number',['number','string','string'],[1,Q.get('options')||'?Bots=1?Gate=0','-InPage']);if(!ok)throw new Error('The game did not start.');
