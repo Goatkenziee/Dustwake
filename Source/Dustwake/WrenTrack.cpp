@@ -2,6 +2,7 @@
 #include "Palette.h"
 #include "Misc/FileHelper.h"
 #include "Serialization/MemoryReader.h"
+#include "Containers/Queue.h"
 
 struct FWrenNote
 {
@@ -31,6 +32,7 @@ struct FWrenStream
     int32 Queued=0;
     TAtomic<int32> Played{0};
     TAtomic<bool> Ready{false};
+    TAtomic<float> Loud{1};
 };
 
 namespace {
@@ -52,6 +54,7 @@ class FWrenGenerator final : public ISoundGenerator
     TSharedRef<FWrenStream,ESPMode::ThreadSafe> Data;
     FPlaying Voices[112];
     int64 Now=0, Last=-48000, RapidLast=-48000;
+    float Loud=1;
     int32 Lead=0, Step=0, Accent=0, Variation=0, Cylinder=0, BurstSlice=0;
     bool Armed=false;
     static constexpr int Rate=48000;
@@ -225,6 +228,7 @@ public:
             float A=FMath::Abs(Out[i]);
             if(A>.82f)Out[i]=FMath::Sign(Out[i])*(.82f+.17f*(1.f-FMath::Exp(-5.88f*(A-.82f))));
         }
+        const float To=Data->Loud.Load();if(Loud!=1||To!=1)for(int i=0;i<Count;++i){if(!(i&63))Loud+=(To-Loud)*.03f;Out[i]*=Loud;}
         Now+=Frames;
         return Count;
     }
@@ -433,6 +437,7 @@ void UWrenTrack::ResetTrack()
 int32 UWrenTrack::QueuedCount() const {return Stream?Stream->Queued:0;}
 int32 UWrenTrack::PlayedCount() const {return Stream?Stream->Played.Load():0;}
 
+void UWrenTrack::Volume(float All){if(Stream.IsValid())Stream->Loud.Store(FMath::Clamp(All,0.f,1.f));}
 bool UWrenTrack::HasStudio() const{return HasField()&&Stream->Studio;}
 bool UWrenTrack::HasField() const{return Stream&&Stream->Extended&&Stream->Ready.Load();}
 bool UWrenTrack::Clip(int Index,float Level,float Pan,float Seconds,bool Muffled,float Rapid)

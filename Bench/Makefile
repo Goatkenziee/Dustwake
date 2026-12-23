@@ -37,6 +37,9 @@ $(OUT)/run/test_%.o: Bench/tests/%.cpp $(OUT)/run.pch
 # the stand-in itself runs fast code, the game stays quick to compile
 $(OUT)/run/ue.o: Bench/ue.cpp
 	@$(CXX) $(FLAGS) -DWITH_EDITOR=0 -w -O2 -g1 -MMD -MP -MF $(@:.o=.d) -c $< -o $@
+# the mixer works on every single sample of sound
+$(OUT)/run/Hearing.o: Source/Dustwake/Hearing.cpp
+	@$(CXX) $(FLAGS) -DWITH_EDITOR=0 -w -O2 -g1 -include Bench/ue/Actors.h -MMD -MP -MF $(@:.o=.d) -c $< -o $@
 $(OUT)/run/clips.o: Bench/clips.cpp $(OUT)/run.pch
 	$(OBJ)
 $(OUT)/run/bodies.o: $(INC)/bodies.cpp $(OUT)/run.pch

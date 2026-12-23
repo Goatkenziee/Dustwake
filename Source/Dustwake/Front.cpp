@@ -5,6 +5,8 @@
 #include "Haul.h"
 #include "Airwave.h"
 #include "Reclaim.h"
+#include "Earshot.h"
+#include "WrenTrack.h"
 #include "Engine/Canvas.h"
 #include "Engine/Texture2D.h"
 #include "Engine/Font.h"
@@ -18,6 +20,7 @@ struct FFrontFace
     int32 Page=-1,Hot=-1;
     float Age=0,HotAge=0,Purse=-1;                          // seconds on this page, seconds on this word, and the money that counts up
     TMap<int32,float> Glow;
+    TArray<float> Line;double Drawn=0;int32 Held=-1;       // what has just been heard, as a line of bars, and the slider in the hand
 };
 namespace {
 FLinearColor Tone(int32 Hex,float Alpha=1){return DW::C(uint32(Hex),FMath::Clamp(Alpha,0.f,1.f));}
@@ -110,21 +113,41 @@ struct FFront
     void Locker();
     void Results();
     void Pause();
+    void Sounds();
+    void Settings();
+    // A value one can drag. With a gamepad, left and right do it.
+    void Slide(int32 Id,const TCHAR* Name,float& Value,float Least,float Most,const FString& Figure,float X,float Y,float Wide,const FString& Says,int32 Step,float High){
+        const float A=In(Step),G=Glow(Id,Over(Id,X,Y-High*.5f,Wide,High,Says)||Face.Held==Id);
+        const float Track=X+Wide*.47f,Span=Wide*.53f-82;float New=Value;
+        const bool Down=!Me->Pad&&Me->IsInputKeyDown(EKeys::LeftMouseButton);
+        if(!Down&&Face.Held==Id)Face.Held=-1;
+        if(Down&&Face.Held<0&&Hot==Id&&MX>Track-14&&Face.Age>.2f)Face.Held=Id;
+        if(Down&&Face.Held==Id)New=Least+(Most-Least)*FMath::Clamp((MX-Track)/Span,0.f,1.f);
+        if(Me->Pad&&Me->Nudge&&Me->ItemFocus==Id)New=FMath::Clamp(Value+float(Me->Nudge)*(Most-Least)/20,Least,Most);
+        New=FMath::RoundToFloat(New*(Most>10?1:100))/(Most>10?1:100);
+        if(New!=Value){Value=New;Me->PendingViewSave=.5f;Ear::Ui(Me,Ear::Over);}
+        const float To=FMath::Clamp((Value-Least)/(Most-Least),0.f,1.f);
+        Pen.Bar(X,Y-High*.5f,Wide,High,Tone(Dark,.58f*A));if(G>.01f)Pen.Fade(X,Y-High*.5f,Wide,High,Tone(Amber,.30f*G*A),Tone(Amber,.08f*G*A));
+        Pen.Frame(X,Y-High*.5f,Wide,High,1.2f,FMath::Lerp(Tone(Bone,.24f*A),Tone(Amber,.9f*A),G));
+        Pen.Say(Name,X+16,Y,21,Tone(Bone,A),Strong,-1,.03f);Pen.Say(Figure,X+Wide-16,Y,20,Tone(Amber,A),Plain,1);
+        Pen.Bar(Track,Y-1.5f,Span,3,Tone(Bone,.28f*A));Pen.Bar(Track,Y-1.5f,Span*To*A,3,Tone(Amber,A));Pen.Bar(Track+Span*To*A-3,Y-9,6,18,FMath::Lerp(Tone(Bone,A),Tone(Amber,A),G));
+    }
     void Crew();
     void Things(const TArray<FIntVector>& List,float X,float Y,float Wide,int32 Columns,int32 Rows,int32 Step);
     void Draw();
 };
 void FFront::Ground(){
-    const int32 Page=Me->Screen;const bool Live=Site::Hospital||Page==5;
+    const auto* R=Cast<ARunner>(Me->GetPawn());const bool Out=R&&R->Active;                 // in the middle of a run the building stays behind the page
+    const int32 Page=Me->Screen;const bool Live=Site::Hospital||Out;
     if(!Live){
         if(!U->TitleArt)U->TitleArt=LoadObject<UTexture2D>(nullptr,TEXT("/Game/Relay/courier.courier"));
         if(U->TitleArt){const float Span=FMath::Max(W,H*1.778f),K=Pen.S;U->DrawTexture(U->TitleArt,(W-Span)*K*.5f,(H-Span/1.778f)*K*.5f,Span*K,Span*K/1.778f,0,0,1,1,FLinearColor::White,BLEND_Opaque);}
     }
     FVector At;FRotator Turn;float Lens,Dim=0;
-    if(Page!=5&&Site::Hospital)Front::Shot(U->GetWorld()->GetTimeSeconds(),At,Turn,Lens,Dim);
+    if(!Out&&Site::Hospital)Front::Shot(U->GetWorld()->GetTimeSeconds(),At,Turn,Lens,Dim);
     if(Dim>.003f)Pen.Bar(0,0,W,H,FLinearColor(.0015f,.0022f,.002f,Dim));
     // Home leaves the picture alone on the right, the other pages need the room.
-    const float Full=Page==1?0:Page==5?.46f:.62f;
+    const float Full=Page==1?0:Out?.46f:.62f;
     if(Full>0)Pen.Bar(0,0,W,H,Tone(Dark,Full*Ease(Face.Age/.25f)));
     Pen.Fade(0,0,W*.30f,H,Tone(Dark,.90f),Tone(Dark,.66f));Pen.Fade(W*.30f,0,W*.34f,H,Tone(Dark,.66f),Tone(Dark,0));
     if(Page==1){Pen.Fade(W-640,0,230,H,Tone(Dark,0),Tone(Dark,.74f));Pen.Fade(W-410,0,410,H,Tone(Dark,.74f),Tone(Dark,.90f));}
@@ -146,7 +169,7 @@ void FFront::Title(const FString& Text,const FLinearColor& C,const FString& Unde
 }
 void FFront::Foot(){
     // What the thing under the hand does. It is typed, so it arrives letter by letter.
-    if(Hot!=Face.Hot){Face.Hot=Hot;Face.HotAge=0;}else Face.HotAge+=D;
+    if(Hot!=Face.Hot){Face.Hot=Hot;Face.HotAge=0;if(Hot>=0&&Face.Age>.25f&&(Hot<130||Hot>=170)&&Face.Held<0)Ear::Ui(Me,Ear::Over);}else Face.HotAge+=D;
     const float Y=H-34;
     if(Me->SaveTrouble||!Me->SaveNote.IsEmpty())Pen.Say(Me->SaveTrouble?FString(TEXT("Your progress is not being saved. Check the free space on your disk.")):Me->SaveNote,M,Y,18,Tone(Red),Typed);
     else if(Me->NoticeTime>0&&!Me->Notice.IsEmpty())Pen.Say(Me->Notice,M,Y,19,Tone(Amber),Typed);
@@ -163,14 +186,17 @@ void FFront::Home(){
     Pen.Say(TEXT("Go in there. Carry them out."),M,Ty+High*.5f+(Tall?61:57),Tall?20:18,Tone(Bone,.92f*A),Typed);
 
     const bool Late=State&&State->Shut(),Solo=U->GetNetMode()==NM_Standalone;
-    float Y=H*.52f;const float Step=FMath::Clamp(H*.072f,46.f,58.f);int32 i=2;
+    // The list gets closer together the longer it is.
+    const bool Street=Solo&&!Front::Elsewhere().IsEmpty(),Hunt=Solo&&!Site::Hospital;const int32 Lines=5+int32(Street)+int32(Hunt)+int32(!Front::InPage());
+    float Y=H*.52f;const float Step=FMath::Min(FMath::Clamp(H*.072f,46.f,58.f),(H-74-Y)/(float(Lines)-.78f+.5f)),Small=FMath::Min(Tall?33.f:29.f,Step*.66f);int32 i=2;
     Word(0,TEXT("GO IN"),M,Y,Tall?52:44,Late?FString::Printf(TEXT("The doors are shut. The next run starts in %s."),*Clock(State->Left())):Site::Hospital?FString(TEXT("Saint Cecilia. Twenty minutes, six crews, two lifts.")):FString(TEXT("The Choir District. The street, and whatever still walks on it.")),i++,true);Y+=Step*1.22f;
-    Word(2,TEXT("LOCKER"),M,Y,Tall?33:29,TEXT("What you carried home, and what it buys."),i++);Y+=Step;
-    Word(20,TEXT("CREW"),M,Y,Tall?33:29,TEXT("Who you go in with. Open your door to friends."),i++);Y+=Step;
-    if(Solo&&!Site::Hospital){Word(36,TEXT("HUNT"),M,Y,Tall?33:29,TEXT("Straight to the Bellmother, alone."),i++);Y+=Step;}
-    if(Solo&&!Front::Elsewhere().IsEmpty()){Word(112,Site::Hospital?TEXT("THE STREET"):TEXT("SAINT CECILIA"),M,Y,Tall?33:29,Site::Hospital?TEXT("The Choir District, where the trams still run by themselves."):TEXT("The hospital on the hill, and the warehouse behind it."),i++);Y+=Step;}
-    Word(50,TEXT("SOUND ROOM"),M,Y,Tall?33:29,TEXT("Every shot and every step. Listen, compare, take the one you like."),i++);Y+=Step;
-    if(!Front::InPage())Word(5,TEXT("QUIT"),M,Y,Tall?33:29,TEXT("The building will still be there."),i++);
+    Word(2,TEXT("LOCKER"),M,Y,Small,TEXT("What you carried home, and what it buys."),i++);Y+=Step;
+    Word(20,TEXT("CREW"),M,Y,Small,TEXT("Who you go in with. Open your door to friends."),i++);Y+=Step;
+    if(Hunt){Word(36,TEXT("HUNT"),M,Y,Small,TEXT("Straight to the Bellmother, alone."),i++);Y+=Step;}
+    if(Street){Word(112,Site::Hospital?TEXT("THE STREET"):TEXT("SAINT CECILIA"),M,Y,Small,Site::Hospital?TEXT("The Choir District, where the trams still run by themselves."):TEXT("The hospital on the hill, and the warehouse behind it."),i++);Y+=Step;}
+    Word(120,TEXT("SOUND ROOM"),M,Y,Small,TEXT("Every shot, every step, and everything that walks in there."),i++);Y+=Step;
+    Word(121,TEXT("SETTINGS"),M,Y,Small,TEXT("Hands, eyes and ears."),i++);Y+=Step;
+    if(!Front::InPage())Word(5,TEXT("QUIT"),M,Y,Small,TEXT("The building will still be there."),i++);
 
     // Tonight.
     const float Rw=372,X=W-M-Rw;Y=Tall?150:112;const float B=In(5);
@@ -259,10 +285,71 @@ void FFront::Pause(){
     Title(TEXT("NOBODY WAITS"),Tone(Bone),FString::Printf(TEXT("The run goes on around you. %s left."),*Clock(Left)));
     float Y=H*(Tall?.40f:.42f);const float St=Tall?58:50;int32 n=1;
     Word(0,TEXT("BACK"),M,Y,Tall?44:38,TEXT("Eyes open."),n++,true);Y+=St*1.15f;
-    Word(19,P->Music?TEXT("SCORE ON"):TEXT("SCORE OFF"),M,Y,Tall?31:28,TEXT("The music. The building keeps its own noises."),n++);Y+=St;
+    Word(121,TEXT("SETTINGS"),M,Y,Tall?31:28,TEXT("Hands, eyes and ears."),n++);Y+=St;
     Word(21,Me->Muted?TEXT("VOICES OFF"):TEXT("VOICES ON"),M,Y,Tall?31:28,TEXT("Whether you hear other people talk."),n++);Y+=St;
     Word(12,P->First?TEXT("FIRST PERSON"):TEXT("OVER THE SHOULDER"),M,Y,Tall?31:28,TEXT("How you see yourself."),n++);Y+=St;
     Word(6,TEXT("GIVE UP"),M,Y,Tall?31:28,R&&R->Things.Num()?FString::Printf(TEXT("You stay in there, and so do the %d things you carry."),R->Things.Num()):FString(TEXT("You stay in there.")),n++);
+}
+// Everything that has a voice in this game, and five places to hear it in.
+void FFront::Sounds(){
+    const bool Works=Ear::Of(Me)!=nullptr,Has=Me->CloseTrack&&Me->CloseTrack->HasStudio();
+    Title(TEXT("SOUND ROOM"),Tone(Bone),Works?FString(TEXT("Pick something and listen. Then stand somewhere else and listen again.")):P->OldSound?FString(TEXT("You hear the recordings from before.")):FString(TEXT("The sounds are still on their way.")));
+    const auto List=Ear::Shelf();const float Wide_=W-2*M,Gap=Tall?16:12,C=(Wide_-Gap*(Ear::Rows-1))/Ear::Rows;
+    float Y=Tall?226:184;
+    // Where one stands.
+    const float Cw=(Wide_-96-4*10)/5,Ch=Tall?38:30;Head(TEXT("WHERE"),M,Y,In(1));
+    for(int32 i=0;i<Ear::Places;i++){
+        const float X=M+96+i*(Cw+10),A=In(1+i),G=Glow(125+i,Over(125+i,X,Y-Ch*.5f,Cw,Ch,TEXT("Every room answers in its own way.")));const bool Here=Me->Booth==i;
+        Pen.Bar(X,Y-Ch*.5f,Cw,Ch,Here?Tone(Amber,(.82f+.18f*G)*A):Tone(Dark,.58f*A));if(!Here&&G>.01f)Pen.Fade(X,Y-Ch*.5f,Cw,Ch,Tone(Amber,.40f*G*A),Tone(Amber,.12f*G*A));
+        Pen.Frame(X,Y-Ch*.5f,Cw,Ch,1.2f,Here?Tone(Amber,A):FMath::Lerp(Tone(Bone,.24f*A),Tone(Amber,.9f*A),G));
+        Pen.Say(Ear::Place(i),X+Cw*.5f,Y,FMath::Min(19.f,19*(Cw-14)/FMath::Max(1.f,Wide(Ear::Place(i),19,Strong,.03f))),Here?Tone(Dark,A):Tone(Bone,A),Strong,0,.03f);
+    }
+    Y+=Tall?56:42;
+    const float Foot_=H-(Tall?126:96),Meter=Tall?54:0;                    // where the last line of buttons lies
+    const float Top=Y+(Tall?30:25),St=FMath::Min(Tall?44.f:33.f,(Foot_-(Tall?40:26)-Meter-Top)/8),Ph=St-6;
+    const double Now=U->GetWorld()->GetRealTimeSeconds();int32 Line[Ear::Rows]={};
+    for(int32 k=0;k<Ear::Rows;k++){const float X=M+k*(C+Gap);Head(Ear::Row(k),X,Y,In(2+k));Rule(X,Y+(Tall?14:12),C,In(2+k));}
+    for(int32 i=0;i<List.Num();i++){
+        const int32 k=List[i].Row,n=Line[k]++;const float X=M+k*(C+Gap),V=Top+n*St+Ph*.5f,A=In(2+k+n/2)*(Works?1.f:.4f);
+        const bool On=Works&&Me->Playing==i&&Now<Me->PlayedTo;const float G=Glow(130+i,Over(130+i,X,V-Ph*.5f,C,Ph,List[i].Says)||On);
+        Pen.Bar(X,V-Ph*.5f,C,Ph,Tone(Dark,.55f*A));if(G>.01f)Pen.Fade(X,V-Ph*.5f,C,Ph,Tone(On?Verdigris:Amber,.42f*G*A),Tone(On?Verdigris:Amber,.10f*G*A));
+        Pen.Bar(X,V-Ph*.5f,3,Ph,FMath::Lerp(Tone(Bone,.35f*A),Tone(On?Verdigris:Amber,A),G));
+        Pen.Say(List[i].Name,X+14,V,Tall?20:18,Tone(Bone,A),Strong,-1,.03f);
+        // While it plays, a small triangle turns into three bars that go up and down.
+        const float Px=X+C-24;if(On)for(int32 b=0;b<3;b++){const float L=4+7*FMath::Abs(FMath::Sin(float(Now)*(6.1f+b*1.7f)+b));Pen.Bar(Px+b*6,V+6-L,4,L,Tone(Verdigris,A));}
+        else{const FVector2D Arrow[]={FVector2D(Px+2,V-6),FVector2D(Px+13,V),FVector2D(Px+2,V+6)};Pen.Shape(Arrow,3,Tone(Bone,(.35f+.6f*G)*A));}
+    }
+    // What has just been heard, from right to left.
+    if(Face.Line.Num()!=150)Face.Line.Init(0,150);
+    if(Works&&Now-Face.Drawn>1/32.){Face.Drawn=Now;Face.Line.RemoveAt(0);Face.Line.Add(FMath::Min(1.f,Me->Hearing->Peak()));}
+    if(Meter>0){const float My=Foot_-34-Meter*.5f,B=Wide_/150;for(int32 i=0;i<150;i++){const float L=1.2f+FMath::Pow(Face.Line[i],.62f)*Meter*.5f,E=float(i)/150;Pen.Bar(M+i*B,My-L,B*.62f,2*L,Tone(Face.Line[i]>.8f?Red:Amber,.18f+.72f*E*E));}}
+    float X=M;const float Bw=(Wide_-2*14)/3;const int32 n=9;
+    if(Has||P->OldSound)Plate(122,TEXT("SOUND"),P->OldSound?TEXT("RECORDINGS"):TEXT("OUR OWN"),X,Foot_,Bw,TEXT("The game's own sounds, or the recordings it had before."),n,true,false,Tall?46:38);
+    else Plate(19,P->Music?TEXT("SCORE ON"):TEXT("SCORE OFF"),TEXT(""),X,Foot_,Bw,TEXT("The music. The building keeps its own noises."),n,true,false,Tall?46:38);
+    X+=Bw+14;
+    if(P->OldSound&&Has)Plate(123,TEXT("CHOOSE RECORDINGS"),TEXT(""),X,Foot_,Bw,TEXT("The old listening room."),n+1,true,false,Tall?46:38);
+    else Plate(121,TEXT("SETTINGS"),TEXT(""),X,Foot_,Bw,TEXT("Hands, eyes and ears."),n+1,true,false,Tall?46:38);
+    X+=Bw+14;
+    Plate(1,TEXT("BACK"),TEXT(""),X,Foot_,Bw,TEXT(""),n+2,true,false,Tall?46:38);
+}
+void FFront::Settings(){
+    const auto* R=Cast<ARunner>(Me->GetPawn());const bool Out=R&&R->Active;
+    Title(TEXT("SETTINGS"),Tone(Bone),Out?FString(TEXT("The run goes on around you.")):FString(TEXT("Everything is kept with your locker.")));
+    const float Gap=48,C=(W-2*M-Gap)/2,High=Tall?48:40,St=High+(Tall?10:7),Top=Tall?262:206;float X=M,Y=Top;int32 n=1;
+    auto Share=[](float V){return FString::FromInt(FMath::RoundToInt(V*100));};
+    Head(TEXT("HANDS"),X,Y-(Tall?48:38),In(1));Rule(X,Y-(Tall?33:26),C,In(1));
+    Slide(170,TEXT("MOUSE"),P->Hand,.2f,3,FString::Printf(TEXT("%.2f"),P->Hand),X,Y,C,TEXT("How fast the view follows your hand."),n++,High);Y+=St;
+    Slide(171,TEXT("WHILE AIMING"),P->Steady,.2f,3,FString::Printf(TEXT("%.2f"),P->Steady),X,Y,C,TEXT("The same with the gun at your eye."),n++,High);Y+=St;
+    Slide(172,TEXT("WIDTH OF VIEW"),P->Lens,70,110,FString::Printf(TEXT("%.0f"),P->Lens),X,Y,C,TEXT("How much you see to the sides. A wide view costs a little speed."),n++,High);Y+=St;
+    Plate(124,TEXT("UP IS DOWN"),P->Flip?TEXT("YES"):TEXT("NO"),X,Y,C,TEXT("For whoever learned it in an aeroplane."),n++,true,false,High);Y+=St;
+    Plate(12,TEXT("VIEW"),P->First?TEXT("FIRST PERSON"):TEXT("OVER THE SHOULDER"),X,Y,C,TEXT("V changes it in there as well."),n++,true,false,High);
+    X+=C+Gap;Y=Top;
+    Head(TEXT("EARS"),X,Y-(Tall?48:38),In(2));Rule(X,Y-(Tall?33:26),C,In(2));
+    Slide(173,TEXT("EVERYTHING"),P->Loud,0,1,Share(P->Loud),X,Y,C,TEXT("How loud all of it is together."),n++,High);Y+=St;
+    Slide(174,TEXT("SCORE"),P->Score,0,1,Share(P->Score),X,Y,C,TEXT("The music. The building keeps its own noises."),n++,High);Y+=St;
+    Slide(175,TEXT("VOICES"),P->Voices,0,1,Share(P->Voices),X,Y,C,TEXT("How loud other people are."),n++,High);Y+=St;
+    if(!Out)Plate(120,TEXT("SOUND ROOM"),TEXT(""),X,Y,C,TEXT("Every shot, every step, and everything that walks in there."),n++,true,false,High);
+    Y=Top+4*St;Plate(1,TEXT("BACK"),TEXT(""),X,Y,C,TEXT(""),n++,true,true,High);
 }
 void FFront::Crew(){
     Title(TEXT("CREW"),Tone(Bone),TEXT("Up to four go in as one. They see each other through walls and pull each other up."));
@@ -293,7 +380,7 @@ void FFront::Crew(){
 }
 void FFront::Draw(){
     Ground();if(Me->Screen!=5)Purse();
-    switch(Me->Screen){case 1:Home();break;case 2:Locker();break;case 4:Results();break;case 5:Pause();break;default:Crew();break;}
+    switch(Me->Screen){case 1:Home();break;case 2:Locker();break;case 4:Results();break;case 5:Pause();break;case 9:Sounds();break;case 10:Settings();break;default:Crew();break;}
     Foot();Pen.Flush();
 }
 }

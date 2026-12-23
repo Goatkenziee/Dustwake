@@ -1,6 +1,7 @@
 #include "Foundry.h"
 #include "DistrictWind.h"
 #include "ChoirMix.h"
+#include "Earshot.h"
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Camera/PlayerCameraManager.h"
 #include "NiagaraFunctionLibrary.h"
@@ -58,7 +59,7 @@ void ADistrict::GreenSignal_Implementation(FVector At,bool Royal)
     if(Royal)for(int S:{-1,1}){ChoirFragment(GetWorld(),At+FVector(0,S*137,48),1.6f);Emit(At+FVector(0,S*137,0),At,7,0);}
     LightAt(At,DW::C(0x68FF90),490000,1080,.38f);
     ChoirMix::Signal(this,At,false,false,Royal);
-    DW::At(this,TEXT("Down"),At,.68f,Royal?.58f:.9f);
+    if(!Ear::Of(this))DW::At(this,TEXT("Down"),At,.68f,Royal?.58f:.9f);
     if(FParse::Param(FCommandLine::Get(),TEXT("DustwakeTest")))UE_LOG(LogTemp,Display,TEXT("CROWN green signal royal=%d at=%s"),Royal,*At.ToString());
 }
 

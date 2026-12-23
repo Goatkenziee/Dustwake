@@ -1,5 +1,6 @@
 #include "Yard.h"
 #include "ChoirMix.h"
+#include "Earshot.h"
 #include "WrenTrack.h"
 #include "TimerManager.h"
 
@@ -48,6 +49,7 @@ float ShoeLevel(int Kit){return Kit==0?.247f:Kit==1?.326f:.414f;}
 }
 namespace ChoirMix{
 bool FieldCue(AActor* Source,FVector At,int Slot,float Range,float Gain){
+    if(::Ear::Of(Source))return true;                            // whatever is left of the old mix keeps quiet next to the new one
     FFieldEar Ear(Source,At,Range);
     if(!Ear.Track)return false;
     if(Ear.Level<.009f)return true;
@@ -72,6 +74,7 @@ bool FieldCue(AActor* Source,FVector At,int Slot,float Range,float Gain){
 }
 void Step(ARunner* R,int32 Beat,bool Quiet){
     if(!R||R->IsRolling()||R->Skid>0||R->GetNetMode()==NM_DedicatedServer)return;
+    if(::Ear::Step(R,Beat,Quiet)){R->FootCycle++;return;}
     const FVector Mid=R->GetActorLocation();
     const FName Joint=Beat%2?FName(TEXT("foot_r")):FName(TEXT("foot_l"));
     const FVector P=R->GetMesh()->DoesSocketExist(Joint)?R->GetMesh()->GetSocketLocation(Joint):Mid;
@@ -110,7 +113,7 @@ void Step(ARunner* R,int32 Beat,bool Quiet){
     if(FParse::Param(FCommandLine::Get(),TEXT("FieldQA")))UE_LOG(LogTemp,Display,TEXT("FIELD stride preset=%d slot=%d floor=%d"),Kit,Slot,Zone);
 }
 void Landing(ARunner* R,float Speed){
-    if(!R->Active||R->GetNetMode()==NM_DedicatedServer)return;
+    if(!R->Active||R->GetNetMode()==NM_DedicatedServer||::Ear::Land(R,Speed))return;
     FFieldEar Ear(R,R->GetActorLocation(),1420);
     if(!Ear.Track)return;
     const int K=FMath::Clamp(Ear.Profile->BootTone,0,2),Floor=FloorVoice(R->GetActorLocation());
@@ -123,6 +126,7 @@ void Landing(ARunner* R,float Speed){
     Ear.Play(BootIndex(K,Floor,4,false),G*.77f,.048f,.12f);
 }
 void Signal(AActor* Origin,FVector Where,bool Sky,bool Distress,bool Boss){
+    if(::Ear::Flare(Origin,Where,Sky,Distress,Boss))return;
     FFieldEar Ear(Origin,Where,Sky?7390:5130);
     if(!Ear.Track){if(!Sky)DW::At(Origin,Distress?TEXT("Redline"):TEXT("Green"),Where,1.f);return;}
     const int Kit=FMath::Clamp(Ear.Profile->SignalTone,0,2);

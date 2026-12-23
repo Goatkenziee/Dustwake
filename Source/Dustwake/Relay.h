@@ -6,6 +6,7 @@
 #include "GameFramework/PlayerController.h"
 #include "GameFramework/SaveGame.h"
 #include "Components/SkeletalMeshComponent.h"
+#include "ReferenceSkeleton.h"
 #include "Studio.h"
 #include "Walk.h"
 #include "Raid.h"
@@ -60,6 +61,14 @@ public:
     UPROPERTY() int32 TimmyRank=0;
     UPROPERTY() TArray<int32> Store;                     // how many of each thing lie in the locker. Bank counts their worth and the pay from the relays
     UPROPERTY() int64 Shelf=0;                           // which things ever came home, one bit each
+    UPROPERTY() bool OldSound=false;                            // the recordings from before, for whoever likes them better
+    UPROPERTY() float Hand=1;                                   // how fast the view follows the hand, and how fast while aiming
+    UPROPERTY() float Steady=1;
+    UPROPERTY() float Lens=90;                                  // how much one sees to the sides, in degrees
+    UPROPERTY() bool Flip=false;                                // up is down
+    UPROPERTY() float Loud=1;                                   // everything, the score, and other people
+    UPROPERTY() float Score=1;
+    UPROPERTY() float Voices=1;
 };
 
 UCLASS()
@@ -301,7 +310,8 @@ public:
     UPROPERTY(Replicated) TArray<uint8> Things;         // what is in the pack, in the order it came. Cargo counts them
     UPROPERTY(Replicated) TObjectPtr<ABoxCache> Digging; // what the hands are in
     UPROPERTY(Replicated) float Dig=0;                  // 0 to 1: how long until the next thing turns up
-    float DigSpan=1;uint8 DigAct=0;FVector DigFrom=FVector::ZeroVector;
+    UPROPERTY(Replicated) uint8 DigAct=0;               // 0 getting it open, 1 looking, 2 taking
+    float DigSpan=1;FVector DigFrom=FVector::ZeroVector;
     bool Room() const;
     bool Better(const ABoxCache* C) const;              // it holds something worth more than the poorest thing in the pack
     bool Fits(const ABoxCache* C) const;
@@ -375,6 +385,7 @@ public:
     UPROPERTY() TObjectPtr<UStaticMeshComponent> Glare;
     FRotator BeamTurn=FRotator::ZeroRotator;
     float BeamLife=0,Dread=0;                                   // Dread: something that eats current is close
+    bool LampWas=false,HealWas=false;
     void LampTick(float D);
     UPROPERTY(Replicated) bool FastRun=false;
     UPROPERTY(Replicated) bool Aiming=false;
@@ -479,6 +490,8 @@ public:
     TSharedPtr<IVoiceCapture> Mic;
     TArray<uint8> PendingVoice;
     UPROPERTY() TObjectPtr<class UWrenTrack> CloseTrack;
+    UPROPERTY() TObjectPtr<class UHearing> Hearing;            // our own bank, every sound with a place
+    TSharedPtr<struct FSounds> Sounds;
     bool OldTake=false;
     void PreviewField(int32 Group);
     void AudioCheck(ARunner* R);
@@ -502,6 +515,8 @@ public:
     int32 Screen=1,Choice=0,Crew=0,FocusMenu=-1,LastTheme=-1;
     int32 Earned=0,Recovered=0,Fragged=0;
     TArray<int32> Shown;                                 // what the page on the screen lets one pick, in the order it was drawn
+    int32 Booth=1,Playing=-1,Nudge=0;                    // the sound room: where one stands and what is on. Nudge: a gamepad pushes a slider
+    double PlayedTo=0;
     TArray<FHaulNote> Feed;                              // what the hands found last, newest first
     TArray<uint8> Brought;int64 New=0;                   // the last run: what came home, and which of it nobody had seen before
     bool Success=false,Completed=false,Talk=false,ShowMap=false,ShowBag=false,WasFast=false,WasZoom=false,Muted=false;

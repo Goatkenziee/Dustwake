@@ -36,7 +36,7 @@ TEST(pages_fit_every_window){
     const int Size[][2]={{1920,1080},{1440,810},{1280,720},{2560,1080},{1024,768},{844,390},{3840,2160},{740,360}};
     for(int Money=0;Money<2;Money++){
         if(Money)Rich(P);
-        for(int Page:{1,2,4,5,8})for(const auto& s:Size){
+        for(int Page:{1,2,4,5,8,9,10})for(const auto& s:Size){
             P->Success=Money!=0;P->Page(Page);for(int k=0;k<50;k++){R.Run(1/30.);Paint(P,s[0],s[1]);}
             const auto All=Paint(P,s[0],s[1]);Seen+=int(All.size());EXPECT(All.size()>6);EXPECT(P->Shown.Num()>0);
             for(size_t i=0;i<All.size();i++){
@@ -71,5 +71,15 @@ TEST(pages_do_what_they_say){
     EXPECT(Click("CREW"));EXPECT(P->Screen==8);
     EXPECT(Click("SALT ROAD"));EXPECT(P->Crew==2);EXPECT(Click("ALONE"));EXPECT(P->Crew==0);EXPECT(Click("NINTH BELL"));EXPECT(P->Crew==3);
     EXPECT(Click("BACK"));
+    // Settings: a slider goes where the hand drags it and stops when the hand lets go.
+    EXPECT(Click("SETTINGS"));EXPECT(P->Screen==10);
+    for(const auto& A:Paint(P,1440,810))if(A.T=="MOUSE"){
+        const float Was=P->Profile->Hand;const int Y=int((A.Y0+A.Y1)/2);
+        auto Hand=[&](bool Down,int X){P->SetMouseLocation(X,Y);Paint(P,1440,810);P->InputKey(FInputKeyEventArgs(nullptr,FInputDeviceId::CreateFromInternalId(0),EKeys::LeftMouseButton,Down?IE_Pressed:IE_Released,Down?1:0,false,0));R.Run(1/30.);Paint(P,1440,810);};
+        Hand(true,int(A.X0)+300);const float Low=P->Profile->Hand;P->SetMouseLocation(int(A.X0)+520,Y+90);Paint(P,1440,810);const float Up=P->Profile->Hand;Hand(false,int(A.X0)+520);P->SetMouseLocation(int(A.X0)+280,Y);Paint(P,1440,810);
+        EXPECT(Low!=Was);EXPECT(Up>Low+1);EXPECT(P->Profile->Hand==Up);break;
+    }
+    EXPECT(Click("UP IS DOWN"));EXPECT(P->Profile->Flip);EXPECT(Click("UP IS DOWN"));EXPECT(!P->Profile->Flip);
+    EXPECT(Click("BACK"));EXPECT(P->Screen==1);EXPECT(Click("SOUND ROOM"));EXPECT(P->Screen==9);EXPECT(Click("BACK"));EXPECT(P->Screen==1);
     EXPECT(Click("GO IN"));EXPECT(P->Screen==0);auto* M=R.Man(0);EXPECT(M&&M->Active);EXPECT(M&&M->CrewId==3);
 }

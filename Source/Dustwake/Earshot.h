@@ -1,0 +1,45 @@
+#pragma once
+#include "Hearing.h"
+class ARunner;
+class ASentry;
+class ARelayPilot;
+// What everything in this game sounds like, made from our own bank. Each function answers whether it has played something.
+// If it has not, because the bank is missing or somebody prefers the old recordings, the old mix takes over.
+namespace Ear
+{
+UHearing* Of(const UObject* Any);
+enum EFloor:uint8{Stone,Tile,Sand,Metal,Grate,Snow,Water,Glass,Boards};
+EFloor Ground(const AActor* Who,const FVector& Feet);
+// ---- couriers
+bool Shot(ARunner* Who,int32 Index,const FVector& To,int32 Surface);
+bool Step(ARunner* Who,int32 Beat,bool Quiet);
+bool Land(ARunner* Who,float Speed);
+enum EMove:uint8{Halt,Turn,Stoop,Leap,RollIn,RollOut,SlideIn,SlideOut,Breath,Lamp,Heal};
+bool Move(ARunner* Who,EMove What,float Force=1);
+bool Load(ARunner* Who,int32 Stage);                        // 0 the catch, 1 magazine out, 2 magazine home, 3 the palm, 4 the knob
+bool Draw(ARunner* Who);                                    // another gun
+bool Dry(ARunner* Who);                                     // the trigger, and nothing
+bool Relay(ARunner* Who,int32 Event,const FVector& At);     // 0 the plate breaks, 1 down, 2 on their feet again
+bool Chain(ARunner* Who,bool Out);
+bool Flare(AActor* Who,const FVector& At,bool Sky,bool Distress,bool Boss);
+bool Note(ARunner* Who,int32 Cue);                          // what the server tells one courier: the cues of ARunner::Message
+bool Found(const UObject* Any,int32 Rank,int32 How);        // How: 0 seen, 1 taken, 2 no room, 3 put back. Rank below zero: cartridges, a dressing
+// ---- what walks in there
+bool Spark(ASentry* Who,int32 Type,const FVector& From,const FVector& To);
+bool Tread(ASentry* Who,const FVector& At,int32 Beat,float Size);
+bool Clank(ASentry* Who,const FVector& At,float Force,bool Down);
+bool Struck(ASentry* Who,bool Dead);
+// ---- the menu
+enum EUi:uint8{Over,Press,Back,Deny,Money,Stamp,Good,Bad};
+bool Ui(const UObject* Any,EUi What);
+// ---- the sound room: everything that has a voice in this game, on a shelf. Gallery.cpp
+struct FExhibit{const TCHAR* Name;const TCHAR* Says;uint8 Row;};
+constexpr int32 Rows=5,Places=5;
+TArrayView<const FExhibit> Shelf();
+const TCHAR* Row(int32 i);                                  // the heading of a column, and the name of a place to stand in
+const TCHAR* Place(int32 i);
+void Stand(ARelayPilot* Me,int32 Where);                    // -1: back to where one really is
+float Show(ARelayPilot* Me,int32 Which);                    // seconds it takes
+// ---- once a frame: loops, voices, the building itself
+void Tick(ARelayPilot* Me,float D);
+}

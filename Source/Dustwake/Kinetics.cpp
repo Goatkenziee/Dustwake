@@ -1,5 +1,6 @@
 #include "Foundry.h"
 #include "ChoirMix.h"
+#include "Earshot.h"
 #include "Animation/AnimSequence.h"
 
 FVector ARunner::ViewOrigin() const
@@ -76,28 +77,30 @@ void ARunner::Kinetics(float D)
     Feel.Load=Follow(Feel.Load,0,10.f);
     Feel.Turn=FMath::FInterpTo(Feel.Turn,TurnLoad,D,10.f);
     if(Active&&!Fading&&GetNetMode()!=NM_DedicatedServer){
-        auto Sound=[&](int Slot,float Gain){ChoirMix::FieldCue(this,Pos,Slot,1080,Gain);};
+        const bool Own=Ear::Of(this)!=nullptr;
+        auto Sound=[&](int Slot,float Gain){if(!Own)ChoirMix::FieldCue(this,Pos,Slot,1080,Gain);};
         const int K=(FootCycle*7+Feel.Cycle)%4;
         if(Feel.Walking&&!Moving&&!Rolling&&!Slide&&Ground&&Feel.FootAge>.138f){
-            Sound(376+K,.16f);Sound(372+K,.12f);
+            Ear::Move(this,Ear::Halt);Sound(376+K,.16f);Sound(372+K,.12f);
         }
         if(!Moving&&Ground&&!Rolling&&!Slide&&FMath::Abs(TurnLoad)>6.5f&&Feel.StepOff<=0){
-            Sound(376+K,.19f);Feel.StepOff=.48f;
+            Ear::Move(this,Ear::Turn);Sound(376+K,.19f);Feel.StepOff=.48f;
         }
         Feel.StepOff=FMath::Max(0.f,Feel.StepOff-D);
-        if(Feel.WasLow!=bool(bIsCrouched)&&!Rolling&&!Slide)Sound(372+K,bIsCrouched?.225f:.17f);
-        if(!Ground&&!Feel.Air&&GetVelocity().Z>120){Sound(376+K,.26f);Sound(372+(K+2)%4,.215f);}
-        if(Tumble>LastTumble+.08f){Sound(200,.33f);Sound(372+K,.37f);}
+        if(Feel.WasLow!=bool(bIsCrouched)&&!Rolling&&!Slide){Ear::Move(this,Ear::Stoop,bIsCrouched?1.f:.75f);Sound(372+K,bIsCrouched?.225f:.17f);}
+        if(!Ground&&!Feel.Air&&GetVelocity().Z>120){Ear::Move(this,Ear::Leap);Sound(376+K,.26f);Sound(372+(K+2)%4,.215f);}
+        if(Tumble>LastTumble+.08f){Ear::Move(this,Ear::RollIn);Sound(200,.33f);Sound(372+K,.37f);}
         if(Rolling&&LastTumble>.49f&&Tumble<=.49f){Sound(380+K,.46f);Sound(242,.24f);}
-        if(Rolling&&LastTumble>.238f&&Tumble<=.238f){Sound(376+(K+2)%4,.32f);Sound(380+K,.28f);}
-        if(Skid>LastSkid+.08f){Sound(201,.45f);Sound(380+K,.37f);Sound(376+K,.38f);}
+        if(Rolling&&LastTumble>.238f&&Tumble<=.238f){Ear::Move(this,Ear::RollOut);Sound(376+(K+2)%4,.32f);Sound(380+K,.28f);}
+        if(Skid>LastSkid+.08f){Ear::Move(this,Ear::SlideIn);Sound(201,.45f);Sound(380+K,.37f);Sound(376+K,.38f);}
         if(LastSkid>.44f&&Skid<=.44f&&Slide){Sound(376+(K+1)%4,.4f);Sound(372+K,.21f);}
-        if(LastSkid>.126f&&Skid<=.126f&&!Rolling){Sound(376+(K+2)%4,.19f);Sound(242,.19f);}
+        if(LastSkid>.126f&&Skid<=.126f&&!Rolling){Ear::Move(this,Ear::SlideOut);Sound(376+(K+2)%4,.19f);Sound(242,.19f);}
         Feel.Energy=FMath::Clamp(Feel.Energy+D*(Rolling?.48f:Slide?.33f:RunBlend>.54f?.41f:!Ground?.08f:-.28f),0.f,1.f);
         Feel.Breath-=D;
         if(Feel.Energy>.53f&&Feel.Breath<=0&&!Rolling&&!Slide){
             static constexpr int Order[]={0,1,4,3,2,1,5,3};
             const int Beat=Feel.Cycle++%8;
+            Ear::Move(this,Ear::Breath,(.35f+.65f*Feel.Energy)*(Aiming?.5f:1.f));
             Sound(366+Order[Beat],(.006f+.044f*Feel.Energy)*(Aiming?.42f:1.f));
             Feel.Breath=2.24f-.707f*Feel.Energy+(Beat%3)*.142f;
         }

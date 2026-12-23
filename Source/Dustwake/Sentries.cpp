@@ -3,6 +3,7 @@
 #include "Carry.h"
 #include "Carillon.h"
 #include "ChoirMix.h"
+#include "Earshot.h"
 #include "Site.h"
 #include "CollisionQueryParams.h"
 #include "Components/CapsuleComponent.h"
@@ -81,7 +82,7 @@ void ASentry::Strike(ARunner* Source,float HowMuch){
 }
 void ASentry::Spark_Implementation(FVector From,FVector End,int32 Type){
     if(GetNetMode()==NM_DedicatedServer)return;
-    const bool Queen=Grade==3;
+    const bool Queen=Grade==3,Told=Ear::Spark(this,Type,From,End);
     if(Type==5){
         // The ground toll: a ring of street dust that leaves at the speed of the blow.
         if(Rig)Rig->Toll(17);
@@ -95,6 +96,7 @@ void ASentry::Spark_Implementation(FVector From,FVector End,int32 Type){
         return;
     }
     if(Type==0){RecoilTime=.153f;if(Rig){Rig->Toll(StepCount++%2?-13:13);ChoirMix::FieldCue(this,From,195,4200,.42f);}}
+    if(Told&&Type!=0)return;
     if(Type==2&&Queen&&ChoirMix::FieldCue(this,From,196,2920,.556f))return;
     if(Type==3&&ChoirMix::FieldCue(this,From,Queen?194:195,Queen?4750:2360,Queen?.565f:.36f))return;
     if(Type==4&&Queen&&ChoirMix::FieldCue(this,From,197,3600,.58f))return;
@@ -104,7 +106,7 @@ void ASentry::Spark_Implementation(FVector From,FVector End,int32 Type){
     else if(Type==4)DW::At(this,TEXT("Burn"),From,Queen?2.24f:1.62f,Queen?.84f:1.03f);
     else{
         for(TActorIterator<ADistrict> It(GetWorld());It;++It){It->Emit(From,End,2,0);It->LightAt(End,DW::C(0xFF6428),90000,349,.085f);break;}
-        if(!ChoirMix::FieldCue(this,From,447,3390,.45f))DW::At(this,TEXT("Arc"),From,.55f);
+        if(!Told&&!ChoirMix::FieldCue(this,From,447,3390,.45f))DW::At(this,TEXT("Arc"),From,.55f);
     }
 }
 FVector ASentry::SweepPoint() const{

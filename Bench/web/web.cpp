@@ -9,6 +9,7 @@
 #undef private
 #include "../tests/stage.h"
 #include "Haul.h"
+#include "Hearing.h"
 #include <unordered_set>
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Components/PoseableMeshComponent.h"
@@ -33,6 +34,10 @@ int Paint(const UMeshComponent* C){const int n=std::max(1,C->GetNumMaterials()),
 bool Shown(const USceneComponent* C){for(;C;C=C->GetAttachParent())if(!C->IsVisible()&&Cast<UPrimitiveComponent>(const_cast<USceneComponent*>(C)))return false;return true;}
 }
 // ---------------------------------------------------------------- start and time
+// The sounds: the page asks for room, fills it with the bank, and says when it is complete. Before dw_start.
+namespace {TArray<uint8> Bank;}
+WEB uint8* dw_bank(int Bytes){Bank.SetNumZeroed(Bytes);return Bank.GetData();}
+WEB void dw_bank_done(){UHearing::Offer(MoveTemp(Bank));}
 WEB int dw_start(int Hospital,const char* Options,const char* Line){
     try{
         const std::wstring o=std::wstring(Options,Options+std::strlen(Options)),l=std::wstring(Line,Line+std::strlen(Line));
@@ -43,6 +48,8 @@ WEB int dw_start(int Hospital,const char* Options,const char* Line){
     }catch(const std::exception& e){std::printf("start: %s\n",e.what());return 0;}
 }
 WEB void dw_seed(int s){FMath::RandInit(s);}
+// An empty locker, as on the first day.
+WEB void dw_fresh(){if(!Me)return;Me->Profile=NewObject<URelayProfile>(Me);Me->Commit();}
 WEB void dw_size(int w,int h){Bench::Wide=w;Bench::High=h;if(Me&&Me->MyHUD&&Me->MyHUD->Canvas){auto* C=Me->MyHUD->Canvas.Get();C->ClipX=C->SizeX=w;C->ClipY=C->SizeY=h;}}
 WEB void dw_key(const char* Name,int Down){if(!Me)return;const std::wstring n(Name,Name+std::strlen(Name));Me->InputKey(FInputKeyEventArgs(nullptr,FInputDeviceId::CreateFromInternalId(0),FKey(n.c_str()),Down?IE_Pressed:IE_Released,1.f,false,0));}
 WEB void dw_axis(const char* Name,float v){if(!Me)return;const std::wstring n(Name,Name+std::strlen(Name));Me->Axes_[FKey(n.c_str()).N.Key_()]=v;}

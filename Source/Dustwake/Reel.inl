@@ -87,8 +87,8 @@ void ARunner::ReelTick(float D){
     ReelBlend=FMath::FInterpTo(ReelBlend,ReelTime>0?1.f:0.f,D,13.f);
     if(ShowTether!=CableOut){
         ShowTether=CableOut;
-        ChoirMix::FieldCue(this,GetActorLocation(),CableOut?407:386,1550,CableOut?.57f:.35f);
-        DW::At(this,CableOut?TEXT("DrawWren"):TEXT("Seat0"),GetActorLocation(),.33f,CableOut?1.32f:.78f);
+        if(!Ear::Chain(this,CableOut)){ChoirMix::FieldCue(this,GetActorLocation(),CableOut?407:386,1550,CableOut?.57f:.35f);
+        DW::At(this,CableOut?TEXT("DrawWren"):TEXT("Seat0"),GetActorLocation(),.33f,CableOut?1.32f:.78f);}
     }
     if(Mine()&&(CheckLine-=D)<=0){
         CheckLine=.075f;

@@ -3,6 +3,7 @@
 #include "Palette.h"
 #include "Foundry.h"
 #include "Haul.h"
+#include "Earshot.h"
 #include "Reclaim.h"
 #include "Mind.h"
 #include "Airwave.h"
@@ -164,7 +165,8 @@ void ARunner::DropBag(){
 void ARunner::Found_Implementation(uint8 Id,uint8 How){
     auto* PC=Cast<ARelayPilot>(GetController());if(!PC)return;
     PC->Feed.Insert(FHaulNote{Id,How,0.f},0);if(PC->Feed.Num()>7)PC->Feed.SetNum(7);
-    if(Id>=Haul::RoundsFound)PC->PlayLocal(TEXT("Seal"),.2f,Id==Haul::PatchFound?1.2f:.92f);
+    if(Ear::Of(this)){Ear::Found(this,Id>=Haul::RoundsFound?-1:int32(Haul::Things[FMath::Min<int32>(Id,Haul::Count-1)].Rank),Id==Haul::PatchFound?1:How);}
+    else if(Id>=Haul::RoundsFound)PC->PlayLocal(TEXT("Seal"),.2f,Id==Haul::PatchFound?1.2f:.92f);
     else{
         const int32 R=Haul::Thing(Id).Rank;
         if(How==0||How==2)PC->PlayLocal(TEXT("Field2"),.26f+.05f*R,.94f+.09f*R);else PC->PlayLocal(TEXT("Find"),.17f,How==3?.82f:1.f);

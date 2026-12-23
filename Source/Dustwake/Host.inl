@@ -42,6 +42,7 @@ void ASentry::BodyTick(float D){
     if(Rig)return; // the bell puts its own feet down
     if(Hull>0&&Pace>20&&FootClock<=0&&int(StepPhase*2)>int(Previous*2)){
         const int Id=(StepCount++)%4;
+        Ear::Tread(this,FVector(P.X,P.Y,P.Z-Stand()+4),StepCount,1);
         ChoirMix::FieldCue(this,P,175+Id,1290,.285f);
         ChoirMix::FieldCue(this,P,384+Id,1160,.133f);
         FootClock=.156f;

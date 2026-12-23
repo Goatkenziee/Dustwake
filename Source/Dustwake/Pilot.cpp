@@ -1,5 +1,6 @@
 #include "Vault.h"
 #include "ChoirMix.h"
+#include "Earshot.h"
 #include "WrenTrack.h"
 #include "Airwave.h"
 #include "Front.h"
@@ -43,6 +44,8 @@ void ARelayPilot::BeginPlay(){
             CloseTrack->RegisterComponent();
             CloseTrack->Start();
         }else UE_LOG(LogTemp,Warning,TEXT("WREN bank unavailable. Using legacy voices."));
+        Hearing=NewObject<UHearing>(this);
+        if(Hearing->OpenBank()){Hearing->RegisterComponent();Hearing->Start();}else{Hearing=nullptr;UE_LOG(LogTemp,Display,TEXT("EAR no bank of our own. The old recordings play."));}
     }
     Profile->GunTone=FMath::Clamp(Profile->GunTone,0,2);
     Profile->SignalTone=FMath::Clamp(Profile->SignalTone,0,2);
@@ -58,6 +61,7 @@ void ARelayPilot::Commit(){
 void ARelayPilot::EndPlay(const EEndPlayReason::Type Reason){
     if(PendingViewSave>0)Commit();
     if(CloseTrack)CloseTrack->Stop();
+    if(Hearing)Hearing->Stop();
     PushToTalk(false);Super::EndPlay(Reason);
 }
 void ARelayPilot::LoadTheme(int32 Index){
@@ -77,7 +81,8 @@ void ARelayPilot::MixMusic(float D){
     if(!Profile)return;
     auto* R=Cast<ARunner>(GetPawn());
     if(R&&R->Active&&Screen==0&&GetNetMode()!=NM_DedicatedServer){
-        if(CloseTrack&&CloseTrack->HasStudio()){
+        if(Ear::Of(this)){if(Rhythm){Rhythm->FadeOut(.42f,0.f);Rhythm=nullptr;}}
+        else if(CloseTrack&&CloseTrack->HasStudio()){
             R->Feel.AirClock-=D;
             if(R->Feel.AirClock<=0){
                 const FVector Feet=R->GetActorLocation();
@@ -100,7 +105,9 @@ void ARelayPilot::MixMusic(float D){
     if(R&&R->Active&&(R->DamageGlow>.2||R->Lift>0||R->TimeLeft<60))Intensity=24.f;
     if(Screen!=3&&Screen!=6)LoadTheme(R&&R->Active&&Intensity>0?1:0);
     MixDip=FMath::Max(0.f,MixDip-D);DemoVoice=FMath::Max(0.f,DemoVoice-D);
-    if(Music)Music->SetVolumeMultiplier((Profile->Music==0||Screen==6?0.f:Screen==3?.125f:Screen==0?.135f:.28f)*(1.f-.52f*FMath::Min(1.f,MixDip/.18f)));
+    if(Music)Music->SetVolumeMultiplier((Profile->Music==0||Screen==6?0.f:Screen==3?.125f:Screen==9?.05f:Screen==0?.135f:.28f)*(1.f-.52f*FMath::Min(1.f,MixDip/.18f))*FMath::Clamp(Profile->Score,0.f,1.f)*FMath::Clamp(Profile->Loud,0.f,1.f));
+    if(Hearing)Hearing->Volume(Profile->Loud,Muted?0.f:Profile->Voices);
+    if(CloseTrack)CloseTrack->Volume(Profile->Loud);
 }
 void ARelayPilot::Audition(int32 Id){
     const int Serial=++ListenSerial, Room=FMath::Clamp(Profile->Mix,0,4);
@@ -139,6 +146,8 @@ void ARelayPilot::Page(int32 Next){
     Deck.RoomClock=0;
     if(Next==3){FieldGroup=0;SelectedVoice=3;}
     if(Next==1||Next==4)PingTime=0;
+    if(Screen==9&&Next!=9){Ear::Stand(this,-1);if(Hearing)Hearing->Clear(.2f);}
+    if(Next==9){Playing=-1;Ear::Stand(this,Booth);}
     DemoVoice=0;ListenSerial++;Screen=Next;ItemFocus=NavIndex=0;RollBuffer=SlideBuffer=0;WaitInput=.18f;FocusMenu=-1;ShowBag=ShowMap=false;PushToTalk(false);
     bShowMouseCursor=Next!=0;
     if(Next){
@@ -150,12 +159,38 @@ void ARelayPilot::Page(int32 Next){
 void ARelayPilot::Upgrade(int32 Which){
     int32& Level=Which==1?Profile->RushLevel:Profile->OxideLevel;
     if(Level<0||Level>=3||Profile->Coils<=Level)return;
-    Profile->Coils-=Level+1;++Level;Commit();PlayLocal(TEXT("Seat0"),.44f);
+    Profile->Coils-=Level+1;++Level;Commit();if(!Ear::Ui(this,Ear::Stamp))PlayLocal(TEXT("Seat0"),.44f);
     UE_LOG(LogTemp,Display,TEXT("WIRE bench=%d tier=%d bank=%d"),Which,Level,Profile->Coils);
+}
+// What a choice sounds like: money that changes hands, a stamp, or nothing at all, because the pocket is empty.
+static Ear::EUi Answer(int32 Item,const URelayProfile& P,int32 Tier){
+    auto Buys=[&](bool Can){return Can?Ear::Money:Ear::Deny;};
+    switch(Item){
+        case 0:case 36:return Ear::Stamp;
+        case 1:return Ear::Back;
+        case 9:return Buys(P.Bank>0);
+        case 10:return Buys(P.Armor<3&&P.Scrip>=155);
+        case 11:return Buys(P.Pockets<3&&P.Scrip>=100);
+        case 51:return Buys(Tier<3&&P.Scrip>=75*(Tier+1));
+        case 110:case 111:{const int32 L=Item==110?P.RushLevel:P.OxideLevel;return L<3&&P.Coils>L?Ear::Press:Ear::Deny;}
+        default:return Ear::Press;
+    }
 }
 void ARelayPilot::Pick(int32 Item){
     const bool LiveSound=Item>=40&&Item<=48&&(Screen==0||Screen==3);
     if(!Profile||(WaitInput>0&&!LiveSound))return;
+    if(Screen&&Item<130)Ear::Ui(this,Answer(Item,*Profile,Deck.Rank));
+    if(Item>=130&&Item<170){Playing=Item-130;PlayedTo=GetWorld()->GetRealTimeSeconds()+Ear::Show(this,Playing);WaitInput=.05f;return;}
+    if(Item>=170)return;                                    // a slider: the page itself moves it
+    if(Item>=120){
+        WaitInput=.12f;
+        if(Item<=121)Page(Item==120?9:10);
+        else if(Item==122){Profile->OldSound=!Profile->OldSound;if(Hearing&&Profile->OldSound)Hearing->Clear(.1f);Playing=-1;Commit();}
+        else if(Item==123)Page(6);
+        else if(Item==124){Profile->Flip=!Profile->Flip;Commit();}
+        else if(Item<130){Booth=Item-125;Ear::Stand(this,Booth);if(Playing>=0)PlayedTo=GetWorld()->GetRealTimeSeconds()+Ear::Show(this,Playing);}
+        return;
+    }
     if(Item>=100){
         WaitInput=.12f;
         if(Item<=106)Crew=Item-100;
@@ -173,7 +208,7 @@ void ARelayPilot::Pick(int32 Item){
         R->ThirdPerson=Hunt||!Profile->First;Page(0);return;
     }
     switch(Item){
-        case 1: Page(1);return;
+        case 1: Page((Screen==9||Screen==10)&&R&&R->Active?5:1);return;
         case 2: Page(2);return;
         case 3: Page(3);return;
         case 40:case 41:case 42:case 43:case 44:case 45:case 46:case 47:case 48:{
@@ -271,7 +306,9 @@ void ARelayPilot::PostProcessInput(float D,bool Paused){
         }
         if(GetNetMode()!=NM_Standalone){List.Remove(36);List.Remove(22);}
         if(Shown.Num()&&Screen!=3){List.Reset();for(int k:Shown)List.Add(k);}
-        NavIndex=(NavIndex+List.Num()+int(Next)-int(Prev))%List.Num();
+        // Left and right belong to the slider under the hand.
+        const bool Slides=ItemFocus>=170;Nudge=Slides?int(Tap(EKeys::Gamepad_DPad_Right))-int(Tap(EKeys::Gamepad_DPad_Left)):0;
+        NavIndex=(NavIndex+List.Num()+(Nudge?0:int(Next)-int(Prev)))%List.Num();
         ItemFocus=List[NavIndex];
         if(South){Pick(ItemFocus);return;}
         if(East||Start){Pick(Screen==5?0:1);return;}
@@ -319,10 +356,11 @@ void ARelayPilot::PostProcessInput(float D,bool Paused){
     const bool Crouching=Down(EKeys::C)||Down(EKeys::LeftControl)||Down(EKeys::Gamepad_RightThumbstick);
     const bool WantsSprint=Down(EKeys::LeftShift)||Down(EKeys::Gamepad_LeftThumbstick);
     bool Focus=!Fallen&&!Aid&&!R->IsRolling()&&R->Skid<=0&&R->Reload<=0&&(Down(EKeys::RightMouseButton)||AimPad);
-    const float Factor=FMath::Lerp(.135f,.077f,R->AimEase);
-    const float PadRate=FMath::Lerp(227.f,103.f,R->AimEase)*FMath::Min(D,.046f)*(.34f+.66f*Look.Size());
+    const float Hand=FMath::Clamp(Profile->Hand,.1f,5.f),Steady=FMath::Clamp(Profile->Steady,.1f,5.f),Up=Profile->Flip?-1.f:1.f;
+    const float Factor=FMath::Lerp(.135f*Hand,.077f*Hand*Steady,R->AimEase);
+    const float PadRate=FMath::Lerp(227.f*Hand,103.f*Hand*Steady,R->AimEase)*FMath::Min(D,.046f)*(.34f+.66f*Look.Size());
     FRotator Face=GetControlRotation();Face.Yaw+=DX*Factor+Look.X*PadRate;
-    Face.Pitch=FMath::Clamp(FRotator::NormalizeAxis(Face.Pitch)+DY*Factor+Look.Y*PadRate*.78,-81.,81.);
+    Face.Pitch=FMath::Clamp(FRotator::NormalizeAxis(Face.Pitch)+(DY*Factor+Look.Y*PadRate*.78)*Up,-81.,81.);
     SetControlRotation(Face);
     if((Tap(EKeys::X)||Tap(EKeys::Gamepad_DPad_Left))&&!Fallen&&!Aid)R->Reel(true);
     if(R->ReelTime>0){
@@ -386,7 +424,7 @@ void ARelayPilot::PostProcessInput(float D,bool Paused){
         const FVector To=From+PlayerCameraManager->GetCameraRotation().Vector()*18000.;
         if(GetWorld()->LineTraceSingleByChannel(Aim,From,To,ECC_Visibility,FCollisionQueryParams(NAME_None,false,R))){
             PingPoint=Aim.ImpactPoint;PingTime=7.f;
-            if(CloseTrack)CloseTrack->Clip(193,.38f);
+            if(!Ear::Note(R,3)&&CloseTrack)CloseTrack->Clip(193,.38f);
         }
     }
     const bool Use=West&&(R->Near()||R->LiftHere()||R->PostHere()>=0||R->Disconnectable());
@@ -415,6 +453,7 @@ void ARelayPilot::PostProcessInput(float D,bool Paused){
     if(Talk&&!Down(EKeys::T))PushToTalk(false);
     if(Tap(EKeys::Y))Muted=!Muted;
     const bool Firing=WaitInput<=0&&!ShowMap&&PressFire;
+    if(Firing&&!WasFiring&&R->Magazine<=0&&R->Reload<=0&&R->Heal<=0&&(Tap(EKeys::LeftMouseButton)||FirePad))Ear::Dry(R);
     if(Firing&&FireTimer<=0&&R->Reload<=0&&R->Heal<=0){
         // Preserve fractional-frame timing while held. A fresh press never borrows time from idle.
         const float Carry=R->Tool==3&&WasFiring?FMath::Max(FireTimer,-.038f):0.f;
@@ -428,7 +467,7 @@ void ARelayPilot::PlayerTick(float D){
     if(!IsLocalController()||!Profile)return;
     if(PendingViewSave>0&&(PendingViewSave-=D)<=0)Commit();
     for(auto& N:Feed)N.Age+=D;
-    PingTime=FMath::Max(0.f,PingTime-D);NoticeTime-=D;WaitInput-=D;FireTimer-=D;RadioLamp-=D;MixMusic(D);
+    PingTime=FMath::Max(0.f,PingTime-D);NoticeTime-=D;WaitInput-=D;FireTimer-=D;RadioLamp-=D;MixMusic(D);Ear::Tick(this,D);
     auto* R=Cast<ARunner>(GetPawn());
     if(CloseTrack&&CloseTrack->InReload&&Screen!=3&&R&&(!R->Active||R->Tool!=3||R->Reload<=0||R->Fading>0))CloseTrack->CancelReload();
 #if !UE_BUILD_SHIPPING

@@ -3,6 +3,7 @@
 #include "Foundry.h"
 #include "Reclaim.h"
 #include "ChoirMix.h"
+#include "Earshot.h"
 #include "WrenTrack.h"
 #include "Site.h"
 #include "Front.h"
@@ -53,7 +54,7 @@ void ARunner::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeP
     DOREPLIFETIME(ARunner,Magazine);
     DOREPLIFETIME(ARunner,Reserve);
     DOREPLIFETIME(ARunner,Packs);
-    DOREPLIFETIME(ARunner,Cargo);DOREPLIFETIME(ARunner,Digging);
+    DOREPLIFETIME(ARunner,Cargo);DOREPLIFETIME(ARunner,Digging);DOREPLIFETIME(ARunner,DigAct);
     DOREPLIFETIME_CONDITION(ARunner,Things,COND_OwnerOnly);DOREPLIFETIME_CONDITION(ARunner,Dig,COND_OwnerOnly);
     DOREPLIFETIME(ARunner,Value);
     DOREPLIFETIME(ARunner,Capacity);
@@ -266,7 +267,8 @@ void ARunner::CalcCamera(float Dt,FMinimalViewInfo& View){
         View.Location=P;View.Rotation=(Look+FVector(0,0,39)-P).Rotation();
     }
     const auto& Gun=Arsenal::Get(GunId());
-    View.FOV=FMath::Lerp(90.f-14.f*Blend,FMath::Lerp(Gun.Zoom,FMath::Max(Gun.Zoom,44.f),Blend),Lens)+(Feel.Dash*4.6f+ReelBlend*5.f+SlideBlend*.92f+HipDip*1.1f)*(1.f-.8f*Lens)
+    const float Sees=Viewer&&Viewer->Profile?FMath::Clamp(Viewer->Profile->Lens,60.f,120.f):90.f;
+    View.FOV=FMath::Lerp(Sees-14.f*Blend,FMath::Lerp(Gun.Zoom,FMath::Max(Gun.Zoom,44.f),Blend),Lens)+(Feel.Dash*4.6f+ReelBlend*5.f+SlideBlend*.92f+HipDip*1.1f)*(1.f-.8f*Lens)
         -.62f*FMath::Min(2.f,Kick)*(1.f-.5f*Lens);
     const float Radius=FVector::Dist(P,EyePos);
     // A close wall can also force the viewpoint inside the character.
@@ -396,12 +398,13 @@ void ARunner::Tick(float D){
     }
     if(Active&&Timmy()&&RelayDrive!=Feel.Attaching){
         Feel.Attaching=RelayDrive;Feel.ClipTime=.59f;
-        ChoirMix::FieldCue(this,GetActorLocation(),384+int(RelayDrive),1270,.34f);
+        if(!Ear::Load(this,0))ChoirMix::FieldCue(this,GetActorLocation(),384+int(RelayDrive),1270,.34f);
     }
     if(Feel.ClipTime>0){
         const float Was=Feel.ClipTime;
         Feel.ClipTime=FMath::Max(0.f,Was-D);
         if(Was>.184f&&Feel.ClipTime<=.184f){
+            Ear::Load(this,RelayDrive?2:1);
             ChoirMix::FieldCue(this,GetActorLocation(),RelayDrive?407:405,1400,.38f);
             ChoirMix::FieldCue(this,GetActorLocation(),RelayDrive?386:385,1180,.19f);
             if(FParse::Param(FCommandLine::Get(),TEXT("DistrictLine")))UE_LOG(LogTemp,Display,TEXT("CONTACT flux seated=%d"),int(RelayDrive));
@@ -484,9 +487,11 @@ void ARunner::Tick(float D){
     if(Active&&Reload>0){
         const float Current=LoadPhase();
         if(Current<Feel.ReloadAge)Feel.ReloadAge=0;
+        int32 Stage=0;
         auto Hit=[&](float At,int Cue,float Gain){
+            const int32 Now=Stage++;
             if(Feel.ReloadAge<At&&Current>=At){
-                ChoirMix::FieldCue(this,GetActorLocation()+FVector(0,0,34),Cue,1230,Gain);
+                if(!Ear::Load(this,Now))ChoirMix::FieldCue(this,GetActorLocation()+FVector(0,0,34),Cue,1230,Gain);
                 if(FParse::Param(FCommandLine::Get(),TEXT("DistrictLine")))UE_LOG(LogTemp,Display,TEXT("CONTACT reload phase=%.3f slot=%d"),Current,Cue);
             }
         };
@@ -672,13 +677,14 @@ void ARunner::Debrief_Implementation(bool Survived,int32 Worth,int32 Count,int32
     if(Job&&ContractId==6)P->Scrip+=175;
     else if(Job){P->Scrip+=120+P->Story*55;P->Story=FMath::Min(5,P->Story+1);}
     PC->Commit();PC->Brought=Brought;PC->Feed.Reset();PC->Earned=Worth;PC->Recovered=Count;PC->Fragged=Frags;PC->Success=Survived;PC->Completed=Job;
-    PC->Page(4);PC->PlayLocal(Survived?TEXT("Win"):TEXT("Lost"),.39f);
+    PC->Page(4);if(!Ear::Ui(this,Survived?Ear::Good:Ear::Bad))PC->PlayLocal(Survived?TEXT("Win"):TEXT("Lost"),.39f);
 }
 void ARunner::Message_Implementation(const FString& Text,int32 CueId){
     if(auto* PC=Cast<ARelayPilot>(GetController())){
         if(!Text.IsEmpty()){PC->Notice=Text;PC->NoticeTime=Text.StartsWith(TEXT("FLUX SPINE"))?.65f:2.7f;}
         if(CueId==4)DamageGlow=.42;
         if(CueId==6||CueId==10||CueId==11){FlashHit=CueId==11?.30f:CueId==10?.21f:.16f;HitKind=CueId==11?2:CueId==10?1:0;}
+        if(Ear::Of(this)){Ear::Note(this,CueId);return;}
         const TCHAR* Names[]={TEXT("Find"),TEXT("Alert"),TEXT("Down"),TEXT("Ping"),TEXT("Hurt"),TEXT("Siren"),TEXT("Find"),TEXT("Seal"),TEXT("Patch")};
         if(CueId==0)PC->PlayLocal(TEXT("Field2"),.42f,1.12f);
         else if(CueId==8)PC->PlayLocal(TEXT("QuietWren"),.38f,.78f);
@@ -923,7 +929,8 @@ void ARunner::Shot_Implementation(FVector Target,int32 Index,int32 Sample,int32 
     Feel.YawRate+=54.f*Force*Torque[(RunIndex+Sample)%9];
     Feel.Blowback=.087f;
     Muzzle=Index==3?.057f:.073f;RecentShot=.21f;
-    ChoirMix::Play(Cast<ARelayPilot>(UGameplayStatics::GetPlayerController(this,0)),this,Index,Sample,Indoor);
+    const bool Heard=Ear::Shot(this,Index,Target,Surface);
+    if(!Heard)ChoirMix::Play(Cast<ARelayPilot>(UGameplayStatics::GetPlayerController(this,0)),this,Index,Sample,Indoor);
     const FVector Start=MuzzleAt();
     // Keep the emitter at the visible muzzle, even on the first frame after V.
     if(Flare&&Fracture<.63f){Flare->SetWorldLocation(Start);Flare->SetLightColor(DW::C(0xFFD29C));Flare->SetIntensity(Index==1?11400:5100);}
@@ -933,6 +940,7 @@ void ARunner::Shot_Implementation(FVector Target,int32 Index,int32 Sample,int32 
     }
     const int Strike=(Sample+RunIndex)%4;
     if(FParse::Param(FCommandLine::Get(),TEXT("DistrictLine")))UE_LOG(LogTemp,Display,TEXT("CONTACT shot tool=%d surface=%d range=%.1f"),Index,Surface,FVector::Dist(Start,Target));
+    if(Heard)return;
     if(Surface==3&&ChoirMix::FieldCue(this,Target,202+Strike,3210,RunIndex%3?.31f:.44f))return;
     if(Surface&&FVector::Dist(Start,Target)<9200){
         if(ChoirMix::FieldCue(this,Target,Surface==1?428+Strike:432+Strike,3520,Surface==1?.194f:.268f)){
