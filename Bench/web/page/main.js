@@ -31,7 +31,7 @@ async function boot(say){
   for(const l of list.trim().split('\n'))put(M.FS,l,'');put(M.FS,'Bench/later.txt',later);put(M.FS,'Saved/SaveGames/x','');
   await Promise.all([R.load('data/',note),Q.get('sound')==='0'?0:Sound.load(M,note)]);say(.9,'building the walls');await new Promise(r=>setTimeout(r));
   put(M.FS,'Saved/Bench/cecilia.soup',soup(R.world,kept.rooms,kept.pieces));const w=await paths;if(w)put(M.FS,'Saved/walk.bin',w);
-  say(.95,'calling the crews');await new Promise(r=>setTimeout(r));const ok=M.ccall('dw_start','number',['number','string','string'],[1,Q.get('options')||'?Bots=1','']);if(!ok)throw new Error('The game did not start.');
+  say(.95,'calling the crews');await new Promise(r=>setTimeout(r));const ok=M.ccall('dw_start','number',['number','string','string'],[1,Q.get('options')||'?Bots=1?Gate=0','']);if(!ok)throw new Error('The game did not start.');
   App.places=w?M._dw_walk_load():0;for(let i=0;i<30;i++)M._dw_tick(1/30);for(const f of [...(Sound.files||[]),'Saved/Bench/cecilia.soup','Saved/walk.bin'])try{M.FS.unlink(f);}catch(e){}
   App.H=new Screen($('#hud'));App.key=(n,d)=>M.ccall('dw_key',null,['string','number'],[n,d?1:0]);App.axis=(n,v)=>M.ccall('dw_axis',null,['string','number'],[n,v]);App.inGame=()=>!!App.S&&App.S.eye[16]===0;size();addEventListener('resize',size);say(1,'ready');App.ready=true;}
 function size(){const w=innerWidth,h=innerHeight,k=Math.min(devicePixelRatio||1,TOUCH?1.25:Q.has('dpr')?+Q.get('dpr'):1.5);App.R.resize(w*k,h*k);App.H.size(w,h,Math.min(2,devicePixelRatio||1));App.M._dw_size(w,h);}

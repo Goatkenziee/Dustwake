@@ -15,3 +15,11 @@ TEST(gates_do_not_see_each_other){
     for(int a=0;a<6;a++){const auto& A=Site::Starts[a*4];const auto* Q=Site::RoomAt(A.At(60));Where+=Text("  [%d %.0f %.0f %.0f yaw %.0f %s]",a,A.X,A.Y,A.Z,A.Yaw,Q?Bench::Narrow(Q->Name).c_str():"?");}
     Note=Text("closest two %.0f m by foot%s",Least/100,Where.c_str());
 }
+// The first run can be asked to start at one gate, so that somebody who tests a corner of the building does not have to walk there. After that it is chance again.
+TEST(gates_can_be_asked_for){
+    for(int Gate=0;Gate<6;Gate++){
+        Raid R(NM_ListenServer,true,*FString::Printf(TEXT("?Gate=%d"),Gate));R.Join();R.Man(0)->Enter(0,0,0,1,0,false);
+        double Best=1e9;int Which=-1;for(const auto& P:Site::Starts){const double L=FVector::Dist2D(P.At(),R.Man(0)->GetActorLocation());if(L<Best){Best=L;Which=P.A;}}
+        EXPECT(Which==Gate);EXPECT(R.Mode->FirstGate==-1);
+    }
+}
