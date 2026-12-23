@@ -4,6 +4,7 @@
 #pragma once
 #include "atelier.h"
 #include <deque>
+#include <memory>
 #include <sys/stat.h>
 #include "../../host.h"
 #include "xatlas.h"
@@ -26,6 +27,8 @@ struct Piece {
     Piece& dense(float k) { px = k; return *this; }                                    // more or fewer texels than its neighbours
     Piece& loose(float e) { err = e; return *this; }                                   // how far the game mesh may leave the field, cm
     Piece& glass() { slot = 1; solid = false; return *this; }
+    function<void(Hull&)> made; uint64_t salt = 0;                                     // a piece that brings its own mesh and its own flat pattern (sewn cloth), instead of being cut out of the field
+    Piece& sewn(function<void(Hull&)> f, uint64_t s) { made = std::move(f); salt = s; return *this; }
 };
 template <class T> void put(FILE* f, const vector<T>& v) { uint64_t n = v.size(); fwrite(&n, 8, 1, f); fwrite(v.data(), sizeof(T), v.size(), f); }
 template <class T> bool get(FILE* f, vector<T>& v) { uint64_t n = 0; if (fread(&n, 8, 1, f) != 1 || n > 400000000) return false; v.resize(size_t(n)); return fread(v.data(), sizeof(T), size_t(n), f) == n; }
@@ -80,19 +83,20 @@ struct Forge {
     // ---- step 1: every piece from field to unwrapped mesh, remembered on disk until its field changes
     vector<int> neighbours(int i, float gap, bool same) const { vector<int> r; auto& a = pieces[i]; for (int j = 0; j < int(pieces.size()); j++) { auto& b = pieces[j]; if (j == i || b.slot || (same && b.part != a.part)) continue; V g = mx(mx(a.lo - b.hi, b.lo - a.hi), V(0.f)); if (max(g.x, max(g.y, g.z)) <= gap) r.push_back(j); } return r; }
     uint64_t key(int i) const {
-        auto& a = pieces[i]; uint64_t h = 1469598103934665603ull; auto eat = [&](float v) { uint32_t b; memcpy(&b, &v, 4); h = (h ^ b) * 1099511628211ull; }; eat(7); eat(a.cell); eat(float(a.round)); eat(a.flat.x + 2 * a.flat.y + 4 * a.flat.z); eat(a.err); eat(float(a.solid)); eat(clearance); for (auto& v : a.spine) { eat(v.x); eat(v.y); eat(v.z); } if (a.spine.size()) { eat(a.cut.x); eat(a.cut.y); eat(a.cut.z); } vector<int> nb = neighbours(i, 0, true);
+        auto& a = pieces[i]; uint64_t h = 1469598103934665603ull; auto eat = [&](float v) { uint32_t b; memcpy(&b, &v, 4); h = (h ^ b) * 1099511628211ull; }; eat(7); if (a.made) { h = (h ^ a.salt) * 1099511628211ull; return h; } eat(a.cell); eat(float(a.round)); eat(a.flat.x + 2 * a.flat.y + 4 * a.flat.z); eat(a.err); eat(float(a.solid)); eat(clearance); for (auto& v : a.spine) { eat(v.x); eat(v.y); eat(v.z); } if (a.spine.size()) { eat(a.cut.x); eat(a.cut.y); eat(a.cut.z); } vector<int> nb = neighbours(i, 0, true);
         float S = max(8 * a.cell, .12f); int n[3]; for (int k = 0; k < 3; k++) n[k] = int(std::ceil((a.hi[k] - a.lo[k]) / S)); for (int z = 0; z < n[2]; z++) for (int y = 0; y < n[1]; y++) for (int x = 0; x < n[0]; x++) { V p(a.lo.x + (x + .5f) * S, a.lo.y + (y + .5f) * S, a.lo.z + (z + .5f) * S); float d = a.base(p); eat(d); if (std::fabs(d) < S * 1.5f) for (int j : nb) { auto& b = pieces[j]; if (b.solid && p.x > b.lo.x && p.y > b.lo.y && p.z > b.lo.z && p.x < b.hi.x && p.y < b.hi.y && p.z < b.hi.z) eat(min(b.base(p), .3f)); } } return h;
     }
     bool shape_one(int i, uint64_t k, const string& file) {
         auto& a = pieces[i]; vector<int> nb = neighbours(i, 0, true); auto covered = [&](V p) { for (int j : nb) { auto& b = pieces[j]; if (b.solid && p.x > b.lo.x && p.y > b.lo.y && p.z > b.lo.z && p.x < b.hi.x && p.y < b.hi.y && p.z < b.hi.z && b.base(p) < -clearance) return true; } return false; };
-        Mesh m; size_t raw = 0, w = 0; bool cutoff = false;
-        if (a.round) { m = spin(a.base, a.spine[0], a.spine.back(), a.cut, a.flat, a.lo, a.hi, a.cell * .4f, a.err, covered, raw); w = m.t.size(); int off = 0; for (auto& t : m.t) off += std::fabs(a.base((m.p[t[0]] + m.p[t[1]] + m.p[t[2]]) / 3)) > a.err * 4 + .004f; if (off > int(w) / 20) printf("  NOT ROUND %s: %d of %d faces leave the field\n", a.name.c_str(), off, int(w)); }
+        Mesh m; size_t raw = 0, w = 0; bool cutoff = false; Hull h;
+        if (a.made) { a.made(h); raw = w = h.t.size(); }
+        else if (a.round) { m = spin(a.base, a.spine[0], a.spine.back(), a.cut, a.flat, a.lo, a.hi, a.cell * .4f, a.err, covered, raw); w = m.t.size(); int off = 0; for (auto& t : m.t) off += std::fabs(a.base((m.p[t[0]] + m.p[t[1]] + m.p[t[2]]) / 3)) > a.err * 4 + .004f; if (off > int(w) / 20) printf("  NOT ROUND %s: %d of %d faces leave the field\n", a.name.c_str(), off, int(w)); }
         else {
             m = mill(a.base, a.lo, a.hi, a.cell); raw = m.t.size(); V e(a.cell * .6f); for (auto& v : m.p) cutoff |= v.x < a.lo.x + e.x || v.y < a.lo.y + e.y || v.z < a.lo.z + e.z || v.x > a.hi.x - e.x || v.y > a.hi.y - e.y || v.z > a.hi.z - e.z;
             vector<uint8_t> in(m.p.size()); for (size_t v = 0; v < m.p.size(); v++) in[v] = covered(m.p[v]); for (auto& t : m.t) if (!(in[t[0]] && in[t[1]] && in[t[2]])) m.t[w++] = t; m.t.resize(w); m.tidy(); m = slim(m, a.base, a.err, clearance * .45f); unneedle(m);
         }
         if (!raw) { printf("  EMPTY %s\n", a.name.c_str()); return false; } size_t kept = w; if (!w) printf("  hidden %s\n", a.name.c_str());
-        Hull h; h.p = m.p; h.t = m.t; h.piece.assign(h.t.size(), i); if (w) { Edges ed(h.t); shade(h, ed); if (a.spine.size() > 1) roll(h, ed, a.spine, a.cut, 34); else cut_open(h); } int charts = 0; for (int c : h.chart) charts = max(charts, c + 1);
+        if (!a.made) { h.p = m.p; h.t = m.t; } h.piece.assign(h.t.size(), i); if (w) { Edges ed(h.t); shade(h, ed); if (a.made) {} else if (a.spine.size() > 1) roll(h, ed, a.spine, a.cut, 34); else cut_open(h); } int charts = 0; for (int c : h.chart) charts = max(charts, c + 1);
 #pragma omp critical(say)
         printf("  %-18s %7d cut, %7d seen, %6d kept, %3d charts%s  %.1fs\n", a.name.c_str(), int(raw), int(kept), int(h.t.size()), charts, cutoff ? "  TOUCHES ITS BOX" : "", clock());
         FILE* f = fopen(file.c_str(), "wb"); fwrite(&k, 8, 1, f); put(f, h); fclose(f); return true;
