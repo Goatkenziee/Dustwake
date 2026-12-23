@@ -36,6 +36,7 @@ bool Shown(const USceneComponent* C){for(;C;C=C->GetAttachParent())if(!C->IsVisi
 WEB int dw_start(int Hospital,const char* Options,const char* Line){
     try{
         const std::wstring o=std::wstring(Options,Options+std::strlen(Options)),l=std::wstring(Line,Line+std::strlen(Line));
+        Bench::Audible=true;                                    // without this the game thinks there is nobody to listen and mixes nothing
         Game=new Stage::Raid(NM_ListenServer,Hospital!=0,o.c_str(),l.c_str());
         for(auto* A:Game->W->All_){TArray<UPrimitiveComponent*> P;A->GetComponents(P);if(Hospital)for(auto* c:P)if(!c->IsA<UStaticMeshComponent>()&&!c->IsA<USkinnedMeshComponent>())Level.insert(c);TArray<UPointLightComponent*> G;A->GetComponents(G);for(auto* g:G)Fixed.insert(g);}
         Me=Game->Join(true);return 1;
