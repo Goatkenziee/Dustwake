@@ -147,7 +147,7 @@ template<class E> constexpr auto operator_flag(E a){return a;}
     inline E& operator|=(E& a,E b){return a=a|b;} inline E& operator&=(E& a,E b){return a=a&b;}
 
 template<class T> uint32 GetTypeHash(const T& V) requires(std::is_arithmetic_v<T>||std::is_enum_v<T>||std::is_pointer_v<T>) {
-    if constexpr(std::is_pointer_v<T>){const auto P=reinterpret_cast<std::uintptr_t>(V)>>4;return uint32(P)*2654435761u^uint32(P>>32);}
+    if constexpr(std::is_pointer_v<T>){const uint64 P=uint64(reinterpret_cast<std::uintptr_t>(V))>>4;return uint32(P)*2654435761u^uint32(P>>32);}   // 64 bits on purpose: in the browser a pointer has 32, and shifting it by 32 is undefined, so nothing was ever found again
     else if constexpr(std::is_floating_point_v<T>){double D=double(V);uint64 B;std::memcpy(&B,&D,8);return uint32(B)*2654435761u^uint32(B>>32);}
     else{const uint64 B=uint64(V);return uint32(B)*2654435761u^uint32(B>>32);}
 }
@@ -352,7 +352,7 @@ struct IFileManager{static IFileManager& Get();bool MakeDirectory(const TCHAR* P
 // Work for another thread. Here it is done at once.
 template<class F> inline void ParallelFor(int32 N,F&& Body,bool=false){for(int32 i=0;i<N;i++)Body(i);}
 namespace ENamedThreads{enum Type{GameThread,AnyThread,AnyBackgroundThreadNormalTask,AnyBackgroundHiPriTask};} template<class F> using TUniqueFunction=TFunction<F>; inline void AsyncTask(ENamedThreads::Type,TUniqueFunction<void()> F){F();}
-namespace Bench{inline bool Audible=false;}                      // true: this machine has ears, so the game starts its mixers
+namespace Bench{inline bool Audible=false,Watched=false;}                      // true: this machine has ears, so the game starts its mixers
 extern uint64 GFrameCounter; inline bool IsInGameThread(){return true;}
 
 inline constexpr int64 MAX_int64=0x7fffffffffffffffLL,MIN_int64=-0x7fffffffffffffffLL-1;

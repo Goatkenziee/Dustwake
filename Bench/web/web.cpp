@@ -10,6 +10,7 @@
 #include "../tests/stage.h"
 #include "Haul.h"
 #include "Hearing.h"
+#include <unordered_map>
 #include <unordered_set>
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Components/PoseableMeshComponent.h"
@@ -17,6 +18,7 @@
 #include "Components/SynthComponent.h"
 #ifdef __EMSCRIPTEN__
 #include <emscripten.h>
+namespace {TArray<uint8> Wanted;float Loudness[2]={1,1};int Want=0;}   // the messages for the mixer, and the two loudness controls
 #define WEB extern "C" EMSCRIPTEN_KEEPALIVE
 #else
 #define WEB extern "C"
@@ -26,13 +28,25 @@ Stage::Raid* Game=nullptr;ARelayPilot* Me=nullptr;
 std::vector<float> Draws,Bones,Lamps,Looks,Hud,Eye(40),Sound,Mix;std::vector<int32> Names;std::string Words,Table;
 std::map<std::string,int> Known;std::unordered_set<const UPrimitiveComponent*> Level;std::unordered_set<const UPointLightComponent*> Fixed;
 int Id(const std::string& s){auto it=Known.find(s);if(it!=Known.end())return it->second;const int n=int(Known.size());Known[s]=n;Table+=s;Table+='\n';return n;}
+// An asset keeps its name, so it is asked for it once.
+std::unordered_map<const UObject*,int> Called;
+int Asset(const UObject* O){auto it=Called.find(O);if(it!=Called.end())return it->second;return Called[O]=Id(Bench::Narrow(*O->GetName()));}
+struct Paper{int Id=0;bool Sheet=false,Forged=false;};std::unordered_map<const UObject*,Paper> Papers;
+const Paper& Stock(const UObject* O){auto it=Papers.find(O);if(it!=Papers.end())return it->second;Paper p;const std::string n=O?Bench::Narrow(*O->GetName()):std::string();p.Id=Id(n);p.Sheet=n.rfind("S_",0)==0;p.Forged=n.find("_Forge")!=n.npos;return Papers[O]=p;}
+std::unordered_map<const UObject*,std::vector<int>> Orders;   // which of the 19 skins a slot of a mesh built at run time is
+// Which rooms can be seen from which, as the page's own table says. What stands in the others is left out.
+std::vector<uint8> Sees;int Wide=0;std::vector<uint8> Lit;
+bool Dark(const FVector& p){if(!Wide||Lit.empty())return false;const auto* r=Site::RoomAt(p);if(!r)return false;const size_t i=size_t(r-Site::Rooms);return i<Lit.size()&&!Lit[i];}
+void Look(const FVector& p){Lit.clear();if(!Wide)return;std::vector<int> In;for(int i=0;i<Wide;i++){const auto& r=Site::Rooms[i];if(p.X>r.X0-160&&p.Y>r.Y0-160&&p.Z>r.Z0-160&&p.X<r.X1+160&&p.Y<r.Y1+160&&p.Z<r.Z1+160)In.push_back(i);}
+    if(!Site::RoomAt(p))return;Lit.assign(size_t(Wide),0);for(int i:In)for(int k=0;k<Wide;k++)if(k==i||Sees[size_t(i*Wide+k)])Lit[size_t(k)]=1;}
 void Put(std::vector<float>& O,const FTransform& T){const FVector X=T.TransformVector(FVector(1,0,0)),Y=T.TransformVector(FVector(0,1,0)),Z=T.TransformVector(FVector(0,0,1)),P=T.GetLocation();for(const FVector& v:{X,Y,Z,P}){O.push_back(float(v.X));O.push_back(float(v.Y));O.push_back(float(v.Z));}}
 // One look = up to 20 slots of 8 numbers: colour, film strength, glow, own power. A slot the game did not touch has power -1.
-struct Slot{std::string M;FLinearColor Tint{-1,-1,-1,1},Core{0,0,0,0},Rim{0,0,0,0};float Power=-1,Heat=0;bool Own=false;};
-Slot Read(UMaterialInterface* M){Slot s;while(auto* D=Cast<UMaterialInstanceDynamic>(M)){s.Own=true;auto v=[&](const wchar_t* k,FLinearColor& o){auto it=D->Vectors_.find(k);if(it!=D->Vectors_.end())o=it->second;};v(L"Tint",s.Tint);v(L"Core",s.Core);v(L"Rim",s.Rim);auto p=D->Scalars_.find(L"Power");if(p!=D->Scalars_.end())s.Power=p->second;auto h=D->Scalars_.find(L"Heat");if(h!=D->Scalars_.end())s.Heat=h->second;M=D->Parent;}if(M)s.M=Bench::Narrow(*M->GetName());return s;}
+struct Slot{Paper M;FLinearColor Tint{-1,-1,-1,1},Core{0,0,0,0},Rim{0,0,0,0};float Power=-1,Heat=0;bool Own=false;};
+Slot Read(UMaterialInterface* M){Slot s;while(auto* D=Cast<UMaterialInstanceDynamic>(M)){s.Own=true;auto v=[&](const wchar_t* k,FLinearColor& o){auto it=D->Vectors_.find(k);if(it!=D->Vectors_.end())o=it->second;};v(L"Tint",s.Tint);v(L"Core",s.Core);v(L"Rim",s.Rim);auto p=D->Scalars_.find(L"Power");if(p!=D->Scalars_.end())s.Power=p->second;auto h=D->Scalars_.find(L"Heat");if(h!=D->Scalars_.end())s.Heat=h->second;M=D->Parent;}s.M=Stock(M);return s;}
 int Paint(const UMeshComponent* C){const int n=std::max(1,C->GetNumMaterials()),at=int(Looks.size()/160);Looks.resize(Looks.size()+160,-1.f);float* L0=&Looks[size_t(at)*160];static const wchar_t* Order[]={L"Canvas",L"Trouser",L"Enamel",L"Brass",L"Web",L"Leather",L"Rubber",L"Visor",L"Lamp",L"Jar",L"Steel",L"Paint",L"Glove",L"Rag",L"Bone",L"Oxide",L"Gunmetal",L"Walnut",L"Ember"};
     const auto* Built=Cast<UStaticMeshComponent>(C);const UStaticMesh* Of=Built&&Built->GetStaticMesh()&&Built->GetStaticMesh()->Shapes_.Num()?Built->GetStaticMesh():nullptr;
-    for(int j=0;j<std::min(n,20);j++){int i=j;if(Of){const FString Name=Of->GetStaticMaterials()[j].MaterialSlotName.ToString();for(int k=0;k<19;k++)if(Name==Order[k])i=k;}float* L=L0;const Slot s=Read(C->GetMaterial(j));L[i*8]=s.Tint.R;L[i*8+1]=s.Tint.G;L[i*8+2]=s.Tint.B;L[i*8+3]=s.Own?float(Id(s.M)):-1.f-float(Id(s.M));if(s.Tint.R<0&&s.M.rfind("S_",0)!=0)L[i*8]=L[i*8+1]=L[i*8+2]=1;if(s.M.find("_Forge")!=s.M.npos)L[i*8]=s.Heat;L[i*8+4]=s.Core.R;L[i*8+5]=s.Core.G;L[i*8+6]=s.Core.B;L[i*8+7]=s.Power;}return at;}
+    const std::vector<int>* Way=nullptr;if(Of){auto it=Orders.find(Of);if(it==Orders.end()){std::vector<int> w;for(int j=0;j<n;j++){int i=j;const FString Name=Of->GetStaticMaterials()[j].MaterialSlotName.ToString();for(int k=0;k<19;k++)if(Name==Order[k])i=k;w.push_back(i);}it=Orders.emplace(Of,w).first;}Way=&it->second;}
+    for(int j=0;j<std::min(n,20);j++){const int i=Way?(*Way)[size_t(j)]:j;float* L=L0;const Slot s=Read(C->GetMaterial(j));L[i*8]=s.Tint.R;L[i*8+1]=s.Tint.G;L[i*8+2]=s.Tint.B;L[i*8+3]=s.Own?float(s.M.Id):-1.f-float(s.M.Id);if(s.Tint.R<0&&!s.M.Sheet)L[i*8]=L[i*8+1]=L[i*8+2]=1;if(s.M.Forged)L[i*8]=s.Heat;L[i*8+4]=s.Core.R;L[i*8+5]=s.Core.G;L[i*8+6]=s.Core.B;L[i*8+7]=s.Power;}return at;}
 bool Shown(const USceneComponent* C){for(;C;C=C->GetAttachParent())if(!C->IsVisible()&&Cast<UPrimitiveComponent>(const_cast<USceneComponent*>(C)))return false;return true;}
 }
 // ---------------------------------------------------------------- start and time
@@ -44,6 +58,7 @@ WEB int dw_start(int Hospital,const char* Options,const char* Line){
     try{
         const std::wstring o=std::wstring(Options,Options+std::strlen(Options)),l=std::wstring(Line,Line+std::strlen(Line));
         Bench::Audible=true;                                    // without this the game thinks there is nobody to listen and mixes nothing
+        Bench::Watched=true;                                    // and this says that what was not drawn lately need not be posed, as in the engine
         Game=new Stage::Raid(NM_ListenServer,Hospital!=0,o.c_str(),l.c_str());
         for(auto* A:Game->W->All_){TArray<UPrimitiveComponent*> P;A->GetComponents(P);if(Hospital)for(auto* c:P)if(!c->IsA<UStaticMeshComponent>()&&!c->IsA<USkinnedMeshComponent>())Level.insert(c);TArray<UPointLightComponent*> G;A->GetComponents(G);for(auto* g:G)Fixed.insert(g);}
         Me=Game->Join(true);return 1;
@@ -65,20 +80,23 @@ WEB int dw_walk_save(){auto* W=UWalkMap::Of(Game->Mode);W->Finish();std::ofstrea
 WEB int dw_walk_load(){auto* W=UWalkMap::Of(Game->Mode);std::ifstream f(WalkFile,std::ios::binary);int32 h[6]={};f.read((char*)h,24);W->Begin();if(!f||h[0]!=0x4B4C4157||h[1]!=W->W||h[2]!=W->H||h[3]!=int32(sizeof(UWalkMap::FNode))||h[4]!=int32(sizeof(UWalkMap::FDoor)))return 0;Fetch(f,W->Head);Fetch(f,W->Count);Fetch(f,W->Nodes);Fetch(f,W->Doors);Fetch(f,W->Table);W->DoorsOf.SetNum(h[5]);for(auto& d:W->DoorsOf)Fetch(f,d);Fetch(f,W->Local);Fetch(f,W->Via);W->Field.SetNum(W->Doors.Num()*2);for(auto& d:W->Field)Fetch(f,d);for(auto& d:W->Isles)Fetch(f,d);if(!f){W->Part=UWalkMap::Waiting;W->Begin();return 0;}W->Part=UWalkMap::Done;return W->Nodes.Num();}
 // ---------------------------------------------------------------- what to draw
 // A draw is 20 numbers: mesh name, look, flags (1 own hands and gun, 2 casts no shadow, 4 skinned, 8 loose particle), first bone, number of bones, room to spare ×3, then the matrix as four columns of three.
+// The page's table of rooms: n x n, 1 where one sees from the first into the second, in the order of dw_room.
+WEB int dw_room(const char* Name){int n=0;for(const auto& r:Site::Rooms){if(Bench::Narrow(r.Name)==Name)return n;n++;}return -1;}
+WEB uint8* dw_sees(int n){Wide=n;Sees.assign(size_t(n)*size_t(n),0);return Sees.data();}
 WEB int dw_draw(){
     Draws.clear();Bones.clear();Looks.clear();Lamps.clear();if(!Game)return 0;
-    const FVector From=Me&&Me->PlayerCameraManager?Me->PlayerCameraManager->View_.Location:FVector(0,0,0);
-    for(size_t a=0;a<Game->W->All_.size();a++){auto* A=Game->W->All_[a];if(A->Dead_||A->IsHidden())continue;
+    const FVector From=Me&&Me->PlayerCameraManager?Me->PlayerCameraManager->View_.Location:FVector(0,0,0);Look(From);const double Now=Game->W->Time_;
+    for(size_t a=0;a<Game->W->All_.size();a++){auto* A=Game->W->All_[a];if(A->Dead_||A->IsHidden())continue;const bool Mine=Me&&A==static_cast<AActor*>(Me->GetPawn());const auto* Man=Cast<ARunner>(A);const bool Off=!Mine&&!(Man&&Man->ChainKind)&&(Man||Cast<ASentry>(A)||Cast<ABoxCache>(A))&&Dark(A->GetActorLocation());
         for(int k=0;k<A->Parts_.Num();k++){auto* C=A->Parts_[k];if(C->Dead_||!C->Live_)continue;
             if(auto* L=Cast<UPointLightComponent>(C)){if(Fixed.count(L)||L->Intensity<=1||!L->IsVisible())continue;const FVector p=L->GetComponentLocation();if(FVector::Dist(p,From)>5200)continue;const FLinearColor c=FLinearColor(L->LightColor);const auto* Cone=Cast<USpotLightComponent>(L);const FVector d=L->GetForwardVector();const double Per=L->IntensityUnits==ELightUnits::Candelas?625:1;
                 // 16 numbers: place, reach, colour, strength, direction, edge of the cone (-2: all round), strength that needs a shadow (1: the lamp of whoever looks)
                 for(double v:{p.X,p.Y,p.Z,double(L->AttenuationRadius),double(c.R),double(c.G),double(c.B),double(L->Intensity)*Per,d.X,d.Y,d.Z,Cone?std::cos(Cone->OuterConeAngle*PI/180):-2.,Cone&&A==static_cast<AActor*>(Me->GetPawn())?1.:0.,0.,0.,0.})Lamps.push_back(float(v));continue;}
-            auto* P=Cast<UMeshComponent>(C);if(!P||Level.count(P)||!Shown(P))continue;
+            if(Off)continue;auto* P=Cast<UMeshComponent>(C);if(!P||Level.count(P)||!Shown(P))continue;
             const bool Hand=P->FirstPersonPrimitiveType==EFirstPersonPrimitiveType::FirstPerson;const float Flag=(Hand?1:0)+(P->CastShadow?0:2);
-            auto Add=[&](const std::string& Name,int Look,float F,int B0,int Bn,const FTransform& T){Draws.push_back(float(Id(Name)));Draws.push_back(float(Look));Draws.push_back(F);Draws.push_back(float(B0));Draws.push_back(float(Bn));for(int i=0;i<3;i++)Draws.push_back(0);Put(Draws,T);};
-            if(auto* S=Cast<USkinnedMeshComponent>(P)){auto* K=S->GetSkinnedAsset();if(!K||S->GetComponentSpaceTransforms().Num()!=K->R_.B.Num())continue;const FTransform W=S->GetComponentTransform();if(!Hand&&FVector::Dist(W.GetLocation(),From)>9000)continue;const int B0=int(Bones.size()/12);const auto& In=Bench::Unbind(K);for(int i=0;i<S->GetComponentSpaceTransforms().Num();i++)Put(Bones,In[size_t(i)]*S->GetComponentSpaceTransforms()[i]*W);Add(Bench::Narrow(*K->GetName()),Paint(S),Flag+4,B0,S->GetComponentSpaceTransforms().Num(),W);continue;}
-            if(auto* I=Cast<UInstancedStaticMeshComponent>(P)){if(!I->GetStaticMesh()||!I->Each_.Num())continue;const FTransform W=I->GetComponentTransform();const int Look=Paint(I);const std::string N=Bench::Narrow(*I->GetStaticMesh()->GetName());for(auto& e:I->Each_)Add(N,Look,Flag+8,0,0,e*W);continue;}
-            if(auto* S=Cast<UStaticMeshComponent>(P)){if(!S->GetStaticMesh())continue;const FTransform W=S->GetComponentTransform();if(!Hand&&FVector::Dist(W.GetLocation(),From)>12000)continue;Add(Bench::Narrow(*S->GetStaticMesh()->GetName()),Paint(S),Flag,0,0,W);}
+            auto Add=[&](int Name,int Look,float F,int B0,int Bn,const FTransform& T){Draws.push_back(float(Name));Draws.push_back(float(Look));Draws.push_back(F);Draws.push_back(float(B0));Draws.push_back(float(Bn));for(int i=0;i<3;i++)Draws.push_back(0);Put(Draws,T);};
+            if(auto* S=Cast<USkinnedMeshComponent>(P)){auto* K=S->GetSkinnedAsset();if(!K)continue;const FTransform W=S->GetComponentTransform();if(!Hand&&FVector::Dist(W.GetLocation(),From)>9000)continue;S->Drawn_=Now;if(S->GetComponentSpaceTransforms().Num()!=K->R_.B.Num())continue;const int B0=int(Bones.size()/12);const auto& In=Bench::Unbind(K);for(int i=0;i<S->GetComponentSpaceTransforms().Num();i++)Put(Bones,In[size_t(i)]*S->GetComponentSpaceTransforms()[i]*W);Add(Asset(K),Paint(S),Flag+4,B0,S->GetComponentSpaceTransforms().Num(),W);continue;}
+            if(auto* I=Cast<UInstancedStaticMeshComponent>(P)){if(!I->GetStaticMesh()||!I->Each_.Num())continue;const FTransform W=I->GetComponentTransform();const int Look=Paint(I);const int N=Asset(I->GetStaticMesh());for(auto& e:I->Each_)Add(N,Look,Flag+8,0,0,e*W);continue;}
+            if(auto* S=Cast<UStaticMeshComponent>(P)){if(!S->GetStaticMesh())continue;const FTransform W=S->GetComponentTransform();if(!Hand&&FVector::Dist(W.GetLocation(),From)>12000)continue;Add(Asset(S->GetStaticMesh()),Paint(S),Flag,0,0,W);}
         }}
     if(Me&&Me->PlayerCameraManager){const auto& V=Me->PlayerCameraManager->View_;const FQuat Q=V.Rotation.Quaternion();float* e=Eye.data();auto v=[&](const FVector& p){*e++=float(p.X);*e++=float(p.Y);*e++=float(p.Z);};v(V.Location);v(Q.RotateVector(FVector(1,0,0)));v(Q.RotateVector(FVector(0,1,0)));v(Q.RotateVector(FVector(0,0,1)));*e++=V.FOV;*e++=V.bUseFirstPersonParameters?V.FirstPersonFOV:V.FOV;*e++=V.bUseFirstPersonParameters?V.FirstPersonScale:1.f;*e++=float(Game->W->Time_);
         auto* R=Cast<ARunner>(Me->GetPawn());*e++=float(Me->Screen);*e++=R?float(R->Hp):0;*e++=R?float(R->Maximum):1;*e++=R&&R->Active?1:0;{const auto* r=Site::RoomAt(V.Location);*e++=r?float(r-Site::Rooms):-1.f;}}
@@ -92,10 +110,15 @@ WEB int dw_hud(){
     for(auto& i:C->Ink_){auto p=[&](double v){Hud.push_back(float(v));};p(i.K);for(auto* v:{&i.A,&i.B,&i.C}){p(v->X);p(v->Y);}for(auto* c:{&i.Tint,&i.Tint2,&i.Tint3}){p(c->R);p(c->G);p(c->B);p(c->A);}p(i.Size);p((i.Mid?1:0)+(i.MidY?2:0)+(i.Shadow?4:0)+(i.Add?8:0)+16*(i.Own?Cut(i.Face)+1:0));p(i.Turn);const std::string t=Bench::Narrow(i.Text);p(double(Words.size()));p(double(t.size()));Words+=t;}
     return int(Hud.size()/24);
 }
-WEB const float* dw_floats(int k){switch(k){case 0:return Draws.data();case 1:return Bones.data();case 2:return Looks.data();case 3:return Lamps.data();case 4:return Eye.data();case 5:return Hud.data();default:return Mix.data();}}
+WEB const float* dw_floats(int k){switch(k){case 0:return Draws.data();case 1:return Bones.data();case 2:return Looks.data();case 3:return Lamps.data();case 4:return Eye.data();case 5:return Hud.data();case 7:return Loudness;default:return Mix.data();}}
 WEB int dw_count(int k){switch(k){case 0:return int(Draws.size());case 1:return int(Bones.size());case 2:return int(Looks.size());case 3:return int(Lamps.size());case 4:return int(Eye.size());case 5:return int(Hud.size());default:return int(Mix.size());}}
 WEB const char* dw_words(int k){return k?Table.c_str():Words.c_str();}
 WEB int dw_words_size(int k){return int(k?Table.size():Words.size());}
+// What the game wants to be heard since the last question: plain messages for the mixer in the other thread (thread/mixer.cpp), and the two loudness controls.
+WEB int dw_asks(){Wanted.Reset();Want=Me&&Me->Hearing?Me->Hearing->Drain(Wanted,Loudness[0],Loudness[1]):0;return Want;}
+WEB const uint8* dw_asked(){return Wanted.GetData();}
+WEB int dw_ask_size(){return Want?Wanted.Num()/Want:0;}
+WEB void dw_peak(float v){if(Me&&Me->Hearing)Me->Hearing->Heard(v);}
 // Stereo sound for the next frames, everything the game's own mixers make.
 WEB int dw_sound(int Frames){
     Mix.assign(size_t(Frames)*2,0.f);if(!Game)return 0;int n=0;

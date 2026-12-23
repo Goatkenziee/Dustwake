@@ -98,7 +98,8 @@ ABoxCache* ARunner::Near() const{
         if(!Own&&((Here-At)|I->GetActorForwardVector())<8)continue;               // from behind there is only wood
         // The one in front of the eyes, not the one behind the back. A person always comes first.
         const float Turn=(At-Eye).GetSafeNormal()|Look,S=D*(1.5f-.75f*Turn)*(I->Person()&&D<244?.17f:1.f);
-        if(S>=Top||GetWorld()->LineTraceTestByChannel(Own?Here:Eye,At,ECC_Visibility,FCollisionQueryParams(NAME_None,false,this)))continue;
+        // The look ends a hand's breadth in front of the drawer: the wood itself may stand out a little further than its handle.
+        if(S>=Top||GetWorld()->LineTraceTestByChannel(Own?Here:Eye,Own?At:At+I->GetActorForwardVector()*11,ECC_Visibility,FCollisionQueryParams(NAME_None,false,this)))continue;
         Top=S;Which=*I;
     }
     return Which;

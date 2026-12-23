@@ -27,7 +27,7 @@ void ASentry::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeP
 }
 void ASentry::BeginPlay(){
     using namespace DW;
-    Super::BeginPlay();Home=GetActorLocation();Phase=FMath::FRandRange(1.f,17.f);
+    Super::BeginPlay();Home=GetActorLocation();Phase=FMath::FRandRange(1.f,17.f);LookClock=FMath::Frac(Phase)*.1f;
     if(HasAuthority())Hull=Grade==3?1080:Grade==2?610:Grade==1?165:78;
     Ground();
     if(Grade==4)return;                                     // she builds herself
@@ -220,7 +220,11 @@ void ASentry::Pursue(float D)
     const auto P=GetActorLocation();
     const FVector Lookout=Rig?Rig->Core():P;
     ARunner* Victim=nullptr;float Best=Queen?5400:4700;
-    for(TActorIterator<ARunner> I(GetWorld());I;++I){
+    // Ten looks around in a second are enough for anybody. In between it keeps its eyes on whom it saw last.
+    LookClock-=D;const bool Look_=LookClock<=0;
+    if(Look_)LookClock=FMath::Max(0.f,LookClock+.1f);
+    else if(auto* R=Eyed.Get();R&&R->Active&&R->Fading<=0){Victim=R;Best=FVector::Dist(P,R->GetActorLocation());}
+    if(Look_)for(TActorIterator<ARunner> I(GetWorld());I;++I){
         if(!I->Active||I->Fading>0||(!Stage&&I->Alias))continue;
         float Gap=FVector::Dist(P,I->GetActorLocation());
         if(I->FastRun&&Gap<2510)Listen(I->GetActorLocation(),2510);
@@ -233,6 +237,7 @@ void ASentry::Pursue(float D)
         if(GetWorld()->LineTraceSingleByChannel(H,Lookout,I->GetActorLocation(),ECC_Visibility,FCollisionQueryParams(NAME_None,false,this))&&H.GetActor()!=*I)continue;
         Best=Gap;Victim=*I;
     }
+    if(Look_)Eyed=Victim;
     if(Victim){
         if(!Chasing&&SearchDelay<=0){
             Spark(P,Victim->GetActorLocation(),3);

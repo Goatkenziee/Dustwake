@@ -364,6 +364,8 @@ void ARunner::CalcCamera(float Dt,FMinimalViewInfo& View){
 }
 void ARunner::Tick(float D){
     Super::Tick(D);
+    // A body nobody sees keeps its last pose: eighteen couriers in fifty rooms, and mostly none of them is in the picture. One's own always moves.
+    GetMesh()->VisibilityBasedAnimTickOption=Mine()?EVisibilityBasedAnimTickOption::AlwaysTickPoseAndRefreshBones:EVisibilityBasedAnimTickOption::OnlyTickPoseWhenRendered;
     ReelTick(D);Kinetics(D);LampTick(D);Astray(D);
     // One's own chain is drawn after the camera has found its place, see CalcCamera. Everybody else's here.
     if(Chain&&GFrameCounter>ChainFrame+1)Chain->Tick(this,D);

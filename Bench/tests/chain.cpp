@@ -130,9 +130,10 @@ TEST(chain_pulls_to_any_wall){
     EXPECT(Pulled>Tried*.6);EXPECT(Inside==0);EXPECT(Hangs==0);EXPECT(Lost==0);EXPECT(Slow>700);
 }
 TEST(chain_can_be_cut_short){
-    FHall H;FVector Goal;const bool Can=Below(H,TEXT("Sorting"),Goal);EXPECT(Can);if(!Can)return;H.M->Stamina=100;H.M->Reel(true);
-    EXPECT(H.R.Until(.6,[&]{return H.M->ReelTime>.2f&&H.M->ReelTime<H.M->ReelSpan*.7f;}));H.M->Reel(true);EXPECT(H.M->ReelTime<=0);EXPECT(!H.M->CableOut);EXPECT(!H.M->ChainKind);
-    const double Speed=H.M->GetVelocity().Size();Note=Text("flies on with %.0f cm/s",Speed);EXPECT(Speed>150&&Speed<900);
+    FHall H;FVector Goal;const bool Can=Below(H,TEXT("Sorting"),Goal);EXPECT(Can);if(!Can)return;H.M->Stamina=100;const double Way=FVector::Dist(H.M->GetActorLocation(),Goal);H.M->Reel(true);
+    // As long as the claw flies to a ledge that far away, and then a third of the pull.
+    EXPECT(H.R.Until(Claw::Way(float(Way))+.3*(.44+Way*.000275)+.12,[&]{return H.M->ReelTime>.2f&&H.M->ReelTime<H.M->ReelSpan*.7f;}));Note=Text("%.0f cm, a pull of %.2f s",Way,H.M->ReelSpan);H.M->Reel(true);EXPECT(H.M->ReelTime<=0);EXPECT(!H.M->CableOut);EXPECT(!H.M->ChainKind);
+    const double Speed=H.M->GetVelocity().Size();Note+=Text(", flies on with %.0f cm/s",Speed);EXPECT(Speed>150&&Speed<900);
     H.R.Run(2.5);EXPECT(H.M->GetCharacterMovement()->IsMovingOnGround());
 }
 TEST(chain_couriers_drag_their_friends){

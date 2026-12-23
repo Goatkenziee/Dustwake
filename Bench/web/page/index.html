@@ -8,7 +8,9 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body data-bytes="33000000">
-<div id="stage"><canvas id="view"></canvas><canvas id="hud"></canvas><div id="fps"></div>
+<div id="stage"><canvas id="view"></canvas><canvas id="hud"></canvas><div id="fps"></div><button id="big" hidden>Full screen</button>
+  <div id="grab" hidden><b>Click to play</b><span>Esc opens the pause page and gives the mouse back.</span></div>
+  <div id="lost" hidden><b>The graphics card stopped drawing.</b><span>The next start uses a lighter picture.</span><button id="again">Start again</button></div>
   <div id="pad" hidden>
     <div id="stick"><i></i></div>
     <div class="cluster"><button data-key="LeftMouseButton" data-hold class="fire">Fire</button><button data-key="RightMouseButton" data-flip class="aim">Aim</button><button data-key="SpaceBar" class="jump">Jump</button><button data-key="C" data-hold class="duck">Slide</button><button data-key="E" data-hold class="use">Search</button><button data-key="R" class="load">Reload</button><button data-key="X" class="hook">Chain</button><button data-key="gun" class="gun">Gun</button></div>
@@ -22,6 +24,7 @@
   <button id="go" disabled>Loading</button>
   <div class="load"><i id="bar"></i></div>
   <p id="note"></p>
+  <p id="slow" hidden></p>
   <dl class="keys">
     <div><dt>W A S D</dt><dd>walk</dd></div><div><dt>Shift</dt><dd>sprint</dd></div><div><dt>Space</dt><dd>jump</dd></div><div><dt>C</dt><dd>crouch, slide</dd></div><div><dt>Alt</dt><dd>roll</dd></div><div><dt>Mouse</dt><dd>look, shoot, aim</dd></div>
     <div><dt>1 to 7</dt><dd>guns</dd></div><div><dt>R</dt><dd>reload</dd></div><div><dt>E</dt><dd>search, open</dd></div><div><dt>L</dt><dd>lamp</dd></div><div><dt>F</dt><dd>patch up</dd></div><div><dt>X</dt><dd>chain</dd></div><div><dt>Q</dt><dd>echo</dd></div>
@@ -31,6 +34,6 @@
   <p class="small">This is the real game code, drawn by a small test renderer instead of Unreal. Some furniture is still missing, and the PC version looks and runs differently.</p>
   <details id="credits"><summary>Credits</summary><p class="small">Every sound in this preview was made for the game by its own tools, without recordings. The PC version also has music by Scott Buckley, CC BY 4.0, and gun recordings from The Free Firearm Sound Library by Ben Jaszczak, Brian Nelson, Kevin Heras and Matthew Nanney.</p><pre></pre></details>
 </main>
-<script src="glsl.js"></script><script src="pictures.js"></script><script src="render.js"></script><script src="forge.js"></script><script src="game.js"></script><script src="sound.js"></script><script src="touch.js"></script><script src="main.js"></script>
+<script src="glsl.js"></script><script src="pictures.js"></script><script src="render.js"></script><script src="forge.js"></script><script src="game.js"></script><script src="mixer.js"></script><script src="sound.js"></script><script src="touch.js"></script><script src="main.js"></script>
 </body>
 </html>

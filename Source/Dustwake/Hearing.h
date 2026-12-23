@@ -64,6 +64,8 @@ public:
     // For the checks: is told about every sound that starts, and how loud it arrives.
     using FSpy=void(*)(int32 Take,float Loud,float Pitch,bool Loop);static FSpy Spy;
     static void Offer(TArray<uint8>&& Raw);                 // a bank that is in memory already
+    int32 Drain(TArray<uint8>& Out,float& All,float& Voices);   // for the browser page, whose mixer runs in another thread
+    void Heard(float Loudest);
 protected:
     virtual bool Init(int32& SampleRate) override;
     virtual ISoundGeneratorPtr CreateSoundGenerator(const FSoundGeneratorInitParams& Params) override;

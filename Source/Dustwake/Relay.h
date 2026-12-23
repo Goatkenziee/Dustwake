@@ -213,7 +213,8 @@ public:
     UPROPERTY(Replicated) float Charge=0;
     UPROPERTY(Replicated) float Jam=0;
     UPROPERTY() TObjectPtr<class UPointLightComponent> Eye;
-    float Wait=1, Heard=0, Phase=0;
+    float Wait=1, Heard=0, Phase=0, LookClock=0;
+    TWeakObjectPtr<class ARunner> Eyed;                     // whom it saw at the last look around
     FVector Home=FVector::ZeroVector,NoisePoint=FVector::ZeroVector,Drift=FVector::ZeroVector;
     UPROPERTY(Replicated) FVector TargetPoint=FVector::ZeroVector;
     UPROPERTY(Replicated) float Plume=0;
