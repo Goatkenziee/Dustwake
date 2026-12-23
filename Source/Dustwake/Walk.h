@@ -62,10 +62,11 @@ struct FTrail {
     TArray<FVector> Way;
     FVector Goal=FVector(1e9),Last=FVector::ZeroVector;
     int32 Next=0;
-    float Clock=0,Held=0;
+    float Clock=0,Held=0,Slow=0;
+    double Best=1e9;                                    // the shortest rest of the way so far, and for how long it has not got shorter
     bool Lost=false;                                    // there is no way there
     FVector Steer(const UWalkMap& Map,const FVector& Feet,const FVector& To,double Girth,float D);   // the direction to walk in now, flat. Zero when it has arrived
-    void Forget(){Way.Reset();Next=0;Goal=FVector(1e9);Clock=0;Held=0;Lost=false;}
+    void Forget(){Way.Reset();Next=0;Goal=FVector(1e9);Clock=0;Held=0;Slow=0;Best=1e9;Lost=false;}
 };
 // One step of a body that is not a Character: slides along walls, climbs stairs, never leaves the floor. Feet in, feet out.
 FVector TakeStep(const UWorld* World,const AActor* Self,const FVector& Feet,FVector Step,double Girth,double Tall);

@@ -1,5 +1,6 @@
 #include "Walk.h"
 #include "Site.h"
+#include "Components/PrimitiveComponent.h"
 #include "Engine/World.h"
 #include "Engine/HitResult.h"
 #include "Engine/OverlapResult.h"
@@ -11,7 +12,9 @@
 namespace {
 // The four sides first, then the corners between them.
 constexpr int DX[]={1,0,-1,0,1,-1,-1,1},DY[]={0,1,0,-1,1,1,-1,-1};
-constexpr double Tall=196,Knee=46,Wide=34,Rung=72;   // a person, what they step over, and the most the floor may rise between two places when there is a tread half way
+constexpr double Tall=196,Knee=38,Wide=39,Rung=72;   // a person, what they step over, and the most the floor may rise between two places when there is a tread half way
+// Racks have a shelf at the height of a step. Nobody walks on those (WorldKit marks them).
+bool Shelf(const FHitResult& H){const auto* C=H.GetComponent();return C&&C->CanCharacterStepUpOn==ECB_No;}
 }
 UWalkMap* UWalkMap::Of(const UObject* Asker){const UWorld* World=Asker?Asker->GetWorld():nullptr;return World?World->GetSubsystem<UWalkMap>():nullptr;}
 void UWalkMap::Initialize(FSubsystemCollectionBase& Others){
@@ -75,14 +78,15 @@ void UWalkMap::Column(int32 c){
             for(int32 k=Head[c];k<Nodes.Num();k++)Known|=FMath::Abs(Nodes[k].At.Z-F)<12;
             FVector Stand(X,Y,F);
             auto Fits=[&]{return !World->OverlapAnyTestByObjectType(Stand+FVector(0,0,(Tall+Knee)*.5),FQuat::Identity,Still,FCollisionShape::MakeCapsule(Wide,(Tall-Knee)*.5),Query);};
-            const bool Worth=!Known&&Hit.ImpactNormal.Z>.25&&Roof-F>Tall-6;
+            const bool Worth=!Known&&Hit.ImpactNormal.Z>.25&&Roof-F>Tall-6&&!Shelf(Hit);
             bool Good=Worth&&Hit.ImpactNormal.Z>.7&&Fits();
             if(Worth&&!Good){
                 // The middle is taken, or it is the round nose of a step. Half of a double door is only 97 wide, so look a little to every side.
-                for(int k=0;k<16&&!Good;k++){
-                    const double R=k<8?12:23,L=(k&7)<4?1:.7071;
+                for(int k=0;k<32&&!Good;k++){
+                    static constexpr double Off[]={6,12,18,23};
+                    const double R=Off[k>>3],L=(k&7)<4?1:.7071;
                     Stand=FVector(X+DX[k&7]*R*L,Y+DY[k&7]*R*L,F);FHitResult Low;
-                    if(!World->LineTraceSingleByObjectType(Low,Stand+FVector(0,0,Knee),Stand-FVector(0,0,Knee),Still,Query)||Low.bStartPenetrating||Low.ImpactNormal.Z<.7)continue;
+                    if(!World->LineTraceSingleByObjectType(Low,Stand+FVector(0,0,Knee),Stand-FVector(0,0,Knee),Still,Query)||Low.bStartPenetrating||Low.ImpactNormal.Z<.7||Shelf(Low))continue;
                     Stand.Z=Low.ImpactPoint.Z;Good=Fits();
                 }
             }
@@ -320,11 +324,16 @@ FVector FTrail::Steer(const UWalkMap& Map,const FVector& Feet,const FVector& To,
     // Pushed against something for a while: think again.
     Held=FVector::Dist2D(Feet,Last)<22*D?Held+D:0;Last=Feet;
     const bool Moved=FVector::Dist(Goal,To)>FMath::Clamp(Left*.16,30.,320.),Over=Next>=Way.Num();
+    if(Moved){Best=1e9;Slow=0;}
     if((Moved||Over||Held>.7f)&&Clock<=0&&Map.Spare()){
         Lost=!Map.Route(Feet,To,Girth,Way);Next=0;Goal=To;Held=0;
         Clock=Lost?1.6f:Left>1800?.75f:.34f;
     }
     while(Next<Way.Num()&&FVector::Dist2D(Feet,Way[Next])<(Next+1<Way.Num()?38:20)&&FMath::Abs(Feet.Z-Way[Next].Z)<110)Next++;
+    // Moving is not the same as getting there. Seven seconds without coming any closer means there is no way for this body.
+    double Rest=Next<Way.Num()?FVector::Dist2D(Feet,Way[Next]):Left;
+    for(int32 i=Next+1;i<Way.Num();i++)Rest+=FVector::Dist2D(Way[i-1],Way[i]);
+    if(Rest<Best-24){Best=Rest;Slow=0;}else if((Slow+=D)>7){Slow=0;Best=1e9;Lost=true;}
     // The last corner is behind it: nothing is in the way any more.
     if(Next>=Way.Num())return Left<140||Map.Straight(Feet,To,Girth)?(To-Feet).GetSafeNormal2D():FVector::ZeroVector;
     return (Way[Next]-Feet).GetSafeNormal2D();
@@ -345,6 +354,7 @@ FVector TakeStep(const UWorld* World,const AActor* Self,const FVector& Feet,FVec
     }
     FHitResult Floor;
     if(!World->LineTraceSingleByObjectType(Floor,P+FVector(0,0,Knee+4),P-FVector(0,0,Knee*1.6),Still,Query)||Floor.bStartPenetrating||Floor.ImpactNormal.Z<.25)return Feet;   // the nose of a step is round
+    if(Shelf(Floor)&&Floor.ImpactPoint.Z>Feet.Z+6)return Feet;
     P.Z=Floor.ImpactPoint.Z;
     // Up a step only when the head fits as well: the lowest shelf of a rack is a step too.
     if(P.Z>Feet.Z+6&&World->OverlapAnyTestByObjectType(P+Up,FQuat::Identity,Still,FCollisionShape::MakeCapsule(Girth*.9,FMath::Max(Girth*.9+1,(High-Knee)*.5)),Query))return Feet;

@@ -81,7 +81,7 @@ void Step(ARunner* R,int32 Beat,bool Quiet){
     const int Kit=Ear.Profile?FMath::Clamp(Ear.Profile->BootTone,0,2):1;
     const float Pace=FMath::SmoothStep(62.f,590.f,float(R->GetVelocity().Size2D()));
     const float Force=ShoeLevel(Kit)*(Quiet?.57f:1.22f+.51f*Pace)*(1.f+.05f*FMath::Sin(R->FootCycle*4.59f));
-    const float Pan=R->IsLocallyControlled()?(N%2?.09f:-.09f):0.f;
+    const float Pan=R->Mine()?(N%2?.09f:-.09f):0.f;
     const int Zone=FloorVoice(P);
     const int Slot=BootIndex(Kit,Zone,N,R->FastRun);
     const FString Id=FString::FromInt(Beat%4);

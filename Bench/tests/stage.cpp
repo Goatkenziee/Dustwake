@@ -7,7 +7,7 @@ Raid::Raid(ENetMode Net,bool Hospital,const TCHAR* Options,const TCHAR* Line){
     W=NewObject<UWorld>();W->Mode_=Net;W->Map_=Hospital?TEXT("Cecilia"):TEXT("Choir");
     W->Birth_();
     if(!GEngine)GEngine=NewObject<UEngine>();GEngine->GameViewport=NewObject<UGameViewportClient>();
-    Mode=W->SpawnActor<ARelayMode>();W->Game_=Mode;FString Error;Mode->InitGame(W->Map_,Options,Error);
+    Mode=W->SpawnActor<ARelayMode>();W->Game_=Mode;FString Error;const FString Asked(Options);Mode->InitGame(W->Map_,Asked.Contains(TEXT("Bots"))?Asked:Asked+TEXT("?Bots=0"),Error);Mode->GameState=W->State_=static_cast<AGameStateBase*>(W->Spawn_(Mode->GameStateClass.Get()?Mode->GameStateClass.Get():AGameStateBase::StaticClass(),FTransform::Identity,FActorSpawnParameters(),false));
     if(Hospital&&!Bench::Hospital(W))throw std::runtime_error("Saved/Bench/cecilia.soup is missing: python3 Bench/hospital.py");W->bBegunPlay_=true;W->Start_();for(size_t i=0;i<W->All_.size();i++)Bench::Begin(W->All_[i]);
 }
 Raid::~Raid(){for(size_t i=0;i<W->All_.size();i++)if(!W->All_[i]->Dead_)W->All_[i]->Destroy();Bench::Clear(W);}

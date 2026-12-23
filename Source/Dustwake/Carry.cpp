@@ -88,7 +88,7 @@ void UTransitMesh::HoldGun(ARunner* R,TArray<FTransform>& P,const FReferenceSkel
     const FQuat Out=Body.GetRotation(),In=Out.Inverse(); // component to actor, and back
     FRotator Look=FRotator::ZeroRotator;
     if(R->Active){
-        Look=((R->IsLocallyControlled()?R->HeldAim():R->GetBaseAimRotation())-R->GetActorRotation()).GetNormalized();
+        Look=((R->Mine()?R->HeldAim():R->GetBaseAimRotation())-R->GetActorRotation()).GetNormalized();
         Look.Pitch=FMath::Clamp(Look.Pitch,-80.,80.);Look.Yaw=FMath::Clamp(Look.Yaw,-50.,50.);Look.Roll=0;
     }
     const double Roll=R->IsRolling()?Ease(0,.12,R->RollPhase())*(1-Ease(.7,.97,R->RollPhase())):0;

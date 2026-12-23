@@ -1,0 +1,214 @@
+#include "Raid.h"
+#include "Relay.h"
+#include "Palette.h"
+#include "Site.h"
+#include "Mind.h"
+#include "Net/UnrealNetwork.h"
+#include "EngineUtils.h"
+#include "Kismet/GameplayStatics.h"
+
+ARaidState::ARaidState(){SetNetUpdateFrequency(4);Clear();}
+ARaidState* ARaidState::Of(const UObject* Asker){
+    const UWorld* World=Asker?Asker->GetWorld():nullptr;
+    return World?World->GetGameState<ARaidState>():nullptr;
+}
+void ARaidState::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const{
+    Super::GetLifetimeReplicatedProps(OutLifetimeProps);
+    DOREPLIFETIME(ARaidState,Began);
+    DOREPLIFETIME(ARaidState,First);
+    DOREPLIFETIME(ARaidState,Shift);
+    DOREPLIFETIME(ARaidState,Woken);
+    DOREPLIFETIME(ARaidState,Men);
+    DOREPLIFETIME(ARaidState,Inside);
+    DOREPLIFETIME(ARaidState,Home);
+    DOREPLIFETIME(ARaidState,People);
+}
+void ARaidState::Clear(){
+    Began=-1;Woken=0;
+    for(auto* List:{&Men,&Inside,&Home,&People})List->Init(0,Crews);
+}
+float ARaidState::Age() const{return Running()?FMath::Max(0.f,float(GetServerWorldTimeSeconds()-Began)):0.f;}
+float ARaidState::Left() const{return FMath::Max(0.f,Span-Age());}
+int32 ARaidState::Phase() const{
+    if(!Site::Hospital||!Running())return 0;
+    const float A=Age();
+    return A>=LastCall?3:A+Woken>=Bells?2:A>=Early?1:0;
+}
+float ARaidState::OpensIn(int32 Way) const{
+    if(!Site::Hospital)return 0;
+    return FMath::Max(0.f,(Way==First?Early:FMath::Min(Late,Bells-Woken))-Age());
+}
+bool ARaidState::Shut() const{return Site::Hospital&&Running()&&Age()>Doors;}
+
+// ---------------------------------------------------------------- the crews
+// The six corners of the old street where a crew steps out. The walk map moves each of them to firm ground nearby.
+static const FVector4 Corners[ARaidState::Crews]={{-10400,0,0,0},{-7600,-9700,0,60},{1500,-9900,0,95},{9800,-1500,0,180},{7700,9500,0,-120},{-6900,9600,0,-60}};
+bool ARelayMode::Seat(ARunner* R,int32 Wish,int32& Crew,FVector& Start,FRotator& Face){
+    auto* S=ARaidState::Of(this);if(!S)return false;
+    const bool Person=R->Person();
+    if(Person&&S->Shut())return false;
+    int32 In[ARaidState::Crews]={},Humans[ARaidState::Crews]={};
+    for(TActorIterator<ARunner> I(GetWorld());I;++I)if(*I!=R&&I->Active&&I->CrewId>=1&&I->CrewId<=ARaidState::Crews){In[I->CrewId-1]++;Humans[I->CrewId-1]+=I->Person();}
+    if(!S->Running()){
+        S->Clear();S->Began=S->GetServerWorldTimeSeconds();S->First=uint8(FMath::RandRange(1,2));S->Shift=Site::Hospital?uint8(FMath::RandRange(0,ARaidState::Crews-1)):0;
+        UE_LOG(LogTemp,Display,TEXT("RAID began first=%d shift=%d"),S->First,S->Shift);
+    }
+    int32 Mine=Wish-1;
+    if(Mine<0||Mine>=ARaidState::Crews||(Person?Humans[Mine]>=ARaidState::Seats:In[Mine]>=ARaidState::Seats)){
+        // Nobody asked for a crew: people come together in threes, then the next crew begins.
+        Mine=-1;
+        for(int32 i=0;i<ARaidState::Crews;i++)if(Humans[i]&&Humans[i]<ARaidState::Full&&(Mine<0||Humans[i]>Humans[Mine]))Mine=i;
+        for(int32 i=0;i<ARaidState::Crews&&Mine<0;i++)if(!Humans[i])Mine=i;
+        for(int32 i=0;i<ARaidState::Crews&&Mine<0;i++)if(Humans[i]<ARaidState::Seats)Mine=i;
+        if(Mine<0)return false;
+    }
+    if(Person&&In[Mine]>=ARaidState::Seats){
+        // A person takes the place of a computer courier: the one farthest from everybody who could see it go.
+        ARunner* Out=nullptr;double Best=-1;
+        for(TActorIterator<ARunner> I(GetWorld());I;++I)if(I->Active&&!I->Person()&&I->CrewId==Mine+1){
+            double Near=1e9;
+            for(TActorIterator<ARunner> J(GetWorld());J;++J)if(J->Active&&J->Person())Near=FMath::Min(Near,FVector::Dist(I->GetActorLocation(),J->GetActorLocation()));
+            if(Near>Best){Best=Near;Out=*I;}
+        }
+        if(Out){In[Mine]--;S->Men[Mine]--;Out->Destroy();}
+    }
+    Crew=Mine+1;S->Men[Mine]++;
+    if(Site::Hospital){
+        const int32 Gate=(Mine+S->Shift)%Site::Gates;
+        // The seat farthest from everybody who already stands there.
+        const Site::FMark* Place=nullptr;double Room=-1;
+        for(const auto& P:Site::Starts)if(P.A==Gate){
+            double Near=1e9;
+            for(TActorIterator<ARunner> I(GetWorld());I;++I)if(*I!=R&&I->Active)Near=FMath::Min(Near,FVector::Dist(P.At(100),I->GetActorLocation()));
+            Near=FMath::Min(Near,400.);if(Near>Room+1){Room=Near;Place=&P;}
+        }
+        Start=Place->At(100);Face=Place->Turn();
+    }else{
+        const FVector4& C=Corners[Mine];Face=FRotator(0,C.W,0);
+        const int32 n=In[Mine];
+        Start=FVector(C.X,C.Y,114)+Face.RotateVector(FVector(-90.*(n/2),220.*((n+1)/2)*(n%2?1:-1),0));
+        const auto* Map=UWalkMap::Of(this);
+        if(Map&&Map->Ready()&&(Mine||n)){const int32 At=Map->At(Start-FVector(0,0,90),60);if(At>=0)Start=Map->Spot(At)+FVector(0,0,100);}
+    }
+    if(Person&&!Muster.Num()&&Bots)CallCrews(Mine);
+    return true;
+}
+// The other places are filled by the computer: the crew of the first person at once, everybody else within the next seconds.
+void ARelayMode::CallCrews(int32 Ahead){
+    const auto* S=ARaidState::Of(this);if(!S||S->Age()>20)return;
+    for(int32 Man=0;Man<ARaidState::Full;Man++)for(int32 i=0;i<ARaidState::Crews;i++){
+        const int32 Crew=(Ahead+i)%ARaidState::Crews;
+        if(i==0?Man<ARaidState::Full-1:true)Muster.Add(uint8(Crew+1));
+    }
+    Muster.StableSort([Ahead](uint8 A,uint8 B){return (A==Ahead+1)>(B==Ahead+1);});
+    MusterClock=0;
+    // Every crew has its own way of doing this. Two are careful and leave with the first lift, two stay long, one or two come for the others.
+    TArray<float> Kinds={.05f,.2f,.4f,.55f,.8f,.95f};
+    for(int32 i=0;i<ARaidState::Crews;i++){
+        const int32 k=FMath::RandRange(0,Kinds.Num()-1);Plans[i]=FCrewPlan();
+        Plans[i].Temper=Kinds[k];Plans[i].Patience=FMath::Lerp(345.f,930.f,Kinds[k])+FMath::FRandRange(0.f,90.f);Kinds.RemoveAt(k);
+    }
+}
+void ARelayMode::Fill(float D){
+    if(!Muster.Num()||(MusterClock-=D)>0)return;
+    auto* S=ARaidState::Of(this);const int32 Crew=Muster[0];Muster.RemoveAt(0);MusterClock=.22f;
+    int32 In=0;for(TActorIterator<ARunner> I(GetWorld());I;++I)In+=I->Active&&I->CrewId==Crew;
+    if(!S||In>=ARaidState::Full)return;
+    ACourierMind::Send(GetWorld(),Crew,In);
+}
+void ARelayMode::Tick(float D){
+    Super::Tick(D);
+    auto* S=ARaidState::Of(this);
+    int32 All=0,Persons=0;uint8 In[ARaidState::Crews]={},Humans[ARaidState::Crews]={};
+    for(TActorIterator<ARunner> I(GetWorld());I;++I){
+        if(!I->Active)continue;
+        const bool Person=I->Person();All++;Persons+=Person;
+        if(I->CrewId>=1&&I->CrewId<=ARaidState::Crews){In[I->CrewId-1]++;Humans[I->CrewId-1]+=Person;}
+    }
+    // What the crews of the computer remember fades, and they fight differently while a person can see it.
+    const bool Glance=(StageClock-=D)<=0;if(Glance)StageClock=.5f;
+    for(int32 i=0;i<ARaidState::Crews;i++){
+        auto& P=Plans[i];P.Told+=D;P.Away=FMath::Max(0.f,P.Away-D);P.Fight=FMath::Max(0.f,P.Fight-D*.25f);P.Trail=FMath::Max(0.f,P.Trail-D);
+        if(!Glance)continue;
+        P.Stage=false;
+        for(TActorIterator<ARunner> I(GetWorld());I&&!P.Stage;++I)if(I->Active&&I->CrewId==i+1)
+            for(TActorIterator<ARunner> J(GetWorld());J&&!P.Stage;++J)P.Stage=J->Active&&J->Person()&&FVector::DistSquared(I->GetActorLocation(),J->GetActorLocation())<FMath::Square(5500.);
+    }
+    if(S)for(int32 i=0;i<ARaidState::Crews;i++)if(S->Inside[i]!=In[i]||S->People[i]!=Humans[i]){S->Inside[i]=In[i];S->People[i]=Humans[i];S->ForceNetUpdate();}
+    if(Persons){WasActive=true;EmptyTicks=0;Fill(D);if(Bots)Reinforce(D);}
+    // Nobody is watching any more. The building is swept and filled again for the next run.
+    if(!Persons&&(WasActive||All)&&++EmptyTicks>=2){
+        WasActive=false;Muster.Reset();
+        for(TActorIterator<ARunner> I(GetWorld());I;++I)if(!I->Person()&&Cast<ACourierMind>(I->GetController())){auto* C=I->GetController();I->Destroy();C->Destroy();}
+        for(TActorIterator<ASentry> It(GetWorld());It;++It)It->Destroy();
+        for(TActorIterator<ABoxCache> It(GetWorld());It;++It)It->Destroy();
+        if(S){S->Clear();S->ForceNetUpdate();}
+        UE_LOG(LogTemp,Display,TEXT("RAID over"));
+        Populate();
+    }
+}
+ASentry* ARelayMode::Post(const FVector& Floor,float Yaw,int32 Grade,int32 Mind,bool Hollow){
+    const FTransform At(FRotator(0,Yaw,0),Floor+FVector(0,0,Grade==3?167:Grade==2?124:98));
+    auto* B=GetWorld()->SpawnActorDeferred<ASentry>(ASentry::StaticClass(),At,nullptr,nullptr,ESpawnActorCollisionHandlingMethod::AlwaysSpawn);
+    if(!B)return nullptr;
+    B->Grade=Grade;B->Mind=Mind;B->Hollow=Hollow;B->FinishSpawning(At);return B;
+}
+// How far a place is from the next courier on foot, and whether one of them could see somebody appear there.
+static double Lonely(const UWorld* World,const UWalkMap& Map,const FVector& P,bool& Seen){
+    double Near=1e9;Seen=false;
+    for(TActorIterator<ARunner> I(World);I;++I)if(I->Active){
+        Near=FMath::Min(Near,Map.Far(P,I->GetActorLocation()-FVector(0,0,90)));
+        Seen|=!World->LineTraceTestByChannel(I->ViewOrigin(),P+FVector(0,0,120),ECC_Visibility,FCollisionQueryParams(NAME_None,false,*I));
+    }
+    return Near;
+}
+void ARelayMode::Reinforce(float D){
+    const auto* S=ARaidState::Of(this);const auto* Map=UWalkMap::Of(this);
+    if(!Site::Hospital||!S||!S->Running()||!Map||!Map->Ready()||(SendClock-=D)>0)return;
+    static constexpr int32 Many[]={24,26,32,38};static constexpr float Pause[]={14,12,7,5};
+    const int32 Phase=S->Phase();SendClock=Pause[Phase]*FMath::FRandRange(.7f,1.3f);
+    TArray<FVector> Held;for(TActorIterator<ASentry> I(GetWorld());I;++I)if(I->Hull>0)Held.Add(I->Beat.IsZero()?I->GetActorLocation():I->Beat);
+    if(Held.Num()>=Many[Phase])return;
+    // It comes in somewhere out of sight and walks to a post nobody holds any more. Late in the run that is where the people are.
+    const Site::FMark *From=nullptr,*To=nullptr;double Best=-1e9;
+    for(int32 i=0;i<7;i++){
+        const auto& P=Site::Guards[FMath::RandRange(0,int32(UE_ARRAY_COUNT(Site::Guards))-1)];bool Seen;
+        const double L=Lonely(GetWorld(),*Map,P.At(4),Seen);if(Seen||L<2600)continue;
+        const double W=-FMath::Abs(L-4200);if(W>Best){Best=W;From=&P;}
+    }
+    if(!From)return;
+    Best=1e9;
+    for(const auto& P:Site::Guards){
+        if(P.A==3||&P==From)continue;
+        bool Free=true;for(const auto& H:Held)Free&=FVector::Dist(H,P.At(90))>900;
+        if(!Free)continue;
+        bool Seen=false;const double L=FMath::FRandRange(0.f,3000.f)+(Phase>=2?Lonely(GetWorld(),*Map,P.At(4),Seen):FVector::Dist(P.At(),From->At())*.4);
+        if(L<Best){Best=L;To=&P;}
+    }
+    const int32 Grade=FMath::FRand()<(Phase>=2?.12f:.05f)?2:FMath::FRand()<.3f?1:0;
+    const int32 n=Map->At(From->At(4),Grade>=2?90:39);if(n<0)return;
+    if(auto* B=Post(Map->Spot(n),From->Yaw,Grade,FMath::RandRange(0,7),true))if(To)B->Beat=To->At(4);
+}
+// Calling the lift wakes two of them. They come from around a corner, never out of thin air in front of somebody.
+void ARelayMode::Ambush(int32 Way,const FVector& Caller){
+    const auto* Map=UWalkMap::Of(this);if(!Map||!Map->Ready())return;
+    static int32 Beat=0;FRandomStream Dice(++Beat*7919+Way);
+    const FVector Lift=DW::Exit(Way);
+    for(int32 N=1;N<=2;N++){
+        FVector Best;double Score=-1;
+        for(int32 i=0;i<24;i++){
+            FVector P;if(!Map->Stroll(Lift,2600,40,Dice,P))continue;
+            const double L=Map->Far(Lift,P);if(L<1300)continue;
+            bool Seen=false;double Near=1e9;
+            for(TActorIterator<ARunner> I(GetWorld());I;++I)if(I->Active){
+                const FVector Eyes=I->ViewOrigin();Near=FMath::Min(Near,FVector::Dist(Eyes,P));
+                Seen|=!GetWorld()->LineTraceTestByChannel(Eyes,P+FVector(0,0,120),ECC_Visibility,FCollisionQueryParams(NAME_None,false,*I));
+            }
+            if(Near<900)continue;
+            const double S=(Seen?0:4000)-FMath::Abs(L-2000);
+            if(S>Score||Score<0){Score=FMath::Max(S,0.);Best=P;}
+        }
+        if(Score<0)continue;
+        if(auto* B=Post(Best,(Lift-Best).Rotation().Yaw,N==1?0:1,(3+N)%8,true))B->Listen(Caller,9000);
+    }
+}

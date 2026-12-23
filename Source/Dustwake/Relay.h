@@ -8,6 +8,7 @@
 #include "Components/SkeletalMeshComponent.h"
 #include "Studio.h"
 #include "Walk.h"
+#include "Raid.h"
 #include "Relay.generated.h"
 class USoundWaveProcedural;
 class IVoiceCapture;
@@ -70,6 +71,18 @@ public:
     void Tick(float D) override;
     int32 EmptyTicks=0;
     bool WasActive=false;
+    // Raid.cpp: who goes in with whom, through which gate, and the computer couriers that fill the other places.
+    bool Bots=true;
+    TArray<uint8> Muster;                               // crews that still wait for a computer courier, in the order they come in
+    float MusterClock=0,StageClock=0;
+    FCrewPlan Plans[ARaidState::Crews];
+    bool Seat(ARunner* Courier,int32 Wish,int32& Crew,FVector& Start,FRotator& Face);
+    void CallCrews(int32 Ahead);
+    void Fill(float D);
+    void Ambush(int32 Way,const FVector& Caller);       // two guards come for whoever called the lift
+    void Reinforce(float D);                            // the Choir sends new ones for those that fell, more of them as the run gets later
+    float SendClock=12;
+    ASentry* Post(const FVector& Floor,float Yaw,int32 Grade,int32 Mind,bool Hollow);
 };
 
 UCLASS()
@@ -121,6 +134,8 @@ public:
     void Listen(FVector At,float Radius);
     UPROPERTY(Replicated) int32 Grade=0;
     UPROPERTY(Replicated) int32 Mind=0;
+    UPROPERTY(Replicated) bool Hollow=false;                    // sent later: nobody left in there to save, so no flare and no jar
+    FVector Beat=FVector::ZeroVector;                           // the place a hollow one walks to and then guards
     UPROPERTY() TObjectPtr<USkeletalMeshComponent> HostBody;
     UPROPERTY() TArray<TObjectPtr<UAnimSequence>> Strides;
     UPROPERTY() TObjectPtr<UStaticMeshComponent> Cannon;
@@ -221,7 +236,8 @@ public:
     FVector Seen(FVector P) const;
     FVector MuzzleAt() const;
     void PlayVoice(const TArray<uint8>& Buffer);
-    void TakeHit(float Points,ARunner* From);
+    void TakeHit(float Points,AActor* From);
+    TWeakObjectPtr<AActor> HurtBy;                      // whoever hit last. Only the server knows
     void Finish(bool Success);
     UFUNCTION(NetMulticast,Reliable) void RelayCue(int32 Event,FVector Point);
     UFUNCTION(Server,Reliable) void Assist(bool HeldDown);
@@ -246,6 +262,10 @@ public:
     void StartFire();
     void DoInteract();
     int32 LiftHere() const;
+    void Depart();                                      // the lift goes, with everybody of the crew who stands in it
+    bool Person() const;                                // somebody at a keyboard, not the computer. Only the server can tell
+    bool Mine() const;                                  // the courier of whoever sits at this machine
+    UPROPERTY(Replicated) uint8 Alias=0;                // the call sign of a computer courier, 0 for a person
     ABoxCache* Near() const;
     bool Fits(const ABoxCache* C) const;
 
@@ -287,7 +307,8 @@ public:
     UFUNCTION(Server,Unreliable) void Radio(const TArray<uint8>& Data);
     UFUNCTION(Client,Unreliable) void Receive(ARunner* Sender,const TArray<uint8>& Data);
     UFUNCTION() void OnRep_Active();
-    UFUNCTION(Client,Reliable) void Arrive(FVector Start);
+    UFUNCTION(Client,Reliable) void Arrive(FVector Start,float Yaw);
+    UFUNCTION(Client,Reliable) void TurnedAway();         // the doors are shut
     UPROPERTY(ReplicatedUsing=OnRep_Active) bool Active=false;
     UPROPERTY(Replicated) int32 CrewId=0;
     UPROPERTY(Replicated) int32 SuitColor=0;

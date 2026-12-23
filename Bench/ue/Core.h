@@ -141,6 +141,7 @@ struct FDefaultAllocator{}; struct FHeapAllocator{}; template<int N> struct TInl
 enum class EAllowShrinking:uint8{No,Yes,Default=Yes};
 template<class T> struct TLess{bool operator()(const T& A,const T& B)const{return A<B;}};
 template<class T> struct TGreater{bool operator()(const T& A,const T& B)const{return B<A;}};
+template<class E> struct TEnumAsByte{uint8 V=0;TEnumAsByte()=default;TEnumAsByte(E e):V(uint8(e)){}operator E()const{return E(V);}E GetValue()const{return E(V);}};
 template<class T> class TArrayView;
 template<class T,class Allocator=FDefaultAllocator> class TArray{
     // std::vector<bool> has no real elements, so bool gets a box of its own.

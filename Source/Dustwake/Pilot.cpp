@@ -154,7 +154,7 @@ void ARelayPilot::Pick(int32 Item){
     if((Item==0||Item==36)&&R){
         if(R->Active){Page(0);return;}
         Hunt=Item==36&&GetNetMode()==NM_Standalone;
-        if(!R->Active){R->Enter(Profile->Armor,Profile->Pockets,(Profile->Dye&3)|(Deck.Rank<<2)|(Deck.Pack<<4)|((Profile->RushLevel&3)<<6)|((Profile->OxideLevel&3)<<8),Crew,Profile->Story,Hunt);SetControlRotation(FRotator::ZeroRotator);}
+        if(!R->Active){R->Enter(Profile->Armor,Profile->Pockets,(Profile->Dye&3)|(Deck.Rank<<2)|(Deck.Pack<<4)|((Profile->RushLevel&3)<<6)|((Profile->OxideLevel&3)<<8),Crew,Profile->Story,Hunt);}
         R->ThirdPerson=Hunt||!Profile->First;Page(0);return;
     }
     switch(Item){
@@ -176,7 +176,7 @@ void ARelayPilot::Pick(int32 Item){
             break;
         }
         case 49:PreviewField(FieldGroup);return;
-        case 4: Crew=(Crew+1)%3;return;
+        case 4: Crew=(Crew+1)%(ARaidState::Crews+1);return;
         case 5: UKismetSystemLibrary::QuitGame(this,this,EQuitPreference::Quit,false);return;
         case 6: if(R)R->Act(99);return;
         case 7: Profile->Dye=(Profile->Dye+1)%3;break;

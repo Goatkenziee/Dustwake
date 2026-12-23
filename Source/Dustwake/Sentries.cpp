@@ -44,7 +44,7 @@ ASentry::ASentry(){
 }
 void ASentry::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const{
     Super::GetLifetimeReplicatedProps(OutLifetimeProps);
-    DOREPLIFETIME(ASentry,Mind);
+    DOREPLIFETIME(ASentry,Mind);DOREPLIFETIME(ASentry,Hollow);
     DOREPLIFETIME(ASentry,Plume);DOREPLIFETIME(ASentry,Chasing);DOREPLIFETIME(ASentry,TargetPoint);
     DOREPLIFETIME(ASentry,Grade);DOREPLIFETIME(ASentry,Hull);DOREPLIFETIME(ASentry,Charge);DOREPLIFETIME(ASentry,Jam);
     DOREPLIFETIME(ASentry,Mode);DOREPLIFETIME(ASentry,Volley);
@@ -77,12 +77,13 @@ void ASentry::Strike(ARunner* Source,float HowMuch){
         for(TActorIterator<ASentry> It(GetWorld());It;++It)if(*It!=this)It->Listen(Source->GetActorLocation(),4300);
     }
     if(Hull<=0){
-        for(TActorIterator<ADistrict> It(GetWorld());It;++It){It->GreenSignal(GetActorLocation(),Grade==3);break;}
+        if(!Hollow)for(TActorIterator<ADistrict> It(GetWorld());It;++It){It->GreenSignal(GetActorLocation(),Grade==3);break;}
         Source->Kills++;
         Source->Boss|=Grade==3||(Grade==2&&Source->ContractId!=6);
-        Source->Message(FString::Printf(TEXT("Green flare   /   Recover %s"),Reclaim::Identity(Mind)),-1);
+        if(!Hollow)Source->Message(FString::Printf(TEXT("Green flare   /   Recover %s"),Reclaim::Identity(Mind)),-1);
         Charge=Plume=Jam=0;Volley=0;Wave=-1;Chasing=false;Drift=FVector::ZeroVector;
         SetActorEnableCollision(false);ForceNetUpdate();SetLifeSpan(Rig?34.f:3.2f);
+        if(Hollow){if(Grade==3)Source->Value+=175;return;}
         FVector P=GetActorLocation();
         if(Rig){
             // The jar rolls clear of the wreck, toward whoever brought it down.
@@ -149,7 +150,7 @@ void ASentry::Bolt(int32 Points){
     const FVector End=Tip+(TargetPoint-Tip).GetSafeNormal()*FMath::Min(5200.,FVector::Distance(Tip,TargetPoint)+360);
     const bool Block=GetWorld()->SweepSingleByChannel(Contact,Tip,End,FQuat::Identity,ECC_Visibility,FCollisionShape::MakeSphere(12),FCollisionQueryParams(NAME_None,false,this));
     Spark(Tip,Block?Contact.ImpactPoint:End,0);
-    if(ARunner* R=Cast<ARunner>(Contact.GetActor()))if(!R->Dodging())R->TakeHit(Points,nullptr);
+    if(ARunner* R=Cast<ARunner>(Contact.GetActor()))if(!R->Dodging())R->TakeHit(Points,this);
 }
 // The toll travels along the street. Being off the ground, in a roll or behind something solid lets it pass.
 void ASentry::Waves(float D){
@@ -165,7 +166,7 @@ void ASentry::Waves(float D){
         FHitResult Wall;
         const bool Cover=GetWorld()->LineTraceSingleByChannel(Wall,WaveAt,I->GetActorLocation(),ECC_Visibility,FCollisionQueryParams(NAME_None,false,this))&&Wall.GetActor()!=*I;
         if(Over||Cover)continue;
-        I->TakeHit(Grade==3?31:23,nullptr);
+        I->TakeHit(Grade==3?31:23,this);
         const FVector Away=(I->GetActorLocation()-WaveAt).GetSafeNormal2D();
         I->LaunchCharacter(Away*610+FVector(0,0,265),true,true);
     }
@@ -191,7 +192,7 @@ void ASentry::CastJet(float D)
             const FVector Near=FMath::ClosestPointOnSegment(Body,Tip,Finish);
             if(FVector::Dist(Body,Near)>(Queen?131.f:107.f))continue;
             if(GetWorld()->LineTraceTestByChannel(Near,Body,ECC_Visibility,Q))continue;
-            I->TakeHit(Queen?8:5,nullptr);
+            I->TakeHit(Queen?8:5,this);
         }
     }
     if(GetNetMode()!=NM_DedicatedServer&&FlightBeat<=0){
@@ -323,6 +324,7 @@ void ASentry::Move(float D,ARunner* Victim,float Gap)
             // The place has been measured: stand on it properly and call this home.
             Knows=true;const int32 n=Map->At(Here+FVector(0,0,24),Wide);
             if(n>=0&&FVector::Dist2D(Map->Spot(n),Here)<400)Home=Map->Spot(n);
+            if(!Beat.IsZero())Home=Beat;
             Dice.Initialize(GetUniqueID()*7919+Mind);Mark=Home;HasMark=false;Pause=Dice.FRandRange(0.f,3.f);
         }
         const FVector Prey=Victim?Victim->GetActorLocation()-FVector(0,0,90):FVector::ZeroVector;

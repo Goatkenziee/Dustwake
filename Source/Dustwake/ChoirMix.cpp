@@ -30,7 +30,7 @@ void Play(ARelayPilot* Listener,ARunner* Source,int32 Tool,int32 Take,bool Cover
     auto* World=Listener->GetWorld();
     const FVector Ear=Listener->PlayerCameraManager->GetCameraLocation();
     const FVector Right=Listener->PlayerCameraManager->GetCameraRotation().RotateVector(FVector::RightVector);
-    const bool Local=Preview?(Demo==Street||Demo==Kiln||Demo==Archive):Source->IsLocallyControlled();
+    const bool Local=Preview?(Demo==Street||Demo==Kiln||Demo==Archive):Source->Mine();
     const FVector Ahead=Listener->PlayerCameraManager->GetCameraRotation().Vector();
     const FVector DemoRay=(Ahead+Right*(Demo==Horizon?-.43:.42)).GetSafeNormal();
     const FVector From=Preview?Ear+DemoRay*(Demo==Horizon?4800.:Demo==Wall?1210.:0.):Source->GetActorLocation()+FVector(0,0,46);

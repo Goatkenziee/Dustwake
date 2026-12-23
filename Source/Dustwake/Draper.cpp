@@ -87,7 +87,7 @@ void ARunner::Appearance(){
     if(const int Pane=Crew::Slot(Shell[1],TEXT("Visor"));Pane!=INDEX_NONE&&Glass)Shell[1]->SetMaterial(Pane,Glass);
     SignalDrive();
     if(FParse::Param(FCommandLine::Get(),TEXT("DistrictLine")))UE_LOG(LogTemp,Display,TEXT("WORKS draw=%d"),Now);
-    if(Active&&IsLocallyControlled())if(auto* PC=Cast<ARelayPilot>(Controller))PC->PlayLocal(TEXT("DrawWren"),.24f,1.02f-.12f*(Arsenal::Get(Now).Weight-.8f)/.6f);
+    if(Active&&Mine())if(auto* PC=Cast<ARelayPilot>(Controller))PC->PlayLocal(TEXT("DrawWren"),.24f,1.02f-.12f*(Arsenal::Get(Now).Weight-.8f)/.6f);
 }
 float ARunner::LoadSpan() const{return Arsenal::Get(GunId()).Load;}
 float ARunner::LoadPhase() const{return Reload>0?FMath::Clamp(1.f-Reload/LoadSpan(),0.f,1.f):0.f;}
@@ -159,6 +159,6 @@ FVector ARunner::Seen(FVector P) const{
 FVector ARunner::MuzzleAt() const{
     const FVector Tip(Barrel(),0,Arsenal::Bore);
     if(Held&&Held->IsVisible())return Held->GetComponentTransform().TransformPosition(Tip);
-    if(IsLocallyControlled()&&ViewGear&&ViewGear->IsVisible())return Seen(ViewGear->GetComponentTransform().TransformPosition(Tip));
+    if(Mine()&&ViewGear&&ViewGear->IsVisible())return Seen(ViewGear->GetComponentTransform().TransformPosition(Tip));
     return GetActorLocation()+GetActorRotation().RotateVector({88,17,43});
 }

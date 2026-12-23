@@ -4,6 +4,8 @@
 #include "Reclaim.h"
 #include "ChoirMix.h"
 #include "WrenTrack.h"
+#include "Site.h"
+#include "Mind.h"
 #include "Animation/AnimSequence.h"
 #include "Materials/Material.h"
 #include "Camera/CameraTypes.h"
@@ -23,7 +25,7 @@ ARunner::ARunner(const FObjectInitializer& Init):Super(Init.SetDefaultSubobjectC
     GetCharacterMovement()->JumpZVelocity=660;
     GetCharacterMovement()->GravityScale=1.38;
     GetCharacterMovement()->SetCrouchedHalfHeight(60.f);
-    GetCharacterMovement()->MaxStepHeight=37.f;
+    GetCharacterMovement()->MaxStepHeight=38.f;                  // the same as in Walk.cpp
     GetCharacterMovement()->bUseSeparateBrakingFriction=true;
     GetCharacterMovement()->BrakingFriction=3.6f;
     GetCharacterMovement()->BrakingFrictionFactor=1.f;
@@ -36,6 +38,7 @@ void ARunner::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeP
     Super::GetLifetimeReplicatedProps(OutLifetimeProps);
     DOREPLIFETIME(ARunner,Active);
     DOREPLIFETIME(ARunner,CrewId);
+    DOREPLIFETIME(ARunner,Alias);
     DOREPLIFETIME(ARunner,Fading);
     DOREPLIFETIME(ARunner,Recovery);
     DOREPLIFETIME(ARunner,Buffer);
@@ -357,7 +360,7 @@ void ARunner::Tick(float D){
         if(DrawingLine!=Feel.LineParts[0]->IsVisible())
             for(auto& Part:Feel.LineParts)if(Part.IsValid())Part->SetVisibility(DrawingLine);
         if(DrawingLine){
-            const FVector Start=IsLocallyControlled()&&!Feel.BodyShown?
+            const FVector Start=Mine()&&!Feel.BodyShown?
                 Seen(ViewGear->GetComponentTransform().TransformPosition(Feel.Left.GetLocation())):GetMesh()->GetSocketLocation(TEXT("hand_l"));
             FVector End=ReelGoal-FVector(0,0,95);
             for(int i=0;i<3;i++)if(!Site::Hospital&&FVector::Dist2D(End,Airwave::Towers[i])<18)End=Airwave::Towers[i]+FVector(20,-97,154);
@@ -454,7 +457,7 @@ void ARunner::Tick(float D){
     if(Held){
         Appearance();
         if(Timmy())SignalDrive();
-        if(!IsLocallyControlled()){
+        if(!Mine()){
             GetMesh()->SetVisibility(Active,false);
             Held->SetVisibility(Active&&!Fading,true);ViewGear->SetVisibility(false,true);Arms->SetVisibility(false);
         }
@@ -507,7 +510,10 @@ void ARunner::Tick(float D){
     }
     if(Lift>0){
         if(!LiftHere()){Lift=0;Message(TEXT("Lift cancelled   /   Return to the circle"),1);}
-        else if((Lift-=D)<=0)Finish(true);
+        else if((Lift-=D)<=0)Depart();
+    }else if(CrewId&&LiftHere())for(TActorIterator<ARunner> I(GetWorld());I;++I)if(*I!=this&&I->Active&&I->CrewId==CrewId&&I->Lift>0&&I->LiftHere()==LiftHere()){
+        // One of the crew has called it already: stand in the circle and it takes you along.
+        Lift=I->Lift;Message(TEXT("Inbound   /   Hold position"),-1);break;
     }
 }
 
@@ -518,18 +524,27 @@ void ARunner::OnRep_Active(){
     if(!Active){if(Beacon){BeaconTime=0;Beacon->SetVisibility(false,true);WarningLight->SetIntensity(0);}Move->StopMovementImmediately();Move->DisableMovement();}
     else if(Move->MovementMode==MOVE_None)Move->SetMovementMode(MOVE_Walking);
 }
-void ARunner::Arrive_Implementation(FVector Start){
+void ARunner::TurnedAway_Implementation(){if(auto* PC=Cast<ARelayPilot>(GetController())){PC->Page(1);PC->Notice=TEXT("THE DOORS ARE SHUT");PC->NoticeTime=4;}}
+bool ARunner::Person() const{return Cast<APlayerController>(GetController())!=nullptr;}
+bool ARunner::Mine() const{return Person()&&IsLocallyControlled();}
+void ARunner::Arrive_Implementation(FVector Start,float Yaw){
+    if(auto* PC=Cast<ARelayPilot>(GetController()))PC->SetControlRotation(FRotator(0,Yaw,0));
     if(HasAuthority())return;
     GetCharacterMovement()->StopMovementImmediately();
-    SetActorLocationAndRotation(Start,FRotator::ZeroRotator,false,nullptr,ETeleportType::TeleportPhysics);
+    SetActorLocationAndRotation(Start,FRotator(0,Yaw,0),false,nullptr,ETeleportType::TeleportPhysics);
     SetActorEnableCollision(true);
     GetCharacterMovement()->SetMovementMode(MOVE_Walking);
 }
 void ARunner::Enter_Implementation(int32 Suit,int32 Pack,int32 Color,int32 Crew,int32 Task,bool HotDrop){
     if(Active)return;
+    FVector Start(-10400,0,114);FRotator Face=FRotator::ZeroRotator;int32 Team=FMath::Clamp(Crew,0,2);
+    const bool Script=FParse::Param(FCommandLine::Get(),TEXT("DustwakeTest"));
+    // Who goes in with whom, and through which gate. The scripted tests bring their own places.
+    auto* Mode=GetWorld()->GetAuthGameMode<ARelayMode>();
+    if(!Script&&Mode&&!Mode->Seat(this,Crew,Team,Start,Face)){TurnedAway();return;}
     BreakLink();Fading=0;Recovery=0;Spent=false;Invulnerable=0;Buffer=22;
     Maximum=100+FMath::Clamp(Suit,0,3)*20;Hp=Maximum;
-    Capacity=6+2*FMath::Clamp(Pack,0,3);CrewId=FMath::Clamp(Crew,0,2);
+    Capacity=6+2*FMath::Clamp(Pack,0,3);CrewId=Team;
     SuitColor=FMath::Clamp(Color&3,0,2)+((Color&16)?3:0);ContractId=FMath::Clamp(Task,0,5);
     Calibre=(Color>>6)&15;Kit=Stations=Carried=0;JumpQueue=ReelSpan=ReelTime=ReelCooldown=0;CableOut=HookReady=false;
     Rounds[4]=Airwave::Capacity(1,Calibre&3);Rounds[5]=Airwave::Capacity(2,Calibre>>2);
@@ -537,7 +552,8 @@ void ARunner::Enter_Implementation(int32 Suit,int32 Pack,int32 Color,int32 Crew,
     ChargeHits=8*((Color>>2)&3);RelayDrive=false;Signature=true;
     Kills=Cargo=Value=Called=0;Tool=3;WrenHeat=0;Inspect=0;Checking=false;RecentShot=0;DrawPulse=.32f;
     FastRun=Aiming=Archive=Boss=false;Lift=Heal=Reload=Pulse=Scan=WeaponReady=0;
-    Stamina=100;Skid=SlideReady=LastSkid=SlideBlend=0;Rise=SidePull=Kick=KickSpeed=StrafeLoad=StrafeSpeed=LastLateral=Brace=AimEase=0;TimeLeft=360;Packs=2;
+    Stamina=100;Skid=SlideReady=LastSkid=SlideBlend=0;Rise=SidePull=Kick=KickSpeed=StrafeLoad=StrafeSpeed=LastLateral=Brace=AimEase=0;Packs=2;
+    const auto* State=ARaidState::Of(this);TimeLeft=Site::Hospital&&State&&State->Running()?State->Left():360;
     for(int i=0;i<4;i++){Rounds[i]=DW::MaxMag(i);Stock[i]=Rounds[i]*6;}
     Magazine=Rounds[Tool];Reserve=Stock[Tool];
     int Occupied=0;
@@ -547,16 +563,15 @@ void ARunner::Enter_Implementation(int32 Suit,int32 Pack,int32 Color,int32 Crew,
     Feel.AirClock=0;Feel.Gust=0;Feel.Set=Feel.Air=Feel.Walking=false;Feel.FootAge=1;Feel.Energy=Feel.ClipTime=Feel.ClipSeat=Feel.ReloadAge=Feel.Load=0;
     Feel.Attaching=false;Feel.Velocity=FVector::ZeroVector;
     FastRun=false;UnCrouch();NextWren=0;BurstLeft=0;Feel.Climb=Feel.Hold=0;
-    FVector Start(-10400,0,114);
     if(HotDrop&&GetNetMode()==NM_Standalone){
-        ContractId=6;Start=FVector(3850,-120,114);
+        ContractId=6;Start=FVector(3850,-120,114);Face=FRotator::ZeroRotator;
         Message(TEXT("Bellmother    /    Dodge across the fire line"),-1);
     }
-    if(Occupied)Start.Y=440*((Occupied+1)/2)*(Occupied%2?1:-1);
+    if(Script&&Occupied)Start.Y=440*((Occupied+1)/2)*(Occupied%2?1:-1);
     GetCharacterMovement()->StopMovementImmediately();
-    TeleportTo(Start,FRotator::ZeroRotator);
+    TeleportTo(Start,Face);if(Controller)Controller->SetControlRotation(Face);
     SetActorEnableCollision(true);GetCharacterMovement()->SetMovementMode(MOVE_Walking);
-    Active=true;OnRep_Active();ForceNetUpdate();Arrive(GetActorLocation());
+    Active=true;OnRep_Active();ForceNetUpdate();Arrive(GetActorLocation(),Face.Yaw);
     UE_LOG(LogTemp,Display,TEXT("DUSTWAKE entered, active couriers %d"),Occupied+1);
 }
 void ARunner::MovementFlags_Implementation(bool Fast,bool Focus){
@@ -565,6 +580,7 @@ void ARunner::MovementFlags_Implementation(bool Fast,bool Focus){
 }
 void ARunner::SendNoise(float Radius){
     for(TActorIterator<ASentry> It(GetWorld());It;++It)It->Listen(GetActorLocation(),Radius);
+    for(TActorIterator<ACourierMind> It(GetWorld());It;++It)It->Hear(GetActorLocation(),Radius,this);
 }
 bool ARunner::MetGoal()const{
     switch(ContractId){case 0:return Carried||Cargo>=3;case 1:return Kills>=4;case 2:return Value>=350;case 6:case 3:return Boss;case 4:return Archive;default:return Cargo>=5&&Kills>=5;}
@@ -573,18 +589,34 @@ void ARunner::Finish(bool Won){
     if(!Active)return;
     BreakLink();Fading=Recovery=0;Active=false;Lift=0;GetCharacterMovement()->DisableMovement();SetActorEnableCollision(false);
     Debrief(Won,Value,Cargo,Kills,Won&&MetGoal(),Airwave::Count(Stations),Carried);ForceNetUpdate();
+    if(auto* State=ARaidState::Of(this);State&&Won&&State->Home.IsValidIndex(CrewId-1))State->Home[CrewId-1]++;
     UE_LOG(LogTemp,Display,TEXT("DUSTWAKE result %d cargo %d"),Won,Cargo);
 }
-void ARunner::TakeHit(float Points,ARunner* From){
-    if(!Active||!HasAuthority()||Fading>0||Invulnerable>0)return;
-    if(From&&From->CrewId!=0&&From->CrewId==CrewId)return;
+void ARunner::Depart(){
+    TArray<ARunner*> All;const int32 N=LiftHere();
+    for(TActorIterator<ARunner> I(GetWorld());I;++I)if(I->Active&&(*I==this||(CrewId&&I->CrewId==CrewId&&I->LiftHere()==N)))All.Add(*I);
+    for(auto* R:All)R->Finish(true);                    // on their feet or carried
+}
+void ARunner::TakeHit(float Points,AActor* By){
+    if(!Active||!HasAuthority()||Invulnerable>0)return;
+    auto* From=Cast<ARunner>(By);
+    if(From&&From!=this&&From->CrewId!=0&&From->CrewId==CrewId)return;
+    // Where no person can see it the computer's crews hurt each other less, or the place would be empty before anybody meets them.
+    if(Alias)if(auto* Mode=GetWorld()->GetAuthGameMode<ARelayMode>())if(!Mode->Plans[FMath::Clamp(CrewId-1,0,ARaidState::Crews-1)].Stage)Points*=.35f;
     int Loss=FMath::Max(0,FMath::RoundToInt(Points));
     if(!Loss)return;
+    if(By)HurtBy=By;
+    if(Fading>0){
+        // Somebody who lies on the ground can be finished off, but it takes a moment and makes noise.
+        if(!From)return;
+        BreakLink();Fading=FMath::Max(.01f,Fading-Loss*.16f);ForceNetUpdate();return;
+    }
     if(Buffer>0){
         const int Pad=FMath::Min(Buffer,Loss);Buffer-=Pad;Loss-=Pad;
         if(!Buffer)RelayCue(0,GetActorLocation());
     }
     Hp=FMath::Max(0,Hp-Loss);Message(TEXT(""),4);
+    if(auto* Mind=Cast<ACourierMind>(GetController()))Mind->Hurt(By);
     if(Helper.IsValid()||Helping.IsValid())BreakLink();
     if(!Hp){
         Tumble=Skid=0;
@@ -623,7 +655,8 @@ void ARunner::Message_Implementation(const FString& Text,int32 CueId){
     }
 }
 int32 ARunner::LiftHere()const{
-    for(int i:{1,2})if(DW::Flat(this,DW::Exit(i))<521)return i;
+    // The chapel hangs over the first lift, so height counts too.
+    for(int i:{1,2})if(DW::Flat(this,DW::Exit(i))<521&&(!Site::Hospital||FMath::Abs(GetActorLocation().Z-DW::Exit(i).Z-94)<250))return i;
     return 0;
 }
 // People and the archive weigh nothing. Everything else needs a place in the pack.
@@ -639,9 +672,12 @@ ABoxCache* ARunner::Near()const{
 }
 void ARunner::ActivateLift(){
     int N=LiftHere();if(!N||Lift>0)return;
+    auto* State=ARaidState::Of(this);auto* Mode=GetWorld()->GetAuthGameMode<ARelayMode>();
+    if(State&&!State->Open(N)){const int32 T=FMath::CeilToInt32(State->OpensIn(N));Message(FString::Printf(TEXT("No power yet   /   %d:%02d"),T/60,T%60),1);return;}
     Lift=10;Message(TEXT("Inbound   /   Hold position"),5);SendNoise(5100);
     if(!(Called&(1<<N))){
         Called|=1<<N;
+        if(Site::Hospital){if(Mode)Mode->Ambush(N,GetActorLocation());return;}
         for(int S:{-1,1}){
             FVector At=DW::Exit(N)+FVector(S*1420.,N==1?-600.:830.,294);
             auto* B=GetWorld()->SpawnActor<ASentry>(At,FRotator::ZeroRotator);
@@ -769,11 +805,11 @@ void ARunner::Discharge(FRotator Facing,bool Shoulder,bool OnLeft){
     FVector Origin=Eye;
     // Use the camera to choose a focus point, then trace from the courier against cover.
     if(Shoulder){
-        const float ShoulderFocus=IsLocallyControlled()?AimEase:(Aiming?1.f:0.f);
+        const float ShoulderFocus=Mine()?AimEase:(Aiming?1.f:0.f);
         FVector Desired=Eye+Facing.RotateVector(ShoulderOffset(OnLeft,ShoulderFocus,FMath::Max(HipDip,SlideBlend*.77f)));
         FHitResult H;Origin=GetWorld()->SweepSingleByChannel(H,Eye,Desired,FQuat::Identity,ECC_Camera,FCollisionShape::MakeSphere(14),Q)?H.Location:Desired;
     }
-    if(IsLocallyControlled()&&Feel.CameraActive&&FVector::DistSquared(Feel.ShotEye,Eye)<FMath::Square(430.)){
+    if(Mine()&&Feel.CameraActive&&FVector::DistSquared(Feel.ShotEye,Eye)<FMath::Square(430.)){
         // Resolve crosshair from the rendered shoulder even during V. The
         // gameplay ray below still has to clear cover from the player.
         FHitResult Block;

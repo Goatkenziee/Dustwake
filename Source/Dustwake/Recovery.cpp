@@ -66,7 +66,7 @@ void ARunner::Shatter(FVector Point,float Size){
 }
 void ARunner::RelayCue_Implementation(int32 Event,FVector Point){
     if(GetNetMode()==NM_DedicatedServer)return;
-    const bool Local=IsLocallyControlled();
+    const bool Local=Mine();
     const bool StudioBreak=Event==0&&ChoirMix::FieldCue(this,Point,218,1950,.71f);
     const FString Name=Event==0?FString(TEXT("Fracture"))+FString::FromInt(FMath::RandRange(0,2)):Event==1?TEXT("Redline"):TEXT("Restart");
     if(Local){

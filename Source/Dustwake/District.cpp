@@ -17,10 +17,13 @@ ARelayMode::ARelayMode(){
     DefaultPawnClass=ARunner::StaticClass();
     PlayerControllerClass=ARelayPilot::StaticClass();
     HUDClass=ARelayHUD::StaticClass();
+    GameStateClass=ARaidState::StaticClass();
     PrimaryActorTick.bCanEverTick=true;
 }
 void ARelayMode::InitGame(const FString& L,const FString& O,FString& Error){
     Super::InitGame(L,O,Error);
+    // The scripted tests measure one courier alone. A host can also ask for a raid without the computer.
+    Bots=!FParse::Param(FCommandLine::Get(),TEXT("DustwakeTest"))&&UGameplayStatics::GetIntOption(O,TEXT("Bots"),1)!=0;
     if(Site::Hospital){for(const auto& P:Site::Starts)GetWorld()->SpawnActor<APlayerStart>(P.At(112),P.Turn());return;}
     for(int i=0;i<8;i++)GetWorld()->SpawnActor<APlayerStart>(FVector(-10400,0,(float)i*2+112)+FVector(0,((i+1)/2)*(i%2?1:-1)*175,0),FRotator::ZeroRotator);
 }
@@ -28,18 +31,6 @@ void ARelayMode::BeginPlay(){
     Super::BeginPlay();
     GetWorld()->SpawnActor<ADistrict>();
     Populate();
-}
-void ARelayMode::Tick(float D){
-    Super::Tick(D);
-    bool Busy=false;
-    for(TActorIterator<ARunner> It(GetWorld());It;++It)Busy|=It->Active;
-    if(Busy){WasActive=true;EmptyTicks=0;}
-    if(!Busy&&WasActive&&++EmptyTicks>=2){
-        WasActive=false;
-        for(TActorIterator<ASentry> It(GetWorld());It;++It)It->Destroy();
-        for(TActorIterator<ABoxCache> It(GetWorld());It;++It)It->Destroy();
-        Populate();
-    }
 }
 // Saint Cecilia: the generator says where things may lie and who stands guard. Three places in four hold something, and the good ones always do.
 void ARelayMode::Furnish(){

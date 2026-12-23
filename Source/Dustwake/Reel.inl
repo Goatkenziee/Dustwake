@@ -90,11 +90,11 @@ void ARunner::ReelTick(float D){
         ChoirMix::FieldCue(this,GetActorLocation(),CableOut?407:386,1550,CableOut?.57f:.35f);
         DW::At(this,CableOut?TEXT("DrawWren"):TEXT("Seat0"),GetActorLocation(),.33f,CableOut?1.32f:.78f);
     }
-    if(IsLocallyControlled()&&(CheckLine-=D)<=0){
+    if(Mine()&&(CheckLine-=D)<=0){
         CheckLine=.075f;
         HookReady=!Fading&&!Skid&&!IsRolling()&&!bIsCrouched&&!Heal&&Stamina>=18&&ReelTime<=0&&ReelCooldown<=0&&PickPoint(true,HookSpot);
     }
-    if(ReelTime<=0||ReelSpan<=0||(!HasAuthority()&&!IsLocallyControlled()))return;
+    if(ReelTime<=0||ReelSpan<=0||(!HasAuthority()&&!Mine()))return;
     auto* Move=GetCharacterMovement();
     Move->StopMovementImmediately();
     FHitResult Block;

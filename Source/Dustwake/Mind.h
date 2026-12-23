@@ -1,0 +1,58 @@
+#pragma once
+#include "CoreMinimal.h"
+#include "GameFramework/Controller.h"
+#include "Walk.h"
+#include "Mind.generated.h"
+class ARunner;
+class ASentry;
+class ABoxCache;
+class ARelayMode;
+// A computer courier. It sits in an ordinary courier and presses the same buttons a player has, and the server treats it the same way.
+// It only knows what its eyes and ears tell it, it needs a moment to react, its hands shake, and it wants what everybody in there wants:
+// fill the pack and get out. In a crew with a person it follows, covers and picks people up. In its own crew it decides for itself.
+UCLASS()
+class ACourierMind : public AController
+{
+    GENERATED_BODY()
+public:
+    ACourierMind();
+    void Tick(float D) override;
+    static ACourierMind* Send(UWorld* World,int32 Crew,int32 Place);
+    static const TCHAR* Name(int32 Alias);
+    void Hear(const FVector& At,float Radius,const ARunner* Who);
+    void Hurt(const AActor* By);
+
+    enum EJob : uint8 {Idle,Follow,Search,Fight,Cover,Mend,Rescue,Leave,Down};
+    struct FSight {
+        TWeakObjectPtr<AActor> Who;
+        FVector At=FVector::ZeroVector,Speed=FVector::ZeroVector;
+        float Known=0,Gone=0;bool Clear=false;              // Known reaches one when it is sure what it sees. Gone: seconds since it last saw it
+    };
+    EJob Job=Idle;
+    int32 Place=0;                                          // its number in the crew
+    float Skill=.5f,Nerve=.5f;                              // how steady the hands are, and how much it likes trouble
+    TArray<FSight> Seen;
+    TWeakObjectPtr<AActor> Foe;
+    TWeakObjectPtr<ABoxCache> Loot;
+    TWeakObjectPtr<ARunner> Friend;
+    FTrail Trail;
+    FRandomStream Dice;
+    FVector Goal=FVector::ZeroVector,Watch=FVector::ZeroVector,Noise=FVector::ZeroVector;
+    float Pace=0;                                           // 0 stand, .6 walk, 1 jog, 2 run
+    const FSight* Eye(const AActor* Who) const;
+private:
+    float Next=0,Since=0,React=0,Settle=1,Rest=0,Side=1,SideClock=0,Hiding=0,Curious=0,Opening=0,Roam=0,Stuck=0,Quiet=9,DodgeClock=0,Phase=0,Pain=99,Rested=0;
+    int32 Rounds=5,LastMag=0;
+    bool Fast=false,Sights=false,Holding=false,OnStage=true,Crowd=false;
+    TArray<TWeakObjectPtr<ABoxCache>> Barred;               // things it could not get to
+    void Look(ARunner* R,float D);
+    void Think(ARunner* R,ARelayMode* Mode,const UWalkMap& Map,float D);
+    void Move(ARunner* R,ARelayMode* Mode,const UWalkMap& Map,float D);
+    void Aim(ARunner* R,float D);
+    void Shoot(ARunner* R,float D);
+    void Pick(ARunner* R,ARelayMode* Mode,const UWalkMap& Map);
+    bool Hide(ARunner* R,const UWalkMap& Map);
+    bool Blocked(const FVector& A,const FVector& B,const AActor* Self,const AActor* Other) const;
+    int32 Burst(double Range);
+    static FVector Heart(const AActor* A);
+};

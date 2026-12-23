@@ -1,0 +1,57 @@
+// A whole raid with nobody at the keyboard: one person stands at the gate and cannot die, five crews of computer couriers play for themselves.
+// The numbers say whether the place is alive: how many get out, how many fall and to whom, how much is carried away, who stands around stuck.
+#include "stage.h"
+#include "Raid.h"
+#include "Mind.h"
+using namespace Stage;
+static void Soak(bool Hospital,int Seed,double Length){
+    Raid R(NM_ListenServer,Hospital,TEXT("?Bots=1"));FMath::RandInit(Seed);
+    R.Until(60,[&]{auto* M=UWalkMap::Of(R.Mode);return M&&M->Ready();});
+    R.Join(true);auto* P=R.Man(0);P->Enter(0,0,0,0,0,false);P->Maximum=P->Hp=2000000000;R.Run(6);
+    auto* S=ARaidState::Of(R.Mode);const auto* Map=UWalkMap::Of(R.Mode);
+    struct Track{FVector At,Was;double Still=0,Longest=0,Walked=0,Off=0;int Crew=0,Cargo=0,Kills=0,Downs=0,Life=-1;bool Down=false;double Out=-1;int Hp=0;ACourierMind::EJob Job;double Jobs[9]={};FVector StuckAt;ACourierMind::EJob StuckIn=ACourierMind::Idle;};
+    std::map<ARunner*,Track> All;for(auto* M:R.Find<ARunner>())if(M->Active&&M!=P){auto& T=All[M];T.At=T.Was=M->GetActorLocation();T.Crew=M->CrewId;}
+    const size_t Guards=R.Find<ASentry>().size();
+    int Out=0,Lost=0,Cargo=0,ByMen=0,ByGuards=0;double Clock=0,Wall=Bench::Edge?0:0;
+    const auto Begin=std::chrono::steady_clock::now();
+    std::string Trace;
+    for(double t=0;t<Length;t+=1){
+        R.Run(1,.05);Clock+=1;P->TimeLeft=1e6;P->Hp=P->Maximum;
+        int In=0;
+        for(auto& [M,T]:All){
+            if(T.Out>=0)continue;
+            if(M->Dead_||!M->Active){T.Out=Clock;const bool Won=M->Lift<=0&&!M->Dead_&&T.Hp>0&&M->LiftHere();(Won?Out:Lost)++;if(Won){Cargo+=T.Cargo;}
+                Trace+=Text("%4.0f crew %d %s with %d things, stood still %.0f s at most\n",Clock,T.Crew,Won?"got out":"LOST",T.Cargo,T.Longest);continue;}
+            In++;
+            const int Life=M->Hp+M->Buffer;if(T.Life>Life)(Cast<ARunner>(M->HurtBy.Get())?ByMen:ByGuards)+=T.Life-Life;T.Life=Life;
+            const FVector A=M->GetActorLocation();const double L=FVector::Dist2D(A,T.At);T.Walked+=L;T.At=A;
+            auto* Mind=Cast<ACourierMind>(M->GetController());if(Mind){T.Jobs[Mind->Job]+=1;}
+            const bool Wants=Mind&&Mind->Pace>0&&M->Fading<=0;
+            if(Wants&&FVector::Dist2D(A,T.Was)<60){T.Still+=1;if(T.Still==9){
+                const FVector F=A-FVector(0,0,M->GetCapsuleComponent()->GetScaledCapsuleHalfHeight()-2);const int32 n=Map->At(F);
+                Trace+=Text("     STUCK %s feet %.0f %.0f %.0f map %.0f %.0f %.0f gap %.0f goal %.0f %.0f %.0f way %d/%d",M->GetName().Len()?"":"",F.X,F.Y,F.Z,n<0?0:Map->Spot(n).X,n<0?0:Map->Spot(n).Y,n<0?0:Map->Spot(n).Z,n<0?0:Map->Gap(n),Mind->Trail.Goal.X,Mind->Trail.Goal.Y,Mind->Trail.Goal.Z,Mind->Trail.Next,Mind->Trail.Way.Num());
+                if(Mind->Trail.Next<Mind->Trail.Way.Num()){const FVector W=Mind->Trail.Way[Mind->Trail.Next];Trace+=Text(" next %.0f %.0f %.0f",W.X,W.Y,W.Z);}
+                Trace+=" free";for(int q=0;q<8;q++){FHitResult H;const FVector Dir(FMath::Cos(q*PI/4),FMath::Sin(q*PI/4),0);const bool B=R.W->SweepSingleByObjectType(H,A+FVector(0,0,24),A+FVector(0,0,24)+Dir*150,FQuat::Identity,FCollisionObjectQueryParams(ECC_WorldStatic),FCollisionShape::MakeCapsule(34,70),FCollisionQueryParams(NAME_None,false,M));Trace+=Text(" %.0f",B?H.Distance:150);}
+                Trace+=Text(" speed %.0f job %d pace %.1f lost %d\n",M->GetVelocity().Size2D(),Mind->Job,Mind->Pace,Mind->Trail.Lost);}if(T.Still>T.Longest){T.Longest=T.Still;T.StuckAt=A;T.StuckIn=Mind->Job;}}else{T.Still=0;T.Was=A;}
+            if(Map->At(A-FVector(0,0,M->GetCapsuleComponent()->GetScaledCapsuleHalfHeight()-6))<0)T.Off+=1;
+            if(M->Fading>0&&!T.Down){T.Downs++;T.Down=true;Trace+=Text("%4.0f crew %d down, %s\n",Clock,T.Crew,Cast<ARunner>(M->HurtBy.Get())?"courier":M->HurtBy.IsValid()?"guard":"?");}else if(M->Fading<=0&&T.Down){T.Down=false;Trace+=Text("%4.0f crew %d on their feet again\n",Clock,T.Crew);}
+            T.Cargo=M->Cargo;T.Hp=M->Hp;
+        }
+        if(int(t)%60==59){int G=0;for(auto* E:R.Find<ASentry>())G+=E->Hull>0;Trace+=Text("---- %2.0f min: %d inside, %d out, %d lost, %d guards of %zu, %zu boxes, damage by couriers %d by guards %d\n",Clock/60,In,Out,Lost,G,Guards,R.Find<ABoxCache>().size(),ByMen,ByGuards);}
+        if(!In)break;
+    }
+    const double Took=std::chrono::duration<double>(std::chrono::steady_clock::now()-Begin).count();
+    double Walk=0,Worst=0,Off=0,Jobs[9]={},Sum=0;
+    for(auto& [M,T]:All){Walk+=T.Walked/100;Off+=T.Off;if(T.Longest>8)Trace+=Text("stuck %.0f s at %.0f %.0f %.0f doing %d\n",T.Longest,T.StuckAt.X,T.StuckAt.Y,T.StuckAt.Z,T.StuckIn);Worst=std::max(Worst,T.Longest);for(int i=0;i<9;i++){Jobs[i]+=T.Jobs[i];Sum+=T.Jobs[i];}}
+    int Dead=0;for(auto* E:R.Find<ASentry>())Dead+=E->Hull<=0;
+    std::string J;const char* Names[]={"idle","follow","search","fight","cover","mend","rescue","leave","down"};for(int i=0;i<9;i++)J+=Text(" %s %.0f%%",Names[i],100*Jobs[i]/std::max(1.,Sum));
+    std::printf("%s",Trace.c_str());
+    Note=Text("%d out with %d things, %d lost, longest stuck %.0f s, off the map %.0f s, %.0f m each,%s, %.0f s played in %.0f",Out,Cargo,Lost,Worst,Off,Walk/std::max<size_t>(1,All.size()),J.c_str(),Clock,Took);
+    EXPECT(Worst<12);
+}
+TEST(soak_hospital_a){Soak(true,1,420);}
+TEST(soak_hospital_b){Soak(true,2,420);}
+TEST(soak_street_a){Soak(false,1,300);}
+TEST(soak_street_b){Soak(false,2,300);}
+TEST(soak_hospital_c){Soak(true,3,420);}
+TEST(soak_hospital_d){Soak(true,4,420);}
