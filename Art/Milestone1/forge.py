@@ -95,15 +95,16 @@ BUILT = []
 
 def masters(p):
     """M_Forge for everything solid, M_ForgeGlass for the glass in it. Built once, and again when the code of a shader has changed."""
-    code = [HERE / 'Shaders' / 'forge.hlsl', HERE / 'Shaders' / 'forge_glass.hlsl', HERE / 'forge.py']
     if not BUILT:
+        lit = light_pictures()
+        code = [HERE / 'Shaders' / 'forge.hlsl', HERE / 'Shaders' / 'forge_glass.hlsl', HERE / 'forge.py', HERE / 'materials.py'] + ([HERE / 'Shaders' / f'{k}.hlsl' for k in ('light', 'light_here', 'light_give')] + [BASE / 'Saved/World/light/out/rooms.json'] if lit else [])
         fresh = newer(code, f'{ROOT}/M_Forge') or newer(code, f'{ROOT}/M_ForgeGlass')
-        BUILT.extend(build(p) if fresh else (load(f'{ROOT}/M_Forge'), load(f'{ROOT}/M_ForgeGlass')))
+        BUILT.extend(build(p, lit) if fresh else (load(f'{ROOT}/M_Forge'), load(f'{ROOT}/M_ForgeGlass')))
         made(code, f'{ROOT}/M_Forge', f'{ROOT}/M_ForgeGlass')
     return BUILT
 
 
-def build(p):
+def build(p, lit):
     g = Graph('M_Forge')
     uv = g.node('TextureCoordinate')
     c, n = sample(g, 'Colour', p['C'], COLOUR, uv), sample(g, 'Normal', p['N'], BUMP, uv)
@@ -112,7 +113,10 @@ def build(p):
                               'Core': g.vector('Core', (1., .4, .07)), 'Dye': g.vector('Dye', (1., 1., 1.)), 'Power': g.scalar('Power', 0.), 'Heat': g.scalar('Heat', 0.)}, 3,
                [('Fuel', 3), ('Rough', 1), ('Metal', 1), ('Occ', 1)])
     for pin, prop in (('return', 'COLOR'), ('Fuel', 'GLOW'), ('Rough', 'ROUGH'), ('Metal', 'METAL'), ('Occ', 'OCC')):
-        g.out(k, pin, prop)
+        if prop != 'GLOW' or not lit:
+            g.out(k, pin, prop)
+    if lit:
+        g.out(*g.daylight(True, (k, 'return'), g.world((n, 'RGB')), (k, 'Rough'), (k, 'Metal'), (k, 'Occ'), glow=(k, 'Fuel'), dark=.28), 'GLOW')
     g.out(n, 'RGB', 'NORMAL')
     solid = g.finish('SKELETAL_MESH', 'INSTANCED_STATIC_MESHES')
     g = Graph('M_ForgeGlass', blend_mode=u.BlendMode.BLEND_TRANSLUCENT, two_sided=True, translucency_lighting_mode=getattr(LIT, 'TLM_SURFACE_PER_PIXEL_LIGHTING', LIT.TLM_VOLUMETRIC_NON_DIRECTIONAL))

@@ -48,6 +48,8 @@ def main():
     g.out(n, 'return', 'COLOR')
     for a, b in (('NormalW', 'NORMAL'), ('Rough', 'ROUGH'), ('Metal', 'METAL'), ('Occ', 'OCC')):
         g.out(n, a, b)
+    if light_pictures():
+        g.out(*g.daylight(True, (n, 'return'), (n, 'NormalW'), (n, 'Rough'), (n, 'Metal'), (n, 'Occ'), dark=0.), 'GLOW')
     suit = g.finish('SKELETAL_MESH', 'INSTANCED_STATIC_MESHES')
     for k, (tex, tint, under, tarn, grain, kind, fin) in SUITS.items():
         look = {'Tint': tint, 'Under': under, 'Tarnish': tarn, 'Grain': grain, 'Kind': kind, 'Finish': fin}
