@@ -45,7 +45,7 @@ FTally Count(size_t From){
     }
     return C;
 }
-void Keep(const char* Name,size_t From){std::filesystem::create_directories("Saved/Bench/reach");std::ofstream F(std::string("Saved/Bench/reach/")+Name+".log");for(size_t i=From;i<Bench::Logs.size();i++){const std::string L=Bench::Narrow(Bench::Logs[i]);if(!L.rfind("SHOT ",0))F<<L<<"\n";}}
+void Keep(const char* Name,size_t From){std::filesystem::create_directories("Saved/Bench/reach");std::string File(Name);for(char& c:File)if(c==' ')c='_';std::ofstream F("Saved/Bench/reach/"+File+".log");for(size_t i=From;i<Bench::Logs.size();i++){const std::string L=Bench::Narrow(Bench::Logs[i]);if(!L.rfind("SHOT ",0))F<<L<<"\n";}}
 // One pull of the trigger, over the sights, through the keys a person presses.
 void Shoot(Flat& L,double Far,bool Head){
     L.M->Magazine=L.M->MagSize();L.M->WrenHeat=0;for(int k=0;k<200&&(FMath::Abs(L.M->Rise)+FMath::Abs(L.M->SidePull)+L.M->Feel.Climb>.004||L.M->WeaponReady>0||L.M->BurstLeft>0||L.M->RecentShot>0);k++)L.Tick();
@@ -55,9 +55,8 @@ void Shoot(Flat& L,double Far,bool Head){
 }
 // T1. One person alone. Ten rounds at the chest and ten at the head, at 10, 50, 100 and 200 metres. Beyond the end of its reach a gun does nothing at all, on purpose.
 static void Alone(std::initializer_list<int> Guns,const char* File,bool Behind=false){
-    const size_t All=Bench::Logs.size();
     for(int g:Guns){
-        Flat L(g);L.M->ThirdPerson=Behind;if(Behind)L.R.Run(1.2);L.R.Press(L.P,EKeys::RightMouseButton);L.R.Run(1.);std::string Line=Text("T1%s %-8s",Behind?" shoulder":"",Names_[g]);
+        Flat L(g);const size_t All=0;L.M->ThirdPerson=Behind;if(Behind)L.R.Run(1.2);L.R.Press(L.P,EKeys::RightMouseButton);L.R.Run(1.);std::string Line=Text("T1%s %-8s",Behind?" shoulder":"",Names_[g]);
         for(double Far:{10.,50.,100.,200.}){
             L.Post(Far);int Hits[2]={},Top=0;double Took=0;const bool In=Far*100<Arsenal::Fall(g).End;
             // Ten at the chest as the gun shoots. Ten at the head with the scatter taken out: at two hundred metres that alone is wider than a head, and this asks about the aim and the reach.
@@ -65,9 +64,8 @@ static void Alone(std::initializer_list<int> Guns,const char* File,bool Behind=f
             Line+=Text(" | %3.0f m: chest %2d/10 head %2d/10, %5.1f",Far,Hits[0],Hits[1],Took/20);
             if(In){EXPECT(Hits[0]==10);EXPECT(Hits[1]==10);EXPECT(Top==10);}else{EXPECT(Hits[0]+Hits[1]==0);}
         }
-        std::printf("%s\n",Line.c_str());
+        std::printf("%s\n",Line.c_str());Keep((std::string(File)+"_"+Names_[g]).c_str(),All);
     }
-    Keep(File,All);
 }
 TEST(reach_t1_alone_a){Alone({3,4,5},"T1a");}
 TEST(reach_t1_alone_b){Alone({0,2,6},"T1b");}
@@ -101,9 +99,8 @@ struct Wire{
     }
 };
 void Line(const char* Name,double Rtt,double Go,double Mine,std::initializer_list<int> Guns,std::string& Note){
-    const size_t All=Bench::Logs.size();
     for(int g:Guns){
-        Wire W(Rtt,g);W.Go=Go;W.Mine=Mine;std::string Out=Text("%s %-8s",Name,Names_[g]);
+        Wire W(Rtt,g);const size_t All=0;W.Go=Go;W.Mine=Mine;std::string Out=Text("%s %-8s",Name,Names_[g]);
         for(double Far:{10.,50.,100.,200.}){
             if(Far*100>Arsenal::Fall(g).End)continue;
             W.Far=Far;for(int k=0;k<40;k++)W.Tick();int Hits[2]={};std::string Why;
@@ -113,9 +110,9 @@ void Line(const char* Name,double Rtt,double Go,double Mine,std::initializer_lis
             }
             Out+=Text(" | %3.0f m: chest %2d/10 head %2d/10",Far,Hits[0],Hits[1]);EXPECT(Hits[0]==10);EXPECT(Hits[1]==10);if(!Why.empty())Out+=" "+Why;
         }
-        std::printf("%s\n",Out.c_str());
+        std::printf("%s\n",Out.c_str());std::string File(Name);while(File.back()==' ')File.pop_back();Keep((File+"_"+Names_[g]).c_str(),All);
     }
-    Keep(Name,All);Note="a server and two people on other computers";
+    Note="a server and two people on other computers";
 }
 }
 TEST(reach_t2_two_clients){Line("T2 server ",0,0,0,{3,0,2},Note);}
