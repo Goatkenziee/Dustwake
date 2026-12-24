@@ -3,6 +3,7 @@
 #include "Chain.h"
 #include "Relay.h"
 #include "Arsenal.h"
+#include "Physic.h"
 #include "Haul.h"
 #include "Works.h"
 #include "Palette.h"
@@ -218,7 +219,6 @@ bool Move(ARunner* Who,EMove What,float Force){
         case Holster:H->Any(Lower,&P,T(.9f));H->Any(Gear,&P,T(.9f,1,.06f));H->Any(Rattle,&P,T(.5f,.92f,.16f));break;
         case Gasp:H->Any(Foundry::Breath,&P,T(1.15f,.90f));H->Any(Foundry::Breath,&P,T(.95f,.95f,.55f));break;
         case Thud:H->Any(HitCloth,&P,T(.9f,.70f));H->Any(Gear,&P,T(1.2f,.85f,.03f));H->Any(Rattle,&P,T(.9f,.85f,.06f));if(Force>.8f)H->Any(Foundry::Breath,&P,T(.8f,.88f,.18f));break;
-        case Heal:H->Any(Loot,&P,T(1.f));H->Any(Scuff,&P,T(.7f,1,.32f));H->Any(Foundry::Breath,&P,T(.6f,1,.8f));break;
     }
     return true;
 }
@@ -227,8 +227,47 @@ bool Relay(ARunner* Who,int32 Event,const FVector& At){
     const bool Own=Mine(Who);const FVector* P=Own?nullptr:&At;const float G=Own?.8f:1.3f;
     if(Event==0){H->Any(HitSheet,P,FTone(.75f*G,1500,.72f).From(Who));H->Any(HitGlass,P,FTone(.8f*G,1500,.8f,.02f).From(Who));H->Any(HitMachine,P,FTone(.7f*G,1500,.7f).From(Who));}
     else if(Event==1){H->Any(Hurt,P,FTone(1.1f*G,1500,.88f).From(Who));H->Any(Foundry::Land,P,FTone(1.1f*G,1200,.8f,.32f).From(Who));H->Any(Rattle,P,FTone(1.2f*G,1000,.8f,.38f).From(Who));}
-    else{H->Any(Foundry::Breath,P,FTone(1.2f*G,900,1.04f).From(Who));H->Any(Gear,P,FTone(1.2f*G,900,1).From(Who));H->Any(Scuff,P,FTone(1.f*G,900,1,.2f).From(Who));}
+    else if(Event==3){H->Any(MedPull,P,FTone(1.f*G,900).From(Who));H->Any(Foundry::Breath,P,FTone(1.f*G,900,.86f,.18f).From(Who));}
+    else{
+        // The spike: the blow, the heart that has to, and a breath like somebody who comes up from under water.
+        if(Event==4){H->Any(SpikeHit,P,FTone(1.1f*G,1800).From(Who));H->Any(Hurt,P,FTone(.55f*G,1300,1.12f,.03f).From(Who));H->Any(Foundry::Breath,P,FTone(1.7f*G,1100,1.10f,.34f).From(Who));}
+        const float Late=Event==4?.75f:0.f;H->Any(Foundry::Breath,P,FTone(1.2f*G,900,1.04f,Late).From(Who));H->Any(Gear,P,FTone(1.2f*G,900,1,Late).From(Who));H->Any(Scuff,P,FTone(1.f*G,900,1,.2f+Late).From(Who));
+    }
     return true;
+}
+bool Tend(ARunner* Who,int32 Gesture){
+    auto* H=Of(Who);if(!H)return false;
+    const bool Own=Mine(Who);const FVector At=Who->GetActorLocation()+FVector(0,0,24);const FVector* P=Own?nullptr:&At;const float G=Own?.60f:Kin(H,Who)?1.1f:1.8f;
+    auto T=[&](float Gain,float Pitch=1,float Later=0){return FTone(Gain*G,Own?520.f:900.f,Pitch*Vary(.04f),Later).From(Who,true);};
+    switch(Gesture){
+        case Physic::Open:H->Any(MedOpen,P,T(1.f));break;
+        case Physic::Tear:H->Any(MedTear,P,T(1.f));break;
+        case Physic::Turn:H->Any(MedWrap,P,T(1.15f));break;
+        case Physic::Pull:H->Any(MedPull,P,T(1.05f));H->Any(Foundry::Breath,P,T(.45f,.94f,.12f));break;
+        case Physic::Cap:H->Any(StimCap,P,T(.9f));break;
+        case Physic::Jab:H->Any(StimJab,P,T(1.1f));H->Any(Foundry::Breath,P,T(1.f,1.16f,.13f));break;
+        case Physic::Ball:H->Any(SprayBall,P,T(1.f));break;
+        case Physic::Push:H->Any(CellIn,P,T(1.1f));break;
+        default:return false;
+    }
+    return true;
+}
+void Keep(ARunner* Who,int32 What,uint32& Id,bool On,float Pitch){
+    auto* H=On||Id?Of(Who):nullptr;if(!H){Id=0;return;}
+    if(!On){if(Id)H->End(Id,What==1?.35f:.07f);Id=0;return;}
+    const bool Own=Mine(Who);const FVector At=Who->GetActorLocation()+FVector(0,0,24);const FVector* P=Own?nullptr:&At;static constexpr float Near[]={.62f,.42f,.75f},Yours[]={1.2f,.95f,1.35f},Reach[]={980,560,1500};
+    const float G=(Own?Near:Yours)[What];
+    // The coil only once. If somebody lets go of it, it dies.
+    if(!Id||(What!=2&&!H->Runs(Id))){FTone T(G,Reach[What],Pitch);T.Loop=What!=2;T.In=What==1?.4f:.05f;Id=H->Play((What==0?SprayRun:What==1?CellHum:SpikeWhine).First,P,T.From(Who));return;}
+    if(!Own)H->Move(Id,At);
+    if(What==1)H->Set(Id,G,Pitch);
+}
+void Hiss(AActor* Who,const FVector& At,uint32& Id,bool On){
+    auto* H=On||Id?Of(Who):nullptr;if(!H){Id=0;return;}
+    if(!On){if(Id)H->End(Id,.5f);Id=0;return;}
+    if(H->Runs(Id)){H->Move(Id,At);return;}
+    if(!Id)H->Any(FlareStrike,&At,FTone(1.1f,3200).From(Who));
+    FTone T(1.f,2400);T.Loop=true;T.In=.5f;Id=H->Play(FlareBurn.First,&At,T.From(Who));
 }
 bool Chain(ARunner* Who,EChain What,const FVector& At){
     auto* H=Of(Who);if(!H)return false;
@@ -248,7 +287,8 @@ bool Chain(ARunner* Who,EChain What,const FVector& At){
 }
 bool Flare(AActor* Who,const FVector& At,bool Sky,bool Distress,bool Boss){
     auto* H=Of(Who);if(!H)return false;
-    if(!Sky){H->Any(TorchStart,&At,FTone(1.1f,2600,1.5f).From(Who));H->Any(Whizz,&At,FTone(2.f,2600,.55f,.05f).From(Who));}
+    if(!Sky&&Distress)H->Any(Whizz,&At,FTone(2.f,2600,.55f,.05f).From(Who));         // the star brings its own hiss, Ember.h
+    else if(!Sky){H->Any(TorchStart,&At,FTone(1.1f,2600,1.5f).From(Who));H->Any(Whizz,&At,FTone(2.f,2600,.55f,.05f).From(Who));}
     else{H->Any(Distress?FarShot:GreenHit,&At,FTone(Distress?1.4f:.6f,7000,Boss?.7f:.86f));H->Any(HitGlass,&At,FTone(.5f,5000,.7f,.04f));}
     return true;
 }
@@ -275,6 +315,7 @@ bool Note(ARunner* Who,int32 Cue,float Later){
         case 12:Say(HitGlass,FTone(.62f,900,.96f,.01f,FTone::Own));Say(HitSheet,FTone(.45f,900,1.1f,.014f,FTone::Own));Say(BellStep,FTone(.72f,900,.80f,.01f,FTone::Own));break;
         case 13:Say(HitTick,FTone(.72f,900,1.24f*Vary(.03f),.01f,FTone::Own));Say(HitGlass,FTone(.20f,900,1.5f*Vary(.07f),.012f,FTone::Own));break;
         case 14:Say(HitTick,FTone(.95f,900,.94f*Vary(.03f),.01f,FTone::Own));Say(HitCloth,FTone(.45f,900,.80f*Vary(.05f),.012f,FTone::Own));break;
+        case 18:Say(FluoroPop,FTone(.34f,900,.62f));Say(HitGlass,FTone(.16f,900,.7f,.02f));break;       // the cell in my plate goes out
         case 17:Say(WeakBell,FTone(.34f,900,1.22f,.016f,FTone::Own));break;
         // And on my own chest: the plate takes it, the plate goes.
         case 15:Say(HitSheet,FTone(.42f*Vary(.12f),900,.88f*Vary(.06f)));Say(HitGlass,FTone(.22f,900,.78f*Vary(.05f),.008f));break;

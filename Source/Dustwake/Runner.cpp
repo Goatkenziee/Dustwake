@@ -1,4 +1,5 @@
 #include "Crew.h"
+#include "Ember.h"
 #include "Chain.h"
 #include "Carry.h"
 #include "Foundry.h"
@@ -55,7 +56,7 @@ void ARunner::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeP
     DOREPLIFETIME(ARunner,Alias);
     DOREPLIFETIME(ARunner,SaidReady);
     DOREPLIFETIME(ARunner,Fading);
-    DOREPLIFETIME(ARunner,Recovery);
+    DOREPLIFETIME(ARunner,Recovery);DOREPLIFETIME(ARunner,Rescue);
     DOREPLIFETIME(ARunner,Buffer);DOREPLIFETIME(ARunner,Coat);
     DOREPLIFETIME(ARunner,Spent);
     DOREPLIFETIME(ARunner,SuitColor);
@@ -568,7 +569,7 @@ void ARunner::OnRep_Active(){
     SetActorEnableCollision(Active);
     auto* Move=GetCharacterMovement();
     if(Move->IsComponentTickEnabled()!=Active)Move->SetComponentTickEnabled(Active);
-    if(!Active){if(Beacon){BeaconTime=0;Beacon->SetVisibility(false,true);WarningLight->SetIntensity(0);}Move->StopMovementImmediately();Move->DisableMovement();}
+    if(!Active){if(Beacon){BeaconTime=0;Beacon->Quench();}Move->StopMovementImmediately();Move->DisableMovement();}
     else if(Move->MovementMode==MOVE_None)Move->SetMovementMode(MOVE_Walking);
 }
 void ARunner::TurnedAway_Implementation(){if(auto* PC=Cast<ARelayPilot>(GetController())){PC->Page(1);PC->Notice=TEXT("The doors are shut.");PC->NoticeTime=4;}}

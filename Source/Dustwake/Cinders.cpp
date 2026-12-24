@@ -128,6 +128,15 @@ void ADistrict::Emit(FVector A,FVector B,int Effect,int Surface)
         LightAt(B-Way*14,DW::C(Gone?0xFF8A34:0x7FE6FF),Gone?42000.f:15000.f,Gone?420.f:240.f,Gone?.1f:.05f);
         return;
     }
+    if(Effect==14){
+        // A flare that burns: a red star, smoke with its light in it, grey smoke above that, sparks that fall. Surface 1 hangs in the sky and is larger.
+        if(Cinders.Num()>400)return;const float L=Surface?2.3f:1.f;
+        Add(A,FVector(0,0,10),.10f,FMath::FRandRange(12.f,18.f)*L,7);
+        Add(A+FVector(0,0,5*L),FMath::VRand()*14+FVector(0,0,FMath::FRandRange(55.f,95.f)*L),.42f,9.f*L,7);
+        if(FMath::RandBool())Add(A+FVector(0,0,12*L),FMath::VRand()*18+FVector(8,0,FMath::FRandRange(60.f,105.f)),FMath::FRandRange(1.3f,2.1f),17.f*L,8);
+        for(int k=0;k<2;k++)Add(A,(FMath::VRand()+FVector(0,0,.9))*FMath::FRandRange(60.f,240.f),FMath::FRandRange(.25f,.8f),FMath::FRandRange(.3f,.75f),k?4:2);
+        return;
+    }
     if(Effect==13){
         // Behind the heel of somebody who slides: dust, chips, on iron a few sparks, snow in snow. The surface is Ear::EFloor.
         const bool Iron=Surface==3||Surface==4,Snow=Surface==5;const FVector Back=Ray*.35;

@@ -8412,6 +8412,381 @@
      "source": "https://opengameart.org/sites/default/files/bicycle_sounds.zip \u2192 rotating_bicycle_bell-1.wav"
     }
    ]
+  },
+  "fabric-rustling": {
+   "repo": "opengameart-sound-effect-9",
+   "license": "CC0-1.0",
+   "page": "https://opengameart.org/content/fabric-rustling",
+   "files": [
+    {
+     "path": "fabric-rustling/rustling.ogg",
+     "bytes": 337262,
+     "sha256": "897c0937041afdf3581427b80a7546f99d219d0008e12ff5500c2afdfa4b7a1e",
+     "source": "https://opengameart.org/sites/default/files/rustling.ogg"
+    }
+   ]
+  },
+  "flare-ignition": {
+   "repo": "opengameart-sound-effect-12",
+   "license": "CC0-1.0",
+   "page": "https://opengameart.org/content/flare-ignition",
+   "files": [
+    {
+     "path": "flare-ignition/ignition.flac",
+     "bytes": 236884,
+     "sha256": "bd8281bcee65bc705755fd36bdf40d04fadddd474f52fd481233523e178b4ea1",
+     "source": "https://opengameart.org/sites/default/files/ignition.flac"
+    }
+   ]
+  },
+  "compressed-gas-leak-sfx": {
+   "repo": "opengameart-sound-effect-3",
+   "license": "CC0-1.0",
+   "page": "https://opengameart.org/content/compressed-gas-leak-sfx",
+   "files": [
+    {
+     "path": "compressed-gas-leak-sfx/compressed_gas_leak/Compressed Gas Leak/Compressed Gas Leak.aup3",
+     "bytes": 6094848,
+     "sha256": "d30871c993a0c253bd1ed79bac3d7b557a59c0df250fd79e3575d98a5257696b",
+     "source": "https://opengameart.org/sites/default/files/compressed_gas_leak.zip \u2192 Compressed Gas Leak/Compressed Gas Leak.aup3"
+    },
+    {
+     "path": "compressed-gas-leak-sfx/compressed_gas_leak/Compressed Gas Leak/Compressed Gas Leak.ogg",
+     "bytes": 25674,
+     "sha256": "a57a2afb823a8cd764ea6df98d119d86725a3da5523ff217744ab6794e0b8f4b",
+     "source": "https://opengameart.org/sites/default/files/compressed_gas_leak.zip \u2192 Compressed Gas Leak/Compressed Gas Leak.ogg"
+    },
+    {
+     "path": "compressed-gas-leak-sfx/compressed_gas_leak_0.ogg",
+     "bytes": 25674,
+     "sha256": "a57a2afb823a8cd764ea6df98d119d86725a3da5523ff217744ab6794e0b8f4b",
+     "source": "https://opengameart.org/sites/default/files/compressed_gas_leak_0.ogg"
+    }
+   ]
+  },
+  "chips-bag-sounds": {
+   "repo": "opengameart-sound-effect",
+   "license": "CC0-1.0",
+   "page": "https://opengameart.org/content/chips-bag-sounds",
+   "files": [
+    {
+     "path": "chips-bag-sounds/digging1_0.wav",
+     "bytes": 506098,
+     "sha256": "ea25b5de0dd60fc3a22e98bdd63542135d2ee1a3f0355e7c1c910c8ff2b30585",
+     "source": "https://opengameart.org/sites/default/files/digging1_0.wav"
+    },
+    {
+     "path": "chips-bag-sounds/digging2_0.wav",
+     "bytes": 504050,
+     "sha256": "a1d6557cc9bf4a5a484acc4eb068dea66dd0f2c14e32cd8572280a409693ee1b",
+     "source": "https://opengameart.org/sites/default/files/digging2_0.wav"
+    },
+    {
+     "path": "chips-bag-sounds/grabbing1_0.wav",
+     "bytes": 151794,
+     "sha256": "959c7f9f3ae58e8f513b516a668efa72d0cf5d13d9566078ec762ffa52be9a28",
+     "source": "https://opengameart.org/sites/default/files/grabbing1_0.wav"
+    },
+    {
+     "path": "chips-bag-sounds/grabbing2_0.wav",
+     "bytes": 223474,
+     "sha256": "dfa2f2215d6e029bd950a9882999aa0f111c1a724c226d409d27e23d72802ab8",
+     "source": "https://opengameart.org/sites/default/files/grabbing2_0.wav"
+    },
+    {
+     "path": "chips-bag-sounds/grabbing3_0.wav",
+     "bytes": 178418,
+     "sha256": "c656cec3e5ba6ce0a4226a0f97bc557090d6295ae5baeb332d0bb0e1cdf5fa01",
+     "source": "https://opengameart.org/sites/default/files/grabbing3_0.wav"
+    },
+    {
+     "path": "chips-bag-sounds/opening_0.wav",
+     "bytes": 364786,
+     "sha256": "1f025222696c14ee4879521d6237bc99e286f1f98d36ada65bc255c75944f254",
+     "source": "https://opengameart.org/sites/default/files/opening_0.wav"
+    }
+   ]
+  },
+  "various-paper-sound-effects": {
+   "repo": "opengameart-sound-effect-9",
+   "license": "CC0-1.0",
+   "page": "https://opengameart.org/content/various-paper-sound-effects",
+   "files": [
+    {
+     "path": "various-paper-sound-effects/paper_crushed_-_1.mp3",
+     "bytes": 28158,
+     "sha256": "f43b208fada1e29e086dc3b9df8d1208dea7d5b0a0496a755d793c2f620b7de2",
+     "source": "https://opengameart.org/sites/default/files/paper_crushed_-_1.mp3"
+    },
+    {
+     "path": "various-paper-sound-effects/paper_crushed_-_2.mp3",
+     "bytes": 20330,
+     "sha256": "0c1e7b561932d69abf569833f831e6095f85520faa884d495f7c1a465a3a1c0b",
+     "source": "https://opengameart.org/sites/default/files/paper_crushed_-_2.mp3"
+    },
+    {
+     "path": "various-paper-sound-effects/paper_ripped_-_1.mp3",
+     "bytes": 11978,
+     "sha256": "e282eb21412fb78d6f31ba88fae52a94b23cc9e75e5531b59a1e0cef4358d728",
+     "source": "https://opengameart.org/sites/default/files/paper_ripped_-_1.mp3"
+    },
+    {
+     "path": "various-paper-sound-effects/paper_sound_-_1.mp3",
+     "bytes": 12292,
+     "sha256": "f62e6cab41a9c0a8c67b5752c95e80e6adc681110d579ada982627909be1773d",
+     "source": "https://opengameart.org/sites/default/files/paper_sound_-_1.mp3"
+    },
+    {
+     "path": "various-paper-sound-effects/paper_sound_-_2.mp3",
+     "bytes": 12811,
+     "sha256": "6e81a68cfe8283f7e0ebfae637f15c1a2de4b9e4a306d0da2338663c6d5d7196",
+     "source": "https://opengameart.org/sites/default/files/paper_sound_-_2.mp3"
+    },
+    {
+     "path": "various-paper-sound-effects/paper_sound_-_3.mp3",
+     "bytes": 15212,
+     "sha256": "20dae9f0684f732015e74a01bda408fe516a9b7a1214d187ef8c956eb5c64a3d",
+     "source": "https://opengameart.org/sites/default/files/paper_sound_-_3.mp3"
+    },
+    {
+     "path": "various-paper-sound-effects/paper_sound_-_4.mp3",
+     "bytes": 53511,
+     "sha256": "69f65b053e6b96b1ffe065637f20e5dce990de3ce600fe6fb837d73243f76d41",
+     "source": "https://opengameart.org/sites/default/files/paper_sound_-_4.mp3"
+    },
+    {
+     "path": "various-paper-sound-effects/sounds_6/MP3/Paper Crushed - 1.mp3",
+     "bytes": 28158,
+     "sha256": "f43b208fada1e29e086dc3b9df8d1208dea7d5b0a0496a755d793c2f620b7de2",
+     "source": "https://opengameart.org/sites/default/files/sounds_6.zip \u2192 MP3/Paper Crushed - 1.mp3"
+    },
+    {
+     "path": "various-paper-sound-effects/sounds_6/MP3/Paper Crushed - 2.mp3",
+     "bytes": 20330,
+     "sha256": "0c1e7b561932d69abf569833f831e6095f85520faa884d495f7c1a465a3a1c0b",
+     "source": "https://opengameart.org/sites/default/files/sounds_6.zip \u2192 MP3/Paper Crushed - 2.mp3"
+    },
+    {
+     "path": "various-paper-sound-effects/sounds_6/MP3/Paper Ripped - 1.mp3",
+     "bytes": 11978,
+     "sha256": "e282eb21412fb78d6f31ba88fae52a94b23cc9e75e5531b59a1e0cef4358d728",
+     "source": "https://opengameart.org/sites/default/files/sounds_6.zip \u2192 MP3/Paper Ripped - 1.mp3"
+    },
+    {
+     "path": "various-paper-sound-effects/sounds_6/MP3/Paper Sound - 1.mp3",
+     "bytes": 12292,
+     "sha256": "f62e6cab41a9c0a8c67b5752c95e80e6adc681110d579ada982627909be1773d",
+     "source": "https://opengameart.org/sites/default/files/sounds_6.zip \u2192 MP3/Paper Sound - 1.mp3"
+    },
+    {
+     "path": "various-paper-sound-effects/sounds_6/MP3/Paper Sound - 2.mp3",
+     "bytes": 12811,
+     "sha256": "6e81a68cfe8283f7e0ebfae637f15c1a2de4b9e4a306d0da2338663c6d5d7196",
+     "source": "https://opengameart.org/sites/default/files/sounds_6.zip \u2192 MP3/Paper Sound - 2.mp3"
+    },
+    {
+     "path": "various-paper-sound-effects/sounds_6/MP3/Paper Sound - 3.mp3",
+     "bytes": 15212,
+     "sha256": "20dae9f0684f732015e74a01bda408fe516a9b7a1214d187ef8c956eb5c64a3d",
+     "source": "https://opengameart.org/sites/default/files/sounds_6.zip \u2192 MP3/Paper Sound - 3.mp3"
+    },
+    {
+     "path": "various-paper-sound-effects/sounds_6/MP3/Paper Sound - 4.mp3",
+     "bytes": 53511,
+     "sha256": "69f65b053e6b96b1ffe065637f20e5dce990de3ce600fe6fb837d73243f76d41",
+     "source": "https://opengameart.org/sites/default/files/sounds_6.zip \u2192 MP3/Paper Sound - 4.mp3"
+    },
+    {
+     "path": "various-paper-sound-effects/sounds_6/WAV/Paper Crushed - 1.wav",
+     "bytes": 202934,
+     "sha256": "744102e4ba8e178d55edcb9d5b4bff18d2480f282aa24abd4f0683dc24aa81d2",
+     "source": "https://opengameart.org/sites/default/files/sounds_6.zip \u2192 WAV/Paper Crushed - 1.wav"
+    },
+    {
+     "path": "various-paper-sound-effects/sounds_6/WAV/Paper Crushed - 2.wav",
+     "bytes": 123062,
+     "sha256": "2e9c9fd45abffbad091dca44ea5219a9d0dd9c55db5535ff1c65c0a1b03afb6e",
+     "source": "https://opengameart.org/sites/default/files/sounds_6.zip \u2192 WAV/Paper Crushed - 2.wav"
+    },
+    {
+     "path": "various-paper-sound-effects/sounds_6/WAV/Paper Ripped - 1.wav",
+     "bytes": 88246,
+     "sha256": "79e862887ae205d2bfcf6ceea42faebae0115380c152b140b0427e36c845bc3e",
+     "source": "https://opengameart.org/sites/default/files/sounds_6.zip \u2192 WAV/Paper Ripped - 1.wav"
+    },
+    {
+     "path": "various-paper-sound-effects/sounds_6/WAV/Paper Sound - 1.wav",
+     "bytes": 86198,
+     "sha256": "d04ac578637259182dc4c9e03664217d9c80c0da90d5784563dbe43bd6a264cc",
+     "source": "https://opengameart.org/sites/default/files/sounds_6.zip \u2192 WAV/Paper Sound - 1.wav"
+    },
+    {
+     "path": "various-paper-sound-effects/sounds_6/WAV/Paper Sound - 2.wav",
+     "bytes": 96438,
+     "sha256": "7b670c269c463c308c8808a7d3bad5116fbd7a55c7e26d0b9064627f4c576b03",
+     "source": "https://opengameart.org/sites/default/files/sounds_6.zip \u2192 WAV/Paper Sound - 2.wav"
+    },
+    {
+     "path": "various-paper-sound-effects/sounds_6/WAV/Paper Sound - 3.wav",
+     "bytes": 123062,
+     "sha256": "31c6a512b42ac3420b701ea7b4b4644f0f901794f944584d9e99372df6958623",
+     "source": "https://opengameart.org/sites/default/files/sounds_6.zip \u2192 WAV/Paper Sound - 3.wav"
+    },
+    {
+     "path": "various-paper-sound-effects/sounds_6/WAV/Paper Sound - 4.wav",
+     "bytes": 456886,
+     "sha256": "6736e9e27f1cf4799bc3dc04b0584ce3581fee6441b13cc6f6bc085d438bfc10",
+     "source": "https://opengameart.org/sites/default/files/sounds_6.zip \u2192 WAV/Paper Sound - 4.wav"
+    }
+   ]
+  },
+  "glass-bottle-open-close": {
+   "repo": "opengameart-sound-effect-3",
+   "license": "CC0-1.0",
+   "page": "https://opengameart.org/content/glass-bottle-open-close",
+   "files": [
+    {
+     "path": "glass-bottle-open-close/glass_bottle_close.mp3",
+     "bytes": 9054,
+     "sha256": "662dde97f54101e0f3e9b302e35e02d74dde98a935bc788648197729adf3b19f",
+     "source": "https://opengameart.org/sites/default/files/glass_bottle_close.mp3"
+    },
+    {
+     "path": "glass-bottle-open-close/glass_bottle_open_0.mp3",
+     "bytes": 9324,
+     "sha256": "a147f30f209169155f895e9b11f3da57ad1a5d789804b8773327b1d428fe0cb2",
+     "source": "https://opengameart.org/sites/default/files/glass_bottle_open_0.mp3"
+    }
+   ]
+  },
+  "heartbeat-single-sound": {
+   "repo": "opengameart-sound-effect-12",
+   "license": "CC0-1.0",
+   "page": "https://opengameart.org/content/heartbeat-single-sound",
+   "files": [
+    {
+     "path": "heartbeat-single-sound/heartbeat.mp3_.flac",
+     "bytes": 68646,
+     "sha256": "7fe0850daa5c92c6a204fbb0a719ee8f8d2979e3416033d796abd6e30f3c118a",
+     "source": "https://opengameart.org/sites/default/files/heartbeat.mp3_.flac"
+    }
+   ]
+  },
+  "swishes-sound-pack": {
+   "repo": "opengameart-sound-effect-12",
+   "license": "CC0-1.0",
+   "page": "https://opengameart.org/content/swishes-sound-pack",
+   "files": [
+    {
+     "path": "swishes-sound-pack/swishes/swishes/swish-1.wav",
+     "bytes": 34138,
+     "sha256": "9a15c881345c1ce1c39cc31f52f081c8c4dc81fa41111e0079400f39d3ba0e45",
+     "source": "https://opengameart.org/sites/default/files/swishes.zip \u2192 swishes/swish-1.wav"
+    },
+    {
+     "path": "swishes-sound-pack/swishes/swishes/swish-10.wav",
+     "bytes": 33862,
+     "sha256": "4f7381a76f280d3f36f962ac3f44f16f77eec44797f30715d063c81ea3859024",
+     "source": "https://opengameart.org/sites/default/files/swishes.zip \u2192 swishes/swish-10.wav"
+    },
+    {
+     "path": "swishes-sound-pack/swishes/swishes/swish-11.wav",
+     "bytes": 28346,
+     "sha256": "9e81d548d8215fbb36f7a41b5771d4b52c2fd02fbb9b5ff9a4c65118fd88ee4d",
+     "source": "https://opengameart.org/sites/default/files/swishes.zip \u2192 swishes/swish-11.wav"
+    },
+    {
+     "path": "swishes-sound-pack/swishes/swishes/swish-12.wav",
+     "bytes": 20892,
+     "sha256": "0513a86d428d9ed8601e93b8554580a5932c6c1a82d39d81a8f48883f1807a67",
+     "source": "https://opengameart.org/sites/default/files/swishes.zip \u2192 swishes/swish-12.wav"
+    },
+    {
+     "path": "swishes-sound-pack/swishes/swishes/swish-13.wav",
+     "bytes": 19516,
+     "sha256": "698230ba3fe05a68c18d68cd6b3a07fb98e6c1198bb1a4238592ee9912c02c77",
+     "source": "https://opengameart.org/sites/default/files/swishes.zip \u2192 swishes/swish-13.wav"
+    },
+    {
+     "path": "swishes-sound-pack/swishes/swishes/swish-2.wav",
+     "bytes": 26136,
+     "sha256": "1ce7752cce3d43f16fc222ad7f7ffb69d9a5fc01e64b93d205765fc37b8e9b0d",
+     "source": "https://opengameart.org/sites/default/files/swishes.zip \u2192 swishes/swish-2.wav"
+    },
+    {
+     "path": "swishes-sound-pack/swishes/swishes/swish-3.wav",
+     "bytes": 39390,
+     "sha256": "55b100e2c67fa43dad8510e31e85bbd51a68d5ce84a6e0259e21e19030083e24",
+     "source": "https://opengameart.org/sites/default/files/swishes.zip \u2192 swishes/swish-3.wav"
+    },
+    {
+     "path": "swishes-sound-pack/swishes/swishes/swish-4.wav",
+     "bytes": 39384,
+     "sha256": "0060f4a7040edce4cc50d1daa10a9cb76764128a942e4688339e69cd1d5d784c",
+     "source": "https://opengameart.org/sites/default/files/swishes.zip \u2192 swishes/swish-4.wav"
+    },
+    {
+     "path": "swishes-sound-pack/swishes/swishes/swish-5.wav",
+     "bytes": 34414,
+     "sha256": "4db41f2d2f97caf94627be05ff2870217fecc86534cf30f2aab413b847a0d50a",
+     "source": "https://opengameart.org/sites/default/files/swishes.zip \u2192 swishes/swish-5.wav"
+    },
+    {
+     "path": "swishes-sound-pack/swishes/swishes/swish-6.wav",
+     "bytes": 37310,
+     "sha256": "edcaacf008da7ae692566f4fe0d6023ea68d0a014149889e95209be7ee0b746d",
+     "source": "https://opengameart.org/sites/default/files/swishes.zip \u2192 swishes/swish-6.wav"
+    },
+    {
+     "path": "swishes-sound-pack/swishes/swishes/swish-7.wav",
+     "bytes": 50420,
+     "sha256": "e6de737a34de16afed094d6170d7679149022f149e0a8356d2f029b0e8f4a4d7",
+     "source": "https://opengameart.org/sites/default/files/swishes.zip \u2192 swishes/swish-7.wav"
+    },
+    {
+     "path": "swishes-sound-pack/swishes/swishes/swish-8.wav",
+     "bytes": 41456,
+     "sha256": "113a3709ad889ad2fcf38eaceaf4eb9d67ffe1e96713fed93a6f0aed08769980",
+     "source": "https://opengameart.org/sites/default/files/swishes.zip \u2192 swishes/swish-8.wav"
+    },
+    {
+     "path": "swishes-sound-pack/swishes/swishes/swish-9.wav",
+     "bytes": 52906,
+     "sha256": "123883f006ce55feecbff11eea5f87c4493df4399989983037144570a23723c1",
+     "source": "https://opengameart.org/sites/default/files/swishes.zip \u2192 swishes/swish-9.wav"
+    }
+   ]
+  },
+  "3-pop-sounds": {
+   "repo": "opengameart-sound-effect-11",
+   "license": "CC0-1.0",
+   "page": "https://opengameart.org/content/3-pop-sounds",
+   "files": [
+    {
+     "path": "3-pop-sounds/3pops/3pops/3pops.ogg",
+     "bytes": 64809,
+     "sha256": "8154634905b6a83132594df3dc47bb5ed8b12a4db099b07b7bb8d80b0dce4cfb",
+     "source": "https://opengameart.org/sites/default/files/3pops.zip \u2192 3pops/3pops.ogg"
+    },
+    {
+     "path": "3-pop-sounds/3pops/3pops/pop1.ogg",
+     "bytes": 11616,
+     "sha256": "e8ef22564c704a6f6217e03885cba51ebd7761360e59fc8e247b2f4f97bc4e0e",
+     "source": "https://opengameart.org/sites/default/files/3pops.zip \u2192 3pops/pop1.ogg"
+    },
+    {
+     "path": "3-pop-sounds/3pops/3pops/pop2.ogg",
+     "bytes": 9769,
+     "sha256": "8777e88188a8ae6b20729f28cb4240a31c2e0140b79be12bd30423f895a67fba",
+     "source": "https://opengameart.org/sites/default/files/3pops.zip \u2192 3pops/pop2.ogg"
+    },
+    {
+     "path": "3-pop-sounds/3pops/3pops/pop3.ogg",
+     "bytes": 9903,
+     "sha256": "cbab72110987389cc59afb5cf38f47a5cd7e77216776cb03b1ac60e8c71c63af",
+     "source": "https://opengameart.org/sites/default/files/3pops.zip \u2192 3pops/pop3.ogg"
+    }
+   ]
   }
  }
 }

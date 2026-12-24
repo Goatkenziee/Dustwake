@@ -1,4 +1,5 @@
 #include "Foundry.h"
+#include "Ember.h"
 #include "ChoirMix.h"
 #include "Earshot.h"
 #include "NiagaraFunctionLibrary.h"
@@ -35,46 +36,30 @@ void ARunner::RelayCue_Implementation(int32 Event,FVector Point){
     }else if(Event==1){
         Launch=Point+FVector(0,0,62);BeaconTime=7.5f;
         ChoirMix::Signal(this,Launch,false,true);
-        // Three pulsing lamps open out in the sky. The distress position stays fixed as the courier moves.
-        if(!Beacon&&FApp::CanEverRender()){
-            Beacon=DW::Root(this,RootComponent);
-            Beacon->SetAbsolute(true,true,true);
-            for(int j=-1;j<=1;j++)DW::Bit(Beacon,2,{0,j*48.,0},{37,37,66},j?0xFF3521:0xFFAD70,true);
-            WarningLight=NewObject<UPointLightComponent>(this);WarningLight->SetupAttachment(Beacon);
-            WarningLight->SetAttenuationRadius(1470);WarningLight->SetLightColor(DW::C(0xff3721));WarningLight->SetCastShadows(false);
-            WarningLight->RegisterComponent();
-        }
+        // One red star goes up under the roof or into the sky and hangs there. Where it hangs stays, however far the courier crawls.
         LaunchRise=DW::Headroom(this,Launch,2930);
-        if(Beacon){Beacon->SetWorldLocation(Launch);Beacon->SetVisibility(true,true);}
+        if(Beacon){Beacon->SetWorldLocation(Launch);Beacon->Again(BeaconTime);}else Beacon=UEmber::Strike(this,Launch,BeaconTime,true);
     }else if(Event!=3){
-        BeaconTime=0;
-        if(Beacon)Beacon->SetVisibility(false,true);
-        if(WarningLight)WarningLight->SetIntensity(0);
+        BeaconTime=0;if(Beacon)Beacon->Quench();
     }
 }
 void ARunner::BeaconTick(float Dt){
     const float Before=BeaconTime;
     BeaconTime=FMath::Max(0.f,BeaconTime-Dt);
     if(!Beacon)return;
-    if(!BeaconTime||!Active){Beacon->SetVisibility(false,true);WarningLight->SetIntensity(0);BeaconTime=0;return;}
+    if(!BeaconTime||!Active){Beacon->Quench();BeaconTime=0;return;}
     const float T=7.5f-BeaconTime;
-    const float BeaconRise=FMath::Clamp(T/1.82f,0.f,1.f),Fade=FMath::Min(1.f,BeaconTime*1.4f);
-    const float PulseLight=.72f+.28f*FMath::Cos(T*9);
+    const float BeaconRise=FMath::Clamp(T/1.82f,0.f,1.f);
     const FVector P=Launch+FVector(64*T,75*FMath::Sin(T),LaunchRise*(2*BeaconRise-BeaconRise*BeaconRise)-FMath::Min(49*T,LaunchRise*.4f));
-    Beacon->SetWorldLocationAndRotation(P,FRotator(0,68*T,0));
+    Beacon->SetWorldLocation(P);
     if(T>=1.82f&&Before>5.68f){
         ChoirMix::Signal(this,P,true,true);
         Shatter(P,2.55f);
         for(TActorIterator<ADistrict> I(GetWorld());I;++I){
             I->LightAt(P,DW::C(0xFF3520),1980000,3950,.46f);
-            for(int i=0;i<6;i++)I->Emit(P+FMath::VRand()*119,P,7,0);
+            for(int i=0;i<3;i++)I->Emit(P+FMath::VRand()*60,P,7,0);
             break;
         }
-    }
-    Beacon->SetWorldScale3D(FVector(1,.31+2.75*BeaconRise,1.1)*Fade*PulseLight*(1+BeaconRise));
-    WarningLight->SetIntensity(290000*PulseLight*Fade);
-    if(int(Before*14)!=int(BeaconTime*14)){
-        for(TActorIterator<ADistrict> I(GetWorld());I;++I){I->Emit(P,P-FVector(0,0,BeaconRise<1?235:45),2,0);break;}
     }
 }
 

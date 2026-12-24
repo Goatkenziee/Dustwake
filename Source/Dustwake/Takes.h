@@ -185,7 +185,21 @@ constexpr FSet UiPick{613,2};
 constexpr FSet UiBack{615,1};
 constexpr FSet UiDeny{616,1};
 constexpr FSet UiMoney{617,2};
-constexpr int Total=619;
+constexpr FSet MedOpen{619,3};
+constexpr FSet MedTear{622,3};
+constexpr FSet MedWrap{625,5};
+constexpr FSet MedPull{630,2};
+constexpr FSet StimCap{632,2};
+constexpr FSet StimJab{634,2};
+constexpr FSet SprayBall{636,2};
+constexpr FSet SprayRun{638,1}; // loop
+constexpr FSet CellIn{639,2};
+constexpr FSet CellHum{641,1}; // loop
+constexpr FSet SpikeWhine{642,1};
+constexpr FSet SpikeHit{643,2};
+constexpr FSet FlareStrike{645,1};
+constexpr FSet FlareBurn{646,1}; // loop
+constexpr int Total=647;
 // The ms after its beginning in which a take hits hardest.
 constexpr unsigned char Lands[Total]={
     2,2,2,2,2,2,71,52,134,204,255,255,255,255,2,2,2,2,2,2,56,224,72,128,214,255,2,2,3,2,3,2,
@@ -207,5 +221,6 @@ constexpr unsigned char Lands[Total]={
     2,3,243,242,6,3,4,16,2,255,255,255,255,255,255,255,195,142,43,116,122,47,0,0,0,0,0,255,255,255,184,250,
     102,255,41,49,255,7,255,255,255,255,255,255,255,11,8,1,17,1,9,1,11,172,255,255,255,0,130,255,189,255,255,255,
     255,255,255,255,189,4,6,3,3,0,255,255,255,0,236,15,59,40,60,9,110,2,29,34,1,7,9,3,253,255,33,32,
-    146,171,0,1,1,1,2,46,113,3,1};
+    146,171,0,1,1,1,2,46,113,3,1,215,191,206,105,255,114,228,180,32,255,32,2,255,2,9,5,2,181,189,0,9,
+    16,0,255,7,7,255,0};
 }

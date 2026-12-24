@@ -26,6 +26,12 @@ inline bool Is(int32 Id){return Id>=Found&&Id<Found+Kinds;}
 inline float Bleeds(int32 Falls){static constexpr float S[]={30,20,12};return S[FMath::Clamp(Falls,0,2)];}
 constexpr float Stops=1.6f,Steadied=20,ByHand=5,Alone=3.2f;         // hands on the wound stop the bleeding after so long and give so many seconds; up without a spike; up by oneself
 constexpr int32 Weak=30,Awake=50;                                   // the health of somebody pulled up by hand, and with a spike
+// What the hands do, as shares of the time it takes. The hands, the things in them and what one hears of it all read this one clock.
+enum EGesture:uint8{Open,Tear,Turn,Pull,Cap,Jab,Ball,Push};
+struct FWind{float From,To;int32 Turns;};                           // cloth goes round the arm
+inline FWind Wind(int32 K){return K==Strip?FWind{.26f,.78f,2}:K==Dressing?FWind{.23f,.80f,3}:FWind{.19f,.78f,4};}
+constexpr float Mist=.55f;                                          // the can has to be shaken first
+void Beats(int32 K,float From,float To,TFunctionRef<void(EGesture)> Do);
 // What lies in a piece of furniture. A cabinet in a ward holds better things than a carton, and the warehouse has the glass.
 uint8 Draw(FRandomStream& Dice,int32 Furniture,int32 Tier);
 }

@@ -33,7 +33,7 @@ float Swallows(int32 Style){
 struct FEars
 {
     struct FLive{
-        uint32 Id=0;FVector At=FVector::ZeroVector,Off=FVector::ZeroVector;TWeakObjectPtr<const AActor> Who;bool Tied=false,Loop=false;
+        uint32 Id=0;FVector At=FVector::ZeroVector,Off=FVector::ZeroVector;TWeakObjectPtr<const AActor> Who;bool Tied=false,Loop=false,Hands=false;    // Hands: goes on in one's own hands and has no place
         float Reach=900,Wet=1;double Until=0,Again=0;UHearing::FWay Way;float Loud=0,Cut=20000,Side=9,Front=9,Sent=-1;
     };
     TArray<FLive> Live;uint32 Serial=0;int32 Was[Foundry::Total];
@@ -133,7 +133,10 @@ uint32 UHearing::Play(int32 Take,const FVector* At,const FTone& T){
         const float Travel=T.Loop?0.f:float(L.Way.Path/34400);A.Delay+=Travel;
         L.Until=E.Now+(T.Loop?T.Long>0?A.Delay+T.Long+.3:1e12:A.Delay+Seconds(Take)/A.Pitch+.2);L.Again=E.Now+.12+.08*(A.Id%7)/7.;
         if(T.Loop||L.Until-E.Now>.25)E.Live.Add(L);
-    }else{A.Wet=T.Wet*.5f;}
+    }else{
+        A.Wet=T.Wet*.5f;
+        if(T.Loop){FEars::FLive L;L.Id=A.Id;L.Loop=L.Hands=true;L.Until=E.Now+(T.Long>0?A.Delay+T.Long+.3:1e12);E.Live.Add(L);}      // or nobody would know that it is still going, and start it again every frame
+    }
     if(Spy)Spy(Take,A.Gain*A.Loud,A.Pitch,A.Loop,At,A.Delay);
     Stream->Asks.Enqueue(A);return A.Id;
 }
@@ -184,6 +187,7 @@ void UHearing::Listen(ARelayPilot* Me,float D){
     for(int32 i=E.Live.Num();i-->0;){
         auto& L=E.Live[i];
         if(E.Now>L.Until){E.Live.RemoveAtSwap(i);continue;}
+        if(L.Hands)continue;
         if(L.Tied){
             if(const auto* Who=L.Who.Get())L.At=Who->GetActorLocation()+L.Off;
             else{L.Tied=false;if(L.Loop){End(L.Id,.25f);continue;}}

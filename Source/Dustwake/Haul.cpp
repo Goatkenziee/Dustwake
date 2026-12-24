@@ -1,6 +1,7 @@
 // Searching and carrying. The furniture of the building holds things, the hands need time to find them, and everybody nearby hears it.
 // What is in a drawer is known to the server alone until somebody has really looked.
 #include "Palette.h"
+#include "Ember.h"
 #include "Foundry.h"
 #include "Haul.h"
 #include "Physic.h"
@@ -50,6 +51,8 @@ void ABoxCache::BeginPlay(){
         // It lies on its back where they fell, and the strap light still burns.
         Foundry::Mount(B,TEXT("Rucksack"),{0,0,13},FRotator(0,24,82));
         Lamp=Bit(B,1,{17,9,29},{2.4,2.4,5},Sun,true,FRotator(70,20,0));
+        // Whoever stays there gets a red flare. The whole house sees it, and it says two things: somebody died here, and what they carried lies next to it.
+        Bit(B,1,{-21,-15,3.4},{2.6,2.6,17},0x8E2418,false,FRotator(76,218,0));UEmber::Strike(this,GetActorLocation()+GetActorRotation().RotateVector(FVector(-27,-20,8.5)),26);
     }else if(Kind==Haul::Hoard){
         // A box out of the nursery, and a red thread round it.
         Foundry::Mount(B,TEXT("Case"),{0,0,0},FRotator(0,8,0),FVector(.62,.62,.44));

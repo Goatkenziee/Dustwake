@@ -22,10 +22,6 @@ Ste vertebra(Rng& C){Buf F(N(.03));clack(C,F,.0003,1,.00022,2,.003);Ste O=level(
 Ste gears(Rng& C,double L,double From,double Over,double To,double Size=320){auto Turn=[=](double T){double x=T/L;return x<.5?mix(From,Over,ease(x*2)):mix(Over,To,ease(x*2-1));};Buf F=slips(C,L,Turn,.05,.00022),K=slips(C,L,[&](double T){return Turn(T)*.137;},.02,.0005);sum(F,K,0,1.6);shape(F,[=](double T){return ease(T,0,.05)*(1-ease(T,L-.09,L));});Body B=plate(C,Iron,Size,Size*.6,7,.06,-.35,50,7000);B.add(plate(C,Bronze,Size*.5,Size*.4,5,.05,-.3,30,8000),.6);Ste O=level(B.ring(F,L+.1),1);O.add(level(through(F,{Bq::hp(500),Bq::lp(5200)}),1),0,.35);return level(O,1);}
 
 // Fire: turbulence that swells and tears, a hard jet in the middle of it, and small things bursting.
-template<class F> Ste flame(Rng& C,double L,F Amount,double Jet=.5){
-    Buf A=wander(C,L,7),B=wander(C,L,27),D=wander(C,L,95);auto At=[&](const Buf& X,double T){return double(X[std::min(int(T*SR),int(X.size())-1)]);};
-    Ste O=paint2(C,L,[&](double T,double Hz){double Up=std::exp(.40*At(A,T)*(Hz<900?1:.5));return Amount(T)*Up*(band(Hz,62,430,1.45)+.075*Jet*band(Hz,1500,7200,1.3));},.93,.35,1024);O.draw([&,k=0](double)mutable{int i=std::min(k++,int(B.size())-1);return std::exp(.42*B[i]+.30*D[i]);});
-    Buf G=grit(C,L,[&](double T){return 26*Amount(T);},1.7,.00005,.0004);O=level(O,1);O.add(level(lump(C,Wood,520,.012,-.3,20).ring(G,L),1),0,.13);O.add(level(through(G,{Bq::hp(900),Bq::lp(9000)}),1),0,.10);return level(O,1);}
 Ste leather(Rng& C,double L,double From,double To){Buf F=slips(C,L,[=](double T){return mix(From,To,T/L);},.55,.0009);Buf Q=wander(C,L,9);shape(F,[&](double T){return std::sin(PI*std::min(1.,T/L))*std::exp(.8*Q[std::min(int(T*SR),int(Q.size())-1)]);});Buf X=through(F,{Bq::bp(430,2.2)});sum(X,through(F,{Bq::bp(1150,3)}),0,.6);sum(X,through(F,{Bq::bp(2400,3)}),0,.25);return level(Ste(X,X),1);}
 }
 

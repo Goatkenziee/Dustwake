@@ -39,10 +39,11 @@ void FSheet::Cure(int32 K,float U,float V,float Size,float A,bool Have){
 void FSheet::Wheel(){
     Face.Wheel=FMath::Clamp(Face.Wheel+(Me->Wheel?D*9:-D*12),0.f,1.f);if(Face.Wheel<=0)return;
     const float X=W*.5f,Y=H*.5f,A=Face.Wheel,Far=(118+22*Ease(A)),Half=PI/6-.035f;
-    Pen.Ring(X,Y,Far-46,Far+44,0,2*PI,Tone(Dark,.62f*A));
+    // Black enough to be read in front of a bright window, and blackest in the middle, where the words are.
+    Pen.Disc(X,Y,Far+46,Tone(0x050706,.46f*A));Pen.Disc(X,Y,Far-47,Tone(0x050706,.66f*A));Pen.Ring(X,Y,Far-46,Far+44,0,2*PI,Tone(Dark,.60f*A));
     for(int32 i=0;i<6;i++){
         const int32 K=Physic::Wheel[i],N=R->Has(K);const bool Can=K==Physic::Spray&&R->Canned>0,Have=N>0||Can,On=Me->WheelPick==i;const float T=i*PI/3,Out=On?6.f:0.f;
-        Pen.Ring(X,Y,Far-42+Out,Far+40+Out,T-Half,T+Half,Tone(On?(Have?Amber:Red):Bone,(On?.26f:.07f)*A));if(On)Pen.Ring(X,Y,Far+40+Out,Far+43+Out,T-Half,T+Half,Tone(Have?Amber:Red,A));
+        Pen.Ring(X,Y,Far-42+Out,Far+40+Out,T-Half,T+Half,Tone(On?(Have?Amber:Red):Bone,(On?.34f:.08f)*A));if(On)Pen.Ring(X,Y,Far+40+Out,Far+43+Out,T-Half,T+Half,Tone(Have?Amber:Red,A));
         const float U=X+FMath::Sin(T)*(Far+Out),V=Y-FMath::Cos(T)*(Far+Out);Cure(K,U,V-6,15,A,Have);
         Pen.Say(Can?FString::Printf(TEXT("%d%%"),FMath::RoundToInt32(R->Canned*100/Physic::Of(K).Gives)):FString::FromInt(N),U,V+23,17,Tone(Have?Bone:Muted,A*(Have?1.f:.6f)),Strong,0);
     }
@@ -50,7 +51,7 @@ void FSheet::Wheel(){
         const int32 K=Physic::Wheel[Me->WheelPick];const auto& It=Physic::Of(K);const bool Have=R->Has(K)>0||(K==Physic::Spray&&R->Canned>0);
         Pen.Say(FString(It.Name).ToUpper(),X,Y-14,21,Tone(Have?Bone:Muted,A),Strong,0,.03f);Pen.Wrap(Have?It.Does:TEXT("none left"),X,Y+8,14,17,126,Tone(Have?Bone:Red,.85f*A),Typed,0);
     }else Sign(X,Y,20,Tone(Red,.9f*A),true,1);
-    if(!Thumbs)Pen.Say(TEXT("let go to use it"),X,Y+Far+66,16,Tone(Bone,.75f*A),Typed,0);
+    if(!Thumbs){Pen.Smudge(X-104,Y+Far+54,208,26,16,Tone(0x050706,.66f*A));Pen.Say(TEXT("let go to use it"),X,Y+Far+67,17,Tone(Bone,A),Typed,0);}
 }
 // The hands are busy: what with, and how long still.
 void FSheet::Busy(){

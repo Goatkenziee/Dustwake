@@ -350,6 +350,7 @@ public:
     UFUNCTION(Server,Reliable) void Assist(bool HeldDown);
     UPROPERTY(Replicated) float Fading=0;
     UPROPERTY(Replicated) float Recovery=0;
+    UPROPERTY(Replicated) uint8 Rescue=0;                // how somebody is being got up, or does it: 1 by hand, 2 with a spike, 3 alone
     UPROPERTY(Replicated) int32 Buffer=0;
     UPROPERTY(Replicated) bool Spent=false;
     TWeakObjectPtr<ARunner> Helping;
@@ -357,8 +358,7 @@ public:
     ARunner* CanReach() const;
     bool RescueTick(float Dt);
     void BeaconTick(float Dt);
-    UPROPERTY() TObjectPtr<USceneComponent> Beacon;
-    UPROPERTY() TObjectPtr<class UPointLightComponent> WarningLight;
+    UPROPERTY() TObjectPtr<class UEmber> Beacon;        // the red flare of somebody who went down
     FVector Launch; float LaunchRise=2930;
     float BeaconTime=0,Invulnerable=0,Fracture=0,Channel=0;
     float RecentShot=0;
@@ -410,7 +410,8 @@ public:
     UPROPERTY(Replicated) uint8 FadeSpan=30;            // the seconds there were on the floor to begin with
     UPROPERTY(Replicated) bool Steady=false;            // somebody has stopped the bleeding
     float Due=0,DuePace=0,Filling=0,FillPace=0,Grain=0,Can=0,Sated=0,Crumb=0;      // the server's own count, with fractions
-    float TendAge=0;uint8 TendWas=0,TendBeat=0;         // everywhere: how long the hands have been at it
+    float TendAge=0;uint8 TendWas=0;                    // everywhere: how long the hands have been at it
+    uint32 MistId=0,HumId=0,WhineId=0;                  // what goes on for as long as it goes on
     int32 Has(int32 Kind) const;
     int32 Medicine() const;                             // all of it together
     int32 Remedy() const;                               // the best thing for what is missing, or -1

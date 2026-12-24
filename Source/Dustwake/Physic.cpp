@@ -29,7 +29,7 @@ bool ARunner::Stows(int32 K){
 bool ARunner::Uses(const ABoxCache* C) const{return C&&C->Meds.ContainsByPredicate([this](uint8 K){return Has(K)<Physic::Of(K).Most;});}
 void ARunner::Unpacked(){
     Satchel.SetNumZeroed(Physic::Kinds);for(int32 k=0;k<Physic::Kinds;k++)Satchel[k]=Physic::Of(k).First;
-    Tending=HpDue=PlateDue=Canned=Bands=Falls=TendWas=TendBeat=0;Due=Filling=Grain=Can=Sated=Crumb=TendAge=Heal=0;FadeSpan=30;Spent=Steady=false;
+    Tending=HpDue=PlateDue=Canned=Bands=Falls=TendWas=0;Due=Filling=Grain=Can=Sated=Crumb=TendAge=Heal=0;FadeSpan=30;Spent=Steady=false;
 }
 // The best thing in there for what is missing now, or -1. One rule for people and for the computer's couriers.
 int32 ARunner::Remedy() const{
@@ -45,6 +45,16 @@ int32 ARunner::Remedy() const{
         if(Has(Stim)&&Gone>=20)return Stim;
     }
     return Bent>=8&&Has(Cell)?int32(Cell):-1;
+}
+void Physic::Beats(int32 K,float From,float To,TFunctionRef<void(EGesture)> Do){
+    auto At=[&](float T,EGesture G){if(From<T&&To>=T)Do(G);};
+    if(K<=Field){
+        At(.03f,Open);At(K==Field?.115f:.14f,Tear);
+        const FWind W=Wind(K);for(int32 k=0;k<W.Turns;k++)At(W.From+(W.To-W.From)*(k+.06f)/W.Turns,Turn);
+        At(W.To+.055f,Pull);
+    }else if(K==Stim){At(.02f,Open);At(.22f,Cap);At(.56f,Jab);}
+    else if(K==Spray)At(.04f,Ball);
+    else if(K==Cell){At(.03f,Open);At(.60f,Push);}
 }
 float ARunner::TendPhase() const{return Tending?FMath::Clamp(TendAge/Physic::Of(Tending-1).Takes,0.f,1.f):0.f;}
 void ARunner::Mends(float Points){
@@ -130,8 +140,15 @@ void ARunner::Jolted(){
 }
 // On every computer: the clock of the hands, and what is heard of them.
 void ARunner::PhysicLook(float D){
-    if(Tending!=TendWas){TendWas=Tending;TendAge=0;TendBeat=0;if(Tending&&Active)Ear::Move(this,Ear::Heal);}
-    if(Tending)TendAge+=D;
+    using namespace Physic;
+    if(Tending!=TendWas){TendWas=Tending;TendAge=0;}
+    const int32 K=int32(Tending)-1;const bool Works_=Tending&&Active;
+    if(Works_){const float Span=K==Spray?1.f:Of(K).Takes,Was=TendAge/Span;TendAge+=D;Beats(K,Was,TendAge/Span,[this](EGesture G){Ear::Tend(this,G);});}
+    Ear::Keep(this,0,MistId,Works_&&K==Spray&&TendAge>Mist);
+    // The cell hums under the coat, higher and higher until the plate is whole.
+    Ear::Keep(this,1,HumId,Active&&PlateDue>0&&Fading<=0,.84f+.34f*Buffer/FMath::Max(1,Arsenal::Plate(Coat).Charge));
+    // The coil of a spike fills over whoever lies there. It is timed so that it is full when the needle goes in.
+    Ear::Keep(this,2,WhineId,Fading>0&&Rescue>=2&&(1-Recovery)*(Rescue==3?Alone:Of(Spike).Takes)<1.54f);
 }
 // ---------------------------------------------------------------------------------------- on the floor
 bool ARunner::CanRise() const{return !Spent&&Has(Physic::Spike)>0;}
@@ -157,9 +174,9 @@ ARunner* ARunner::CanReach() const{
     return Nearest;
 }
 void ARunner::BreakLink(){
-    if(auto* Other=Helping.Get();Other&&Other->Helper.Get()==this){Other->Helper.Reset();Other->Recovery=0;}
-    if(auto* Other=Helper.Get();Other&&Other->Helping.Get()==this){Other->Helping.Reset();Other->Recovery=0;}
-    Helping.Reset();Helper.Reset();Recovery=0;
+    if(auto* Other=Helping.Get();Other&&Other->Helper.Get()==this){Other->Helper.Reset();Other->Recovery=0;Other->Rescue=0;}
+    if(auto* Other=Helper.Get();Other&&Other->Helping.Get()==this){Other->Helping.Reset();Other->Recovery=0;Other->Rescue=0;}
+    Helping.Reset();Helper.Reset();Recovery=0;Rescue=0;
 }
 void ARunner::Assist_Implementation(bool HeldDown){
     if(!HeldDown){if(Helping.IsValid())BreakLink();return;}
@@ -190,6 +207,7 @@ bool ARunner::RescueTick(float Dt){
         (Self&&!Quick)||GetVelocity().Size2D()>24||Ally->GetVelocity().Size2D()>42){
         BreakLink();return true;
     }
+    Rescue=Ally->Rescue=Self?3:Quick?2:1;
     const float Needs=Self?Alone:Quick?Of(Spike).Takes:ByHand;
     Recovery+=Dt/Needs;
     Ally->Recovery=Recovery;
