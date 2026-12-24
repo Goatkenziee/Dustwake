@@ -41,7 +41,7 @@ public:
     float Pace=0;                                           // 0 stand, .6 walk, 1 jog, 2 run
     const FSight* Eye(const AActor* Who) const;
 private:
-    float Next=0,Since=0,React=0,Settle=1,Rest=0,Side=1,SideClock=0,Hiding=0,Curious=0,Opening=0,Roam=0,Stuck=0,Quiet=9,DodgeClock=0,Phase=0,Pain=99,Rested=0,Loose=0,LampWait=1,Wary=0,Swing=4;
+    float Next=0,Since=0,React=0,Settle=1,Rest=0,Side=1,SideClock=0,Hiding=0,Curious=0,Opening=0,Roam=0,Stuck=0,Quiet=9,DodgeClock=0,Phase=0,Pain=99,Rested=0,Loose=0,LampWait=1,Wary=0,Swing=4,Halt=0;
     FVector Out=FVector::ZeroVector,Anchor=FVector::ZeroVector;     // the way it takes for a moment when nothing else helps, and where it last got on
     float Pinned=0,Made=400,Thin=0;int32 Tries=0;FVector Stood=FVector::ZeroVector,Gap=FVector::ZeroVector;
     bool Watched(const ARunner* R) const;

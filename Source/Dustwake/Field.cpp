@@ -235,21 +235,23 @@ void FSheet::World(){
 }
 void FSheet::Aim(){
     const float X=W*.5f,Y=H*.5f;const int32 Sight=Me->Profile->Optic;
-    const FLinearColor Struck=Tone(R->HitKind==2?Red:R->HitKind==1?Amber:0xFFFFFF),Ink=R->FlashHit>0?Struck:Tone(0xF6F1E6);
+    const FLinearColor Struck=Tone(R->HitKind==3?0x8CE1F9:R->HitKind==2?Red:R->HitKind==1?Amber:0xFFFFFF),Ink=R->FlashHit>0?Struck:Tone(0xF6F1E6);
     const bool Scoped=R->GunId()==2&&!R->ThirdPerson&&R->Feel.ViewAim>.86f;
     // Light lines with a dark breath around them, so they can be seen on snow and in a coal cellar.
     auto Hair=[&](float A,float B,float P,float Q,float T,FLinearColor C){Pen.Line(A,B,P,Q,T+2.2f,FLinearColor(0,0,0,.42f*C.A));Pen.Line(A,B,P,Q,T,C);};
     auto Dot=[&](float Size,FLinearColor C){Pen.Disc(X,Y,Size+1.2f,FLinearColor(0,0,0,.5f*C.A));Pen.Disc(X,Y,Size,C);};
     // The gap is the real cone, seen through the lens the player has at this moment.
-    const float Gap=4.f+R->Spread()*W*.5f/Lens+R->Kick*3.f;
-    const float Busy=R->Digging||R->Fading>0||R->Recovery>0||R->IsRolling()?0.f:1.f-.75f*FMath::Clamp((R->SpeedBlend-460.f)/140.f,0.f,1.f)*float(R->FlashHit<=0);
+    // It never lies: every round lands inside these lines, standing, on the run or in the air.
+    const float Gap=2.5f+R->Spread()*W*.5f/Lens;
+    const float Busy=R->Digging||R->Fading>0||R->Recovery>0||R->IsRolling()?0.f:1.f-.45f*R->RunBlend*float(R->FlashHit<=0);
     if(!Scoped&&Busy>0){
         FLinearColor C=Ink;C.A=Busy;
         if(!R->ThirdPerson&&R->AimEase>.72f&&Sight==0){
             // The irons do the work. Only a fine dot follows the actual ray.
             const float A=FMath::SmoothStep(.72f,.96f,R->AimEase);
-            if(R->Tool==3&&!R->Kit){Dot(2.1f,Tone(0xFF6036,A));for(int32 s:{-1,1})Hair(X+s*11,Y,X+s*19,Y,1.3f,Tone(Amber,A));Hair(X,Y+10,X,Y+14,1.3f,Tone(Amber,A));}
-            else Dot(1.6f,Tone(R->Tool==2?0x98FFF2:0xFFD484,A));
+            if(R->Tool==3&&!R->Kit)Dot(2.1f,Tone(0xFF6036,A));else Dot(1.6f,Tone(R->Tool==2?0x98FFF2:0xFFD484,A));
+            const float Open=FMath::Max(Gap,6.f),Clear=A*FMath::Clamp(.35f+(Gap-6)*.06f,.35f,.95f);
+            for(int32 s:{-1,1})Hair(X+s*Open,Y,X+s*(Open+7),Y,1.3f,Tone(Amber,Clear));Hair(X,Y+Open,X,Y+Open+5,1.3f,Tone(Amber,Clear));
         }else{
             Dot(1.5f,C);
             if(Sight==0||Sight==2)for(int32 i=0;i<4;i++){
@@ -275,6 +277,8 @@ void FSheet::Aim(){
         // White: it landed. Amber: it hurt. Red: it is finished. The mark jumps out and settles back.
         const float Out=(R->HitKind==2?9.f:R->HitKind==1?6.f:3.5f)*FMath::Clamp(R->FlashHit/.16f,0.f,1.f),In=7+Out,Long=R->HitKind==2?12.f:R->HitKind==1?10.f:8.f;
         for(int32 s:{-1,1})for(int32 k:{-1,1})Hair(X+s*In,Y+k*In,X+s*(In+Long),Y+k*(In+Long),R->HitKind?3.f:2.2f,Struck);
+        // The plate of the other one is gone: its pieces fly off. From here on every round goes into the person.
+        if(R->HitKind==3){const float Age=1-R->FlashHit/.34f;for(int32 i=0;i<6;i++){const float A=.26f+i*PI/3;Pen.Ring(X,Y,19+20*Age,22.4f+20*Age,A+.05f,A+.62f-.3f*Age,Tone(0x8CE1F9,1-Age));}}
     }
     // What the hands are doing, as a ring that closes.
     const float Load=R->Reload>0?R->LoadPhase():R->Heal>0?1-R->Heal/1.25f:-1;

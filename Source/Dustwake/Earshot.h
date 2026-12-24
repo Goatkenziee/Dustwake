@@ -13,9 +13,10 @@ enum EFloor:uint8{Stone,Tile,Sand,Metal,Grate,Snow,Water,Glass,Boards};
 EFloor Ground(const AActor* Who,const FVector& Feet);
 // ---- couriers
 bool Shot(ARunner* Who,int32 Index,const FVector& To,int32 Surface);
+void Lands(ARunner* Who,const FVector& At,const FVector& Way,int32 Surface);   // a round met somebody: 3 a shell, 4 cloth
 bool Step(ARunner* Who,int32 Beat,bool Quiet);
 bool Land(ARunner* Who,float Speed);
-enum EMove:uint8{Halt,Turn,Stoop,Leap,RollIn,RollOut,SlideIn,SlideOut,Breath,Lamp,Heal};
+enum EMove:uint8{Halt,Turn,Stoop,Leap,RollIn,RollOut,SlideIn,SlideOut,Breath,Lamp,Heal,Grab,SlideOn};
 bool Move(ARunner* Who,EMove What,float Force=1);
 bool Load(ARunner* Who,int32 Stage);                        // 0 the catch, 1 magazine out, 2 magazine home, 3 the palm, 4 the knob
 bool Draw(ARunner* Who);                                    // another gun

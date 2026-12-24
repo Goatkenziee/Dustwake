@@ -200,10 +200,10 @@ void UTransitMesh::HoldGun(ARunner* R,TArray<FTransform>& P,const FReferenceSkel
     if(R->ReelBlend>.001){
         // The chain: the arm points down it. A ledge: the palm goes flat onto the lip and the body swings over it.
         const FTransform World=GetComponentTransform();
-        FVector To=R->ArmOut?R->ArmAim:R->ReelGoal;
+        FVector To=R->ArmOut?R->ArmAim:R->Lip;
         if(!R->ArmOut){
             const FVector Way=(R->ReelGoal-R->ReelOrigin).GetSafeNormal2D();
-            To+=Way*-52+FVector(0,0,-93)+FVector(Way.Y,-Way.X,0)*17;
+            To+=FVector(0,0,4)+FVector(Way.Y,-Way.X,0)*17;
         }
         const FVector Goal=World.InverseTransformPosition(To);FVector Along=(Goal-P[Lt.Top].GetLocation()).GetSafeNormal();
         if(R->ArmOut&&Along.Y<.3){Along.Y=.3;Along.Normalize();}            // nobody can point an arm through their own back
@@ -236,15 +236,16 @@ void UTransitMesh::HostPose(ASentry* H,TArray<FTransform>& P,const FReferenceSke
     Lift=FMath::FInterpTo(Lift,Hunting?FMath::Clamp(float(To.Rotation().Pitch),-50.f,50.f):0.f,Dt,8.f);
     Arms=FMath::FInterpTo(Arms,Hunting?1.f:0.f,Dt,Hunting?6.5f:3.f);
     Slump=FMath::FInterpTo(Slump,Jammed?1.f:0.f,Dt,9.f);
-    const double Twitch=FMath::Sin(PI*FMath::Clamp(H->Stagger/.21f,0.f,1.f)),Side=H->StepCount%2?1.:-1.,Fit=Slump*FMath::Sin(H->Phase*19.);
+    const double Side=H->StepCount%2?1.:-1.,Fit=Slump*FMath::Sin(H->Phase*19.);
     const double Strain=H->Charge>0?FMath::Clamp(1.3-H->Charge,0.,1.)*.9:0.;
     auto Deg=[](double A){return FMath::DegreesToRadians(A);};
     static const TCHAR* Back[]={TEXT("spine_01"),TEXT("spine_02"),TEXT("spine_03"),TEXT("spine_04"),TEXT("spine_05")};
-    for(int i=0;i<5;i++)Turn(P,Sk,Id(Back[i]),FQuat(FVector::UpVector,Deg((i>1?6.5*Twitch*Side:0)+1.2*Fit))
-        *FQuat(FVector::ForwardVector,Deg(Lift*.13*Arms-5.5*Slump+4.5*Twitch-(1-Arms)*1.6)));
+    for(int i=0;i<5;i++)Turn(P,Sk,Id(Back[i]),FQuat(FVector::UpVector,Deg(1.2*Fit))
+        *FQuat(FVector::ForwardVector,Deg(Lift*.13*Arms-5.5*Slump-(1-Arms)*1.6)));
+    Flinch.Lame=FMath::FInterpTo(Flinch.Lame,H->LimpRead,Dt,3.f);Flinch.Step(Dt);
     // Heads that hang and sweep until they hear something. Then they do not move at all.
     const double Idle=(1-Arms)*(1-Slump);
-    const FRotator Gaze(Lift*Arms-24*Slump-9*Idle+16*Twitch+3*Idle*FMath::Sin(H->Phase*2.3),34*Idle*FMath::Sin(H->Phase*.9)*FMath::Abs(FMath::Sin(H->Phase*.37))+7*Fit,-11*Arms*Side*.6+22*Slump+9*Fit+13*Twitch*Side);
+    const FRotator Gaze(Lift*Arms-24*Slump-9*Idle+3*Idle*FMath::Sin(H->Phase*2.3),34*Idle*FMath::Sin(H->Phase*.9)*FMath::Abs(FMath::Sin(H->Phase*.37))+7*Fit,-11*Arms*Side*.6+22*Slump+9*Fit);
     const FQuat View=In*Gaze.Quaternion()*Out;
     static const TCHAR* Nape[]={TEXT("neck_01"),TEXT("neck_02"),TEXT("head")};
     for(int i=0;i<3;i++){
@@ -253,14 +254,16 @@ void UTransitMesh::HostPose(ASentry* H,TArray<FTransform>& P,const FReferenceSke
         const FQuat Now=P[Bone].GetRotation();
         Turn(P,Sk,Bone,FQuat::Slerp(Now,View*Bind[Bone].GetRotation(),i==2?.9:.38)*Now.Inverse());
     }
+    Flinch.Pose(P,Sk,H->StepPhase);
     FTransform Gun=InHand()*P[Rt.End];
     Gun.BlendWith(Ready()*P[Ribs],(1-Arms)*.92f);
     if(Arms>.001){
-        const FQuat Sight=In*FRotator(Lift,0,0).Quaternion();
+        // The gun goes along with the shoulder it lies in.
+        const FQuat Jerk=Flinch.Bend.IsNearlyZero(1e-4)?FQuat::Identity:FQuat(Flinch.Bend.GetSafeNormal(),Flinch.Bend.Size()*.8),Sight=Jerk*(In*FRotator(Lift,0,0).Quaternion());
         const FVector Butt=P[Chest].GetLocation()+In.RotateVector(FRotator(Lift*.7,0,0).RotateVector(FVector(-8.58,14.28,8.32)));
         Gun.BlendWith(FTransform(Sight,Butt+Sight.RotateVector(FVector(29,0,-3.5))),Arms);
     }
-    Gun=FTransform(FRotator(H->RecoilTime*66+Strain*FMath::Sin(H->Phase*61.)-20*Slump+9*Twitch,Strain*FMath::Sin(H->Phase*47.),9*Fit),FVector(-H->RecoilTime*50,0,-3*Slump))*Gun;
+    Gun=FTransform(FRotator(H->RecoilTime*66+Strain*FMath::Sin(H->Phase*61.)-20*Slump,Strain*FMath::Sin(H->Phase*47.),9*Fit),FVector(-H->RecoilTime*50,0,-3*Slump))*Gun;
     const FTransform Grip=Carry::Left(28);
     for(int k=0;k<2;k++){
         const FArm& A=k?Lt:Rt;

@@ -18,6 +18,15 @@ void ADistrict::StreamDressing(){
         Vol->SetRelativeLocationAndRotation(P,FRotator(0,Yaw,0));Vol->SetCollisionProfileName(TEXT("BlockAll"));
         Vol->SetGenerateOverlapEvents(false);Vol->RegisterComponent();
     };
+    if(Site::Hospital){
+        // The ambulance bay and the loading dock have no wall to the outside. Nobody walks out there, but eyes and rounds pass.
+        for(int k=0;k<2;k++){
+            auto* Stop=NewObject<UBoxComponent>(this,FName(k?TEXT("DockEnd"):TEXT("BayEnd")));Stop->SetupAttachment(RootComponent);Stop->SetNetAddressable();
+            Stop->SetBoxExtent(k?FVector(2520,12,420):FVector(12,1020,420));Stop->SetRelativeLocation(k?FVector(6500,-4716,400):FVector(-10516,0,400));
+            Stop->SetCollisionProfileName(TEXT("BlockAll"));Stop->SetCollisionObjectType(ECC_WorldDynamic);Stop->SetCollisionResponseToAllChannels(ECR_Ignore);Stop->SetCollisionResponseToChannel(ECC_Pawn,ECR_Block);
+            Stop->SetGenerateOverlapEvents(false);Stop->RegisterComponent();
+        }
+    }
     if(!Site::Hospital){
     // Broken evacuation lane along the approach to the Choir. Keep the firing lane clear.
     Footprint(6,{4940,751,66},{181,81,66},-33);

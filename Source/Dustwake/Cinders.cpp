@@ -67,16 +67,17 @@ void ADistrict::Emit(FVector A,FVector B,int Effect,int Surface)
 {
     if(GetNetMode()==NM_DedicatedServer||!FApp::CanEverRender())return;
     if(!Shards[0]){
-        static const int Tint[]={0xD99A54,0xB4B9B0,0xE57F45,0xAA9988,0xFFF8BE,0x25FF76,0xFF9D22,0xFF3404,0x443F3A,0x23FF7F,0xFFB456,0xFFAF32};
+        static const int Tint[]={0xD99A54,0xB4B9B0,0xE57F45,0xAA9988,0xFFF8BE,0x25FF76,0xFF9D22,0xFF3404,0x443F3A,0x23FF7F,0xFFB456,0xFFAF32,0x3E0605,0x191613,0x9C9488,0x8F8C86};
         const TCHAR* Cards[]={TEXT("Plume"),TEXT("Plume"),TEXT("Soot"),TEXT("Sunburst"),TEXT("Sunburst"),TEXT("Flake")};
-        for(int k=0;k<12;k++){
+        // 12 dark drops, 13 to 15 what a round leaves in a wall: the hole, the plaster around it, bare metal.
+        for(int k=0;k<16;k++){
             auto* M=Shards[k]=NewObject<UInstancedStaticMeshComponent>(this);
             M->SetupAttachment(RootComponent);
-            M->SetStaticMesh(DW::Shape(k>=6?4:k==3?0:2));
-            if(k>=6){
+            M->SetStaticMesh(DW::Shape(k>=12?2:k>=6?4:k==3?0:2));
+            if(k>=6&&k<12){
                 auto* Mat=Foundry::Film(M,Cards[k-6],Tint[k],1,k==8?1.f:k==7?1.32f:k==6?2.6f:6.5f);
                 M->SetMaterial(0,Mat);
-            }else M->SetMaterial(0,DW::Surface(M,Tint[k],k==3?0:1));
+            }else M->SetMaterial(0,DW::Surface(M,Tint[k],k==3||k==12||k==15?0:k>12?2:1));
             M->SetCastShadow(false);M->SetCollisionEnabled(ECollisionEnabled::NoCollision);
             M->SetGenerateOverlapEvents(false);M->SetCanEverAffectNavigation(false);
             M->SetMobility(EComponentMobility::Movable);M->RegisterComponent();
@@ -108,6 +109,21 @@ void ADistrict::Emit(FVector A,FVector B,int Effect,int Surface)
         const float Span=FMath::Max(1.f,float(Ray.Size())),T=FMath::Clamp(Span/5200.f,.02f,.5f);
         for(int k=0;k<3;k++)Add(A-Ray/Span*(k*16),Ray/T,T,1.5f-.35f*k,2);
         for(int k=0;k<7;k++)Add(B,(FMath::VRand()*.8-Ray/Span*.6)*FMath::FRandRange(120.f,700.f),T+FMath::FRandRange(.1f,.34f),FMath::FRandRange(.3f,.8f),k%3?2:1);
+        return;
+    }
+    if(Effect==12&&Surface==5){
+        // A person: threads of the coat, and a few dark drops along the way of the round.
+        const FVector Way=Ray.GetSafeNormal();
+        for(int k=0;k<9;k++)Add(B,(FMath::VRand()*.55+Way*FMath::FRandRange(.3f,1.3f)+FVector(0,0,.25))*FMath::FRandRange(90.f,430.f),FMath::FRandRange(.22f,.5f),FMath::FRandRange(.35f,1.15f),12);
+        for(int k=0;k<4;k++)Add(B,(FMath::VRand()*.8-Way*.5+FVector(0,0,.3))*FMath::FRandRange(60.f,220.f),FMath::FRandRange(.3f,.6f),FMath::FRandRange(.5f,1.2f),1);
+        Add(B-Way*4,-Way*30+FVector(0,0,16),.26f,15.f,8);
+        return;
+    }
+    if(Effect==13){
+        // Behind the heel of somebody who slides: dust, chips, on iron a few sparks, snow in snow. The surface is Ear::EFloor.
+        const bool Iron=Surface==3||Surface==4,Snow=Surface==5;const FVector Back=Ray*.35;
+        if(!Snow)Add(A+FMath::VRand()*6,Back+FVector(0,0,34)+FMath::VRand()*30,.42f,22.f,8);
+        for(int k=0;k<(Iron||Snow?5:3);k++)Add(A,Back*FMath::FRandRange(.5f,1.9f)+FVector(0,0,FMath::FRandRange(40.f,190.f))+FMath::VRand()*70,FMath::FRandRange(.18f,.42f),FMath::FRandRange(.4f,Iron?.8f:1.7f),Iron?(k%2?4:2):Snow?1:3);
         return;
     }
     if(Effect==5){
@@ -144,8 +160,8 @@ void ADistrict::Emit(FVector A,FVector B,int Effect,int Surface)
         }
         return;
     }
-    const bool Burst=Effect>=3;
-    if(!Burst&&Ray.Size()>2){
+    const bool Mark=Effect==12,Burst=Effect>=3&&!Mark;                  // 12: only what happens where it lands
+    if(!Burst&&!Mark&&Ray.Size()>2){
         const float Time=Effect==2?.085f:.032f;
         if(Effect==2)Add(A,Ray/Time,Time,1.28f,Effect);
         else if(Ray.Size()>220){
@@ -157,7 +173,6 @@ void ADistrict::Emit(FVector A,FVector B,int Effect,int Surface)
             Add(Port,Exit*207.+FVector(0,FMath::FRandRange(-54.f,54.f),25),.019f,9.8f*Puff,6);
             Add(Port+Exit*5.,Exit*273.+FVector(0,FMath::FRandRange(-83.f,83.f),64),.029f,15.7f*Puff,7);
             Add(A+Exit*12.,Exit*114.+FVector(0,FMath::FRandRange(-17.f,22.f),53),.277f,10.8f*Puff,8);
-            if(Ray.Size()>2600)Add(A+Ray*.54,Ray*(.46/Time),Time,.23f,0);
         }
     }
     if(!Surface&&!Burst)return;
@@ -219,6 +234,29 @@ void ADistrict::Emit(FVector A,FVector B,int Effect,int Surface)
     }
 }
 
+// The rounds themselves: a short bright line that really travels from the muzzle to where it lands.
+void ADistrict::Streak(FVector From,FVector To,float Speed,int Kind){
+    if(GetNetMode()==NM_DedicatedServer||!FApp::CanEverRender()||Speed<=0)return;
+    const FVector Ray=To-From;const float Long=float(Ray.Size());if(Long<260||Streaks.Num()>90)return;
+    if(!Shards[0])Emit(FVector::ZeroVector,FVector::ZeroVector,0,0);
+    Streaks.Add({From,Ray/Long,Long,Speed,0.f,uint8(Kind)});SetActorTickEnabled(true);
+}
+// What a round leaves in a wall. The oldest marks go when there are too many.
+void ADistrict::Scar(FVector At,FVector Normal,int Surface){
+    if(GetNetMode()==NM_DedicatedServer||!FApp::CanEverRender()||!Shards[13])return;
+    const FQuat Out=FRotationMatrix::MakeFromZ(Normal).ToQuat()*FQuat(FVector::UpVector,FMath::FRandRange(0.f,6.28f));const float Size=FMath::FRandRange(.8f,1.25f);
+    auto Press=[&](int Kind,double Wide,double Long,double Deep){
+        auto* M=Shards[Kind];const int32 i=ScarSlot[Kind-13]++%110;const FTransform Pose(Out,At+Normal*.05,FVector(Wide,Long,Deep)*Size*.01);
+        if(i>=M->GetInstanceCount())M->AddInstance(Pose,true);else M->UpdateInstanceTransform(i,Pose,true,true,true);
+    };
+    // A flat dome sits on the wall like chipped plaster, a darker one in it like a hole.
+    if(Surface==2){Press(15,3.4,3.1,.22);Press(13,1.5,1.4,.34);}else{Press(14,6.4,5.2,.26);Press(13,2.1,1.9,.42);}
+}
+void ADistrict::Cut(FVector At){
+    FStreak* Best=nullptr;double Least=70;
+    for(auto& S:Streaks){const double Along=(At-S.From)|S.Way,Off=FVector::Dist(S.From+S.Way*Along,At);if(Along>0&&Along<S.Long&&Off<Least){Least=Off;Best=&S;}}
+    if(Best)Best->Long=float((At-Best->From)|Best->Way);
+}
 void ADistrict::Tick(float Delta)
 {
     Super::Tick(Delta);
@@ -231,7 +269,7 @@ void ADistrict::Tick(float Delta)
         ActiveLight=true;
     }
     if(!Shards[0])return;
-    int Used[12]={};
+    int Used[13]={};
     auto* Cam=UGameplayStatics::GetPlayerCameraManager(this,0);
     FVector Eye=Cam?Cam->GetCameraLocation():FVector::ZeroVector;
     if(Gale)Gale->Update(Delta,GetWorld()->GetTimeSeconds(),Eye);
@@ -285,13 +323,21 @@ void ADistrict::Tick(float Delta)
             }
         }
     }
+    for(int n=Streaks.Num()-1;n>=0;n--){
+        // As long as the shutter was open: what one sees of a round is the way it went in a hundredth of a second.
+        auto& S=Streaks[n];const double Head=double(S.Speed)*(S.Age+.004),Tail=FMath::Max(50.,Head-S.Speed*.0085);
+        if(Tail>=S.Long){Streaks.RemoveAtSwap(n,1,EAllowShrinking::No);continue;}
+        const double End=FMath::Min(double(S.Long),Head),Span=End-Tail;S.Age+=Delta;if(Span<4)continue;
+        const FVector P=S.From+S.Way*(Tail+Span*.5);const double Off=FVector::Dist(P,Eye),Wide=FMath::Clamp(Off*.0011,.55,5.);
+        Draw(S.Kind,P,S.Way.Rotation(),FVector(Span,Wide,Wide));
+    }
     for(int n=Cinders.Num()-1;n>=0;n--){
         auto& C=Cinders[n];
         float T=C.Age;
         if(T>=C.Duration){Cinders.RemoveAtSwap(n,1,EAllowShrinking::No);continue;}
         double Fade=1.-T/C.Duration;
         FVector P=C.Origin+C.Speed*T,V=C.Speed;
-        if(C.Kind>=6){
+        if(C.Kind>=6&&C.Kind<12){
             float S=C.Size*FMath::Pow(float(Fade),.47f);
             if(C.Kind==10&&C.Speed.SizeSquared()>10000){
                 P.Z-=T*T*799.;
@@ -317,10 +363,10 @@ void ADistrict::Tick(float Delta)
         }
         C.Age+=Delta;
     }
-    for(int k=0;k<12;k++){
+    for(int k=0;k<13;k++){
         auto* M=Shards[k];int Old=M->GetInstanceCount();
         if(Old>Used[k]){TArray<int32> Drop;for(int j=Old-1;j>=Used[k];j--)Drop.Add(j);M->RemoveInstances(Drop,true);}
         if(Used[k])M->MarkRenderStateDirty();
     }
-    if(!Gale&&!ActiveLight&&!Cinders.Num()&&!Flights.Num())SetActorTickEnabled(false);
+    if(!Gale&&!ActiveLight&&!Cinders.Num()&&!Flights.Num()&&!Streaks.Num())SetActorTickEnabled(false);
 }

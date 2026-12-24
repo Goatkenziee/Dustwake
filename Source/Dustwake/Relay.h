@@ -8,6 +8,7 @@
 #include "Components/SkeletalMeshComponent.h"
 #include "ReferenceSkeleton.h"
 #include "Studio.h"
+#include "Flinch.h"
 #include "Walk.h"
 #include "Raid.h"
 #include "Relay.generated.h"
@@ -24,6 +25,7 @@ class UMaterialInterface;
 class UPoseableMeshComponent;
 class UCarillonRig;
 struct FStreamableHandle;
+namespace Flow {struct FEdge;}
 struct FSignalFlight {FVector Origin; float Time; bool Royal; float Rise=0;};
 struct FHaulNote {uint8 Id,How; float Age;};
 struct FBlow {FVector From; float Weight,Age;};              // a hit, and where it came from
@@ -125,8 +127,14 @@ public:
     TSharedPtr<FStreamableHandle> StreetLoad;
     void Tick(float Delta) override;
     void PrimeVfx(); void Emit(FVector A,FVector B,int Effect,int Surface);
+    struct FStreak {FVector From,Way;float Long,Speed,Age;uint8 Kind;};
+    TArray<FStreak> Streaks;                             // rounds one can see fly
+    void Streak(FVector From,FVector To,float Speed,int Kind);
+    void Cut(FVector At);                                // one of them ends here
     TArray<FCinderParticle> Cinders;
-    UInstancedStaticMeshComponent* Shards[12]={};
+    void Scar(FVector At,FVector Normal,int Surface);    // what a round leaves in a wall
+    int32 ScarSlot[3]={};
+    UInstancedStaticMeshComponent* Shards[16]={};
     TArray<FSignalFlight> Flights;
     UPROPERTY() TObjectPtr<class UPointLightComponent> LightPool[6];
     float LightLife[6]={};
@@ -186,10 +194,16 @@ public:
     UPROPERTY() TObjectPtr<UStaticMeshComponent> Cannon;
     UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> Coals[2];
     FVector LastFoot=FVector::ZeroVector;
-    float RecoilTime=0,StepPhase=0,Pace=0,DeathAge=0,Stagger=0,HealthRead=-1,FootClock=0;
+    float RecoilTime=0,StepPhase=0,Pace=0,DeathAge=0,FootClock=0;
     int32 StrideId=-1,StepCount=0;
     void BodyTick(float Delta);
     void Disconnect(ARunner* Courier);
+    // Flinch.cpp: what a hit does to it.
+    void Jar(const FVector& At,const FVector& Way,float Force);
+    FVector Blown=FVector::ZeroVector;                          // where the last round pushed it, and how hard
+    float FallTurn=0,FallYaw=0,Reels=0,LimpRead=0;                                 // Reels: seconds until it has its feet under it again. Server only
+    float Whole() const {return Grade==3?1080.f:Grade==2?610.f:Grade==1?165.f:78.f;}
+    bool Lame() const {return Grade<2&&Hull>0&&Hull<.36f*Whole();}
     // Grades 0 and 1 are borrowed people. 2 and 3 are walking bells, and their legs, bell and lamp are what a bullet can strike.
     UPROPERTY() TObjectPtr<UCarillonRig> Rig;
     // 4 is the Vielle, who has a file of her own.
@@ -273,6 +287,8 @@ public:
     void HoldGun(ARunner* Runner,TArray<FTransform>& Pose,const FReferenceSkeleton& Skeleton);
     void HostPose(ASentry* Host,TArray<FTransform>& Pose,const FReferenceSkeleton& Skeleton,float Delta);
     float Lift=0,Arms=0,Slump=0;
+    FFlinch Flinch;                                            // what the last hits still do to this body
+    void Struck(const FVector& At,const FVector& Way,const FVector& Feet,double Tall,float Force);
     float CrouchWeight=0, SprintWeight=0, GroundWeight=0;
 };
 
@@ -482,7 +498,21 @@ public:
     TSharedPtr<struct FGunWorks> Works;                         // the parts that move on a gun from the new workshop, Works.cpp
     UPROPERTY() TObjectPtr<UPoseableMeshComponent> Arms;
     UPROPERTY() TObjectPtr<UMaterialInterface> Glass;
-    UPROPERTY(Replicated) float Skid=0;
+    UPROPERTY(Replicated) float Skid=0;                         // how much of a slide is left. Above nothing: it slides
+    // Flow.cpp: the slide, and everything one gets over.
+    UPROPERTY(Replicated) float Glide=0;                        // how fast it slides just now
+    UPROPERTY(Replicated) uint8 Climb=0;                        // Flow::EKind: over it or up onto it, while ReelTime runs
+    UPROPERTY(Replicated) float ClimbRise=0;
+    UPROPERTY(Replicated) float ClimbPace=0;
+    UPROPERTY(Replicated) FVector Lip=FVector::ZeroVector;      // where the hand is
+    float GlideAge=0,Incline=0,PushRest=0,ClimbLeaves=0;
+    FVector GlideFrom=FVector::ZeroVector;
+    void StartGlide();
+    void EndGlide();
+    void GlideTick(float Delta);
+    void Leap();
+    void ClimbOver();
+    bool FindEdge(Flow::FEdge& Out) const;
     UPROPERTY(Replicated) float Tumble=0;
     UPROPERTY(Replicated) FVector DodgeAxis=FVector::ForwardVector;
     UFUNCTION(Server,Reliable) void Dodge(FVector Direction);
@@ -518,6 +548,12 @@ public:
     float Rise=0, SidePull=0, KickSpeed=0, StrafeLoad=0, LastLateral=0, StrafeSpeed=0, Brace=0;
     float Spread() const;
     FRotator HeldAim() const;
+    void Counter(float& Across,float& Up);                       // the mouse against the climb of the gun
+    void WeaveTick();
+    void Grown();
+    TSharedPtr<struct FFlight> Flight;                           // the rounds that are still in the air, Rounds.cpp
+    UFUNCTION(NetMulticast,Unreliable) void Lands(AActor* Met,FVector At,FVector Way,uint8 Kind,uint8 Force); // a round met a body. 3 a shell, 4 cloth, 5 a person. Force in fortieths of a rifle round
+    void Jar(const FVector& At,const FVector& Way,float Force);
     bool Checking=false;
     int32 Rounds[6]={24,6,8,30,32,12};
     int32 Stock[6]={120,42,56,180,160,60};
@@ -564,7 +600,7 @@ public:
     int32 ListenSerial=0,SelectedVoice=3;
     bool Pad=false,Thumbs=false;                         // a gamepad in the hands, or fingers on glass
     int32 ItemFocus=0,NavIndex=0;
-    float RollBuffer=0,SlideBuffer=0,UseBuffer=0;
+    float RollBuffer=0,SlideBuffer=0,UseBuffer=0,PullBuffer=0;bool WasPull=false;
     void CrownTest(ARunner* R,float Delta);
     bool Hunt=false;
     TWeakObjectPtr<ASentry> TestBoss;

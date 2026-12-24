@@ -18,7 +18,7 @@ static void Put(Raid& R,ARunner* M,const FVector& Floor,double Yaw=0){const auto
 static bool InWall(Raid& R,AVielle* S){const double T=S->Stand()*2,H=(T-46)*.5,G=S->Girth()*.82;return R.W->OverlapAnyTestByObjectType(S->Feet()+FVector(0,0,50+FMath::Max(G+1,H)),FQuat::Identity,FCollisionObjectQueryParams(ECC_WorldStatic),FCollisionShape::MakeCapsule(G,FMath::Max(G+1,H)-3),FCollisionQueryParams(NAME_None,false));}
 static const char* Word(uint8 A){static const char* W[]={"asleep","waking","prowl","listening","creep","wind","hunt","shred","spit","broken"};return W[FMath::Min<int>(A,9)];}
 // Turns the eyes to a place and pulls the trigger once.
-static void Fire(Raid& R,ARunner* M,const FVector& At){const FRotator Aim=(At-M->ViewOrigin()).Rotation();R.Pilots[0]->SetControlRotation(Aim);M->SetActorRotation(FRotator(0,Aim.Yaw,0));M->Magazine=20;M->Reload=0;M->Trigger(Aim,false,false);}
+static void Fire(Raid& R,ARunner* M,const FVector& At){const FRotator Aim=(At-M->ViewOrigin()).Rotation();R.Pilots[0]->SetControlRotation(Aim);M->SetActorRotation(FRotator(0,Aim.Yaw,0));M->Magazine=20;M->Reload=0;M->Zoom=M->Aiming=true;M->AimEase=1;M->Trigger(Aim,false,false);}   // over the sights
 
 TEST(vielle_sleeps_beside_a_quiet_person){
     Raid R(NM_ListenServer,true);auto* M=Alone(R);auto* V=AVielle::Of(R.W);EXPECT(V!=nullptr);if(!V)return;

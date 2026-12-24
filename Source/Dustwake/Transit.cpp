@@ -34,8 +34,9 @@ void UTransitMesh::FinalizeBoneTransform(){
         Settle(Pose,Sk);HostPose(Host,Pose,Sk,Dt);
         Super::FinalizeBoneTransform();return;
     }
+    Flinch.Step(Dt);
     auto Finish=[&](){
-        HoldGun(Owner,Pose,Sk);
+        Flinch.Pose(Pose,Sk,Owner->TravelPhase);HoldGun(Owner,Pose,Sk);
         Super::FinalizeBoneTransform();
         if(Owner->Held)Owner->FitLoadout();
     };

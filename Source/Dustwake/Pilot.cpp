@@ -1,6 +1,7 @@
 #include "Vault.h"
 #include "ChoirMix.h"
 #include "Earshot.h"
+#include "Flow.h"
 #include "WrenTrack.h"
 #include "Airwave.h"
 #include "Front.h"
@@ -376,12 +377,12 @@ void ARelayPilot::PostProcessInput(float D,bool Paused){
     const bool PressFire=Tap(EKeys::LeftMouseButton)||Down(EKeys::LeftMouseButton)||FirePad;
     const bool Crouching=Down(EKeys::C)||Down(EKeys::LeftControl)||Down(EKeys::Gamepad_RightThumbstick);
     const bool WantsSprint=Down(EKeys::LeftShift)||Down(EKeys::Gamepad_LeftThumbstick);
-    bool Focus=!Fallen&&!Aid&&!R->IsRolling()&&R->Skid<=0&&R->Reload<=0&&(Down(EKeys::RightMouseButton)||AimPad);
+    bool Focus=!Fallen&&!Aid&&!R->IsRolling()&&R->Reload<=0&&(Down(EKeys::RightMouseButton)||AimPad);
     const float Hand=FMath::Clamp(Profile->Hand,.1f,5.f),Steady=FMath::Clamp(Profile->Steady,.1f,5.f),Up=Profile->Flip?-1.f:1.f;
     const float Factor=FMath::Lerp(.135f*Hand,.077f*Hand*Steady,R->AimEase);
     const float PadRate=FMath::Lerp(227.f*Hand,103.f*Hand*Steady,R->AimEase)*FMath::Min(D,.046f)*(.34f+.66f*Look.Size());
-    FRotator Face=GetControlRotation();Face.Yaw+=DX*Factor+Look.X*PadRate;
-    Face.Pitch=FMath::Clamp(FRotator::NormalizeAxis(Face.Pitch)+(DY*Factor+Look.Y*PadRate*.78)*Up,-81.,81.);
+    float Across=DX*Factor+Look.X*PadRate,Over=(DY*Factor+Look.Y*PadRate*.78f)*Up;R->Counter(Across,Over);
+    FRotator Face=GetControlRotation();Face.Yaw+=Across;Face.Pitch=FMath::Clamp(FRotator::NormalizeAxis(Face.Pitch)+Over,-81.,81.);
     SetControlRotation(Face);
     if((Tap(EKeys::X)||Tap(EKeys::Gamepad_DPad_Left))&&!Fallen&&!Aid)R->Reel(true);
     if(R->ReelTime>0){
@@ -399,13 +400,18 @@ void ARelayPilot::PostProcessInput(float D,bool Paused){
     RollBuffer=FMath::Max(0.f,RollBuffer-D);SlideBuffer=FMath::Max(0.f,SlideBuffer-D);
     if(!Fallen&&!Aid){
         if(East||Tap(EKeys::LeftAlt))RollBuffer=.21f;
-        if((Tap(EKeys::C)||Tap(EKeys::LeftControl)||Tap(EKeys::Gamepad_RightThumbstick))&&(WasFast||WantsSprint))SlideBuffer=.29f;
-        if(RollBuffer>0&&R->RollCooldown<=0&&R->Skid<.21f&&R->GetCharacterMovement()->IsMovingOnGround()){
+        const bool Ground=R->GetCharacterMovement()->IsMovingOnGround();const double Going=R->GetVelocity().Size2D();
+        if((Tap(EKeys::C)||Tap(EKeys::LeftControl)||Tap(EKeys::Gamepad_RightThumbstick))&&(WasFast||WantsSprint||Going>480)&&R->Skid<=0)SlideBuffer=.29f;
+        // Held in the air: the slide begins with the landing.
+        if(Crouching&&!Ground&&Going>430&&R->Skid<=0)SlideBuffer=.16f;
+        if(RollBuffer>0&&R->RollCooldown<=0&&R->Skid<.8f&&Ground){
             R->Dodge(Desired.IsNearlyZero()?FRotator(0,Face.Yaw,0).Vector():Desired.GetSafeNormal());
             RollBuffer=SlideBuffer=0;
-        }else if(SlideBuffer>0&&!R->IsRolling()&&R->GetVelocity().Size2D()>508&&R->GetCharacterMovement()->IsMovingOnGround()){
+        }else if(SlideBuffer>0&&!R->IsRolling()&&R->Skid<=0&&Going>450&&Ground){
             R->Act(5);SlideBuffer=0;
         }
+        // Whoever still wants to run is back on the feet before the speed is gone.
+        else if(R->Skid>0&&!Crouching&&WantsSprint&&Move.X>.15&&R->Glide<445)R->Act(21);
     }
     const bool Roll=R->IsRolling(),Slide=R->Skid>0;
     const bool QueuedSlide=SlideBuffer>0&&!Roll&&!Slide&&WantsSprint&&Move.X>.15&&R->Stamina>=18&&!Focus&&!PressFire;
@@ -416,11 +422,13 @@ void ARelayPilot::PostProcessInput(float D,bool Paused){
             const double Steer=FMath::SmoothStep(.64f,1.f,R->RollPhase());
             Input=Desired.IsNearlyZero()?R->DodgeAxis:(R->DodgeAxis+Desired*(.82*Steer)).GetSafeNormal2D();
         }
-        else if(Slide&&!Fallen)Input=(R->SkidDir+Desired*.34).GetSafeNormal();
+        else if(Slide&&!Fallen)Input=(R->SkidDir+Desired*.5).GetSafeNormal();
         R->AddMovementInput(Input.GetSafeNormal(),Input.Size());
     }
-    Focus=Focus&&!Slide&&!Roll;R->Zoom=Focus;
-    const bool Fast=!Fallen&&!Aid&&!Roll&&!Slide&&Move.X>.15&&WantsSprint&&(!Crouching||QueuedSlide)&&!Focus&&!PressFire&&R->Stamina>(WasFast?0:18);
+    Focus=Focus&&!Roll;R->Zoom=Focus;
+    // A press of the trigger is remembered for a moment: whoever runs brings the gun up first, and then the round goes where one looks.
+    if(Tap(EKeys::LeftMouseButton)||(FirePad&&!WasPull))PullBuffer=.32f;else PullBuffer=FMath::Max(0.f,PullBuffer-D);WasPull=FirePad;
+    const bool Fast=!Fallen&&!Aid&&!Roll&&!Slide&&Move.X>.15&&WantsSprint&&(!Crouching||QueuedSlide)&&!Focus&&!PressFire&&PullBuffer<=0&&R->RecentShot<=0&&R->Stamina>(WasFast?0:18);
     if(WasFast!=Fast||Focus!=WasZoom){WasFast=Fast;WasZoom=Focus;R->MovementFlags(Fast,Focus);}
     // A dodge owns the movement and firing inputs, but do not discard
     // look controls during it. Coalesce view saves outside the push-in.
@@ -437,13 +445,14 @@ void ARelayPilot::PostProcessInput(float D,bool Paused){
         return;
     }
     R->JumpQueue=FMath::Max(0.f,R->JumpQueue-D);
-    if((Tap(EKeys::SpaceBar)||South)&&!Slide)R->JumpQueue=.145f;
-    if(R->JumpQueue>0&&R->GetCharacterMovement()->IsMovingOnGround()&&!Slide){
-        R->JumpQueue=0;
-        FVector Ledge;
-        if(Move.X>.17&&!R->bIsCrouched&&R->PickPoint(false,Ledge)){R->Reel(false);return;}
-        R->Jump();
-    }else if(!Down(EKeys::SpaceBar)&&!Down(EKeys::Gamepad_FaceButton_Bottom))R->StopJumping();
+    // One key for all of it: over the thing in front, up onto it, out of a slide, or simply into the air. Held in the air it takes the next edge.
+    const bool Hop=Down(EKeys::SpaceBar)||Down(EKeys::Gamepad_FaceButton_Bottom);
+    if(Tap(EKeys::SpaceBar)||South)R->JumpQueue=.145f;
+    if(R->JumpQueue>0||(Hop&&R->GetCharacterMovement()->IsFalling())){
+        Flow::FEdge Edge;
+        if(Move.X>.17&&R->FindEdge(Edge)){R->JumpQueue=0;R->Reel(false);return;}
+        if(R->JumpQueue>0&&R->GetCharacterMovement()->IsMovingOnGround()){R->JumpQueue=0;if(Slide)R->Act(22);else R->Jump();}
+    }else if(!Hop)R->StopJumping();
     if((Crouching&&!QueuedSlide)||Slide)R->Crouch();else R->UnCrouch();
     if(Tap(EKeys::G))Pick(8);
     if((Tap(EKeys::Z)||Tap(EKeys::MiddleMouseButton))&&PlayerCameraManager){
@@ -468,12 +477,12 @@ void ARelayPilot::PostProcessInput(float D,bool Paused){
     if(Tap(EKeys::T)&&GetNetMode()!=NM_Standalone)PushToTalk(true);
     if(Talk&&!Down(EKeys::T))PushToTalk(false);
     if(Tap(EKeys::Y))Muted=!Muted;
-    const bool Firing=WaitInput<=0&&!ShowMap&&PressFire;
+    const bool Firing=WaitInput<=0&&!ShowMap&&(PressFire||PullBuffer>0);
     if(Firing&&!WasFiring&&R->Magazine<=0&&R->Reload<=0&&R->Heal<=0&&(Tap(EKeys::LeftMouseButton)||FirePad))Ear::Dry(R);
-    if(Firing&&FireTimer<=0&&R->Reload<=0&&R->Heal<=0){
+    if(Firing&&FireTimer<=0&&R->Reload<=0&&R->Heal<=0&&R->RunBlend<.16f){
         // Preserve fractional-frame timing while held. A fresh press never borrows time from idle.
         const float Carry=R->Tool==3&&WasFiring?FMath::Max(FireTimer,-.038f):0.f;
-        R->StartFire();
+        R->StartFire();PullBuffer=0;
         FireTimer=R->FireGap()+Carry;Intensity=14;
     }
     WasFiring=Firing&&R->Reload<=0&&R->Heal<=0;

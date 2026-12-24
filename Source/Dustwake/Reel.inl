@@ -1,5 +1,6 @@
 #include "Airwave.h"
 #include "Chain.h"
+#include "Flow.h"
 int32 ARunner::MagSize() const { return Kit?Airwave::Capacity(Kit,Tune()):DW::MaxMag(Tool); }
 int32 ARunner::PostHere() const {
     for(int i=0;i<3;i++){
@@ -24,7 +25,7 @@ bool ARunner::WireFree(const FVector& End,uint8 Kind) const {
     }
     return true;
 }
-bool ARunner::PickPoint(bool Hook,FVector& Out,FVector* Lip) const {
+bool ARunner::PickPoint(bool Hook,FVector& Out,FVector* Brink) const {
     const FVector A=GetActorLocation(),Dir=GetControlRotation().Vector(),Flat=Dir.GetSafeNormal2D(),Eye=ViewOrigin();
     FCollisionQueryParams Q(NAME_None,false,this);
     FHitResult H;
@@ -35,7 +36,7 @@ bool ARunner::PickPoint(bool Hook,FVector& Out,FVector* Lip) const {
     auto Safe=[&](FVector Top,FVector Bites){
         const FVector End=Top+FVector(0,0,98);
         if(!WireFree(End,Hook?Claw::Ledge:Claw::Rest))return false;
-        Out=End;if(Lip)*Lip=Bites;
+        Out=End;if(Brink)*Brink=Bites;
         return true;
     };
     if(Hook){
@@ -64,15 +65,7 @@ bool ARunner::PickPoint(bool Hook,FVector& Out,FVector* Lip) const {
 void ARunner::Reel_Implementation(bool Hook){
     if(Waits())return;
     if(Hook){Throw();return;}
-    // Without the chain: a hand on the edge, and over it.
-    if(!Active||Fading||Roped()||IsRolling()||Helping.IsValid()||Skid>0||Heal||bIsCrouched||!GetCharacterMovement()->IsMovingOnGround())return;
-    FVector Dest;
-    if(!PickPoint(false,Dest))return;
-    ReelOrigin=GetActorLocation();ReelGoal=Dest;CableOut=false;ReelTime=ReelSpan=.49f;
-    FastRun=Aiming=Zoom=false;Reload=0;StopJumping();
-    GetCharacterMovement()->StopMovementImmediately();GetCharacterMovement()->SetMovementMode(MOVE_Flying);
-    ForceNetUpdate();
-    UE_LOG(LogTemp,Display,TEXT("WIRE start hook=%d span=%.3f from=%s to=%s"),int(Hook),ReelSpan,*ReelOrigin.ToCompactString(),*Dest.ToCompactString());
+    ClimbOver();                                                 // without the chain: a hand on the edge, and over it
 }
 void ARunner::ReelTick(float D){
     if(!Active){HookReady=false;ReelBlend=0;if(ChainKind&&HasAuthority())LetGo();return;}
@@ -99,13 +92,16 @@ void ARunner::ReelTick(float D){
         const float StepTime=FMath::Min(.016f,Remaining);
         Remaining-=StepTime;ReelTime=FMath::Max(0.f,ReelTime-StepTime);
         const FVector Was=GetActorLocation();
-        SetActorLocation(Claw::Path(ReelOrigin,ReelGoal,1.-ReelTime/ReelSpan,CableOut?ChainKind:0),true,&Block);
+        // The way over an edge has been measured before the first step. The legs fold on it, which a capsule cannot.
+        if(!CableOut)SetActorLocation(Flow::Path(ReelOrigin,ReelGoal,1.-ReelTime/ReelSpan,Climb,ClimbRise,ClimbPace),false);
+        else SetActorLocation(Claw::Path(ReelOrigin,ReelGoal,1.-ReelTime/ReelSpan,ChainKind),true,&Block);
         if(Block.bBlockingHit){ReelTime=0;Fling=FVector::ZeroVector;break;}
         Fling=(GetActorLocation()-Was)/StepTime;
     }
     if(!ReelTime){
         // Off the wall the way one came, with a little hop. On top of something one simply stands.
-        Move->SetMovementMode(MOVE_Falling);if(CableOut&&ChainKind==Claw::Wall&&!Fading&&!Fling.IsZero())Move->Velocity=Fling.GetClampedToMaxSize(760)*.55+FVector(0,0,210);
+        Move->SetMovementMode(MOVE_Falling);if(!CableOut&&!Fading)Move->Velocity=(ReelGoal-ReelOrigin).GetSafeNormal2D()*ClimbLeaves-FVector(0,0,40);
+        if(CableOut&&ChainKind==Claw::Wall&&!Fading&&!Fling.IsZero())Move->Velocity=Fling.GetClampedToMaxSize(760)*.55+FVector(0,0,210);
         CableOut=false;ForceNetUpdate();
         UE_LOG(LogTemp,Display,TEXT("WIRE finish blocked=%d error=%.2f"),int(Block.bBlockingHit),FVector::Distance(GetActorLocation(),ReelGoal));
     }

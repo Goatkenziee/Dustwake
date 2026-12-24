@@ -10,12 +10,11 @@ static double Duel(int Key,double Gap,double Up,int& Rounds){
     Raid R(NM_ListenServer,true,TEXT("?Bots=0"));auto* P=R.Join(true);auto* Q=R.Join(false);R.Run(.6);P->Pick(0);R.Run(.3);
     auto *M=R.Man(0),*N=R.Man(1);N->Enter(0,0,0,2,0,false);R.Run(.3);(void)Q;for(auto* S:R.Find<ASentry>())S->Destroy();M->Act(Key);R.Run(1);
     M->SetActorLocation(FVector(-6300,0,96));N->SetActorLocation(FVector(-6300+Gap,0,96));M->Invulnerable=N->Invulnerable=0;R.Run(.5);M->Magazine=M->MagSize();
-    // Over the sights and steady, all rounds go where one looks: this is about the guns, not about the hands.
+    // Over the sights, and a hand that holds the climbing gun on its mark: this is about the guns, not about the hands.
     const FVector To=N->GetActorLocation()+FVector(0,0,Up);const int Had=M->Magazine;double t=0,First=-1;
-    for(;t<9&&N->Fading<=0&&N->Active;t+=1/120.){
-        const FRotator Aim=(To-M->ViewOrigin()).Rotation();P->SetControlRotation(Aim);M->Aiming=true;M->MovementFlags(false,true);if(M->Magazine==0)break;
-        M->Trigger(Aim,false,false);if(First<0&&M->Magazine<Had)First=t;R.Run(1/120.-1e-5,1/120.);
-    }
+    auto Hold=[&]{const FRotator Off=(M->HeldAim()-P->GetControlRotation()).GetNormalized(),Want=(To-M->ViewOrigin()).Rotation();P->SetControlRotation(FRotator(Want.Pitch-Off.Pitch,Want.Yaw-Off.Yaw,0));};
+    R.Press(P,EKeys::RightMouseButton);for(int i=0;i<90;i++){Hold();R.Run(1/120.-1e-5,1/120.);}R.Press(P,EKeys::LeftMouseButton);
+    for(;t<9&&N->Fading<=0&&N->Active;t+=1/120.){Hold();if(M->Magazine==0)break;R.Run(1/120.-1e-5,1/120.);if(First<0&&M->Magazine<Had)First=t;}
     Rounds=Had-M->Magazine;return N->Fading>0||!N->Active?t-First:99;
 }
 static void Gun(const char* Name,int Key,double Gap,bool Heads,std::string& Note){

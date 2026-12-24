@@ -424,7 +424,8 @@ void ACourierMind::Move(ARunner* R,ARelayMode* Mode,const UWalkMap& Map,float D)
         const FVector Off=R->GetActorLocation()-I->GetActorLocation();
         if(FMath::Abs(Off.Z)<150&&Off.Size2D()<96&&Job!=Rescue){if(Pace<=0)Roam=FMath::Min(Roam,.4f);Walk+=Off.GetSafeNormal2D()*.8;Pace=FMath::Max(Pace,.5f);}
     }
-    if(R->IsRolling()||R->Skid>0||R->ReelTime>0)return;
+    if(R->Skid>0){R->AddMovementInput(R->SkidDir);return;}
+    if(R->IsRolling()||R->ReelTime>0)return;
     // A bolt or a jet is coming: out of the line.
     DodgeClock-=D;
     const auto* Her=Cast<AVielle>(Foe.Get());const bool Rears=Her&&Her->Act==AVielle::Shred&&Her->Clock<.34f&&FVector::Dist2D(Her->GetActorLocation(),R->GetActorLocation())<430;
@@ -436,8 +437,11 @@ void ACourierMind::Move(ARunner* R,ARelayMode* Mode,const UWalkMap& Map,float D)
             if(Map.Straight(Here,Here+Aside*260,34)){R->Dodge(Aside);return;}
         }
     }
-    const bool Running=Pace>1.5f&&R->Stamina>(Fast?6:34)&&!Focus&&R->Reload<=0&&R->Heal<=0;
+    Halt=FMath::Max(0.f,Halt-D);
+    const bool Running=Pace>1.5f&&Halt<=0&&R->Stamina>(Fast?6:34)&&!Focus&&R->Reload<=0&&R->Heal<=0;
     if(Running!=Fast||Focus!=Sights){Fast=Running;Sights=Focus;R->MovementFlags(Fast,Sights);R->Zoom=Sights;}
+    // Under fire, and free floor ahead: down, and on. It is harder to hit, and it looks like somebody who wants to live.
+    if(Running&&Pain<1.6f&&R->SlideReady<=0&&R->Stamina>44&&R->GetVelocity().Size2D()>570&&Dice.FRand()<D*(.5f+1.6f*Skill)&&Map.Straight(Here,Here+R->GetVelocity().GetSafeNormal2D()*470,34))R->Act(5);
     if(Low)R->Crouch();else R->UnCrouch();
     if(Pace>0&&!Walk.IsNearlyZero())R->AddMovementInput(Walk.GetSafeNormal2D(),FMath::Min(1.f,Pace));
 }
@@ -447,6 +451,8 @@ void ACourierMind::Aim(ARunner* R,float D){
     FVector Point=Watch;float Rate=3.6f;
     if(S&&S->Gone<2.5f){
         Point=S->Clear&&Foe.IsValid()?Heart(Foe.Get()):S->At+S->Speed*FMath::Min(S->Gone,.5f);
+        // A round takes its time. Whoever has learned that aims at where the other one is going to be.
+        if(S->Clear)Point+=S->Speed*(FVector::Dist(Point,Eyes)/(Arsenal::Handle(R->GunId()).Speed*100.)*FMath::Lerp(.35f,1.05f,Skill));
         Rate=React>0?2.f:FMath::Lerp(6.f,11.f,Skill);
     }else if(Curious<=0&&(Pace>0&&Job!=Leave)&&!(Job==Search&&Opening>0)){
         // On the way it looks where it is going and lets its eyes wander off to the sides.
@@ -461,7 +467,7 @@ void ACourierMind::Aim(ARunner* R,float D){
     const float Shake=(Casting?.3f:1.f)*FMath::Lerp(4.0f,1.65f,Skill)*(1+2.f*Settle)*(OnStage?1.f:1.6f)*(Crowd?1.7f:1.f)*(1+.5f*Moving+.9f*Theirs)*(R->Aiming?.72f:1.f)*(S?1.f:.4f);
     Want.Yaw+=Shake*float(.75*FMath::Sin(Phase*2.1)+.45*FMath::Sin(Phase*5.3+1));Want.Pitch+=Shake*.6f*float(.7*FMath::Sin(Phase*1.7+2)+.5*FMath::Sin(Phase*4.6));
     // It pulls against the climb of its gun, a moment late like everybody.
-    Want.Pitch-=R->Rise*.7f;Want.Yaw-=R->SidePull*.6f;
+    const float Knows=FMath::Lerp(.78f,.94f,Skill);Want.Pitch-=(R->Rise+R->Feel.Climb)*Knows;Want.Yaw-=(R->SidePull+R->Feel.Swerve)*Knows;
     const FRotator Now=GetControlRotation(),Turn=(Want-Now).GetNormalized();
     const float K=1.f-FMath::Exp(-Rate*D),Most=460.f*D;
     FRotator New=Now;New.Yaw+=FMath::Clamp(float(Turn.Yaw)*K,-Most,Most);New.Pitch=FMath::Clamp(FRotator::NormalizeAxis(Now.Pitch)+FMath::Clamp(float(Turn.Pitch)*K,-Most,Most),-80.,80.);New.Roll=0;New.Normalize();
@@ -492,6 +498,7 @@ void ACourierMind::Shoot(ARunner* R,float D){
         Swing=Dice.FRandRange(9.f,26.f)*FMath::Lerp(1.6f,.8f,Skill);
         if(Nerve>.45f&&R->ReelCooldown<=0&&R->Stamina>=40){R->Reel(true);return;}
     }
+    if(Fast||R->RunBlend>.3f){Halt=.7f;if(R->RunBlend>.3f)return;}               // the gun has to come up first, like everybody's
     R->StartFire();
     if(Rounds<=0){Rounds=Burst(L);Rest=Dice.FRandRange(.35f,.95f)*FMath::Lerp(1.5f,.8f,Skill)*(OnStage?1.f:1.5f)*(R->GunId()==2?2.f:1.f);}
 }

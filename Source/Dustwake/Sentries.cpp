@@ -45,8 +45,12 @@ void ASentry::Listen(FVector At,float Radius){
 }
 void ASentry::Strike(ARunner* Source,float HowMuch){
     if(!HasAuthority()||Hull<=0)return;
-    Listen(Source->GetActorLocation(),25000);Hunch=1;Hull=FMath::Max(0.f,Hull-HowMuch);
-    if(Hull>0)Drift*=.63;
+    Listen(Source->GetActorLocation(),25000);Hunch=1;const float Had=Hull;Hull=FMath::Max(0.f,Hull-HowMuch);
+    if(Hull>0&&!Rig){
+        // Every round shoves it. A heavy one, or the one that takes the second half of it, costs it its feet and whatever it was about to do.
+        const float Force=FMath::Min(HowMuch/28,3.2f);Drift=Drift*.6+(GetActorLocation()-Source->GetActorLocation()).GetSafeNormal2D()*(105*Force);
+        if(HowMuch>=.42f*Whole()||(Had>.5f*Whole()&&Hull<=.5f*Whole())){Reels=Grade==1?.5f:.68f;Charge=Plume=0;Volley=0;Wait=FMath::Max(Wait,.55f);}
+    }else if(Hull>0)Drift*=.63;
     if(Grade==3&&Hull>0&&Hull<=540&&!Rage){
         Rage=true;Spark(GetActorLocation(),Source->GetActorLocation(),3);
         Source->Message(TEXT("The Bellmother calls again."),-1);
@@ -59,7 +63,7 @@ void ASentry::Strike(ARunner* Source,float HowMuch){
         Source->Boss|=Grade==3||(Grade==2&&Source->ContractId!=6);
         if(!Hollow)Source->Message(FString::Printf(TEXT("Green light. %s is still in there."),Reclaim::Identity(Mind)),-1);
         Charge=Plume=Jam=0;Volley=0;Wave=-1;Chasing=false;Drift=FVector::ZeroVector;
-        SetActorEnableCollision(false);ForceNetUpdate();SetLifeSpan(Rig?34.f:3.2f);
+        SetActorEnableCollision(false);ForceNetUpdate();SetLifeSpan(Rig?34.f:45.f);
         if(Hollow){if(Grade==3)Source->Value+=175;return;}
         FVector P=GetActorLocation();
         if(Rig){
@@ -232,6 +236,11 @@ void ASentry::Pursue(float D)
 {
     Wait-=D;TollWait-=D;Heard-=D;SearchDelay-=D;
     if(Jam>0){Jam=FMath::Max(0.f,Jam-D);Charge=Plume=0;Volley=0;Wait=.42f;Drift*=FMath::Exp(-D*7.);return;}
+    if(Reels>0){
+        Reels-=D;Charge=Plume=0;Drift*=FMath::Exp(-D*5.);
+        if(Drift.SizeSquared2D()>4)SetActorLocation(TakeStep(GetWorld(),this,Feet(),Drift*D,Girth(),Stand()*2)+FVector(0,0,Stand()+2));
+        return;
+    }
     const bool Queen=Grade==3;
     const auto P=GetActorLocation();
     const FVector Lookout=Rig?Rig->Core():P;
@@ -379,6 +388,7 @@ void ASentry::Move(float D,ARunner* Victim,float Gap,const ARunner* Doubtful)
             if(Doubtful){Look=Doubtful->GetActorLocation()-FVector(0,0,90)-Here;V*=Alert?.45:0;}
         }
         if(Busy)V*=.12;
+        if(Lame())V*=.62;
         // Nobody stands inside anybody.
         FVector Room=FVector::ZeroVector;
         auto Apart=[&](const FVector& O,double R){

@@ -35,9 +35,7 @@ void ASentry::BodyTick(float D){
     LastFoot=P;Pace=FMath::Lerp(Pace,Speed,1.f-FMath::Exp(-D*10.f));
     const float Previous=StepPhase;
     StepPhase+=Speed*D/(Height()*(Pace>229?292.f:185.f));
-    if(HealthRead>Hull&&Hull>0)Stagger=.21f;
-    HealthRead=Hull;
-    Stagger=FMath::Max(0.f,Stagger-D);RecoilTime=FMath::Max(0.f,RecoilTime-D);FootClock-=D;
+    LimpRead=Lame()?FMath::Min(1.f,1.35f-Hull/(.36f*Whole())):0.f;RecoilTime=FMath::Max(0.f,RecoilTime-D);FootClock-=D;
     if(Hull<=0)DeathAge+=D;
     if(Rig)return; // the bell puts its own feet down
     if(Hull>0&&Pace>20&&FootClock<=0&&int(StepPhase*2)>int(Previous*2)){
@@ -48,6 +46,17 @@ void ASentry::BodyTick(float D){
         FootClock=.156f;
     }
     if(!HostBody||!Strides.IsValidIndex(4))return;
+    if(Hull<=0&&DeathAge>0){
+        // It falls the way the last round pushed it. The clip falls backwards, so the body turns a little while it goes down, and slides on.
+        if(DeathAge<=D*1.5f){
+            const FVector Push=Blown.GetSafeNormal2D();FallYaw=HostBody->GetRelativeRotation().Yaw;
+            FallTurn=Push.IsNearlyZero()?0.f:FMath::Clamp(float(FRotator::NormalizeAxis((-Push).Rotation().Yaw-GetActorRotation().Yaw)),-105.f,105.f);
+        }
+        const double In=FMath::SmoothStep(0.f,.42f,DeathAge),Slid=1-FMath::Exp(-DeathAge*5.);
+        HostBody->SetRelativeRotation(FRotator(0,FallYaw+FallTurn*In,0));
+        const FVector Way=GetActorRotation().UnrotateVector(FVector(Blown.X,Blown.Y,0)).GetClampedToMaxSize(3.2)*17*Slid;
+        HostBody->SetRelativeLocation(FVector(Way.X,Way.Y,HostBody->GetRelativeLocation().Z));
+    }
     const int Clip=Hull<=0?4:Jam>0||Pace<(StrideId==0?71:36)?0:
         Drift.Dot(GetActorForwardVector())< -50?3:Pace>(StrideId==2?187:241)?2:1;
     if(Clip!=StrideId&&Strides[Clip]){
@@ -74,7 +83,7 @@ void ASentry::BodyTick(float D){
 void ASentry::Disconnect(ARunner* Courier){
     if(!HasAuthority()||Hull<=0||Grade>=2||Jam<=0)return;
     Hull=Charge=Jam=Plume=0;Chasing=false;Drift=FVector::ZeroVector;
-    SetActorEnableCollision(false);ForceNetUpdate();SetLifeSpan(3.2f);
+    SetActorEnableCollision(false);ForceNetUpdate();SetLifeSpan(45.f);
     Courier->Kills++; // a quiet rescue disables a host as surely as a bullet does
     Courier->Carried|=1<<Mind;Courier->Value+=135;Courier->ForceNetUpdate();
     Courier->Message(FString::Printf(TEXT("%s: %s"),Reclaim::Identity(Mind),Reclaim::Memory(Mind)),0);
