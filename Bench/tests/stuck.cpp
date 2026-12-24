@@ -12,7 +12,7 @@ static double Floor(Raid& R,double X,double Y,double Z){       // a ray can fall
 }
 // Every straight piece of a route has to be open for a body, not only for the squares it runs over.
 TEST(stuck_routes_are_open_for_a_body){
-    Raid R(NM_ListenServer,true,TEXT("?Bots=0"));R.Run(.1);auto* Map=UWalkMap::Of(R.Mode);Map->Finish();
+    Raid R(NM_ListenServer,true,TEXT("?Bots=0"));R.Run(.1);auto* Map=UWalkMap::Of(R.Mode);Stage::Paths(Map);
     FRandomStream Dice(5);int Legs=0,Bad=0,Brush=0,Asked=0,Lost=0;double Sum=0;std::string Where;
     const auto From=std::chrono::steady_clock::now();std::vector<TArray<FVector>> All;
     for(int i=0;i<400;i++){
@@ -41,7 +41,7 @@ TEST(stuck_routes_are_open_for_a_body){
 }
 // Puts one computer courier somewhere and sends it somewhere else. Seconds until it is there, or a very large number.
 static double Walks(const FVector& Feet,const FVector& To,double Limit,std::string* Tale=nullptr){
-    Raid R(NM_ListenServer,true,TEXT("?Bots=0"));R.Run(.1);UWalkMap::Of(R.Mode)->Finish();FMath::RandInit(3);
+    Raid R(NM_ListenServer,true,TEXT("?Bots=0"));R.Run(.1);Stage::Paths(UWalkMap::Of(R.Mode));FMath::RandInit(3);
     for(auto* G:R.Find<ASentry>())G->Destroy();for(auto* C:R.Find<ABoxCache>())C->Destroy();
     R.Join(true);R.Man(0)->Enter(0,0,0,1,0,false);R.Man(0)->Maximum=R.Man(0)->Hp=2000000000;
     auto* M=ACourierMind::Send(R.W,3,0);if(!M)return 1e9;auto* B=Cast<ARunner>(M->GetPawn());
@@ -74,7 +74,7 @@ TEST(stuck_between_two_chairs){
 }
 // The same two chairs, on the way to the warehouse: whoever gets pressed in there has to come out by itself, also when its crew stops every few seconds.
 static double Frees(const FVector& Feet,const FVector& To,bool Halting,double Limit,std::string* Tale){
-    Raid R(NM_ListenServer,true,TEXT("?Bots=0"));R.Run(.1);UWalkMap::Of(R.Mode)->Finish();FMath::RandInit(3);
+    Raid R(NM_ListenServer,true,TEXT("?Bots=0"));R.Run(.1);Stage::Paths(UWalkMap::Of(R.Mode));FMath::RandInit(3);
     for(auto* G:R.Find<ASentry>())G->Destroy();for(auto* C:R.Find<ABoxCache>())C->Destroy();
     R.Join(true);R.Man(0)->Enter(0,0,0,1,0,false);R.Man(0)->Maximum=R.Man(0)->Hp=2000000000;
     auto* M=ACourierMind::Send(R.W,3,0);if(!M)return 1e9;auto* B=Cast<ARunner>(M->GetPawn());
@@ -98,7 +98,7 @@ TEST(stuck_between_two_chairs_with_a_crew_that_halts){
 
 // Whoever is after somebody has a goal that moves all the time. Two ways of the same length must not make it turn round with every step.
 TEST(stuck_between_two_ways_of_the_same_length){
-    Raid R(NM_ListenServer,true,TEXT("?Bots=0"));R.Run(.1);auto* Map=UWalkMap::Of(R.Mode);Map->Finish();
+    Raid R(NM_ListenServer,true,TEXT("?Bots=0"));R.Run(.1);auto* Map=UWalkMap::Of(R.Mode);Stage::Paths(Map);
     FRandomStream Dice(9);int Runs=0,Slow=0,Turns=0;double Most=0,Sum=0;std::string Tale;
     auto Length=[&](const FVector& A,const FVector& B){TArray<FVector> Way;if(!Map->Route(A,B,34,Way))return -1.;double L=0;FVector P=A;for(const auto& Q:Way){L+=FVector::Dist2D(P,Q);P=Q;}return L;};
     for(int i=0;i<60;i++){
@@ -121,7 +121,7 @@ TEST(stuck_between_two_ways_of_the_same_length){
 
 // Two fights at once, one on each side. A crew that goes after shots makes up its mind and stays with one of them.
 TEST(stuck_between_two_fights){
-    Raid R(NM_ListenServer,true,TEXT("?Bots=0"));R.Run(.1);auto* Map=UWalkMap::Of(R.Mode);Map->Finish();FMath::RandInit(3);
+    Raid R(NM_ListenServer,true,TEXT("?Bots=0"));R.Run(.1);auto* Map=UWalkMap::Of(R.Mode);Stage::Paths(Map);FMath::RandInit(3);
     for(auto* G:R.Find<ASentry>())G->Destroy();for(auto* C:R.Find<ABoxCache>())C->Destroy();
     R.Join(true);R.Man(0)->Enter(0,0,0,1,0,false);R.Man(0)->Maximum=R.Man(0)->Hp=2000000000;
     auto* M=ACourierMind::Send(R.W,3,0);auto* B=Cast<ARunner>(M->GetPawn());R.Mode->Plans[2].Patience=99999;R.Mode->Plans[2].Temper=.95f;
@@ -139,7 +139,7 @@ TEST(stuck_between_two_fights){
 }
 // Nothing left to do but wait for the first lift: it picks one place near it and walks there.
 static void Early(const FVector& From,std::string& Note){
-    Raid R(NM_ListenServer,true,TEXT("?Bots=0"));R.Run(.1);auto* Map=UWalkMap::Of(R.Mode);Map->Finish();FMath::RandInit(3);
+    Raid R(NM_ListenServer,true,TEXT("?Bots=0"));R.Run(.1);auto* Map=UWalkMap::Of(R.Mode);Stage::Paths(Map);FMath::RandInit(3);
     for(auto* G:R.Find<ASentry>())G->Destroy();for(auto* C:R.Find<ABoxCache>())C->Destroy();
     R.Join(true);R.Man(0)->Enter(0,0,0,1,0,false);R.Man(0)->Maximum=R.Man(0)->Hp=2000000000;
     auto* M=ACourierMind::Send(R.W,3,0);auto* B=Cast<ARunner>(M->GetPawn());R.Mode->Plans[2].Patience=99999;R.Mode->Plans[2].Temper=.3f;
@@ -156,7 +156,7 @@ TEST(stuck_on_the_way_to_the_first_lift_c){Early(FVector(-1225,2825,0),Note);}
 TEST(stuck_on_the_way_to_the_first_lift_d){Early(FVector(-7875,-1750,0),Note);}
 // Behind the wall of the nursery there is nothing: no floor of its own, no way out. A person and a computer courier have to come back from there.
 TEST(stuck_behind_a_wall_comes_back){
-    Raid R(NM_ListenServer,true,TEXT("?Bots=0"));R.Run(.1);UWalkMap::Of(R.Mode)->Finish();auto* P=R.Join(true);R.Run(.6);P->Pick(0);R.Run(.8);auto* M=R.Man(0);
+    Raid R(NM_ListenServer,true,TEXT("?Bots=0"));R.Run(.1);Stage::Paths(UWalkMap::Of(R.Mode));auto* P=R.Join(true);R.Run(.6);P->Pick(0);R.Run(.8);auto* M=R.Man(0);
     for(TActorIterator<ASentry> I(R.W);I;++I)I->Destroy();
     M->SetActorLocation(FVector(-5080,-3300,578));R.Run(1);const FVector Good=M->GetActorLocation();
     M->SetActorLocation(FVector(-5198,-3300,516));double T=0;while(T<6&&FVector::Dist(M->GetActorLocation(),Good)>60){R.Run(.1);T+=.1;}

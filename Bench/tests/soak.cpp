@@ -8,7 +8,7 @@
 using namespace Stage;
 static void Soak(bool Hospital,int Seed,double Length,bool Raw=true){
     Raid R(NM_ListenServer,Hospital,TEXT("?Bots=1"));FMath::RandInit(Seed);
-    R.Run(.1);UWalkMap::Of(R.Mode)->Finish();R.Mode->Raw=Raw;
+    R.Run(.1);Stage::Paths(UWalkMap::Of(R.Mode));R.Mode->Raw=Raw;
     R.Join(true);auto* P=R.Man(0);P->Enter(0,0,0,0,0,false);P->Maximum=P->Hp=2000000000;R.Run(6);
     auto* S=ARaidState::Of(R.Mode);const auto* Map=UWalkMap::Of(R.Mode);
     struct Track{FVector At,Was;double Still=0,Longest=0,Walked=0,Off=0;int Crew=0,Cargo=0,Kills=0,Downs=0,Life=-1;bool Down=false;double Out=-1;int Hp=0;ACourierMind::EJob Job;double Jobs[9]={};FVector Way[12];std::string How[12];int Steps=0,Low=0;FVector StuckAt;ACourierMind::EJob StuckIn=ACourierMind::Idle;};

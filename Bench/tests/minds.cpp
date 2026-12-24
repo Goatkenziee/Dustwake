@@ -6,7 +6,7 @@ using namespace Stage;
 // Seconds until a person in the open goes down. The person stands or runs from side to side and never shoots back.
 static double Fall(int Seed,int Men,double Range,bool Moving){
     Raid R(NM_ListenServer,false);FMath::RandInit(Seed*131+7);
-    R.W->GetSubsystem<UWalkMap>()->Finish();for(auto* G:R.Find<ASentry>())G->Destroy();
+    Stage::Paths(R.W->GetSubsystem<UWalkMap>());for(auto* G:R.Find<ASentry>())G->Destroy();
     R.Join(true);auto* P=R.Man(0);P->Enter(0,0,0,1,0,false);
     // A place with nothing between the two sides.
     FVector At;bool Open=false;

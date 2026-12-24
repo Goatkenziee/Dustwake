@@ -6,7 +6,7 @@
 #include <cstdio>
 #include <filesystem>
 using namespace Stage;
-static const struct{const char* Set;int32 Act;}Guns[]={{"timmy",13},{"cinder",10},{"vespers",11},{"knell",12},{"wren",15},{"rush",17},{"oxide",18}};
+static const struct{const char* Set;int32 Act;}Guns[]={{"timmy",13},{"cinder",10},{"vespers",11},{"knell",12},{"wren",15},{"rush",17},{"oxide",18},{"shrike",47},{"tocsin",48},{"litany",49}};
 static void Write(const std::string& Path,ARunner* M){
     const auto& T=M->Arms->GetComponentSpaceTransforms();const auto& Sk=M->Arms->GetSkinnedAsset()->GetRefSkeleton();
     FILE* F=fopen(Path.c_str(),"wb");const int32 H[2]={0,T.Num()+1};fwrite(H,4,2,F);

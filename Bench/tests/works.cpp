@@ -6,7 +6,7 @@
 #include "Raid.h"
 #include "Components/StaticMeshComponent.h"
 using namespace Stage;
-static ARunner* Armed(Raid& R,int Slot){auto* P=R.Join(true);R.Run(.6);P->Pick(0);R.Run(.8);auto* M=R.Man(0);for(TActorIterator<ASentry> I(R.W);I;++I)I->Hull=0;M->Tool=Slot<5?Slot%5:0;M->Kit=Slot>=5?Slot-4:0;M->Magazine=M->MagSize();M->Reserve=200;R.Run(1.2);return M;}
+static ARunner* Armed(Raid& R,int Slot){auto* P=R.Join(true);R.Run(.6);P->Pick(0);R.Run(.8);auto* M=R.Man(0);for(TActorIterator<ASentry> I(R.W);I;++I)I->Hull=0;M->Hold(Slot);M->Magazine=M->MagSize();M->Reserve=200;R.Run(1.2);return M;}
 static double Back(const ARunner* M,int v){const auto* P=M->Works->View[v].Set->Find(TEXT("Bolt"));return (M->KnobPart[v]->GetRelativeLocation()-P->At)|P->Axis;}
 static void Pull(Raid& R,ARunner* M){const FRotator Aim=R.Pilots[0]->GetControlRotation();M->Trigger(Aim,false,false);}
 
@@ -22,7 +22,7 @@ TEST(works_new_guns_are_in_the_hand){
         Note+=Who+" ";
         // And back to an old gun: nothing of the new one stays in the air.
         int Old=-1;for(int i=0;i<Arsenal::Count;i++)if(!M->Works->Has(i))Old=i;
-        if(Old>=0){M->Tool=Old<5?Old:0;M->Kit=Old>=5?Old-4:0;R.Run(1.2);for(int v=0;v<2;v++)for(const auto& H:M->Works->View[v].Rest)EXPECT(H.Part->bHiddenInGame);EXPECT(M->KnobPart[1]->GetStaticMesh()==Crew::Piece(TEXT("GunBolt")));}
+        if(Old>=0){M->Hold(Old);R.Run(1.2);for(int v=0;v<2;v++)for(const auto& H:M->Works->View[v].Rest)EXPECT(H.Part->bHiddenInGame);EXPECT(M->KnobPart[1]->GetStaticMesh()==Crew::Piece(TEXT("GunBolt")));}
     }
     EXPECT(Fine>=1);
 }

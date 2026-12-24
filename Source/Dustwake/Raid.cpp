@@ -152,6 +152,7 @@ void ARelayMode::Tick(float D){
         if(Was&&!I->Stage)I->Heard=FMath::Min(I->Heard,3.f);                       // the person is gone, so it goes home
     }
     if(S)for(int32 i=0;i<ARaidState::Crews;i++)if(S->Inside[i]!=In[i]||S->People[i]!=Humans[i]){S->Inside[i]=In[i];S->People[i]=Humans[i];S->ForceNetUpdate();}
+    if(Persons&&Range){WasActive=true;EmptyTicks=0;RangeTick(D);return;}
     if(Persons){WasActive=true;EmptyTicks=0;Fill(D);if(Bots&&S&&S->Age()>0)Reinforce(D);if(Glance)Loose();}
     // Everybody has said that they are ready. No reason to stand around any longer.
     if(const double Soon=S?S->GetServerWorldTimeSeconds()+1.6:0;S&&S->Running()&&S->Began>Soon&&Persons){
@@ -161,7 +162,7 @@ void ARelayMode::Tick(float D){
     }
     // Nobody is watching any more. The building is swept and filled again for the next run.
     if(!Persons&&(WasActive||All)&&++EmptyTicks>=2){
-        WasActive=false;Muster.Reset();
+        WasActive=Range=false;Marks.Reset();Muster.Reset();
         for(TActorIterator<ARunner> I(GetWorld());I;++I)if(!I->Person()&&Cast<ACourierMind>(I->GetController())){auto* C=I->GetController();I->Destroy();C->Destroy();}
         for(TActorIterator<ASentry> It(GetWorld());It;++It)It->Destroy();
         for(TActorIterator<ABoxCache> It(GetWorld());It;++It)It->Destroy();

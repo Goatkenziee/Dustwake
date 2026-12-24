@@ -35,7 +35,7 @@ TEST(lamp_gives_you_away){
 TEST(lamp_computer_couriers_light_the_dark){
     Raid R(NM_ListenServer,true);auto* P=R.Join(true);R.Run(.6);P->Pick(0);R.Run(.6);
     for(TActorIterator<ASentry> I(R.W);I;++I)I->Hull=0;
-    UWalkMap::Of(R.Mode)->Finish();
+    Stage::Paths(UWalkMap::Of(R.Mode));
     auto* C=ACourierMind::Send(R.W,3,1);EXPECT(C!=nullptr);auto* M=Cast<ARunner>(C->GetPawn());
     M->SetActorLocation(FVector(-1350,1300,96));R.Run(1.6);Note=std::string(Bench::Narrow(*FString(Site::RoomAt(M->GetActorLocation())?Site::RoomAt(M->GetActorLocation())->Name:TEXT("nowhere"))));EXPECT(M->LampOn);
     M->SetActorLocation(FVector(-8000,-3300,96));R.Run(1.6);EXPECT(!M->LampOn);
@@ -52,7 +52,7 @@ TEST(flares_stay_in_the_room){
 
 // A torch in a room: the bright spot sits where one looks, and the wall it finds lights the rest of the room.
 TEST(lamp_lights_the_room){
-    Raid R(NM_ListenServer,true);auto* P=R.Join(true);R.Run(.6);UWalkMap::Of(R.Mode)->Finish();P->Pick(0);R.Run(.8);auto* M=R.Man(0);
+    Raid R(NM_ListenServer,true);auto* P=R.Join(true);R.Run(.6);Stage::Paths(UWalkMap::Of(R.Mode));P->Pick(0);R.Run(.8);auto* M=R.Man(0);
     for(TActorIterator<ASentry> I(R.W);I;++I)I->Hull=0;
     struct FSpot{FVector At;FRotator Look;const char* Name;};
     const FSpot Spots[]={{FVector(-1100,1900,96),FRotator(-4,200,0),"dispensary"},{FVector(-8650,1700,96),FRotator(0,150,0),"matron"},{FVector(-3700,1300,96),FRotator(-2,100,0),"records"},{FVector(-9200,1500,96),FRotator(0,180,0),"nose to the wall"}};

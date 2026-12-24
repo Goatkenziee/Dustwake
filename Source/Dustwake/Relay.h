@@ -9,6 +9,7 @@
 #include "ReferenceSkeleton.h"
 #include "Studio.h"
 #include "Flinch.h"
+#include "Smith.h"
 #include "Walk.h"
 #include "Raid.h"
 #include "Relay.generated.h"
@@ -26,6 +27,7 @@ class UPoseableMeshComponent;
 class UCarillonRig;
 struct FStreamableHandle;
 namespace Flow {struct FEdge;}
+enum class EVerdict:uint8;
 struct FSignalFlight {FVector Origin; float Time; bool Royal; float Rise=0;};
 struct FHaulNote {uint8 Id,How; float Age;};
 struct FBlow {FVector From; float Weight,Age;};              // a hit, and where it came from
@@ -71,6 +73,23 @@ public:
     UPROPERTY() float Loud=1;                                   // everything, the score, and other people
     UPROPERTY() float Score=1;
     UPROPERTY() float Voices=1;
+    UPROPERTY() TArray<int32> Rack;                             // how many of each gun hang in the locker. The two that are lent are always there
+    UPROPERTY() TArray<int32> Smithed;                          // for each kind of gun what the bench knows about it and what it has screwed onto it (Smith::FBuild)
+    UPROPERTY() int32 GunOne=7;                                 // what goes over the shoulder, and what goes on the back
+    UPROPERTY() int32 GunTwo=9;
+    void Unpack();                                              // a new locker, or one from before the bench: one of each to try
+    bool Has(int32 Gun) const;
+    int32 Level(int32 Gun) const;
+    int32 Build(int32 Gun) const;                               // the gun with everything on it, as one number
+    void Loses(int32 Gun);                                      // it stayed in there, and everything on it
+    void Settle();                                              // nobody goes in with a gun that is gone
+    // The bench. Each says whether it was done.
+    int32 Asks(int32 Gun) const;                                // what the next lesson costs: scrip, or coils for the two copper guns. 0: there is nothing left to learn
+    bool Fit(int32 Gun,int32 Piece);                            // screws a piece on, or off again. What sat there before goes back into the drawer
+    bool Raise(int32 Gun);
+    bool Make(int32 Gun);                                       // one more of it for the rack
+    bool Trade(int32 Gun);                                      // one less, for half of what it cost
+    void Carry(int32 Gun,int32 Which);                          // 0 over the shoulder, 1 on the back
 };
 
 UCLASS()
@@ -100,6 +119,12 @@ public:
     void Reinforce(float D);                            // the Choir sends new ones for those that fell, more of them as the run gets later
     float SendClock=12;
     int32 FirstGate=-1;                                 // ?Gate=0 to 5: where the first crew of the first run starts
+    bool EveryGun=false;                                // ?Guns=1: the whole rack is open, nobody chooses two
+    // Range.cpp: the warehouse as a shooting range, for one person alone.
+    struct FMark_{FVector From=FVector::ZeroVector,To=FVector::ZeroVector;int32 Grade=0;float Down=0;TWeakObjectPtr<ASentry> Man;};
+    TArray<FMark_> Marks;bool Range=false;
+    bool OpenRange(ARunner* Who,FVector& Start,FRotator& Face);
+    void RangeTick(float D);
     int32 Huntress=-1;                                  // ?Vielle=0: a run without her. 1: she is up and close by from the beginning
     bool Came=false;                                    // once in a run, and not again when somebody has stopped her
     class AVielle* Nest(const FVector& Floor,float Yaw);
@@ -187,6 +212,8 @@ public:
     UPROPERTY(Replicated) int32 Grade=0;
     UPROPERTY(Replicated) int32 Mind=0;
     UPROPERTY(Replicated) bool Hollow=false;                    // sent later: nobody left in there to save, so no flare and no jar
+    bool Dummy=false;FVector Lane[2]={FVector::ZeroVector,FVector::ZeroVector};int32 Leg=1;      // on the range: it hurts nobody, stands on its mark or walks between two
+    void Parade(float D);
     FVector Beat=FVector::ZeroVector;                           // the place a hollow one walks to and then guards
     bool Stage=true;                                            // a person is near. Without one it does not care about computer couriers
     UPROPERTY() TObjectPtr<USkeletalMeshComponent> HostBody;
@@ -266,6 +293,7 @@ public:
     void FinalizeBoneTransform() override;
     void BeginTransition(float Seconds);
     TArray<FTransform> PreviousPose;
+    double Posed=-1;                                           // when it was last drawn in this shape
     double Started=-1.0;
     float BlendSeconds=.18f;
     float KneeBlend=0;
@@ -310,7 +338,9 @@ public:
     FVector Seen(FVector P) const;
     FVector MuzzleAt() const;
     void PlayVoice(const TArray<uint8>& Buffer);
-    void TakeHit(float Points,AActor* From);
+    // What a hit took, and if it took nothing, why not. Fractions of a point are kept for the next one.
+    struct FDealt{int32 PlateWas=0,Plate=0,HealthWas=0,Health=0;const TCHAR* Why=nullptr;};float Owed=0;
+    FDealt TakeHit(float Points,AActor* From);
     TWeakObjectPtr<AActor> HurtBy;                      // whoever hit last. Only the server knows
     void Finish(bool Success);
     UFUNCTION(NetMulticast,Reliable) void RelayCue(int32 Event,FVector Point);
@@ -368,7 +398,11 @@ public:
 
     UFUNCTION(Server,Reliable) void Enter(int32 Suit,int32 Pack,int32 Color,int32 Crew,int32 Task,bool HotDrop);
     UFUNCTION(Server,Reliable) void Act(int32 What);
-    UFUNCTION(Server,Unreliable) void Trigger(FRotator Facing,bool Shoulder,bool OnLeft);
+    // The finger, on the computer of whoever shoots. It sends along where the eye is, which moment the picture shows, and a number.
+    void Trigger(const FRotator& Facing,bool Shoulder,bool OnLeft);
+    UFUNCTION(Server,Reliable) void Fired(FRotator Facing,FVector From,float Seen,int32 Id,uint8 Side);
+    EVerdict Judge(const FRotator& Facing,double Now) const;      // may this shot leave the gun?
+    int32 ShotId=0,ShotNow=0,ShotRound=0;FVector ShotOff=FVector::ZeroVector;double ShotLag=-1;      // the shot the server is busy with: its number, how far the shooter's eye is from where the server has it, how old their picture is
     UFUNCTION(Server,Reliable) void MovementFlags(bool Fast,bool Focus);
     UFUNCTION(NetMulticast,Unreliable) void Shot(FVector Target,int32 Index,int32 Sample,int32 Surface,bool Indoor);
     // A pull always originates on the authoritative pawn.
@@ -415,7 +449,7 @@ public:
     bool PickPoint(bool Hook,FVector& Out,FVector* Lip=nullptr) const;
     void ReelTick(float Delta);
     int32 PostHere() const;
-    int32 Chamber() const {return Kit==1?4:Kit==2?5:Tool;}
+    int32 Chamber() const {return GunId();}                                // every gun keeps its own rounds
     int32 Tune() const {return Kit==1?(Calibre&3):Kit==2?((Calibre>>2)&3):0;}
     int GunId() const {return Kit?4+Kit:Timmy()?3:Tool==3?4:Tool;}
     float LoadSpan() const;
@@ -555,8 +589,22 @@ public:
     UFUNCTION(NetMulticast,Unreliable) void Lands(AActor* Met,FVector At,FVector Way,uint8 Kind,uint8 Force); // a round met a body. 3 a shell, 4 cloth, 5 a person. Force in fortieths of a rifle round
     void Jar(const FVector& At,const FVector& Way,float Force);
     bool Checking=false;
-    int32 Rounds[6]={24,6,8,30,32,12};
-    int32 Stock[6]={120,42,56,180,160,60};
+    int32 Rounds[Arsenal::Count]={},Stock[Arsenal::Count]={};               // what is in the magazines and in the pockets of the guns that are not in hand
+    // The two guns one went in with, as numbers of the bench (Smith.h). None: every gun there is, for the range and for the tests.
+    UPROPERTY(Replicated) TArray<int32> Slung;
+    UFUNCTION(Server,Reliable) void Sling(int32 One,int32 Two);
+    static int32 SlotOf(int32 What);                                        // which gun an Act means, or -1
+    bool Bears(int32 Slot) const;
+    void Hold(int32 Slot);                                                  // server: this one into the hands
+    void Leaves(TArray<uint8>& Out) const;                                  // what of them others find in the bag
+    int32 Full(int32 Slot) const;                                           // what a magazine of it holds, with whatever the bench did
+    // The range: what the last hits did, and to which of them.
+    static constexpr int32 Exercise=7;struct FDrill{const void* On=nullptr;int32 Hits=0;float Dealt=0,Far=0;double First=0,Last=-99;bool Down=false;};FDrill Drill;
+    bool Practises() const {return ContractId==Exercise;}
+    void Practise(const URelayProfile& P,int32 Gun,int32 Color);
+    void Counted(const ASentry* On,float HowMuch);
+    const Smith::FTuned& Gear() const;                                      // the numbers of the gun in hand
+    mutable TSharedPtr<Smith::FTuned> Tuned;mutable int32 TunedFor=-1;
     bool ThirdPerson=true,Left=false,Zoom=false;
     bool MetGoal() const;
 };
@@ -573,6 +621,7 @@ public:
     void Page(int32 Next);
     void Pick(int32 Item);
     void Upgrade(int32 Which);
+    void Smithy(int32 Item);                                                // what the armoury page asks for
     void PushToTalk(bool On);
     void MixMusic(float D);
     void PlayLocal(const FString& Name,float Volume=1,float Pitch=1);
@@ -611,10 +660,12 @@ public:
     int32 Screen=1,Choice=0,Crew=0,FocusMenu=-1,LastTheme=-1;
     int32 Earned=0,Recovered=0,Fragged=0;
     TArray<int32> Shown;                                 // what the page on the screen lets one pick, in the order it was drawn
+    double Pictures=-1;void Picture();                          // the moment the last picture was taken. Whoever shoots is judged by it
+    int32 Looked=7;TSharedPtr<struct FShowcase> Case;           // the armoury: the gun one looks at, and the gun itself
     int32 Booth=1,Playing=-1,Nudge=0;                    // the sound room: where one stands and what is on. Nudge: a gamepad pushes a slider
     double PlayedTo=0;
     TArray<FHaulNote> Feed;                              // what the hands found last, newest first
-    TArray<uint8> Brought;int64 New=0;                   // the last run: what came home, and which of it nobody had seen before
+    TArray<uint8> Brought,Gone;int64 New=0;                   // the last run: what came home, and which of it nobody had seen before
     bool Success=false,Completed=false,Talk=false,ShowMap=false,ShowBag=false,WasFast=false,WasZoom=false,Muted=false;
     FString Notice,SaveNote;
     bool SaveTrouble=false;

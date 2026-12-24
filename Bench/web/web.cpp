@@ -7,6 +7,7 @@
 #define private public   // the finished walk map is stored with the page, so that nobody waits for it to be measured
 #include "Walk.h"
 #undef private
+#include "../walkfile.inl"
 #include "../tests/stage.h"
 #include "Haul.h"
 #include "Hearing.h"
@@ -74,11 +75,9 @@ WEB void dw_axis(const char* Name,float v){if(!Me)return;const std::wstring n(Na
 WEB void dw_mouse(float x,float y){if(Me){Me->MX_+=x;Me->MY_+=y;}}
 WEB void dw_cursor(float x,float y){if(Me){Me->Cursor_[0]=x;Me->Cursor_[1]=y;}}
 WEB int dw_tick(float D){if(!Game)return 0;try{Game->W->Tick_(D);return 1;}catch(const std::exception& e){std::printf("tick: %s\n",e.what());return 0;}}
-// The walk map as a file: measured once when the page is built, read by everybody who opens it.
-namespace {template<class T> void Pour(std::ofstream& f,const TArray<T>& A){const int32 n=A.Num();f.write((const char*)&n,4);f.write((const char*)A.GetData(),std::streamsize(size_t(n)*sizeof(T)));} template<class T> void Fetch(std::ifstream& f,TArray<T>& A){int32 n=0;f.read((char*)&n,4);A.SetNumUninitialized(n);f.read((char*)A.GetData(),std::streamsize(size_t(n)*sizeof(T)));}
-const char* WalkFile="Saved/walk.bin";}
-WEB int dw_walk_save(){auto* W=UWalkMap::Of(Game->Mode);W->Finish();std::ofstream f(WalkFile,std::ios::binary);const int32 h[6]={0x4B4C4157,W->W,W->H,int32(sizeof(UWalkMap::FNode)),int32(sizeof(UWalkMap::FDoor)),W->DoorsOf.Num()};f.write((const char*)h,24);Pour(f,W->Head);Pour(f,W->Count);Pour(f,W->Nodes);Pour(f,W->Doors);Pour(f,W->Table);for(auto& d:W->DoorsOf)Pour(f,d);Pour(f,W->Local);Pour(f,W->Via);for(auto& d:W->Field)Pour(f,d);for(auto& d:W->Isles)Pour(f,d);return W->Nodes.Num();}
-WEB int dw_walk_load(){auto* W=UWalkMap::Of(Game->Mode);std::ifstream f(WalkFile,std::ios::binary);int32 h[6]={};f.read((char*)h,24);W->Begin();if(!f||h[0]!=0x4B4C4157||h[1]!=W->W||h[2]!=W->H||h[3]!=int32(sizeof(UWalkMap::FNode))||h[4]!=int32(sizeof(UWalkMap::FDoor)))return 0;Fetch(f,W->Head);Fetch(f,W->Count);Fetch(f,W->Nodes);Fetch(f,W->Doors);Fetch(f,W->Table);W->DoorsOf.SetNum(h[5]);for(auto& d:W->DoorsOf)Fetch(f,d);Fetch(f,W->Local);Fetch(f,W->Via);W->Field.SetNum(W->Doors.Num()*2);for(auto& d:W->Field)Fetch(f,d);for(auto& d:W->Isles)Fetch(f,d);if(!f){W->Part=UWalkMap::Waiting;W->Begin();return 0;}W->Part=UWalkMap::Done;return W->Nodes.Num();}
+// The walk map is measured once when the page is built and read by everybody who opens it.
+WEB int dw_walk_save(){auto* W=UWalkMap::Of(Game->Mode);W->Finish();return WalkFile::Save(W,"Saved/walk.bin");}
+WEB int dw_walk_load(){return WalkFile::Load(UWalkMap::Of(Game->Mode),"Saved/walk.bin");}
 // ---------------------------------------------------------------- what to draw
 // A draw is 20 numbers: mesh name, look, flags (1 own hands and gun, 2 casts no shadow, 4 skinned, 8 loose particle), first bone, number of bones, room to spare ×3, then the matrix as four columns of three.
 // The page's table of rooms: n x n, 1 where one sees from the first into the second, in the order of dw_room.
@@ -86,6 +85,7 @@ WEB int dw_room(const char* Name){int n=0;for(const auto& r:Site::Rooms){if(Benc
 WEB uint8* dw_sees(int n){Wide=n;Sees.assign(size_t(n)*size_t(n),0);return Sees.data();}
 WEB int dw_draw(){
     Draws.clear();Bones.clear();Looks.clear();Lamps.clear();if(!Game)return 0;
+    if(Me)Me->Picture();Bench::Lines_=4000;                      // this is the picture whoever plays sees when they pull the trigger
     const FVector From=Me&&Me->PlayerCameraManager?Me->PlayerCameraManager->View_.Location:FVector(0,0,0);Look(From);const double Now=Game->W->Time_;
     for(size_t a=0;a<Game->W->All_.size();a++){auto* A=Game->W->All_[a];if(A->Dead_||A->IsHidden())continue;const bool Mine=Me&&A==static_cast<AActor*>(Me->GetPawn());const auto* Man=Cast<ARunner>(A);const bool Off=!Mine&&!(Man&&Man->ChainKind)&&(Man||Cast<ASentry>(A)||Cast<ABoxCache>(A))&&Dark(A->GetActorLocation());
         for(int k=0;k<A->Parts_.Num();k++){auto* C=A->Parts_[k];if(C->Dead_||!C->Live_)continue;

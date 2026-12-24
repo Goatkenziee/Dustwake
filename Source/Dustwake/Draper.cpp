@@ -107,7 +107,7 @@ void ARunner::Appearance(){
     if(FParse::Param(FCommandLine::Get(),TEXT("DistrictLine")))UE_LOG(LogTemp,Display,TEXT("WORKS draw=%d"),Now);
     if(Active&&Mine())if(auto* PC=Cast<ARelayPilot>(Controller))if(!Ear::Draw(this))PC->PlayLocal(TEXT("DrawWren"),.24f,1.02f-.12f*(Arsenal::Get(Now).Weight-.8f)/.6f);
 }
-float ARunner::LoadSpan() const{return Arsenal::Get(GunId()).Load;}
+float ARunner::LoadSpan() const{return Gear().Gun.Load;}
 float ARunner::LoadPhase() const{return Reload>0?FMath::Clamp(1.f-Reload/LoadSpan(),0.f,1.f):0.f;}
 float ARunner::Barrel() const{return Arsenal::Get(GunId()).Muzzle;}
 float ARunner::CoilSeat() const{

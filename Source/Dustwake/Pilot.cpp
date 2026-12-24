@@ -5,6 +5,8 @@
 #include "WrenTrack.h"
 #include "Airwave.h"
 #include "Front.h"
+#include "Haul.h"
+#include "Showcase.h"
 #include "VoiceModule.h"
 #include "GameFramework/PlayerInput.h"
 #include "UnrealClient.h"
@@ -38,7 +40,7 @@ void ARelayPilot::BeginPlay(){
     SaveNote=Kept==Vault::Restored?TEXT("Your last save was damaged. The one before it is loaded."):Kept==Vault::Broken?TEXT("Your save cannot be read. It is kept in Saved/SaveGames."):TEXT("");
     Deck.Load(ProfileName(),Testing);
     // The starting tier was paid for, so it belongs to the progress as well.
-    Profile->TimmyRank=FMath::Clamp(FMath::Max<int32>(Profile->TimmyRank,Deck.Rank),0,3);Deck.Rank=uint8(Profile->TimmyRank);
+    Profile->TimmyRank=FMath::Clamp(FMath::Max<int32>(Profile->TimmyRank,Deck.Rank),0,3);Deck.Rank=uint8(Profile->TimmyRank);Profile->Unpack();
     if(GetWorld()->GetAudioDevice().IsValid()){
         CloseTrack=NewObject<UWrenTrack>(this);
         if(CloseTrack->OpenBank()){
@@ -54,6 +56,7 @@ void ARelayPilot::BeginPlay(){
     Page(1);LoadTheme(0);
     UE_LOG(LogTemp,Display,TEXT("DUSTWAKE pilot ready. NetMode %d"),(int)GetNetMode());
 }
+void ARelayPilot::Picture(){Pictures=GetWorld()->GetTimeSeconds();}
 void ARelayPilot::Commit(){
     PendingViewSave=0;
     if(!Profile||FParse::Param(FCommandLine::Get(),TEXT("DustwakeTest")))return;
@@ -163,6 +166,22 @@ void ARelayPilot::Upgrade(int32 Which){
     Profile->Coils-=Level+1;++Level;Commit();if(!Ear::Ui(this,Ear::Stamp))PlayLocal(TEXT("Seat0"),.44f);
     UE_LOG(LogTemp,Display,TEXT("WIRE bench=%d tier=%d bank=%d"),Which,Level,Profile->Coils);
 }
+// The bench: 200 to 209 a gun, 215 a lesson, 216 one more, 217 one less, 218 and 219 which two go in, 220 the page itself, 221 the range, 230 to 241 the twelve pieces.
+void ARelayPilot::Smithy(int32 Item){
+    WaitInput=.07f;auto* P=Profile.Get();const int32 G=FMath::Clamp(Looked,0,Arsenal::Count-1);
+    auto Say=[&](bool Done,Ear::EUi Sound){Ear::Ui(this,Done?Sound:Ear::Deny);if(Done)Commit();};
+    if(Item<210){Ear::Ui(this,Ear::Press);Looked=Item-200;if(Screen!=11)Page(11);}
+    else if(Item==215){const bool Done=P->Raise(G);if(Done&&G==3)Deck.Rank=uint8(P->TimmyRank);Say(Done,Ear::Stamp);}
+    else if(Item==216)Say(P->Make(G),Ear::Money);
+    else if(Item==217)Say(P->Trade(G),Ear::Money);
+    else if(Item==218||Item==219){const bool Can=P->Has(G);if(Can)P->Carry(G,Item-218);Say(Can,Ear::Stamp);}
+    else if(Item==220){Ear::Ui(this,Ear::Press);Page(11);}
+    else if(Item==221){
+        auto* R=Cast<ARunner>(GetPawn());if(!R||R->Active||GetNetMode()!=NM_Standalone){Ear::Ui(this,Ear::Deny);return;}
+        Ear::Ui(this,Ear::Stamp);R->Practise(*P,G,(P->Dye&3)|(Deck.Rank<<2)|(Deck.Pack<<4)|((P->RushLevel&3)<<6)|((P->OxideLevel&3)<<8));
+        if(R->Active){R->ThirdPerson=!P->First;Page(0);}
+    }else if(Item>=230&&Item<230+Smith::Pieces)Say(P->Fit(G,Item-230),Ear::Stamp);
+}
 // What a choice sounds like: money that changes hands, a stamp, or nothing at all, because the pocket is empty.
 static Ear::EUi Answer(int32 Item,const URelayProfile& P,int32 Tier){
     auto Buys=[&](bool Can){return Can?Ear::Money:Ear::Deny;};
@@ -182,6 +201,7 @@ void ARelayPilot::Pick(int32 Item){
     if(!Profile||(WaitInput>0&&!LiveSound))return;
     if(Screen&&Item<130)Ear::Ui(this,Answer(Item,*Profile,Deck.Rank));
     if(Item>=130&&Item<170){Playing=Item-130;PlayedTo=GetWorld()->GetRealTimeSeconds()+Ear::Show(this,Playing);WaitInput=.05f;return;}
+    if(Item>=200){Smithy(Item);return;}
     if(Item>=170)return;                                    // a slider: the page itself moves it
     if(Item>=120){
         WaitInput=.12f;
@@ -205,7 +225,7 @@ void ARelayPilot::Pick(int32 Item){
     if((Item==0||Item==36)&&R){
         if(R->Active){Page(0);return;}
         Hunt=Item==36&&GetNetMode()==NM_Standalone;
-        if(!R->Active){R->Enter(Profile->Armor,Profile->Pockets,(Profile->Dye&3)|(Deck.Rank<<2)|(Deck.Pack<<4)|((Profile->RushLevel&3)<<6)|((Profile->OxideLevel&3)<<8),Crew,Profile->Story,Hunt);}
+        if(!R->Active){Profile->TimmyRank=Deck.Rank;R->Sling(Profile->Build(Profile->GunOne),Profile->Build(Profile->GunTwo));R->Enter(Profile->Armor,Profile->Pockets,(Profile->Dye&3)|(Deck.Rank<<2)|(Deck.Pack<<4)|((Profile->RushLevel&3)<<6)|((Profile->OxideLevel&3)<<8),Crew,Profile->Story,Hunt);}
         R->ThirdPerson=Hunt||!Profile->First;Page(0);return;
     }
     switch(Item){
@@ -229,10 +249,13 @@ void ARelayPilot::Pick(int32 Item){
         case 49:PreviewField(FieldGroup);return;
         case 4: Crew=(Crew+1)%(ARaidState::Crews+1);return;
         case 5: UKismetSystemLibrary::QuitGame(this,this,EQuitPreference::Quit,false);return;
-        case 6: if(R)R->Act(99);return;
+        case 6: if(R){const bool Practice=R->Practises();R->Act(99);if(Practice)Page(11);}return;
         case 7: Profile->Dye=(Profile->Dye+1)%3;break;
         case 8: Profile->Optic=(Profile->Optic+1)%3;break;
-        case 9: Profile->Scrip+=Profile->Bank;Profile->Bank=0;Profile->Store.Reset();break;
+        case 9:{
+            // Everything but the pieces for the bench.
+            int32 Kept=0;for(int32 i=0;i<Profile->Store.Num();i++)if(i>=Smith::First&&i<Smith::First+Smith::Pieces)Kept+=Haul::Worth(i)*Profile->Store[i];else Profile->Store[i]=0;
+            Kept=FMath::Min(Kept,Profile->Bank);Profile->Scrip+=Profile->Bank-Kept;Profile->Bank=Kept;break;}
         case 10: if(Profile->Armor<3&&Profile->Scrip>=155){Profile->Scrip-=155;Profile->Armor++;}break;
         case 11: if(Profile->Pockets<3&&Profile->Scrip>=100){Profile->Scrip-=100;Profile->Pockets++;}break;
         case 12: Profile->First=!Profile->First;break;
@@ -334,19 +357,18 @@ void ARelayPilot::PostProcessInput(float D,bool Paused){
     }
     if(!R->Active)return;
     auto Rack=[&]{
-        if(Tap(EKeys::One))R->Act(13);
-        if(Tap(EKeys::Five))R->Act(15);
-        if(Tap(EKeys::Six))R->Act(17);
-        if(Tap(EKeys::Seven))R->Act(18);
-        if(Tap(EKeys::Four))R->Act(10);
-        if(Tap(EKeys::Two))R->Act(11);
-        if(Tap(EKeys::Three))R->Act(12);
-        if(North||Tap(EKeys::MouseScrollUp)||Tap(EKeys::MouseScrollDown)){
-            const int Order[]={3,1,2,0,4,5};
-            int i=0;while(i<5&&Order[i]!=R->Chamber())++i;
-            const int Slot=Order[(i+(North||Tap(EKeys::MouseScrollDown)?1:5))%6];
-            R->Act(Slot>=4?13+Slot:10+Slot);
+        const bool Wheel=North||Tap(EKeys::MouseScrollUp)||Tap(EKeys::MouseScrollDown);
+        if(R->Slung.Num()&&R->Slung.Num()<=2){
+            // One over the shoulder, one on the back.
+            if(Tap(EKeys::One))R->Act(30);
+            if(Tap(EKeys::Two))R->Act(31);
+            if(Wheel)R->Act(32);
+            return;
         }
+        // The whole rack is open.
+        static constexpr int32 Order[]={3,1,2,0,4,5,6,7,8,9};const FKey Keys[]={EKeys::One,EKeys::Two,EKeys::Three,EKeys::Four,EKeys::Five,EKeys::Six,EKeys::Seven,EKeys::Eight,EKeys::Nine,EKeys::Zero};
+        for(int32 k=0;k<Arsenal::Count;k++)if(Tap(Keys[k]))R->Act(40+Order[k]);
+        if(Wheel){int32 i=0;while(i<Arsenal::Count-1&&Order[i]!=R->GunId())++i;R->Act(40+Order[(i+(North||Tap(EKeys::MouseScrollDown)?1:Arsenal::Count-1))%Arsenal::Count]);}
     };
     if(R->Waits()){
         // The crew gathers. One can take another gun, say that one is ready, or go home again.
@@ -501,6 +523,7 @@ void ARelayPilot::PlayerTick(float D){
     if(!IsLocalController()||!Profile)return;
     if(PendingViewSave>0&&(PendingViewSave-=D)<=0)Commit();
     for(auto& N:Feed)N.Age+=D;
+    if(!Case)Case=MakeShared<FShowcase>();Case->Tick(*this,D);
     PingTime=FMath::Max(0.f,PingTime-D);NoticeTime-=D;WaitInput-=D;FireTimer-=D;RadioLamp-=D;MixMusic(D);Ear::Tick(this,D);
     auto* R=Cast<ARunner>(GetPawn());Pace(D,R);
     if(CloseTrack&&CloseTrack->InReload&&Screen!=3&&R&&(!R->Active||R->Tool!=3||R->Reload<=0||R->Fading>0))CloseTrack->CancelReload();

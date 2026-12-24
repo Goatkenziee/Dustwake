@@ -4,7 +4,7 @@
 #include "Mind.h"
 using namespace Stage;
 static ACourierMind* Man(Raid& R,int Crew,int Place,const FVector& At){auto* M=ACourierMind::Send(R.W,Crew,Place);if(M)M->GetPawn()->SetActorLocation(At);return M;}
-static void Empty(Raid& R){R.Run(.1);UWalkMap::Of(R.Mode)->Finish();for(auto* G:R.Find<ASentry>())G->Destroy();}
+static void Empty(Raid& R){R.Run(.1);Stage::Paths(UWalkMap::Of(R.Mode));for(auto* G:R.Find<ASentry>())G->Destroy();}
 TEST(unseen_the_budget_grows_with_the_clock){
     Raid R(NM_ListenServer,true,TEXT("?Bots=0"));Empty(R);R.Join(true);R.Man(0)->Enter(0,0,0,1,0,false);R.Run(.1);
     const double Zero=R.W->Time_;std::string S;int Last=0;

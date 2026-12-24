@@ -22,7 +22,7 @@ static bool InPicture(Raid& R,const ARunner* Who,const FVector& Eye,const FRotat
 }
 struct FGather{
     Raid R;ARelayPilot* P;ARunner* M;
-    explicit FGather(int Gate=0,bool Hospital=true):R(NM_ListenServer,Hospital,*FString::Printf(TEXT("?Bots=1?Muster=11?Gate=%d"),Gate)){P=R.Join(true);UWalkMap::Of(R.Mode)->Finish();R.Run(.6);P->Pick(0);R.Run(.1);M=R.Man(0);}
+    explicit FGather(int Gate=0,bool Hospital=true):R(NM_ListenServer,Hospital,*FString::Printf(TEXT("?Bots=1?Muster=11?Gate=%d"),Gate)){P=R.Join(true);Stage::Paths(UWalkMap::Of(R.Mode));R.Run(.6);P->Pick(0);R.Run(.1);M=R.Man(0);}
 };
 static void Together(int Gate,std::string& Note){
     {
@@ -72,7 +72,7 @@ TEST(lineup_can_be_left){
 }
 TEST(lineup_friends_come_too){
     // A second person comes five seconds later: the same crew, the same picture, and time to say hello.
-    Raid R(NM_ListenServer,true,TEXT("?Bots=1?Muster=11?Gate=0"));auto* A=R.Join(true);auto* B=R.Join(false);(void)A;UWalkMap::Of(R.Mode)->Finish();R.Run(.6);
+    Raid R(NM_ListenServer,true,TEXT("?Bots=1?Muster=11?Gate=0"));auto* A=R.Join(true);auto* B=R.Join(false);(void)A;Stage::Paths(UWalkMap::Of(R.Mode));R.Run(.6);
     auto *M=R.Man(0),*N=R.Man(1);M->Enter(0,0,0,0,0,false);R.Run(5);N->Enter(0,0,0,0,0,false);R.Run(.2);EXPECT(M->CrewId==N->CrewId);EXPECT(N->Waits());EXPECT(M->Waits());
     const float Left=Lineup::Left(M);R.Run(5);const auto L=Crew(R,M->CrewId);FVector Eye;FRotator Turn;float Lens;Lineup::Shot(M,Eye,Turn,Lens);int In=0;for(auto* C:L)In+=InPicture(R,C,Eye,Turn,Lens);
     Note=Text("another %.1f s, %d stand there, %d in the picture",Left,int(L.size()),In);EXPECT(Left>6.4);EXPECT(L.size()>=3);EXPECT(In==int(L.size()));R.Run(4);EXPECT(!M->Waits()&&!N->Waits());

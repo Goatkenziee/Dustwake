@@ -53,7 +53,7 @@ void Tell(int32 Take,float Loud,float Pitch,bool Loop,const FVector*,float){
 void Account(){std::vector<std::pair<double,std::string>> L;for(auto& w:Who)L.push_back({w.second.E,w.first});std::sort(L.rbegin(),L.rend());for(size_t i=0;i<L.size()&&i<16;i++)std::printf("  %-14s %4d times  energy %8.4f  loudest gain %.2f\n",L[i].second.c_str(),Who[L[i].second].N,L[i].first,Who[L[i].second].Top);}
 struct Scene{
     Raid R;ARelayPilot* P;ARunner* M;std::vector<float> Out;
-    explicit Scene(const TCHAR* Options=TEXT("?Bots=0")):R((Bench::Audible=true,NM_ListenServer),true,Options),P(R.Join(true)){R.Run(.6);M=R.Man(0);UWalkMap::Of(R.Mode)->Finish();P->Profile->Music=0;Bank=P->Hearing.Get();UHearing::Spy=Tell;}
+    explicit Scene(const TCHAR* Options=TEXT("?Bots=0")):R((Bench::Audible=true,NM_ListenServer),true,Options),P(R.Join(true)){R.Run(.6);M=R.Man(0);Stage::Paths(UWalkMap::Of(R.Mode));P->Profile->Music=0;Bank=P->Hearing.Get();UHearing::Spy=Tell;}
     ~Scene(){Account();UHearing::Spy=nullptr;Bank=nullptr;}
     void Go(double Seconds){for(double t=0;t<Seconds;t+=1/30.){R.Run(1/30.);const size_t At=Out.size();Out.resize(At+3200);if(P->Hearing&&P->Hearing->Gen_)P->Hearing->Gen_->OnGenerateAudio(Out.data()+At,3200);}}
     void Key(FKey K,bool Down){P->InputKey(FInputKeyEventArgs(nullptr,FInputDeviceId::CreateFromInternalId(0),K,Down?IE_Pressed:IE_Released,Down?1:0,false,0));}
@@ -101,6 +101,9 @@ TEST(earful_gun_timmy){Range(EKeys::One,"timmy",Note);}
 TEST(earful_gun_wren){Range(EKeys::Five,"wren",Note);}
 TEST(earful_gun_rush){Range(EKeys::Six,"rush",Note);}
 TEST(earful_gun_oxide){Range(EKeys::Seven,"oxide",Note);}
+TEST(earful_gun_shrike){Range(EKeys::Eight,"shrike",Note);}
+TEST(earful_gun_tocsin){Range(EKeys::Nine,"tocsin",Note);}
+TEST(earful_gun_litany){Range(EKeys::Zero,"litany",Note);}
 TEST(earful_warehouse){
     if(!Here()){Note="no bank here";return;}
     Scene S;S.M->Enter(0,0,0,1,0,false);S.P->Page(0);S.Alone();S.Go(1);S.At(FVector(3200,0,96),0,4);S.Go(5);

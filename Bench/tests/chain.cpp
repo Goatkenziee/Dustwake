@@ -14,7 +14,7 @@ struct FHall{
     Raid R{NM_ListenServer,true};ARelayPilot* P=nullptr;ARunner* M=nullptr;
     explicit FHall(FVector At=FVector(-6300,0,96),float Yaw=0){
         P=R.Join(true);R.Run(.6);P->Pick(0);R.Run(.8);M=R.Man(0);for(TActorIterator<ASentry> I(R.W);I;++I)I->Destroy();
-        R.Mode->Raw=true;UWalkMap::Of(R.Mode)->Finish();Put(M,At);P->SetControlRotation(FRotator(0,Yaw,0));R.Run(.3);M->Stamina=100;
+        R.Mode->Raw=true;Stage::Paths(UWalkMap::Of(R.Mode));Put(M,At);P->SetControlRotation(FRotator(0,Yaw,0));R.Run(.3);M->Stamina=100;
     }
     static void Put(ARunner* Who,const FVector& At){Who->SetActorLocation(At);}
     ASentry* Guard(const FVector& Floor,int32 Grade){auto* G=R.Mode->Post(Floor,180,Grade,0,false);G->Stage=true;return G;}
@@ -138,7 +138,7 @@ TEST(chain_can_be_cut_short){
 }
 TEST(chain_couriers_drag_their_friends){
     // Two of a crew, one down in the open at fourteen metres: the other one throws instead of walking there.
-    Raid R(NM_ListenServer,true);auto* P=R.Join(true);R.Run(.6);P->Pick(0);R.Run(.8);for(TActorIterator<ASentry> I(R.W);I;++I)I->Destroy();UWalkMap::Of(R.Mode)->Finish();R.Mode->Raw=true;
+    Raid R(NM_ListenServer,true);auto* P=R.Join(true);R.Run(.6);P->Pick(0);R.Run(.8);for(TActorIterator<ASentry> I(R.W);I;++I)I->Destroy();Stage::Paths(UWalkMap::Of(R.Mode));R.Mode->Raw=true;
     R.Man(0)->SetActorLocation(FVector(-9200,-2460,96));
     auto* A=Cast<ARunner>(ACourierMind::Send(R.W,3,0)->GetPawn());auto* B=Cast<ARunner>(ACourierMind::Send(R.W,3,1)->GetPawn());R.Run(.4);
     A->SetActorLocation(FVector(-6300,0,96));B->SetActorLocation(FVector(-6300+1400,0,96));R.Run(.6);B->TakeHit(5000,nullptr);EXPECT(B->Fading>0);

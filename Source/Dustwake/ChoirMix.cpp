@@ -82,16 +82,17 @@ void Play(ARelayPilot* Listener,ARunner* Source,int32 Tool,int32 Take,bool Cover
     };
     // Preserve the original positional mix for distant couriers and occluded shots.
     const int Tone=Listener->Profile?FMath::Clamp(Listener->Profile->GunTone,0,2):0;
-    if(!Preview&&!Local&&Source&&Source->Kit&&Listener->CloseTrack){
+    const int32 Metal=!Source?0:Source->Kit==3?1:Source->Kit>3?0:Source->Kit;      // the recordings from before know only the two copper guns. The SHRIKE borrows the lighter one
+    if(!Preview&&!Local&&Source&&Metal&&Listener->CloseTrack){
         const float Pan=FVector::DotProduct((From-Ear).GetSafeNormal(),Right);
-        if(Listener->CloseTrack->Clip((Source->Kit==1?489:492)+Take%3,Gain*(.78f-.23f*Distant),Pan,Travel,Shielded||Distant>.59f)){
-            Listener->CloseTrack->Clip(Source->Kit==1?392:394,Gain*(.13f+.17f*Room),Pan*.55f,Travel+.073f,Shielded);
+        if(Listener->CloseTrack->Clip((Metal==1?489:492)+Take%3,Gain*(.78f-.23f*Distant),Pan,Travel,Shielded||Distant>.59f)){
+            Listener->CloseTrack->Clip(Metal==1?392:394,Gain*(.13f+.17f*Room),Pan*.55f,Travel+.073f,Shielded);
             return;
         }
     }
-    if(!Preview&&Local&&Source&&Source->Kit&&Listener->CloseTrack){
+    if(!Preview&&Local&&Source&&Metal&&Listener->CloseTrack){
         auto* Track=Listener->CloseTrack.Get();
-        const bool Rush=Source->Kit==1;
+        const bool Rush=Metal==1;
         const int KitCut=Take%3;
         // One full transient per event. Space the cuff, action and reflection after the initial report.
         if(Track->Clip((Rush?489:492)+KitCut,Rush?.95f:1.02f,0,0,false,Rush?(Source->RunIndex>0?Source->FireGap():-1.f):0.f)){

@@ -4,7 +4,7 @@
 #include "GameFramework/CharacterMovementComponent.h"
 #include "Components/CapsuleComponent.h"
 using namespace Stage;
-static UWalkMap* Ground(Raid& R){auto* M=R.W->GetSubsystem<UWalkMap>();M->Finish();return M;}
+static UWalkMap* Ground(Raid& R){auto* M=R.W->GetSubsystem<UWalkMap>();Stage::Paths(M);return M;}
 // Is any part of it above the knee inside something solid?
 static bool InWall(Raid& R,ASentry* S){const double T=S->Stand()*2,H=(T-46)*.5,G=S->Girth()*.82;
     return R.W->OverlapAnyTestByObjectType(S->Feet()+FVector(0,0,50+FMath::Max(G+1,H)),FQuat::Identity,FCollisionObjectQueryParams(ECC_WorldStatic),FCollisionShape::MakeCapsule(G,FMath::Max(G+1,H)-3),FCollisionQueryParams(NAME_None,false));}

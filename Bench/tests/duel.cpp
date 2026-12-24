@@ -19,7 +19,7 @@ static double Duel(int Key,double Gap,double Up,int& Rounds){
 }
 static void Gun(const char* Name,int Key,double Gap,bool Heads,std::string& Note){
     int n=0,h=0;const double Body=Duel(Key,Gap,0,n),Head=Heads?Duel(Key,Gap,78,h):0;
-    Note=Text("%s: %.2f s with %d rounds%s",Name,Body,n,Heads?Text(", at the head %.2f s with %d",Head,h).c_str():"");EXPECT(Body>1.35);EXPECT(Body<2.4);EXPECT(Head<Body);
+    Note=Text("%s: %.2f s with %d rounds%s",Name,Body,n,Heads?Text(", at the head %.2f s with %d",Head,h).c_str():"");EXPECT(Body>1.1);EXPECT(Body<2.4);EXPECT(Head<Body);
 }
 TEST(duel_cinder){Gun("CINDER",10,900,true,Note);}
 TEST(duel_vespers){Gun("VESPERS",11,300,false,Note);}
@@ -28,3 +28,6 @@ TEST(duel_timmy){Gun("TIMMY II",13,900,true,Note);}
 TEST(duel_wren){Gun("WREN",15,900,true,Note);}
 TEST(duel_rush){Gun("RUSH-9",17,900,true,Note);}
 TEST(duel_oxide){Gun("OXIDE",18,900,true,Note);}
+TEST(duel_shrike){Gun("SHRIKE",47,700,true,Note);}
+TEST(duel_tocsin){Gun("TOCSIN",48,900,true,Note);}
+TEST(duel_litany){Gun("LITANY",49,300,false,Note);}

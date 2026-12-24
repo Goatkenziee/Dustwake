@@ -18,6 +18,7 @@ public:
     ACourierMind();
     void Tick(float D) override;
     static ACourierMind* Send(UWorld* World,int32 Crew,int32 Place);
+    void Pack(ARunner* R);
     static const TCHAR* Name(int32 Alias);
     void Hear(const FVector& At,float Radius,const ARunner* Who);
     void Hurt(const AActor* By);

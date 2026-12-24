@@ -11,12 +11,12 @@ namespace {
 struct Ring{
     Raid R{NM_ListenServer,true,TEXT("?Bots=0")};ARelayPilot* P=nullptr;ARunner* M=nullptr;ASentry* G=nullptr;ARunner* N=nullptr;
     explicit Ring(int Grade=0,bool Other=false){
-        P=R.Join(true);if(Other)R.Join(false);R.Run(.6);UWalkMap::Of(R.Mode)->Finish();P->Pick(0);R.Run(.5);M=R.Man(0);if(Other){N=R.Man(1);N->Enter(0,0,0,2,0,false);}
+        P=R.Join(true);if(Other)R.Join(false);R.Run(.6);Stage::Paths(UWalkMap::Of(R.Mode));P->Pick(0);R.Run(.5);M=R.Man(0);if(Other){N=R.Man(1);N->Enter(0,0,0,2,0,false);}
         for(auto* S:R.Find<ASentry>())S->Destroy();M->SetActorLocation(FVector(3300,0,96));P->SetControlRotation(FRotator(0,0,0));M->Invulnerable=0;R.Run(.2);
         if(Other){N->SetActorLocation(FVector(3900,0,96));N->SetActorRotation(FRotator(0,180,0));N->Invulnerable=0;R.Run(.6);}
         else{R.Mode->Post(FVector(3900,0,0),180,Grade,0,true);R.Run(.1);for(auto* S:R.Find<ASentry>())G=S;}
     }
-    void Send(const FVector& At,float Power){if(!M->Flight)M->Flight=MakeShared<FFlight>();M->Flight->Air.Reset();const FVector Eye=M->ViewOrigin();M->Flight->Fire(*M,Eye,(At-Eye).GetSafeNormal(),Power);}
+    void Send(const FVector& At,float Power){if(!M->Flight)M->Flight=MakeShared<FFlight>();M->Flight->Air.Reset();const FVector Eye=M->ViewOrigin();M->Flight->Fire(*M,Eye,(At-Eye).GetSafeNormal(),Power,-1,0,0);}
     UTransitMesh* Body(AActor* A) const{return A==G?Cast<UTransitMesh>(G->HostBody):Cast<UTransitMesh>(N->GetMesh());}
 };
 }

@@ -1,6 +1,7 @@
 // Looking for things: what lies where, how long the hands need, and what happens to the pack of somebody who falls.
 #include "stage.h"
 #include "Haul.h"
+#include "Smith.h"
 #include "Walk.h"
 #include "Reclaim.h"
 using namespace Stage;
@@ -10,15 +11,15 @@ static const FVector Yard(-9000,-400,100);
 static void Quiet(Raid& R){for(auto* G:R.Find<ASentry>())G->Destroy();for(auto* C:R.Find<ABoxCache>())C->Destroy();R.Run(.1);}
 TEST(loot_lies_where_it_belongs){
     // Ten thousand cabinets: only things that fit, better places pay better, and the relics stay rare.
-    FRandomStream Dice(99);double Pay[5]={};int Relics=0,All=0;TArray<uint8> Out;
-    for(int k=0;k<Haul::Kinds;k++)for(int t=1;t<=4;t++)for(int i=0;i<2500;i++){Haul::Fill(Dice,k,t,Out);EXPECT(Out.Num()>=1&&Out.Num()<=3);
-        for(uint8 Id:Out){EXPECT(Id<Haul::Count);EXPECT(Haul::Things[Id].In>>k&1);EXPECT(Id!=Haul::Archive);Pay[t]+=Haul::Worth(Id);All++;Relics+=Haul::Things[Id].Rank==4;}}
+    FRandomStream Dice(99);double Pay[5]={};int Relics=0,All=0,Guns=0;TArray<uint8> Out;
+    for(int k=0;k<Haul::Kinds;k++)for(int t=1;t<=4;t++)for(int i=0;i<2500;i++){Haul::Fill(Dice,k,t,Out);EXPECT(Out.Num()>=1&&Out.Num()<=3+Out.ContainsByPredicate([](uint8 Id){return Haul::IsGun(Id);}));
+        for(uint8 Id:Out){EXPECT(Haul::Real(Id));if(Haul::IsGun(Id)){Guns++;EXPECT(t>=2);EXPECT(k==Haul::Case||k==Haul::Crate||k==Haul::Wardrobe);EXPECT(!Smith::Lent(Id-Haul::Guns));continue;}EXPECT(Haul::Things[Id].In>>k&1);EXPECT(Id!=Haul::Archive);Pay[t]+=Haul::Worth(Id);All++;Relics+=Haul::Things[Id].Rank==4;}}
     const double N=2500.*Haul::Kinds;for(int t=1;t<=4;t++)Pay[t]/=N;
     EXPECT(Pay[1]>30&&Pay[1]<65);EXPECT(Pay[2]>Pay[1]*1.4);EXPECT(Pay[3]>Pay[2]*1.4);EXPECT(Pay[4]>Pay[3]*1.3);
     bool Seen[Haul::Count]={};for(int k=0;k<Haul::Kinds;k++)for(int i=0;i<Haul::Count;i++)Seen[i]|=Haul::Things[i].In>>k&1;
     for(int i=0;i<Haul::Count;i++)EXPECT(Seen[i]!=(i==Haul::Archive||i==Haul::Tooth||i==Haul::Roll||i==Haul::Face));      // the archive has a place of its own, and three things only the hunter has
     Haul::Fill(Dice,1,5,Out);EXPECT(Out.Contains(uint8(Haul::Archive)));
-    Note=Text("a place of the first kind holds %.0f SC, then %.0f, %.0f and %.0f; one thing in %.0f is a relic",Pay[1],Pay[2],Pay[3],Pay[4],double(All)/FMath::Max(1,Relics));
+    Note=Text("a place of the first kind holds %.0f SC, then %.0f, %.0f and %.0f; one thing in %.0f is a relic, one place in %.0f holds a gun",Pay[1],Pay[2],Pay[3],Pay[4],double(All)/FMath::Max(1,Relics),2500.*4*Haul::Kinds/FMath::Max(1,Guns));
 }
 TEST(loot_takes_time_and_noise){
     Raid R(NM_ListenServer);Quiet(R);auto* M=In(R,1,Yard);auto* C=Put(R,Yard+FVector(120,0,-95),3);R.Run(.1);
@@ -65,10 +66,10 @@ TEST(loot_comes_home_into_the_locker){
     Raid R(NM_Standalone);Quiet(R);auto* M=In(R,1,Yard);auto* P=R.Pilots[0]->Profile.Get();P->Store.Reset();P->Shelf=0;P->Bank=0;const int Was=P->Scrip;
     M->Things={25,25,44};M->Cargo=3;M->Value=Haul::Worth(M->Things);M->Finish(true);R.Run(.1);
     EXPECT(P->Store.Num()==Haul::Count);EXPECT(P->Store[25]==2);EXPECT(P->Store[44]==1);EXPECT(P->Shelf==((int64(1)<<25)|(int64(1)<<44)));EXPECT(P->Bank==Haul::Worth(25)*2+Haul::Worth(44));EXPECT(P->Scrip>Was);EXPECT(R.Pilots[0]->Brought.Num()==3);
-    R.Run(.5);R.Pilots[0]->Pick(9);EXPECT(P->Bank==0);EXPECT(P->Store.Num()==0);EXPECT(P->Shelf!=0);
+    R.Run(.5);R.Pilots[0]->Pick(9);EXPECT(P->Bank==0);int Left=0;for(int32 n:P->Store)Left+=n;EXPECT(Left==0);EXPECT(P->Shelf!=0);
 }
 TEST(loot_every_place_in_the_hospital_can_be_searched){
-    Raid R(NM_ListenServer,true);auto* Map=R.W->GetSubsystem<UWalkMap>();Map->Finish();for(auto* G:R.Find<ASentry>())G->Destroy();for(auto* C:R.Find<ABoxCache>())C->Destroy();
+    Raid R(NM_ListenServer,true);auto* Map=R.W->GetSubsystem<UWalkMap>();Stage::Paths(Map);for(auto* G:R.Find<ASentry>())G->Destroy();for(auto* C:R.Find<ABoxCache>())C->Destroy();
     R.Join(true);auto* M=R.Man(0);M->Enter(0,0,0,1,0,false);R.Run(.2);int Good=0,Far=0;std::string Bad;
     for(const auto& P:Site::Caches){
         auto* C=Put(R,P.At(P.B?0:5),P.A,P.B,float(P.Yaw));const int n=Map->At(C->Spot(),38);

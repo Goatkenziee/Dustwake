@@ -1,7 +1,7 @@
 #include "Airwave.h"
 #include "Chain.h"
 #include "Flow.h"
-int32 ARunner::MagSize() const { return Kit?Airwave::Capacity(Kit,Tune()):DW::MaxMag(Tool); }
+int32 ARunner::MagSize() const { return Full(GunId()); }
 int32 ARunner::PostHere() const {
     for(int i=0;i<3;i++){
         const FVector Diff=GetActorLocation()-Airwave::Tower(i);

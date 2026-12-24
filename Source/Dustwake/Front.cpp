@@ -3,6 +3,7 @@
 #include "Press.h"
 #include "Raid.h"
 #include "Haul.h"
+#include "Smith.h"
 #include "Airwave.h"
 #include "Reclaim.h"
 #include "Earshot.h"
@@ -20,6 +21,7 @@ struct FFrontFace
     int32 Page=-1,Hot=-1;
     float Age=0,HotAge=0,Purse=-1;                          // seconds on this page, seconds on this word, and the money that counts up
     TMap<int32,float> Glow;
+    float Bar[Smith::Bars]={};                             // the figures of a gun slide from one to the next
     TArray<float> Line;double Drawn=0;int32 Held=-1;       // what has just been heard, as a line of bars, and the slider in the hand
 };
 namespace {
@@ -111,6 +113,7 @@ struct FFront
     void Foot();
     void Home();
     void Locker();
+    void Armoury();
     void Results();
     void Pause();
     void Sounds();
@@ -138,18 +141,19 @@ struct FFront
 };
 void FFront::Ground(){
     const auto* R=Cast<ARunner>(Me->GetPawn());const bool Out=R&&R->Active;                 // in the middle of a run the building stays behind the page
-    const int32 Page=Me->Screen;const bool Live=Site::Hospital||Out;
+    const int32 Page=Me->Screen;const bool Bench=Page==11&&!Out,Live=Site::Hospital||Out||Bench;
     if(!Live){
         if(!U->TitleArt)U->TitleArt=LoadObject<UTexture2D>(nullptr,TEXT("/Game/Relay/courier.courier"));
         if(U->TitleArt){const float Span=FMath::Max(W,H*1.778f),K=Pen.S;U->DrawTexture(U->TitleArt,(W-Span)*K*.5f,(H-Span/1.778f)*K*.5f,Span*K,Span*K/1.778f,0,0,1,1,FLinearColor::White,BLEND_Opaque);}
     }
     FVector At;FRotator Turn;float Lens,Dim=0;
-    if(!Out&&Site::Hospital)Front::Shot(U->GetWorld()->GetTimeSeconds(),At,Turn,Lens,Dim);
+    if(!Out&&!Bench&&Site::Hospital)Front::Shot(U->GetWorld()->GetTimeSeconds(),At,Turn,Lens,Dim);
     if(Dim>.003f)Pen.Bar(0,0,W,H,FLinearColor(.0015f,.0022f,.002f,Dim));
     // Home leaves the picture alone on the right, the other pages need the room.
-    const float Full=Page==1?0:Out?.46f:.62f;
+    const float Full=Page==1||Bench?0:Out?.46f:.62f;
     if(Full>0)Pen.Bar(0,0,W,H,Tone(Dark,Full*Ease(Face.Age/.25f)));
     Pen.Fade(0,0,W*.30f,H,Tone(Dark,.90f),Tone(Dark,.66f));Pen.Fade(W*.30f,0,W*.34f,H,Tone(Dark,.66f),Tone(Dark,0));
+    if(Bench){const float X=W*.56f;Pen.Fade(X,0,W*.16f,H,Tone(Dark,0),Tone(Dark,.80f));Pen.Bar(X+W*.16f,0,W*.28f,H,Tone(Dark,.80f));}
     if(Page==1){Pen.Fade(W-640,0,230,H,Tone(Dark,0),Tone(Dark,.74f));Pen.Fade(W-410,0,410,H,Tone(Dark,.74f),Tone(Dark,.90f));}
     Pen.Fade(0,0,W,130,Tone(Dark,.66f),Tone(Dark,0),true);Pen.Fade(0,H-170,W,170,Tone(Dark,0),Tone(Dark,.82f),true);
 }
@@ -187,9 +191,11 @@ void FFront::Home(){
 
     const bool Late=State&&State->Shut(),Solo=U->GetNetMode()==NM_Standalone;
     // The list gets closer together the longer it is.
-    const bool Street=Solo&&!Front::Elsewhere().IsEmpty(),Hunt=Solo&&!Site::Hospital;const int32 Lines=5+int32(Street)+int32(Hunt)+int32(!Front::InPage());
+    const bool Street=Solo&&!Front::Elsewhere().IsEmpty(),Hunt=Solo&&!Site::Hospital;const int32 Lines=6+int32(Solo)+int32(Street)+int32(Hunt)+int32(!Front::InPage());
     float Y=H*.52f;const float Step=FMath::Min(FMath::Clamp(H*.072f,46.f,58.f),(H-74-Y)/(float(Lines)-.78f+.5f)),Small=FMath::Min(Tall?33.f:29.f,Step*.66f);int32 i=2;
     Word(0,TEXT("GO IN"),M,Y,Tall?52:44,Late?FString::Printf(TEXT("The doors are shut. The next run starts in %s."),*Clock(State->Left())):Site::Hospital?FString(TEXT("Saint Cecilia. Twenty minutes, six crews, two lifts.")):FString(TEXT("The Choir District. The street, and whatever still walks on it.")),i++,true);Y+=Step*1.22f;
+    Word(220,TEXT("ARMOURY"),M,Y,Small,TEXT("Ten guns, twelve pieces, and what the bench makes of them."),i++);Y+=Step;
+    if(Solo){Word(221,TEXT("SHOOTING RANGE"),M,Y,Small,TEXT("All ten guns, and nobody who shoots back."),i++);Y+=Step;}
     Word(2,TEXT("LOCKER"),M,Y,Small,TEXT("What you carried home, and what it buys."),i++);Y+=Step;
     Word(20,TEXT("CREW"),M,Y,Small,TEXT("Who you go in with. Open your door to friends."),i++);Y+=Step;
     if(Hunt){Word(36,TEXT("HUNT"),M,Y,Small,TEXT("Straight to the Bellmother, alone."),i++);Y+=Step;}
@@ -213,13 +219,80 @@ void FFront::Home(){
         Pen.Say(Reclaim::Identity(k),V,Y+28,13,Tone(Free?Verdigris:Muted,(Free?1.f:.75f)*B),Strong,0,.02f);
     }
     Y+=Tall?84:66;
-    // Two guns that only grow with coils out of dead radios.
-    Head(TEXT("WORKBENCH"),X,Y,B);Pen.Say(FString::Printf(TEXT("%d %s"),P->Coils,P->Coils==1?TEXT("coil"):TEXT("coils")),X+Rw,Y,17,Tone(Verdigris,B),Plain,1);Rule(X,Y+16,Rw,B);Y+=46;
-    for(int32 K:{1,2}){
-        const int32 T=FMath::Clamp(K==1?P->RushLevel:P->OxideLevel,0,3);const bool Full=T==3;
-        Plate(109+K,Airwave::Model(K),Full?FString(TEXT("ANIMAL")):FString::Printf(TEXT("%d %s"),T+1,T?TEXT("coils"):TEXT("coil")),X,Y,Rw,Full?FString(TEXT("Nothing left to add.")):FString::Printf(TEXT("%d rounds, %d a minute. The next step takes %d %s out of dead radios."),Airwave::Capacity(K,T),FMath::RoundToInt(60.f/Airwave::Period(K,T)),T+1,T?TEXT("coils"):TEXT("coil")),6+K,P->Coils>T&&!Full,false,42);
-        Pips(T,3,X+Rw*.5f-14,Y,B);Y+=50;
+    // What goes in with you.
+    Head(TEXT("YOUR TWO GUNS"),X,Y,B);Pen.Say(TEXT("what falls, stays there"),X+Rw,Y,16,Tone(Muted,B),Typed,1);Rule(X,Y+16,Rw,B);Y+=46;
+    for(int32 k:{0,1}){
+        const int32 G=k?P->GunTwo:P->GunOne;const auto B_=Smith::FBuild::Of(P->Build(G));int32 On=0;for(uint8 p:B_.Part)On+=p>0;
+        Plate(200+G,FString::Printf(TEXT("%d  %s"),k+1,Arsenal::Name(G)),On?FString::Printf(TEXT("%s +%d"),Smith::Stage(B_.Level),On):FString(Smith::Stage(B_.Level)),X,Y,Rw,Smith::Tale(G),7+k,true,false,42);Y+=50;
     }
+}
+// Ten guns on the left, the one in question in the middle, what it can do on the right.
+void FFront::Armoury(){
+    const int32 G=FMath::Clamp(Me->Looked,0,Arsenal::Count-1);const auto Now=Smith::FBuild::Of(P->Build(G));const bool Mine=P->Has(G),Lent=Smith::Lent(G);
+    const float Lw=FMath::Clamp(W*.205f,214.f,330.f),Rw=FMath::Clamp(W*.30f,340.f,470.f),X=W-M-Rw;int32 n=1;
+    Pen.Say(TEXT("ARMOURY"),M,Tall?86:58,Tall?46:32,Tone(Bone,Ease(Face.Age/.4f)),Heavy,-1,.01f);
+    // ---- the rack
+    const float Top=Tall?150:96,St=FMath::Min(Tall?56.f:42.f,(H-(Tall?92:66)-Top)/Arsenal::Count),Rh=St-(Tall?7:4);static constexpr int32 Order[]={3,4,0,7,8,5,6,1,9,2};
+    for(int32 i=0;i<Arsenal::Count;i++){
+        const int32 g=Order[i];const float V=Top+i*St+Rh*.5f,A=In(1+i/2);const bool On=g==G,Have=P->Has(g);const int32 Which=P->GunOne==g?1:P->GunTwo==g?2:0;
+        const float Gl=Glow(200+g,Over(200+g,M,V-Rh*.5f,Lw,Rh,Smith::Tale(g))||On);
+        Pen.Bar(M,V-Rh*.5f,Lw,Rh,Tone(Dark,.52f*A));if(Gl>.01f)Pen.Fade(M,V-Rh*.5f,Lw,Rh,Tone(Amber,(On?.46f:.26f)*Gl*A),Tone(Amber,0));
+        Pen.Bar(M,V-Rh*.5f,On?6:3,Rh,FMath::Lerp(Tone(Bone,.30f*A),Tone(Amber,A),Gl));
+        Pen.Say(Arsenal::Name(g),M+18,V,Tall?22:18,Tone(Have?Bone:Muted,(Have?1.f:.62f)*A),Strong,-1,.03f);
+        float U_=M+Lw-12;
+        if(Which){Pen.Bar(U_-19,V-10,19,20,Tone(Amber,A));Pen.Say(FString::FromInt(Which),U_-9.5f,V,16,Tone(Dark,A),Heavy,0);U_-=30;}
+        U_-=Pen.Say(Smith::Stage(P->Level(g)),U_,V,16,Tone(Have?Bone:Muted,.72f*A),Strong,1,.04f)+12;
+        if(!Smith::Lent(g)&&P->Rack.IsValidIndex(g)&&P->Rack[g]!=1)Pen.Say(P->Rack[g]?FString::Printf(TEXT("x%d"),P->Rack[g]):FString(TEXT("gone")),U_,V,15,Tone(P->Rack[g]?Muted:Red,A),Plain,1);
+    }
+    // ---- the gun: its name, and nine figures one can check on the range
+    float Y=Tall?96:64;const float B=In(2);
+    Pen.Say(Arsenal::Name(G),X,Y,Tall?48:34,Tone(Bone,B),Heavy,-1,.02f);
+    Pen.Say(!Mine?TEXT("LOST IN THERE"):Lent?TEXT("LENT TO YOU"):TEXT("ON YOUR RACK"),X+Rw,Y-(Tall?9:6),15,Tone(!Mine?Red:Muted,B),Strong,1,.10f);
+    Pen.Say(FString::Printf(TEXT("STAGE %s"),Smith::Stage(Now.Level)),X+Rw,Y+(Tall?13:11),17,Tone(Amber,B),Strong,1,.08f);
+    Y+=Tall?42:27;
+    // What the thing under the hand would change. The page is laid out from top to bottom, so it is what was under the hand a moment ago.
+    auto Next=Now;const int32 Over_=Face.Hot;bool Maybe=false;
+    if(Over_>=230&&Over_<230+Smith::Pieces&&Smith::Takes(G,Over_-230)){const auto& Q=Smith::Piece(Over_-230);uint8& Slot=Next.Part[Q.Place];Slot=Slot==Over_-229?0:uint8(Over_-229);Maybe=true;}
+    if(Over_==215&&Now.Level<3){Next.Level++;Maybe=true;}
+    const auto Is=Smith::Read(Now),Would=Maybe?Smith::Read(Next):Is;const float Bs=Tall?23.5f:15.6f,Bx=X+Rw*.47f,Bw=Rw*.53f-(Tall?78:66),Ts=Tall?15:12.5f;
+    for(int32 i=0;i<Smith::Bars;i++){
+        float& L=Face.Bar[i];L=FMath::FInterpTo(L,Is.Of[i],D,11.f);const float Will=Would.Of[i];const bool Changes=Maybe&&FMath::Abs(Would.Figure[i]-Is.Figure[i])>.0004f*FMath::Max(1.f,Is.Figure[i]);
+        Pen.Say(Smith::BarName(i),X,Y,Ts,Tone(Changes?Bone:Muted,B),Strong,-1,.05f);
+        Pen.Bar(Bx,Y-2.5f,Bw,5,Tone(Bone,.15f*B));Pen.Bar(Bx,Y-2.5f,Bw*FMath::Min(L,Changes?Will:L)*B,5,Tone(Bone,.86f*B));
+        if(Changes){const float a=FMath::Min(L,Will),b=FMath::Max(L,Will);Pen.Bar(Bx+Bw*a,Y-3.5f,FMath::Max(2.f,Bw*(b-a)),7,Tone(Will>=Is.Of[i]?Verdigris:Red,B));}
+        Pen.Say(Smith::Figure(i,Changes?Would.Figure[i]:Is.Figure[i]),X+Rw,Y,Tall?17:14,Tone(Changes?(Will>=Is.Of[i]?Verdigris:Red):Bone,B),Plain,1);Y+=Bs;
+    }
+    // ---- five places, and what fits there
+    Y+=Tall?9:4;const float Ps=Tall?41:29,Ph=Ps-(Tall?6:4),Name=Tall?92:76,Cg=6,Cw=(Rw-Name-2*Cg)/3;
+    for(int32 p=0;p<Smith::Places;p++){
+        const bool Open=Smith::Open(Now.Level,p);const float A=In(3+p),V=Y+Ph*.5f;static constexpr int32 From[]={0,0,1,2,3};
+        Pen.Say(Smith::PlaceName(p),X,V,Tall?16:13.5f,Tone(Open?Bone:Muted,(Open?.9f:.6f)*A),Strong,-1,.05f);int32 c=0;
+        for(int32 k=0;k<Smith::Pieces;k++){
+            const auto& Q=Smith::Piece(k);if(Q.Place!=p||!Smith::Takes(G,k))continue;
+            const int32 Id=Smith::First+k,Many=P->Store.IsValidIndex(Id)?P->Store[Id]:0;const bool On=Now.Part[p]==k+1,Can=Open&&Mine&&(On||Many>0);const float U_=X+Name+c++*(Cw+Cg);
+            const FString Says=FString(Q.Does)+(!Open?FString::Printf(TEXT(" The bench has to reach stage %s first."),Smith::Stage(From[p])):On||Many?FString():FString(TEXT(" You have none. They lie in there, in cases and wardrobes.")));
+            const float Gl=Glow(230+k,Over(230+k,U_,V-Ph*.5f,Cw,Ph,Says));
+            Pen.Bar(U_,V-Ph*.5f,Cw,Ph,On?Tone(Amber,(.82f+.18f*Gl)*A):Tone(Dark,.60f*A));if(!On&&Gl>.01f)Pen.Fade(U_,V-Ph*.5f,Cw,Ph,Tone(Amber,.36f*Gl*A),Tone(Amber,.10f*Gl*A));
+            Pen.Frame(U_,V-Ph*.5f,Cw,Ph,1.1f,On?Tone(Amber,A):FMath::Lerp(Tone(Bone,(Can?.42f:.14f)*A),Tone(Amber,.9f*A),Gl));
+            const float Size=FMath::Min(Tall?14.5f:12.f,14.5f*(Cw-(Many>1&&!On?30:12))/FMath::Max(1.f,Wide(Q.Name,14.5f,Strong,.01f)));
+            Pen.Say(Q.Name,U_+Cw*.5f-(Many>1&&!On?8:0),V,Size,On?Tone(Dark,A):Tone(Can?Bone:Muted,(Can?1.f:.5f)*A),Strong,0,.01f);if(Many>1&&!On)Pen.Say(FString::Printf(TEXT("x%d"),Many),U_+Cw-6,V,12,Tone(Amber,A),Plain,1);
+        }
+        Y+=Ps;
+    }
+    // ---- what the bench can do for it
+    Y+=Tall?25:15;const float Hs=Tall?48:35,Hh=Tall?42:31,Half=(Rw-10)*.5f;const int32 Cost=P->Asks(G);const bool Coil=G==5||G==6;
+    Plate(215,Cost?FString::Printf(TEXT("TO STAGE %s"),Smith::Stage(Now.Level+1)):FString(TEXT("NOTHING LEFT")),Cost?Coil?FString::Printf(TEXT("%d %s"),Cost,Cost==1?TEXT("coil"):TEXT("coils")):Money(Cost):FString(),X,Y,Half,
+        !Cost?TEXT("The bench knows all there is to know about it."):Coil?TEXT("Coils come out of the dead radios in there. What the bench has learned stays learned."):TEXT("Calmer, quicker, and room for more pieces. What the bench has learned stays learned."),n++,Cost>0&&(Coil?P->Coils:P->Scrip)>=Cost,false,Hh);
+    if(Lent)Plate(217,TEXT("NOT YOURS"),TEXT(""),X+Half+10,Y,Half,TEXT("It is lent to you, for ever. It cannot be lost either."),n++,false,false,Hh);
+    else if(Mine)Plate(217,TEXT("SELL ONE"),Money(Smith::Price(G)/2),X+Half+10,Y,Half,P->Rack[G]>1?TEXT("There is another one on the rack."):TEXT("Your last one. What is screwed onto it stays with you."),n++,true,false,Hh);
+    else Plate(216,TEXT("BUILD ONE"),Money(Smith::Price(G)),X+Half+10,Y,Half,TEXT("The bench still knows how it goes."),n++,P->Scrip>=Smith::Price(G),true,Hh);
+    if(Mine&&!Lent){} Y+=Hs;
+    Plate(218,TEXT("FIRST GUN"),P->GunOne==G?TEXT("CHOSEN"):TEXT(""),X,Y,Half,TEXT("Over the shoulder."),n++,Mine,P->GunOne==G,Hh);Plate(219,TEXT("SECOND GUN"),P->GunTwo==G?TEXT("CHOSEN"):TEXT(""),X+Half+10,Y,Half,TEXT("On the back."),n++,Mine,P->GunTwo==G,Hh);Y+=Hs;
+    const bool Solo=U->GetNetMode()==NM_Standalone;
+    if(Solo)Plate(221,TEXT("TRY IT"),TEXT(""),X,Y,Half,TEXT("The warehouse without anybody in it, all ten guns, and rounds without end."),n++,true,false,Hh);
+    Plate(1,TEXT("BACK"),TEXT(""),Solo?X+Half+10:X,Y,Solo?Half:Rw,TEXT(""),n++,true,false,Hh);
+    // Where it comes from, below the gun.
+    const float Cx=M+Lw+46,Cr=X-46-Cx;if(Cr>220)Pen.Wrap(FString(Smith::Tale(G)).Left(int32(Face.Age*70)),Cx,H-(Tall?128:92),Tall?20:17,Tall?27:23,Cr,Tone(Bone,.92f),Typed);
 }
 // Id, how many, and whether nobody had ever seen one before.
 void FFront::Things(const TArray<FIntVector>& List,float X,float Y,float Wide,int32 Columns,int32 Rows,int32 Step){
@@ -253,6 +326,7 @@ void FFront::Locker(){
     Buy(10,TEXT("COAT"),P->Armor,155,TEXT("Another layer. Twenty more to lose before it is you."));
     Buy(11,TEXT("PACK"),P->Pockets,100,TEXT("Room for more."));
     const int32 Tier=FMath::Clamp(int32(Me->Deck.Rank),0,3);Buy(51,TEXT("TIMMY II"),Tier,75*(Tier+1),TEXT("Starts one step further. Eight hits add another one in there."));
+    Plate(220,TEXT("ARMOURY"),FString::Printf(TEXT("%s, %s"),Arsenal::Name(P->GunOne),Arsenal::Name(P->GunTwo)),X,Y,Rw,TEXT("Ten guns, twelve pieces, and what the bench makes of them."),n++,true,false,Tall?44:40);Y+=St;
     Plate(8,TEXT("SIGHT"),DW::Optic(P->Optic),X,Y,Rw,TEXT("Halo, split or needle. All three are the same glass."),n++,true,false,Tall?44:40);Y+=St;
     Plate(12,TEXT("VIEW"),P->First?TEXT("FIRST PERSON"):TEXT("OVER THE SHOULDER"),X,Y,Rw,TEXT("V changes it in there as well."),n++,true,false,Tall?44:40);Y+=St;
     Plate(52,TEXT("COAT AND COLOURS"),TEXT(""),X,Y,Rw,TEXT("Turn around in front of the mirror."),n++,true,false,Tall?44:40);Y+=St;
@@ -261,7 +335,7 @@ void FFront::Locker(){
 void FFront::Results(){
     auto* R=Cast<ARunner>(Me->GetPawn());const bool Won=Me->Success;
     TMap<int32,int32> Heap;for(uint8 T:Me->Brought)Heap.FindOrAdd(T)++;
-    TArray<FIntVector> List;for(const auto& K:Heap)List.Add(FIntVector(K.Key,K.Value,Won&&(Me->New>>K.Key&1)?1:0));
+    TArray<FIntVector> List;for(const auto& K:Heap)List.Add(FIntVector(K.Key,K.Value,Won&&K.Key<Haul::Count&&(Me->New>>K.Key&1)?1:0));
     List.Sort([](const FIntVector& A,const FIntVector& B){const int32 a=Haul::Thing(A.X).Worth*A.Y,b=Haul::Thing(B.X).Worth*B.Y;return a!=b?a>b:A.X<B.X;});
     const int32 n=Me->Brought.Num();
     Title(Won?TEXT("HOME"):TEXT("LOST"),Tone(Won?Verdigris:Red),Won?n?FString::Printf(TEXT("%d %s in the locker, good for %s scrip."),n,n==1?TEXT("thing"):TEXT("things"),*Money(Me->Earned)):FString(TEXT("Empty hands, but they are yours.")):n?FString(TEXT("Your pack is still in there. So is whoever found it.")):FString(TEXT("The building keeps you. There was nothing in your pack.")));
@@ -273,22 +347,26 @@ void FFront::Results(){
     Head(TEXT("THE RUN"),X,Y,B);Y+=Tall?40:34;
     Line(TEXT("Things carried"),FString::FromInt(n),Bone);Line(Won?TEXT("Worth"):TEXT("Left behind"),Money(Me->Earned),Won?Amber:Red);Line(TEXT("Machines stopped"),FString::FromInt(Me->Fragged),Bone);
     if(R&&R->Carried)Line(Won?TEXT("Carried out"):TEXT("Lost again"),Reclaim::Names(R->Carried),Won?Verdigris:Red);
+    if(!Won&&Me->Gone.Num()){FString Names;for(uint8 g:Me->Gone)Names+=(Names.IsEmpty()?TEXT(""):TEXT(", "))+FString(Arsenal::Name(g));Line(Me->Gone.Num()==1?TEXT("Your gun"):TEXT("Your guns"),Names,Red);}
     if(R&&R->Stations)Line(TEXT("Coils"),FString::FromInt(Airwave::Count(R->Stations)),Won?Verdigris:Red);
     Pen.Wrap(P->Freed==511?TEXT("All nine are home. The last train has left."):Me->Completed?TEXT("The contract is paid. The next one is on the wire."):TEXT("The contract stays open."),X,Y+6,18,24,Rw,Tone(Me->Completed?Verdigris:Bone,.92f*B));
     Y=H-(Tall?250:206);const bool Late=State&&State->Shut();
     Plate(0,TEXT("GO IN AGAIN"),Late?Clock(State->Left()):FString(),X,Y,Rw,Late?TEXT("The doors are shut. Wait for the next run."):TEXT("Six crews, twenty minutes."),4,true,!Late,Tall?52:46);Y+=Tall?62:52;
-    Plate(2,TEXT("LOCKER"),TEXT(""),X,Y,Rw,TEXT("What you carried home, and what it buys."),5);Y+=Tall?56:50;
+    if(!Won&&Me->Gone.Num())Plate(220,TEXT("ARMOURY"),TEXT(""),X,Y,Rw,TEXT("Two are lent to everybody, for ever. The others you can build again."),5);else Plate(2,TEXT("LOCKER"),TEXT(""),X,Y,Rw,TEXT("What you carried home, and what it buys."),5);Y+=Tall?56:50;
     Plate(1,TEXT("HOME"),TEXT(""),X,Y,Rw,TEXT(""),6);
 }
 void FFront::Pause(){
     auto* R=Cast<ARunner>(Me->GetPawn());const float Left=State&&State->Running()&&Site::Hospital?State->Left():R?R->TimeLeft:0;
-    Title(TEXT("NOBODY WAITS"),Tone(Bone),FString::Printf(TEXT("The run goes on around you. %s left."),*Clock(Left)));
+    const bool Drill=R&&R->Practises();
+    if(Drill)Title(TEXT("CEASE FIRE"),Tone(Bone),TEXT("They will still stand there."));
+    else Title(TEXT("NOBODY WAITS"),Tone(Bone),FString::Printf(TEXT("The run goes on around you. %s left."),*Clock(Left)));
     float Y=H*(Tall?.40f:.42f);const float St=Tall?58:50;int32 n=1;
     Word(0,TEXT("BACK"),M,Y,Tall?44:38,TEXT("Eyes open."),n++,true);Y+=St*1.15f;
     Word(121,TEXT("SETTINGS"),M,Y,Tall?31:28,TEXT("Hands, eyes and ears."),n++);Y+=St;
     Word(21,Me->Muted?TEXT("VOICES OFF"):TEXT("VOICES ON"),M,Y,Tall?31:28,TEXT("Whether you hear other people talk."),n++);Y+=St;
     Word(12,P->First?TEXT("FIRST PERSON"):TEXT("OVER THE SHOULDER"),M,Y,Tall?31:28,TEXT("How you see yourself."),n++);Y+=St;
-    Word(6,TEXT("GIVE UP"),M,Y,Tall?31:28,R&&R->Things.Num()?FString::Printf(TEXT("You stay in there, and so do the %d things you carry."),R->Things.Num()):FString(TEXT("You stay in there.")),n++);
+    if(Drill)Word(6,TEXT("LEAVE THE RANGE"),M,Y,Tall?31:28,TEXT("Back to the bench."),n++);
+    else Word(6,TEXT("GIVE UP"),M,Y,Tall?31:28,R&&R->Things.Num()?FString::Printf(TEXT("You stay in there, and so do the %d things you carry."),R->Things.Num()):FString(TEXT("You stay in there.")),n++);
 }
 // Everything that has a voice in this game, and five places to hear it in.
 void FFront::Sounds(){
@@ -306,7 +384,7 @@ void FFront::Sounds(){
     }
     Y+=Tall?56:42;
     const float Foot_=H-(Tall?126:96),Meter=Tall?54:0;                    // where the last line of buttons lies
-    const float Top=Y+(Tall?30:25),St=FMath::Min(Tall?44.f:33.f,(Foot_-(Tall?40:26)-Meter-Top)/8),Ph=St-6;
+    const float Top=Y+(Tall?30:25),St=FMath::Min(Tall?44.f:33.f,(Foot_-(Tall?40:26)-Meter-Top)/10),Ph=St-(Tall?6:4);      // ten guns: the longest of the five lists
     const double Now=U->GetWorld()->GetRealTimeSeconds();int32 Line[Ear::Rows]={};
     for(int32 k=0;k<Ear::Rows;k++){const float X=M+k*(C+Gap);Head(Ear::Row(k),X,Y,In(2+k));Rule(X,Y+(Tall?14:12),C,In(2+k));}
     for(int32 i=0;i<List.Num();i++){
@@ -371,8 +449,8 @@ void FFront::Crew(){
 
     if(Me->Thumbs)return;
     // The whole keyboard, once.
-    static const TCHAR* Desk[][2]={{TEXT("W A S D"),TEXT("walk")},{TEXT("SHIFT"),TEXT("run")},{TEXT("C"),TEXT("crouch, and slide out of a run")},{TEXT("ALT"),TEXT("roll")},{TEXT("SPACE"),TEXT("jump")},{TEXT("E"),TEXT("search, lift, pull somebody up")},{TEXT("X"),TEXT("chain")},{TEXT("L"),TEXT("lamp")},{TEXT("Q"),TEXT("echo")},{TEXT("F"),TEXT("patch")},{TEXT("R"),TEXT("reload")},{TEXT("1 - 7"),TEXT("guns")},{TEXT("M"),TEXT("plan")},{TEXT("TAB"),TEXT("pack")},{TEXT("T"),TEXT("talk to whoever is near")},{TEXT("Z"),TEXT("point at something")}};
-    static const TCHAR* Stick[][2]={{TEXT("L3"),TEXT("run")},{TEXT("R3"),TEXT("crouch, and slide out of a run")},{TEXT("CIRCLE"),TEXT("roll")},{TEXT("CROSS"),TEXT("jump")},{TEXT("SQUARE"),TEXT("search, reload")},{TEXT("TRIANGLE"),TEXT("next gun")},{TEXT("L1"),TEXT("echo")},{TEXT("R1"),TEXT("other shoulder")},{TEXT("LEFT"),TEXT("chain")},{TEXT("RIGHT"),TEXT("lamp")},{TEXT("UP"),TEXT("patch")},{TEXT("DOWN"),TEXT("view")},{TEXT("SELECT"),TEXT("plan")}};
+    static const TCHAR* Desk[][2]={{TEXT("W A S D"),TEXT("walk")},{TEXT("SHIFT"),TEXT("run")},{TEXT("C"),TEXT("crouch, and slide out of a run")},{TEXT("ALT"),TEXT("roll")},{TEXT("SPACE"),TEXT("jump")},{TEXT("E"),TEXT("search, lift, pull somebody up")},{TEXT("X"),TEXT("chain")},{TEXT("L"),TEXT("lamp")},{TEXT("Q"),TEXT("echo")},{TEXT("F"),TEXT("patch")},{TEXT("R"),TEXT("reload")},{TEXT("1  2"),TEXT("your two guns")},{TEXT("M"),TEXT("plan")},{TEXT("TAB"),TEXT("pack")},{TEXT("T"),TEXT("talk to whoever is near")},{TEXT("Z"),TEXT("point at something")}};
+    static const TCHAR* Stick[][2]={{TEXT("L3"),TEXT("run")},{TEXT("R3"),TEXT("crouch, and slide out of a run")},{TEXT("CIRCLE"),TEXT("roll")},{TEXT("CROSS"),TEXT("jump")},{TEXT("SQUARE"),TEXT("search, reload")},{TEXT("TRIANGLE"),TEXT("the other gun")},{TEXT("L1"),TEXT("echo")},{TEXT("R1"),TEXT("other shoulder")},{TEXT("LEFT"),TEXT("chain")},{TEXT("RIGHT"),TEXT("lamp")},{TEXT("UP"),TEXT("patch")},{TEXT("DOWN"),TEXT("view")},{TEXT("SELECT"),TEXT("plan")}};
     const int32 N=Me->Pad?UE_ARRAY_COUNT(Stick):UE_ARRAY_COUNT(Desk);const float Top=Tall?128:104,Sk=FMath::Min(Tall?35.f:28.f,(H-90-Top)/N);const float B=In(4);
     Head(TEXT("HANDS"),X,Top-8,B);Rule(X,Top+8,Rw,B);
     for(int32 i=0;i<N;i++){const auto& K=Me->Pad?Stick[i]:Desk[i];const float V=Top+32+i*Sk,Size=Tall?17:15,Long=FMath::Max(Size*1.6f,Wide(K[0],Size,Strong)+Size*.8f);
@@ -380,7 +458,7 @@ void FFront::Crew(){
 }
 void FFront::Draw(){
     Ground();if(Me->Screen!=5)Purse();
-    switch(Me->Screen){case 1:Home();break;case 2:Locker();break;case 4:Results();break;case 5:Pause();break;case 9:Sounds();break;case 10:Settings();break;default:Crew();break;}
+    switch(Me->Screen){case 1:Home();break;case 2:Locker();break;case 4:Results();break;case 5:Pause();break;case 9:Sounds();break;case 10:Settings();break;case 11:Armoury();break;default:Crew();break;}
     Foot();Pen.Flush();
 }
 }

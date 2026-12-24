@@ -123,7 +123,7 @@ TEST(sound_loops_until_told){
     EXPECT(On>.05);EXPECT(Jump<Own*1.3);EXPECT(A.Rms(0,3.4,3.9)<1e-4);
 }
 TEST(sound_goes_through_doors){
-    Raid R(NM_ListenServer,true,TEXT("?Bots=0"));auto* P=R.Join(true);R.Run(.1);UWalkMap::Of(R.Mode)->Finish();Listener A(P);
+    Raid R(NM_ListenServer,true,TEXT("?Bots=0"));auto* P=R.Join(true);R.Run(.1);Stage::Paths(UWalkMap::Of(R.Mode));Listener A(P);
     // From the corridor into every room beside it: what stands behind the wall must be louder through the door than through the wall, and seem to stand in the doorway.
     int Doors=0,Walls=0,Bad=0;double Dull=0;const auto& Map=*UWalkMap::Of(R.Mode);
     for(const auto& D:Map.Doorways()){
@@ -168,7 +168,7 @@ TEST(sound_costs_little){
 }
 // Every event once, in a real raid with a person in it: nothing may fall over, and each one has to be heard.
 TEST(sound_of_everything){
-    Raid R(NM_ListenServer,true);auto* P=R.Join(true);R.Run(.2);UWalkMap::Of(R.Mode)->Finish();Listener A(P);auto* M=R.Man(0);M->Enter(0,0,0,1,0,false);M->Maximum=M->Hp=100000;P->Page(0);R.Run(.6);
+    Raid R(NM_ListenServer,true);auto* P=R.Join(true);R.Run(.2);Stage::Paths(UWalkMap::Of(R.Mode));Listener A(P);auto* M=R.Man(0);M->Enter(0,0,0,1,0,false);M->Maximum=M->Hp=100000;P->Page(0);R.Run(.6);
     std::string Mute;auto Try=[&](const char* What,TFunction<void()> Do){const uint32 Was=A.H->Asked();Do();if(A.H->Asked()==Was)Mute+=std::string(" ")+What;A.Hear(.05);};
     const FVector To=M->GetActorLocation()+M->GetActorForwardVector()*900;
     for(int g=0;g<4;g++){M->Tool=g;for(int s=0;s<5;s++)Try("shot",[&]{Ear::Shot(M,g,To,s);});for(int s=0;s<5;s++)Try("reload",[&]{Ear::Load(M,s);});Try("draw",[&]{Ear::Draw(M);});}

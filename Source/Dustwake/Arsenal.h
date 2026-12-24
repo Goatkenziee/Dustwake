@@ -1,10 +1,10 @@
 #pragma once
 #include "CoreMinimal.h"
-// The seven guns sculpted in Art/Milestone1/Atelier/guns.cpp. Gun space: origin in the right palm, x along the barrel,
+// The ten guns, sculpted in Art/Milestone1/Atelier. Gun space: origin in the right palm, x along the barrel,
 // y to the right, z up, centimetres. They share one grip, one bore height and one magazine well.
 namespace Arsenal {
 constexpr double Bore=6.4;
-constexpr int Count=7,Animal=3;
+constexpr int Count=10,Animal=3;                               // Animal: TIMMY II, the one everybody starts with
 // The hand works the next round in: seconds after the shot. The picture (Works.cpp) and the sound (Earshot.cpp) both read them here.
 struct FHandwork{float Up,Upped,Back,Backed,Home,Homed,Down,Downed;};
 constexpr FHandwork Bolt{.24f,.33f,.33f,.45f,.54f,.66f,.66f,.76f},Pump{0,0,.22f,.34f,.40f,.54f,0,0};
@@ -17,10 +17,35 @@ struct FGun{
     double Muzzle,SightX,SightZ,Fore; // end of the barrel, the sight and its height, the left wrist
     float Load,Zoom,Weight;           // seconds to change the magazine, field of view over the sights, how slowly it swings
     float Power;                      // one round or pellet, up close
-    float Near,Far,Floor;             // full power up to Near, this share of it from Far on
     float Punch,Snap;                 // how hard the gun jumps back, how fast that jump is over
     float Flesh;                      // the share of it that goes through a courier's coat. Every gun needs about a second and a half of hits to bring somebody down
 };
+// What is left of a round after so many centimetres: all of it up to Near, the share At at Mid, the share Floor from Far on, evenly in between. Behind End there is no round any more.
+struct FFall{float Near,Mid,At,Far,Floor,End;};
+inline const FFall& Fall(int Slot){
+    static const FFall T[]={
+        { 6000,10000,.85f,15000,.70f,24000},      // CINDER
+        {  900, 1700,.60f, 2600,.16f, 6000},      // VESPERS: nine balls that lose heart quickly
+        {20000,20000,1.f, 20000,1.f, 25000},      // KNELL
+        { 5000, 8000,.82f,11000,.65f,24000},      // TIMMY II: one drum brings somebody down at fifty metres
+        { 4500, 7500,.80f,10500,.60f,24000},      // WREN
+        { 2500, 4500,.72f, 7000,.50f,16000},      // RUSH-9
+        { 7000,11000,.85f,15000,.70f,24000},      // OXIDE
+        { 1200, 2500,.50f, 4500,.25f,12000},      // SHRIKE: a storm for a room
+        { 6000,10000,.86f,14000,.72f,24000},      // TOCSIN
+        {  800, 1550,.58f, 2300,.16f, 5500}};     // LITANY
+    return T[FMath::Clamp(Slot,0,Count-1)];
+}
+inline float Share(int Slot,float Went){
+    const FFall& F=Fall(Slot);if(Went>F.End)return 0;if(Went<=F.Near)return 1;
+    if(Went<F.Mid)return FMath::Lerp(1.f,F.At,(Went-F.Near)/(F.Mid-F.Near));
+    if(Went<F.Far)return FMath::Lerp(F.At,F.Floor,(Went-F.Mid)/(F.Far-F.Mid));
+    return F.Floor;
+}
+// What a place on a body is worth: 1 the head, 2 the trunk, 3 an arm, 4 a leg.
+inline float Part(int Slot,int Place){static constexpr float Head[]={1.5f,1.5f,2.f,1.5f,1.5f,1.5f,1.5f,2.f,1.7f,1.5f};return Place==1?Head[FMath::Clamp(Slot,0,Count-1)]:Place==3?.9f:Place==4?.8f:1.f;}
+// And what gets through the shell of a walking bell. A swarm of needles hardly does.
+inline float Steel(int Slot){static constexpr float S[]={1,1,1.25f,1,1,.8f,1.25f,.2f,1.15f,1};return S[FMath::Clamp(Slot,0,Count-1)];}
 // Where the rounds go. A cone is given as its half angle in degrees, and the crosshair draws exactly this cone. Over the sights the first round of
 // somebody who stands goes where the dot is. Everything else has a price one can see before one pulls the trigger.
 struct FHandle{
@@ -32,34 +57,51 @@ struct FHandle{
 };
 inline const FHandle& Handle(int Slot){
     static const FHandle Hands[]={
-        {1.9f,1.2f,2.3f,  .04f,.26f,.45f,  7, .42f,.10f,720},     // CINDER: three at a time, on one spot
-        {5.1f, .4f, 0.f, 3.00f,.20f, 0.f,  1, 3.4f,.60f,400},     // VESPERS: the cone of its nine pellets. Walking hardly matters to it
-        {4.6f,3.0f,2.0f,  0.f ,.24f,.50f,  2, 3.8f,.50f,860},     // KNELL: one round, from somebody who stands still
-        {1.4f, .8f,1.9f,  .07f,.27f,.48f, 14, .30f,.17f,420},     // TIMMY II: heavy and slow
-        {1.5f, .8f,2.0f,  .06f,.27f,.50f, 14, .25f,.20f,450},     // WREN: light, and it wanders
-        {1.2f, .4f,1.5f,  .10f,.18f,.55f, 15, .20f,.15f,480},     // RUSH-9: the one for the run
-        {2.4f,1.5f,2.2f,  .04f,.28f,.55f,  3, 1.4f,.35f,640}};    // OXIDE: give it time
+        {1.9f,1.2f,2.3f,  .04f,.26f,.45f,  7, .42f,.10f,880},     // CINDER: three at a time, on one spot
+        {3.9f, .4f, 0.f, 2.10f,.20f, 0.f,  1, 3.4f,.60f,480},     // VESPERS: the cone of its nine pellets. Walking hardly matters to it
+        {4.6f,3.0f,2.0f,  0.f ,.24f,.50f,  2, 3.8f,.50f,1100},     // KNELL: one round, from somebody who stands still
+        {1.4f, .8f,1.9f,  .07f,.27f,.48f, 14, .30f,.17f,640},     // TIMMY II: heavy and slow
+        {1.5f, .8f,2.0f,  .06f,.27f,.50f, 14, .25f,.20f,660},     // WREN: light, and it wanders
+        {1.2f, .4f,1.5f,  .10f,.18f,.55f, 15, .20f,.15f,700},     // RUSH-9: the one for the run
+        {2.4f,1.5f,2.2f,  .04f,.28f,.55f,  3, 1.4f,.35f,800},     // OXIDE: give it time
+        {2.1f, .5f,3.3f,  .12f,.22f,1.30f, 16, .17f,.24f,620},     // SHRIKE: a storm for the length of a corridor. It opens like a tap
+        {2.2f,1.3f,1.9f,  .03f,.25f,.42f,  5, .95f,.22f,900},     // TOCSIN: slow, and every stroke counts
+        {4.4f, .6f, 0.f, 2.50f,.25f, 0.f,  1, 3.0f,.55f,460}};    // LITANY: six times the same thing
     return Hands[FMath::Clamp(Slot,0,Count-1)];
 }
 // The climb of a gun is its own and always the same, so that a hand can learn it: a jolt, straight up, and after a dozen rounds more to the sides than up.
 struct FClimb{float Up,Side;};
-inline FClimb Climb(int Slot,int Round){
-    static constexpr float Turn[]={.9f,2.1f,1.7f,.40f,.52f,.61f,1.1f},Lead[]={.4f,.9f,2.6f,0.f,2.9f,.8f,.2f};
-    const auto& H=Handle(Slot);const int i=FMath::Clamp(Slot,0,Count-1);const float n=float(Round);
+inline FClimb Climb(const FHandle& H,int Slot,int Round,float Jolt=1.45f){
+    static constexpr float Turn[]={.9f,2.1f,1.7f,.40f,.52f,.61f,1.1f,.47f,.83f,1.9f},Lead[]={.4f,.9f,2.6f,0.f,2.9f,.8f,.2f,1.7f,1.3f,2.2f};
+    const int i=FMath::Clamp(Slot,0,Count-1);const float n=float(Round);
     const float Late=FMath::SmoothStep(2.f,9.f,n);
-    return {H.Up*(Round==0?1.45f:FMath::Lerp(1.f,.42f,FMath::SmoothStep(8.f,20.f,n))),H.Side*(H.Open>6?.25f+.75f*Late:1.f)*FMath::Sin(n*Turn[i]+Lead[i])};
+    // The threes of the CINDER are out of the barrel before the shoulder feels them: all of the kick comes with the last one.
+    if(i==0){const int k=Round%3;return {H.Up*(k<2?.10f:3.0f+.25f*Jolt/1.45f),k<2?0.f:H.Side*1.6f*FMath::Sin(n*Turn[i]+Lead[i])};}
+    return {H.Up*(Round==0?Jolt:FMath::Lerp(1.f,.42f,FMath::SmoothStep(8.f,20.f,n))),H.Side*(H.Open>6?.25f+.75f*Late:1.f)*FMath::Sin(n*Turn[i]+Lead[i])};
 }
 // The same guns by the names the new workshop uses (Forged.h).
-inline const TCHAR* Set(int Slot){static const TCHAR* Names[]={TEXT("Cinder"),TEXT("Vespers"),TEXT("Knell"),TEXT("Timmy"),TEXT("Wren"),TEXT("Rush"),TEXT("Oxide")};return Names[FMath::Clamp(Slot,0,Count-1)];}
+inline const TCHAR* Set(int Slot){static const TCHAR* Names[]={TEXT("Cinder"),TEXT("Vespers"),TEXT("Knell"),TEXT("Timmy"),TEXT("Wren"),TEXT("Rush"),TEXT("Oxide"),TEXT("Shrike"),TEXT("Tocsin"),TEXT("Litany")};return Names[FMath::Clamp(Slot,0,Count-1)];}
+// And by the names that are stamped on them.
+inline const TCHAR* Name(int Slot){static const TCHAR* Names[]={TEXT("CINDER"),TEXT("VESPERS"),TEXT("KNELL"),TEXT("TIMMY II"),TEXT("WREN"),TEXT("RUSH-9"),TEXT("OXIDE"),TEXT("SHRIKE"),TEXT("TOCSIN"),TEXT("LITANY")};return Names[FMath::Clamp(Slot,0,Count-1)];}
+// A courier holds a gun as a Kit and a Tool: the Tool says how it shoots (0 threes, 1 shells, 2 one by one, 3 for as long as one wants), the Kit whose it is.
+inline int KitOf(int Slot){return Slot>4?Slot-4:0;}
+inline int ToolOf(int Slot){static constexpr int T[]={0,1,2,3,3,3,2,3,3,1};return T[FMath::Clamp(Slot,0,Count-1)];}
+inline int Rounds(int Slot){static constexpr int N[]={24,6,8,30,30,32,12,36,14,6};return N[FMath::Clamp(Slot,0,Count-1)];}      // what a magazine holds
+inline float Beat(int Slot){static constexpr float P[]={.386f,.74f,1.05f,.064f,.064f,.0667f,.236f,.052f,.182f,.40f};return P[FMath::Clamp(Slot,0,Count-1)];}      // seconds from one shot to the next
+// The drum of the LITANY turns about its own axis, above the place where a magazine would sit.
+inline const FVector Axle(0,0,2.5);
 inline const FGun& Get(int Slot){
     static const FGun Guns[]={
-        {TEXT("GunCinder"), TEXT("MagSlab"),70.6,19.6,14.6,28, 2.00f,55,1.15f,  28, 4500,11000,.55f, 34,31,   .345f},
-        {TEXT("GunVespers"),TEXT("MagDrum"),60.3,56.6, 9.9,28, 2.30f,64,1.25f,  18,  900, 2600,.16f, 46,15,   .33f},
-        {TEXT("GunKnell"),  TEXT("MagBox"), 87.0,-4.1,12.6,28, 2.40f,30,1.40f, 112,20000,20100,1.f,  48,12.5f,.40f},
-        {TEXT("GunTimmy"),  TEXT("MagDrum"),54.0, 9.6,13.2,28, 1.90f,57,1.00f,  13, 3000, 8000,.50f, 36,36,   .365f},
-        {TEXT("GunWren"),   TEXT("MagWren"),54.0, 9.6,13.2,28, 1.75f,57,1.00f,  14, 3000, 8000,.50f, 36,36,   .355f},
-        {TEXT("GunRush"),   TEXT("MagWren"),45.6, 7.6,12.9,24, 1.55f,62, .80f,  11, 2200, 6000,.42f, 31,38,   .47f},
-        {TEXT("GunOxide"),  TEXT("MagBox"), 74.2, 9.0,13.4,24, 2.15f,52,1.20f,  63, 7000,15000,.70f, 42,20,   .30f}};
+        {TEXT("GunCinder"), TEXT("MagSlab"),70.6,19.6,14.6,28, 2.00f,55,1.15f,  28, 34,31,   .345f},
+        {TEXT("GunVespers"),TEXT("MagDrum"),60.3,56.6, 9.9,28, 2.30f,64,1.25f,  18, 46,15,   .33f},
+        {TEXT("GunKnell"),  TEXT("MagBox"), 87.0,-4.1,12.6,28, 2.40f,30,1.40f, 112,  48,12.5f,.40f},
+        {TEXT("GunTimmy"),  TEXT("MagDrum"),54.0, 9.6,13.2,28, 1.90f,57,1.00f,  13, 36,36,   .385f},
+        {TEXT("GunWren"),   TEXT("MagWren"),54.0, 9.6,13.2,28, 1.75f,57,1.00f,  14, 36,36,   .37f},
+        {TEXT("GunRush"),   TEXT("MagWren"),45.6, 7.6,12.9,24, 1.55f,62, .80f,  11, 31,38,   .47f},
+        {TEXT("GunOxide"),  TEXT("MagBox"), 74.2, 9.0,13.4,24, 2.15f,52,1.20f,  63, 42,20,   .30f},
+        {TEXT("GunWren"),   TEXT("MagWren"),43.4, 6.0,12.2,28, 1.60f,60, .85f,   8, 27,42,   .587f},
+        {TEXT("GunCinder"), TEXT("MagSlab"),79.8, 8.2,13.0,31, 2.05f,50,1.25f,  34, 44,24,   .40f},
+        {TEXT("GunVespers"),TEXT("MagDrum"),61.7,10.4,10.45,31,2.60f,64,1.30f,  13, 44,17,   .27f}};
     return Guns[FMath::Clamp(Slot,0,Count-1)];
 }
 }

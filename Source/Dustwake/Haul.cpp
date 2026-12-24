@@ -128,7 +128,7 @@ void ARunner::DigTick(float D){
         // Ammunition and patches go straight into the pouches, for every gun they carry.
         if(C->Rounds){
             C->Rounds=0;Reserve+=MagSize();
-            for(int i=0;i<6;i++)if(i!=Chamber())Stock[i]+=i<4?DW::MaxMag(i):Airwave::Capacity(i-3,i==4?Calibre&3:Calibre>>2);
+            for(int32 i=0;i<Arsenal::Count;i++)if(i!=Chamber())Stock[i]+=Arsenal::Rounds(i);
             Found(Haul::RoundsFound,1);
         }
         while(C->Patches&&Packs<MostPatches){C->Patches--;Packs++;Found(Haul::PatchFound,1);}
@@ -151,6 +151,13 @@ void ARunner::DigTick(float D){
     }
 }
 // Whoever falls leaves everything where it happened. The nine they carried roll out of it.
+// The guns stay with whoever fell, and with them whatever the bench had screwed onto them. The two that are lent to everybody nobody picks up.
+void ARunner::Leaves(TArray<uint8>& Out) const{
+    for(int32 Code:Slung){
+        const auto B=Smith::FBuild::Of(Code);if(!Smith::Lent(B.Gun))Out.Add(uint8(Haul::Guns+B.Gun));
+        for(uint8 k:B.Part)if(k)Out.Add(uint8(Smith::First+k-1));
+    }
+}
 void ARunner::DropBag(){
     const FVector Feet=GetActorLocation()-FVector(0,0,GetCapsuleComponent()->GetScaledCapsuleHalfHeight());
     auto Put=[&](FVector P,int32 Tier,uint8 Kind)->ABoxCache*{
@@ -160,7 +167,7 @@ void ARunner::DropBag(){
         auto* C=GetWorld()->SpawnActorDeferred<ABoxCache>(ABoxCache::StaticClass(),At,nullptr,nullptr,ESpawnActorCollisionHandlingMethod::AlwaysSpawn);
         if(!C)return nullptr;
         C->Tier=Tier;C->Kind=Kind;
-        if(Kind==Haul::Bag){C->Open=Things;C->Rounds=1;C->Patches=uint8(FMath::Clamp(Packs,0,2));C->Whose=Alias?FString(ACourierMind::Name(Alias)).ToUpper():FString();}
+        if(Kind==Haul::Bag){C->Open=Things;Leaves(C->Open);C->Rounds=1;C->Patches=uint8(FMath::Clamp(Packs,0,2));C->Whose=Alias?FString(ACourierMind::Name(Alias)).ToUpper():FString();}
         C->FinishSpawning(At);return C;
     };
     Put(Feet,1,Haul::Bag);
@@ -171,7 +178,7 @@ void ARunner::DropBag(){
 void ARunner::Found_Implementation(uint8 Id,uint8 How){
     auto* PC=Cast<ARelayPilot>(GetController());if(!PC)return;
     PC->Feed.Insert(FHaulNote{Id,How,0.f},0);if(PC->Feed.Num()>7)PC->Feed.SetNum(7);
-    if(Ear::Of(this)){Ear::Found(this,Id>=Haul::RoundsFound?-1:int32(Haul::Things[FMath::Min<int32>(Id,Haul::Count-1)].Rank),Id==Haul::PatchFound?1:How);}
+    if(Ear::Of(this)){Ear::Found(this,Haul::Real(Id)?int32(Haul::Thing(Id).Rank):-1,Id==Haul::PatchFound?1:How);}
     else if(Id>=Haul::RoundsFound)PC->PlayLocal(TEXT("Seal"),.2f,Id==Haul::PatchFound?1.2f:.92f);
     else{
         const int32 R=Haul::Thing(Id).Rank;

@@ -4,7 +4,10 @@
 #include "Relay.h"
 #include "Palette.h"
 #include "Site.h"
+class UWalkMap;
 namespace Stage{
+int32 Paths(UWalkMap* Map);                              // the finished walk map, read from a file if this program has measured it before
+
 struct Case{const char* Name;void(*Run)();}; std::vector<Case>& All(); inline std::vector<std::string> Fails; inline std::string Note;
 struct Add{Add(const char* n,void(*f)()){All().push_back({n,f});}};
 #define TEST(N) static void N();static Stage::Add Add_##N(#N,&N);static void N()

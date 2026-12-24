@@ -11,7 +11,7 @@
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
 using namespace Stage;
-static UWalkMap* Ground(Raid& R){auto* M=R.W->GetSubsystem<UWalkMap>();M->Finish();return M;}
+static UWalkMap* Ground(Raid& R){auto* M=R.W->GetSubsystem<UWalkMap>();Stage::Paths(M);return M;}
 // A raid with one person in it, nobody else but her, and a person who can take anything.
 static ARunner* Alone(Raid& R,double Hp=1000000){auto* P=R.Join(true);R.Run(.6);P->Pick(0);R.Run(.8);Ground(R);for(TActorIterator<ASentry> I(R.W);I;++I)if(I->Grade<4)I->Hull=0;auto* M=R.Man(0);if(Hp>0)M->Hp=M->Maximum=int32(Hp);return M;}
 static void Put(Raid& R,ARunner* M,const FVector& Floor,double Yaw=0){const auto* Map=UWalkMap::Of(R.Mode);const int32 n=Map->At(Floor+FVector(0,0,10));M->SetActorLocation(Map->Spot(n)+FVector(0,0,96));R.Pilots[0]->SetControlRotation(FRotator(0,Yaw,0));M->SetActorRotation(FRotator(0,Yaw,0));}

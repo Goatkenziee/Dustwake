@@ -18,6 +18,17 @@ static double Half(const ARunner* R){return R->GetCapsuleComponent()->GetScaledC
 static FVector Feet(const ARunner* R){return R->GetActorLocation()-FVector(0,0,Half(R)-2);}
 
 ACourierMind::ACourierMind(){PrimaryActorTick.bCanEverTick=true;bReplicates=false;}
+// What it carries: mostly what everybody has, now and then something good, and on a good gun whatever its bench could screw onto it.
+void ACourierMind::Pack(ARunner* R){
+    static constexpr int32 First[]={3,0,7,4,8,5,9,1,6,2},Second[]={4,1,3,9,7};
+    auto Build=[&](int32 Gun){
+        Smith::FBuild B;B.Gun=Gun;B.Level=FMath::Clamp(int32(Dice.FRand()*(1.f+3.2f*Skill)),0,3);
+        for(int32 p=0;p<Smith::Places;p++)if(Smith::Open(B.Level,p)&&Dice.FRand()<.22f+.3f*Skill)for(int32 Try=0;Try<4&&!B.Part[p];Try++){const int32 k=Dice.RandRange(0,Smith::Pieces-1);if(Smith::Piece(k).Place==p&&Smith::Takes(Gun,k))B.Part[p]=uint8(1+k);}
+        return B.Code();
+    };
+    const int32 A=First[FMath::Min(9,int32(FMath::Pow(Dice.FRand(),1.25f)*10))];int32 Z=Second[Dice.RandRange(0,4)];if(Z==A)Z=A==3?4:3;
+    R->Sling(Build(A),Build(Z));
+}
 ACourierMind* ACourierMind::Send(UWorld* World,int32 Crew,int32 Place){
     static int32 Serial=0;
     FActorSpawnParameters Free;Free.SpawnCollisionHandlingOverride=ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
@@ -29,10 +40,10 @@ ACourierMind* ACourierMind::Send(UWorld* World,int32 Crew,int32 Place){
     M->Skill=M->Dice.FRandRange(.2f,.85f);M->Nerve=M->Dice.FRandRange(.1f,.95f);M->Phase=M->Dice.FRandRange(0.f,90.f);M->Next=M->Dice.FRandRange(0.f,.2f);
     M->Wavers=M->Dice.FRandRange(.35f,1.05f);M->Possess(R);R->Alias=uint8(1+Serial++%UE_ARRAY_COUNT(Names));R->ThirdPerson=false;
     const int32 Good=M->Dice.RandRange(0,2);
+    M->Pack(R);
     R->Enter(M->Dice.RandRange(0,2),M->Dice.RandRange(0,2),((Crew-1)%3)|(Good<<2)|(M->Dice.RandRange(0,1)<<4)|(Good<<6)|(Good<<8),Crew,0,false);
     if(!R->Active){R->Destroy();M->Destroy();return nullptr;}
-    static constexpr int32 Racks[]={13,10,17,15,18,11,12};  // what it carries: mostly rifles, now and then something rare
-    R->Act(Racks[FMath::Min(6,int32(FMath::Pow(M->Dice.FRand(),1.25f)*7))]);M->LastMag=R->Magazine;
+    M->LastMag=R->Magazine;
     M->Goal=Feet(R);M->Watch=R->ViewOrigin()+R->GetActorForwardVector()*900;
     return M;
 }
@@ -351,8 +362,8 @@ void ACourierMind::Move(ARunner* R,ARelayMode* Mode,const UWalkMap& Map,float D)
         const FVector To=(S->At-R->GetActorLocation()).GetSafeNormal2D(),Across(-To.Y,To.X,0);
         const double L=FVector::Dist2D(S->At,R->GetActorLocation());
         const auto* M=Cast<ASentry>(Foe.Get());
-        static constexpr double Likes[]={1500,520,3000,1150,1150,900,1700};
-        double Want=Likes[FMath::Clamp(R->GunId(),0,6)];if(M)Want=FMath::Max(Want,M->Grade==1?1650.:M->Grade>=2?1500.:750.);
+        static constexpr double Likes[]={1500,520,3000,1150,1150,900,1700,700,2000,480};
+        double Want=Likes[FMath::Clamp(R->GunId(),0,Arsenal::Count-1)];if(M)Want=FMath::Max(Want,M->Grade==1?1650.:M->Grade>=2?1500.:750.);
         if((SideClock-=D)<=0){SideClock=Dice.FRandRange(.7f,2.1f);Side=Dice.FRand()<.5f?-1:1;if(Dice.FRand()<.22f)Side=0;}
         // It lost sight of them: go and look, but not when it is hurt.
         if(!S->Clear&&S->Gone>.9f&&L>300){if(R->Hp>R->Maximum*.5f&&Nerve>.35f)Go(S->At-FVector(0,0,110),1);Focus=true;break;}
@@ -452,7 +463,7 @@ void ACourierMind::Aim(ARunner* R,float D){
     if(S&&S->Gone<2.5f){
         Point=S->Clear&&Foe.IsValid()?Heart(Foe.Get()):S->At+S->Speed*FMath::Min(S->Gone,.5f);
         // A round takes its time. Whoever has learned that aims at where the other one is going to be.
-        if(S->Clear)Point+=S->Speed*(FVector::Dist(Point,Eyes)/(Arsenal::Handle(R->GunId()).Speed*100.)*FMath::Lerp(.35f,1.05f,Skill));
+        if(S->Clear)Point+=S->Speed*(FVector::Dist(Point,Eyes)/(R->Gear().Hand.Speed*100.)*FMath::Lerp(.35f,1.05f,Skill));
         Rate=React>0?2.f:FMath::Lerp(6.f,11.f,Skill);
     }else if(Curious<=0&&(Pace>0&&Job!=Leave)&&!(Job==Search&&Opening>0)){
         // On the way it looks where it is going and lets its eyes wander off to the sides.
@@ -481,7 +492,7 @@ void ACourierMind::Shoot(ARunner* R,float D){
     const bool Free=R->Reload<=0&&R->Heal<=0&&R->Fading<=0&&!Holding&&!R->IsRolling()&&!R->Roped()&&!Casting;
     if(Free&&R->Magazine<=0){
         if(R->Reserve>0)R->Act(4);
-        else R->Act(R->GunId()==3?15:13);                   // dry: on to the next gun
+        else R->Act(R->Slung.Num()==2?32:R->GunId()==3?15:13);      // dry: on to the other gun
         return;
     }
     if(Free&&R->Magazine<R->MagSize()*.4f&&Quiet>1.4f&&R->Reserve>0){R->Act(4);return;}

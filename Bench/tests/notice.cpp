@@ -13,7 +13,7 @@ namespace {
 struct FWatch{
     Raid R;ARelayPilot* P;ARunner* M;ASentry* G=nullptr;
     FWatch(double Gap,double Facing=180,int Grade=0,double Age=200):R(NM_ListenServer,true,TEXT("?Bots=0")){
-        P=R.Join(true);R.Run(.6);UWalkMap::Of(R.Mode)->Finish();P->Pick(0);R.Run(.5);M=R.Man(0);for(auto* S:R.Find<ASentry>())S->Destroy();
+        P=R.Join(true);R.Run(.6);Stage::Paths(UWalkMap::Of(R.Mode));P->Pick(0);R.Run(.5);M=R.Man(0);for(auto* S:R.Find<ASentry>())S->Destroy();
         Put(FVector(-6300,0,96),0);M->Invulnerable=0;G=R.Mode->Post(FVector(-6300+Gap,0,0),float(Facing),Grade,0,false);G->Stage=true;R.W->Time_+=Age;
     }
     void Put(const FVector& At,double Yaw){M->SetActorLocation(At);M->SetActorRotation(FRotator(0,Yaw,0));P->SetControlRotation(FRotator(0,Yaw,0));M->GetCharacterMovement()->Velocity=FVector::ZeroVector;}
@@ -49,7 +49,7 @@ TEST(notice_a_hit_is_no_doubt){
 }
 // The first minute of a run, for somebody who stays where the crew has set off.
 static void Minute(int Gate,std::string& Note){
-    Raid R(NM_ListenServer,true,*FString::Printf(TEXT("?Bots=1?Muster=11?Gate=%d"),Gate));auto* P=R.Join(true);UWalkMap::Of(R.Mode)->Finish();R.Run(.6);P->Pick(0);R.Run(.2);auto* M=R.Man(0);
+    Raid R(NM_ListenServer,true,*FString::Printf(TEXT("?Bots=1?Muster=11?Gate=%d"),Gate));auto* P=R.Join(true);Stage::Paths(UWalkMap::Of(R.Mode));R.Run(.6);P->Pick(0);R.Run(.2);auto* M=R.Man(0);
     M->Act(20);while(M->Waits())R.Run(.2);
     const auto* Map=UWalkMap::Of(R.Mode);const int Hp=M->Hp;int Alarms=0,Shots=0;double Close=1e9,First=99;std::set<const ASentry*> Up;std::map<const ARunner*,float> Was;
     for(double t=0;t<60;t+=1/15.){

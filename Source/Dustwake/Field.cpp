@@ -73,6 +73,7 @@ struct FSheet
     void Vital(float Alpha);
     void Crew();
     void Gun();
+    void Drill();
     void Found();
     void Prompt();
     void Search();
@@ -385,10 +386,31 @@ void FSheet::Gun(){
         if(Tier==3)Pen.Say(TEXT("ANIMAL"),Rx,Y-2,17,Tone(Red),Strong,1,.05f);
         else if(R->RelayDrive)Pen.Say(TEXT("SPINE LIVE"),Rx,Y-2,17,Tone(0x7CDDE8),Strong,1,.05f);
         else if(Named>0)Pen.Say(TEXT("TIMMY II"),Rx,Y-2,17,Tone(Bone,Named),Plain,1,.05f);
-    }else if(Named>0){
-        const float Name=Pen.Say(R->Kit?Airwave::Model(R->Kit):DW::Device(R->Tool),Rx,Y,18,Tone(Bone,Named),Plain,1,.05f);
-        if(R->Kit)for(int32 k=0;k<3;k++)Pen.Diamond(Rx-Name-14-k*12,Y,4.4f,2-k<R->Tune()?0:1.3f,Tone(Amber,Named));
+    }else if(Named>0||R->Slung.Num()==2){
+        const float Name=Named<=0?0:Pen.Say(Arsenal::Name(R->GunId()),Rx,Y,18,Tone(Bone,Named),Plain,1,.05f);
+        if(Named>0&&(R->Kit==1||R->Kit==2))for(int32 k=0;k<3;k++)Pen.Diamond(Rx-Name-14-k*12,Y,4.4f,2-k<R->Tune()?0:1.3f,Tone(Amber,Named));
     }
+    // The one on the back, and what is left in it.
+    if(R->Slung.Num()==2){
+        const int32 Other=Smith::FBuild::Of(R->Slung[Smith::FBuild::Of(R->Slung[0]).Gun==R->GunId()?1:0]).Gun;const float Yo=Y-(R->Timmy()?27:Named>0?24:2);
+        const float Left=Pen.Say(FString::FromInt(R->Rounds[Other]),Rx,Yo,15,Tone(R->Rounds[Other]?Muted:Red,.9f),Plain,1);Pen.Say(Arsenal::Name(Other),Rx-Left-8,Yo,15,Tone(Muted,.9f),Strong,1,.05f);
+    }
+}
+// What the last hits on the range did, and to whom.
+void FSheet::Drill(){
+    const auto& L=R->Drill;const double Now=R->GetWorld()->GetTimeSeconds();const float A=L.Hits?1-FMath::SmoothStep(2.4f,3.4f,float(Now-L.Last)):0.f;
+    if(A>.01f){
+        const float Y=H*.5f+(Thumbs?74:96),X=W*.5f;
+        if(L.Down)Pen.Say(TEXT("DOWN"),X,Y,26,Tone(Verdigris,A),Heavy,0,.10f);
+        Pen.Say(FString::Printf(TEXT("%d %s    %.0f damage    %.2f s    %.0f m"),L.Hits,L.Hits==1?TEXT("hit"):TEXT("hits"),L.Dealt,float(L.Last-L.First),L.Far),X,Y+(L.Down?27:4),18,Tone(Bone,A),Strong,0,.03f);
+    }
+    // The rack, the way the keys have it.
+    static constexpr int32 Order[]={3,1,2,0,4,5,6,7,8,9};const float X=Thumbs?W*.5f-5*92:44;
+    if(!Thumbs)for(int32 i=0;i<Arsenal::Count;i++){
+        const int32 g=Order[i];const bool On=R->GunId()==g;const float Y=By-(Arsenal::Count-1-i)*24-24;
+        if(On)Pen.Fade(X-8,Y-11,170,22,Tone(Amber,.40f),Tone(Amber,0));Pen.Say(FString::FromInt((i+1)%10),X+6,Y,15,Tone(On?Amber:Muted),Strong,0);Pen.Say(Arsenal::Name(g),X+24,Y,17,Tone(Bone,On?1.f:.62f),Strong,-1,.03f);
+    }
+    Pen.Say(TEXT("SHOOTING RANGE"),W*.5f,Thumbs?26:40,17,Tone(Amber),Strong,0,.14f);Pen.Say(Thumbs?TEXT("Nobody here shoots back."):TEXT("Nobody here shoots back. ESC takes you to the bench."),W*.5f,(Thumbs?26:40)+23,16,Tone(Bone,.8f),Typed,0);
 }
 void FSheet::Found(){
     // The pack, and what just went into it.
@@ -401,7 +423,7 @@ void FSheet::Found(){
     for(int32 i=0;i<Me->Feed.Num()&&i<5;i++){
         const auto& N=Me->Feed[i];const float A=1-FMath::SmoothStep(3.6f,4.5f,N.Age);if(A<=0)break;
         if(N.How==0){continue;}                             // seen, not taken. The list next to the hands shows it
-        const float X=Rx+26*(1-Ease(N.Age*4.5f));const bool Things=N.Id<Haul::Count;const int32 Rank=Things?Haul::Colour(Haul::Thing(N.Id).Rank):N.Id==Haul::PatchFound?Verdigris:Bone;
+        const float X=Rx+26*(1-Ease(N.Age*4.5f));const bool Things=Haul::Real(N.Id);const int32 Rank=Things?Haul::Colour(Haul::Thing(N.Id).Rank):N.Id==Haul::PatchFound?Verdigris:Bone;
         const FString Name=Things?FString(Haul::Thing(N.Id).Name):FString(N.Id==Haul::PatchFound?TEXT("Patch"):TEXT("Ammunition"));
         Pen.Bar(X-3,V-9,3,18,Tone(Rank,A));
         float T=X-12;if(Things){T-=Pen.Say(FString::Printf(TEXT("%s%d"),N.How==3?TEXT("-"):TEXT(""),Haul::Worth(N.Id)),T,V,17,Tone(Rank,A),Strong,1)+10;}
@@ -422,7 +444,7 @@ void FSheet::Search(){
     const bool Packed=R->Cargo>=R->Capacity;Pen.Say(FString::Printf(TEXT("%d / %d"),R->Cargo,R->Capacity),X+Long,Y,18,Tone(Packed?Amber:Muted,In),Plain,1);
     Y+=16;Pen.Bar(X,Y,Long,1.4f,Tone(Bone,.5f*In));Y+=22;
     auto Thing=[&](uint8 Id,bool Mine){
-        const bool Real=Id<Haul::Count;const int32 Rank=Real?Haul::Colour(Haul::Thing(Id).Rank):Id==Haul::PatchFound?Verdigris:Bone;const float A=In*(Mine?.62f:1.f);
+        const bool Real=Haul::Real(Id);const int32 Rank=Real?Haul::Colour(Haul::Thing(Id).Rank):Id==Haul::PatchFound?Verdigris:Bone;const float A=In*(Mine?.62f:1.f);
         Pen.Bar(X,Y-11,Long,22,Tone(Rank,.10f*A));Pen.Bar(X,Y-11,3,22,Tone(Rank,A));
         Pen.Say(Real?Haul::Thing(Id).Name:Id==Haul::PatchFound?TEXT("Patch"):TEXT("Ammunition"),X+13,Y,18,Tone(Mine?Muted:Bone,A),Plain);
         if(Mine){Pen.Line(X+Long-17,Y+1,X+Long-13,Y+5,2,Tone(Amber,A));Pen.Line(X+Long-13,Y+5,X+Long-6,Y-5,2,Tone(Amber,A));}
@@ -606,9 +628,6 @@ void FSheet::Plan(){
     }
     Person(At,Eye.Yaw,Tone(0xFFFFFF),10);
 }
-static const TCHAR* Carries(int32 Id){
-    static const TCHAR* const Names[]={TEXT("CINDER"),TEXT("VESPERS"),TEXT("KNELL"),TEXT("TIMMY II"),TEXT("WREN"),TEXT("RUSH-9"),TEXT("OXIDE")};return Names[FMath::Clamp(Id,0,6)];
-}
 // Before the run: the crew in front of the camera. Who they are, what they carry, whether they are ready, and where they are about to go.
 void FSheet::Line(){
     const float Left=Lineup::Left(R),Age=R->Standing,Out=FMath::Clamp(Left/Lineup::Dims,0.f,1.f),A=Ease((Age-.55f)/.8f)*Out;
@@ -629,7 +648,7 @@ void FSheet::Line(){
         const FVector To=Eye.UnrotateVector(I->GetActorLocation()-Cam);if(To.X<40)continue;
         const float U=W*.5f+float(To.Y/To.X)*Unit,C=A*(1-FMath::SmoothStep(W*.40f,W*.48f,FMath::Abs(U-W*.5f)));if(C<=.01f)continue;
         const FString Name=I->Alias?FString(ACourierMind::Name(I->Alias)):Self?FString(TEXT("YOU")):I->GetPlayerState()?I->GetPlayerState()->GetPlayerName().ToUpper():FString(TEXT("MATE"));
-        Pen.Say(Name,U,Y,28,Tone(Self?Amber:Bone,C),Strong,0,.04f);Pen.Say(Carries(I->GunId()),U,Y+25,17,Tone(Bone,.72f*C),Plain,0,.06f);
+        Pen.Say(Name,U,Y,28,Tone(Self?Amber:Bone,C),Strong,0,.04f);Pen.Say(Arsenal::Name(I->GunId()),U,Y+25,17,Tone(Bone,.72f*C),Plain,0,.06f);
         if(I->Alias)Pen.Say(TEXT("COMPUTER"),U,Y-25,13,Tone(Muted,.85f*C),Plain,0,.16f);
         const bool Set=I->SaidReady;const FString Word=Set?TEXT("READY"):I->Alias?TEXT("COMING IN"):TEXT("NOT READY");const float Long=Wide(Word,16,Strong,.10f);
         Pen.Diamond(U-Long*.5f-13,Y+50,5,Set?0:1.4f,Tone(Set?Verdigris:Muted,C));Pen.Say(Word,U+3,Y+50,16,Tone(Set?Verdigris:Muted,C),Strong,0,.10f);
@@ -649,6 +668,7 @@ void FSheet::Line(){
     Pen.Flush();
 }
 void FSheet::Draw(){
+    if(R->Practises()){Edges();Aim();Gun();Drill();Pen.Flush();return;}
     Start();
     if(Me->ShowMap&&R->Fading<=0){Plan();Compass(1);Times();Vital(1);Pen.Flush();return;}
     // The first seconds: out of the dark, and then one thing after the other instead of everything at once.

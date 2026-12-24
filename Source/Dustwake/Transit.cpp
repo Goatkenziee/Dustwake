@@ -29,7 +29,7 @@ void UTransitMesh::FinalizeBoneTransform(){
         Super::FinalizeBoneTransform();return;
     }
     const FReferenceSkeleton& Sk=Asset->GetRefSkeleton();
-    const float Dt=FMath::Clamp(GetWorld()->GetDeltaSeconds(),0.f,.066f);
+    const float Dt=FMath::Clamp(GetWorld()->GetDeltaSeconds(),0.f,.066f);Posed=GetWorld()->GetTimeSeconds();
     if(Host){
         Settle(Pose,Sk);HostPose(Host,Pose,Sk,Dt);
         Super::FinalizeBoneTransform();return;

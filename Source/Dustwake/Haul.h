@@ -1,5 +1,6 @@
 #pragma once
 #include "CoreMinimal.h"
+#include "Arsenal.h"
 // What lies in there, what it brings, and in which furniture it is found. One byte names a thing, so a full pack is a dozen bytes on the wire.
 // The order must not change: saved games count by it. New things go to the end.
 namespace Haul {
@@ -73,12 +74,34 @@ inline constexpr FThing Things[]={
     // Only the Vielle has these
     {TEXT("Wheel tooth"),TEXT("It is still turning a little in the hand."),150,3,0},
     {TEXT("Nursery roll"),TEXT("Punched paper. The tune stops at bar nine."),390,4,0},
-    {TEXT("Her porcelain face"),TEXT("It looks at you. It did not before."),640,4,0}};
+    {TEXT("Her porcelain face"),TEXT("It looks at you. It did not before."),640,4,0},
+    // For the bench: the pieces of Smith.cpp, in the same order
+    {TEXT("Felt sleeve"),TEXT("Cut from a piano. The gun lowers its voice."),128,2,InCrate|InTote|InCase|InWard},
+    {TEXT("Slotted collar"),TEXT("The gas goes up, the gun does not."),96,2,InCrate|InTote|InCase},
+    {TEXT("Choke ring"),TEXT("A tight collar for a wide mouth."),88,2,InCrate|InTote|InCase},
+    {TEXT("Long magazine"),TEXT("Somebody could not stop."),136,2,InCrate|InCase|InWard},
+    {TEXT("Taped pair"),TEXT("Two magazines, one strip of tape."),68,1,InCrate|InCase|InDesk},
+    {TEXT("Peg grip"),TEXT("Turned from a coat peg. The coat is gone."),62,1,InWard|InCrate|InTote|InDesk},
+    {TEXT("Tarred linen"),TEXT("For the fore-end. It smells of ships."),54,1,InMeds|InCart|InTote|InBox},
+    {TEXT("Broken governor"),TEXT("It used to hold something back."),340,3,InCrate|InTote|InCase|InPost},
+    {TEXT("Hard spring"),TEXT("Do not let go of it near your face."),118,2,InCrate|InTote|InBox},
+    {TEXT("Watchmaker's sear"),TEXT("Filed under a glass, by somebody patient."),232,3,InDesk|InCase|InFiles},
+    {TEXT("Felt pad"),TEXT("From the end of a prayer bench."),52,1,InWard|InBox|InCart},
+    {TEXT("Saw and file"),TEXT("The stock was too long anyway."),70,1,InCrate|InTote|InCart}};
 inline constexpr int32 Count=UE_ARRAY_COUNT(Things),Archive=41,Tooth=46,Roll=47,Face=48;
-static_assert(Count==49,"saved games count by this order");
+static_assert(Count==61,"saved games count by this order, and the shelf has 63 bits");
 inline constexpr uint8 RoundsFound=250,PatchFound=251;            // not things: they go straight into the pouches
-inline const FThing& Thing(int32 Id){return Things[FMath::Clamp(Id,0,Count-1)];}
-inline int32 Worth(int32 Id){return Id>=0&&Id<Count?Things[Id].Worth:0;}
+inline constexpr int32 Guns=200;                                   // 200 to 209: a whole gun. What was screwed onto it lies beside it
+inline bool IsGun(int32 Id){return Id>=Guns&&Id<Guns+Arsenal::Count;}
+inline bool Real(int32 Id){return (Id>=0&&Id<Count)||IsGun(Id);}
+inline const FThing& Thing(int32 Id){
+    static const FThing Whole[Arsenal::Count]={
+        {TEXT("CINDER"),TEXT("Three at a time. It never learned to count further."),180,3,0},{TEXT("VESPERS"),TEXT("Five shells in the loops. It prays loudly."),156,3,0},{TEXT("KNELL"),TEXT("One round. One name."),252,3,0},
+        {TEXT("TIMMY II"),TEXT("Everybody gets one. Nobody gives it back."),40,1,0},{TEXT("WREN"),TEXT("A small bird. It sings all night."),44,1,0},{TEXT("RUSH-9"),TEXT("It hums before it bites."),216,3,0},{TEXT("OXIDE"),TEXT("The green does not wash off."),312,3,0},
+        {TEXT("SHRIKE"),TEXT("It hems, it stitches, it goes through a coat."),204,3,0},{TEXT("TOCSIN"),TEXT("When it strikes, everybody knows the hour."),240,3,0},{TEXT("LITANY"),TEXT("The same thing, six times."),228,3,0}};
+    return IsGun(Id)?Whole[Id-Guns]:Things[FMath::Clamp(Id,0,Count-1)];
+}
+inline int32 Worth(int32 Id){return Real(Id)?Thing(Id).Worth:0;}
 inline int32 Worth(const TArray<uint8>& All){int32 Sum=0;for(uint8 I:All)Sum+=Worth(I);return Sum;}
 inline const TCHAR* Rank(int32 R){static const TCHAR* N[]={TEXT("COMMON"),TEXT("USEFUL"),TEXT("FINE"),TEXT("RARE"),TEXT("RELIC")};return N[FMath::Clamp(R,0,4)];}
 // Bone, paper, amber, verdigris, and the red of a live wire for the few that exist only once.
@@ -107,7 +130,9 @@ inline void Fill(FRandomStream& Dice,int32 K,int32 Tier,TArray<uint8>& Out){
         for(int32 k=0;k<4&&Out.Contains(Id);k++)Id=Draw(Dice,K,Tier>=5?3:Tier);
         Out.Add(Id);
     }
+    // Now and then somebody left a whole gun behind.
+    if((K==Case||K==Crate||K==Wardrobe)&&Tier>=2&&Tier<5&&Dice.FRand()<.022f*Tier){static constexpr uint8 Left[]={0,1,7,8,9,5,2,6};Out.Add(uint8(Guns+Left[FMath::Min(7,int32(FMath::Pow(Dice.FRand(),1.3f)*8))]));}
     // The good ones lie at the back.
-    Out.Sort([](const uint8& A,const uint8& B){return Things[A].Rank==Things[B].Rank?A<B:Things[A].Rank<Things[B].Rank;});
+    Out.Sort([](const uint8& A,const uint8& B){return Thing(A).Rank==Thing(B).Rank?A<B:Thing(A).Rank<Thing(B).Rank;});
 }
 }

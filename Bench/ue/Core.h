@@ -287,7 +287,7 @@ public:
 };
 inline uint32 GetTypeHash(const FString& S){const FString Up=S.ToUpper();uint32 h=2166136261u;for(TCHAR c:Up.Std_())h=(h^uint32(c))*16777619u;return h;}
 template<class... A> inline FString Bench_LogText(Bench::TFormat<std::type_identity_t<A>...> F,A... a){static_assert((Bench::TPrintable<A>::value&&...),"A log line was given something it cannot print. An FString needs a star.");return FString::From_(Bench::Format(F.P,a...));}
-namespace Bench{enum{Fatal=1,Error,Warning,Display,Log_,Verbose,VeryVerbose};}
+namespace Bench{enum{Fatal=1,Error,Warning,Display,Log_,Verbose,VeryVerbose};extern int Kept_;extern size_t Lines_;}      // Kept_: what is chattier than this is not even written; Lines_: no more lines than this are remembered, 0 all of them
 #define BENCH_V_Fatal 1
 #define BENCH_V_Error 2
 #define BENCH_V_Warning 3
@@ -295,7 +295,7 @@ namespace Bench{enum{Fatal=1,Error,Warning,Display,Log_,Verbose,VeryVerbose};}
 #define BENCH_V_Log 5
 #define BENCH_V_Verbose 6
 #define BENCH_V_VeryVerbose 7
-#define UE_LOG(Category,Verbosity,Format,...) ::Bench::Log(#Category,BENCH_V_##Verbosity,Bench_LogText(Format,##__VA_ARGS__).Std_())
+#define UE_LOG(Category,Verbosity,Format,...) (BENCH_V_##Verbosity<=::Bench::Kept_?::Bench::Log(#Category,BENCH_V_##Verbosity,Bench_LogText(Format,##__VA_ARGS__).Std_()):(void)0)
 #define UE_CLOG(Cond,Category,Verbosity,Format,...) do{if(Cond)UE_LOG(Category,Verbosity,Format,##__VA_ARGS__);}while(0)
 #define DECLARE_LOG_CATEGORY_EXTERN(C,D,M)
 #define DEFINE_LOG_CATEGORY(C)

@@ -12,6 +12,10 @@ FGunWorks::EMove MoveOf(const FString& Name){
     if(Name==TEXT("Vents"))return FGunWorks::Vents;
     if(Name==TEXT("Pump"))return FGunWorks::Pump;
     if(Name==TEXT("Spine"))return FGunWorks::Spine;
+    if(Name==TEXT("Wheel"))return FGunWorks::Wheel;
+    if(Name==TEXT("Pinion"))return FGunWorks::Train;
+    if(Name==TEXT("Takeup"))return FGunWorks::Lift;
+    if(Name==TEXT("Hammer"))return FGunWorks::Hammer;
     return FGunWorks::Still;
 }
 // Out and back inside one beat: 0 closed, 1 all the way open.
@@ -41,7 +45,7 @@ void FGunWorks::Dress(ARunner& R,int32 v,int32 Gun){
             }
             FHung& H=V.Rest[Next++];
             H.Part->EmptyOverrideMaterials();H.Part->SetStaticMesh(Mesh);H.Part->SetHiddenInGame(false);
-            H.Of=&P;H.Move=MoveOf(Name);
+            H.Of=&P;H.Move=MoveOf(Name);if(H.Move==Wheel&&V.Set->Find(TEXT("Pinion")))H.Move=Train;      // geared to something: it goes by teeth
             H.Part->SetRelativeTransform(FTransform(P.Turn,P.At));
             if(H.Move==Level){
                 V.Column=Forged::Skin(H.Part);
@@ -52,15 +56,16 @@ void FGunWorks::Dress(ARunner& R,int32 v,int32 Gun){
         if(V.Iron)V.Iron->SetVectorParameterValue(TEXT("Core"),V.Set->Flame);
     }
     for(int32 i=Next;i<V.Rest.Num();i++){V.Rest[i].Part->SetHiddenInGame(true);V.Rest[i].Of=nullptr;}
-    Pull=0;Since=9;Heat=0;Flash=0;Dry=false;Was=R.Feel.Blowback;
+    Pull=0;Since=9;Heat=0;Flash=0;Dry=false;Was=R.Feel.Blowback;Spin=SpinRate=0;Shots=0;
 }
 void FGunWorks::Tick(ARunner& R,float D){
     Since+=D;
     if(R.Feel.Blowback>Was+.0001f){
-        Since=0;Flash=1;
-        Heat=FMath::Min(1.f,Heat+(R.Tool==3||R.Kit==1?.016f:R.Kit==2?.13f:R.Tool==0?.030f:.09f));
+        Since=0;Flash=1;Shots++;SpinRate=FMath::Lerp(SpinRate,46.f/FMath::Max(.03f,R.FireGap()),.42f);      // 46 degrees with every stitch
+        Heat=FMath::Min(1.f,Heat+(R.Kit==4?.045f:R.Tool==3||R.Kit==1?.016f:R.Kit==2?.13f:R.Tool==0?.030f:.09f));
     }
     Was=R.Feel.Blowback;
+    Spin=FMath::Fmod(Spin+SpinRate*D,360.f);SpinRate*=FMath::Exp(-D*(Since>.12f?1.55f:.3f));if(SpinRate<4)SpinRate=0;
     Heat*=FMath::Exp(-D*(Since>.5f?.21f:.05f));
     Flash*=FMath::Exp(-D*9.f);
     if(R.Reload>0||R.Magazine>0)Dry=false;
@@ -87,6 +92,12 @@ double FGunWorks::Slide(const ARunner& R) const{
     if(Dry)Back=FMath::Max(Back,.80*Carry::Ease(0,.02,Since));
     if(R.Reload>0&&R.Magazine<=0&&R.Kit!=2)Back=FMath::Max(Back,.80*(1-Carry::Ease(.710,.735,T)));
     return FMath::Max(Back,Load)*Reach;
+}
+double FGunWorks::Drum(const ARunner& R) const{
+    // The number on its left side says what is left. It moves on while the slide comes home, and a fresh drum begins at six.
+    if(R.Reload>0&&R.LoadPhase()>.2f)return 0;
+    const int32 Gone=FMath::Max(0,R.MagSize()-R.Magazine);
+    return -60.*(Gone-(Gone&&Since<.3f?1-Carry::Ease(.055,.165,Since):0.));
 }
 double FGunWorks::Turned(const ARunner& R) const{
     if(R.Kit||R.Tool!=2)return 0;
@@ -128,11 +139,12 @@ void FGunWorks::Place(ARunner& R,int32 v){
         if(Out>0)Mag.BlendWith(Carry::OnMagazine(R.GunId()).Wrist().Inverse()*R.Feel.Left,Out);
         // The palm that makes sure of it.
         if(R.Reload>0)Mag.AddToTranslation(FVector(0,0,.35)*Beat(T,.520,.535,.540,.580)*-1);
+        if(R.GunId()==9)Mag=FTransform(FQuat(FVector::ForwardVector,FMath::DegreesToRadians(Drum(R))),Arsenal::Axle)*FTransform(-Arsenal::Axle)*Mag;      // about its own axis
         R.MagPart[v]->SetRelativeTransform(Mag);
     }
     if(const auto* P=V.Set->Find(TEXT("Bolt"))){
         const FQuat Up(FVector::ForwardVector,FMath::DegreesToRadians(P->Angle*Turned(R)));
-        R.KnobPart[v]->SetRelativeTransform(FTransform(P->Turn*Up,P->At+P->Axis*Slide(R)));
+        R.KnobPart[v]->SetRelativeTransform(FTransform(P->Turn*Up,P->At+P->Axis*Slide(R)*(R.Tool==2&&!R.Kit?1:P->Travel/Reach)));
     }
     const float Beating=R.Timmy()&&R.AnimalStage()==3?.80f+.20f*FMath::Sin(9.f*R.GetWorld()->GetTimeSeconds()):1.f;
     for(FHung& H:V.Rest){
@@ -149,6 +161,13 @@ void FGunWorks::Place(ARunner& R,int32 v){
             H.Part->SetRelativeRotation(P.Turn*FQuat(P.Axis,FMath::DegreesToRadians(P.Angle*Open)));
             break;}
         case Pump:H.Part->SetRelativeLocation(P.At+P.Axis*Pumped(R));break;
+        case Wheel:H.Part->SetRelativeRotation(P.Turn*FQuat(P.Axis,FMath::DegreesToRadians(Spin+(R.Reload>0?12*Slide(R):0.))));break;
+        case Train:{const double T0=Since;H.Part->SetRelativeRotation(P.Turn*FQuat(P.Axis,FMath::DegreesToRadians(P.Angle*FMath::Max(0.,Shots-FMath::Exp(-T0*62)*FMath::Cos(T0*95)))));break;}      // two teeth, and it swings back a little
+        case Lift:{const double Gap=R.FireGap();H.Part->SetRelativeLocation(P.At+P.Axis*P.Travel*Beat(Since,0,.22*Gap,.34*Gap,.92*Gap));break;}
+        case Hammer:{
+            // It falls, and the slide on its way back pushes it up again. On an empty drum it stays where it fell.
+            double Down=Beat(Since,0,.012,.055,.125);if(R.Magazine<=0)Down=FMath::Max(Down,R.Reload>0?1-Carry::Ease(.655,.705,T):Carry::Ease(0.,.012,Since));
+            H.Part->SetRelativeRotation(P.Turn*FQuat(P.Axis,FMath::DegreesToRadians(P.Angle*Down)));break;}
         case Spine:{
             // The flux spine comes up from below with the left hand and snaps on under the barrel.
             const float C=1.f-R.Feel.ClipTime/.59f,Seat=R.CoilSeat(),Away=1.f-Seat;

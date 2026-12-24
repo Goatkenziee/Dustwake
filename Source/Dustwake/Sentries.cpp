@@ -39,13 +39,13 @@ void ASentry::BeginPlay(){
 #include "HostArt.inl"
 #include "Host.inl"
 void ASentry::Listen(FVector At,float Radius){
-    if(Hull<=0||DW::Flat(this,At)>=Radius)return;
+    if(Hull<=0||Dummy||DW::Flat(this,At)>=Radius)return;
     if(const auto* Map=UWalkMap::Of(this))if(Map->Heard(At,GetActorLocation())>=Radius)return;
     NoisePoint=At;Heard=8;Seek=34;Looks=3;Pause=0;
 }
 void ASentry::Strike(ARunner* Source,float HowMuch){
     if(!HasAuthority()||Hull<=0)return;
-    Listen(Source->GetActorLocation(),25000);Hunch=1;const float Had=Hull;Hull=FMath::Max(0.f,Hull-HowMuch);
+    Listen(Source->GetActorLocation(),25000);Hunch=1;const float Had=Hull;Hull=FMath::Max(0.f,Hull-HowMuch);if(Dummy)Source->Counted(this,HowMuch);
     if(Hull>0&&!Rig){
         // Every round shoves it. A heavy one, or the one that takes the second half of it, costs it its feet and whatever it was about to do.
         const float Force=FMath::Min(HowMuch/28,3.2f);Drift=Drift*.6+(GetActorLocation()-Source->GetActorLocation()).GetSafeNormal2D()*(105*Force);
@@ -213,7 +213,7 @@ void ASentry::Tick(float D)
         }
     }
     if(Plume>0&&!Jam)CastJet(D);
-    if(HasAuthority())Pursue(D);
+    if(HasAuthority()){if(Dummy)Parade(D);else Pursue(D);}
 }
 
 // One at the beginning of a run, nothing any more after two and a half minutes.

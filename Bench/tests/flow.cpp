@@ -11,7 +11,7 @@ namespace {
 struct Track{ // the great hall, emptied, and whatever a test puts there
     Raid R{NM_ListenServer,true,TEXT("?Bots=0")};ARelayPilot* P=nullptr;ARunner* M=nullptr;
     Track(){
-        P=R.Join(true);R.Run(.6);UWalkMap::Of(R.Mode)->Finish();P->Pick(0);R.Run(.5);M=R.Man(0);
+        P=R.Join(true);R.Run(.6);Stage::Paths(UWalkMap::Of(R.Mode));P->Pick(0);R.Run(.5);M=R.Man(0);
         for(auto* S:R.Find<ASentry>())S->Destroy();for(auto* C:R.Find<ABoxCache>())C->Destroy();M->ThirdPerson=false;Put(3000,0);
     }
     void Put(double X,double Y,double Z=96,double Yaw=0){M->SetActorLocation(FVector(X,Y,Z));M->GetCharacterMovement()->Velocity=FVector::ZeroVector;P->SetControlRotation(FRotator(0,Yaw,0));M->Stamina=100;M->Invulnerable=0;}
@@ -107,13 +107,13 @@ TEST(flow_up){
     }
     {   Track T;T.Box(FVector(4200,0,175),FVector(400,400,350));T.Put(3930,0);T.R.Press(T.P,EKeys::W);T.R.Run(.25,1/60.);T.R.Press(T.P,EKeys::SpaceBar);double Top=0;for(double t=0;t<1.6;t+=1/60.){T.Tick();Top=FMath::Max(Top,T.Feet());}T.R.Release(T.P,EKeys::SpaceBar);T.R.Run(.9,1/60.);All+=Text("350: got %.0f up, stands at %.0f; ",Top,T.Feet());EXPECT(Top<130);EXPECT(T.Feet()<10); }
     {   // a shelf above the edge: nobody fits in between
-        Track T;T.Box(FVector(4200,0,50),FVector(400,400,100));T.Box(FVector(4200,0,240),FVector(400,400,40));T.Put(3930,0);T.R.Press(T.P,EKeys::W);T.R.Run(.25,1/60.);T.R.Press(T.P,EKeys::SpaceBar);T.R.Run(1.2,1/60.);EXPECT(T.Feet()<10);EXPECT(T.M->GetActorLocation().X<4000);
+        Track T;T.Box(FVector(4200,0,50),FVector(400,400,100));T.Box(FVector(4200,0,420),FVector(400,400,400));T.Put(3930,0);T.R.Press(T.P,EKeys::W);T.R.Run(.25,1/60.);T.R.Press(T.P,EKeys::SpaceBar);T.R.Run(1.2,1/60.);T.R.Release(T.P,EKeys::SpaceBar);T.R.Run(.9,1/60.);All+=Text("under a shelf: stands at %.0f, x %.0f; ",T.Feet(),T.M->GetActorLocation().X);EXPECT(T.Feet()<10);EXPECT(T.M->GetActorLocation().X<4000);
     }
     Note=All;
 }
 // Five minutes of somebody who presses everything at once, all over the building: never inside a wall, never outside, never stuck for good.
 static void Romp(int Seed,std::string& Note){
-    Raid R(NM_ListenServer,true,TEXT("?Bots=0"));auto* P=R.Join(true);R.Run(.6);auto* Map=UWalkMap::Of(R.Mode);Map->Finish();P->Pick(0);R.Run(.5);auto* M=R.Man(0);for(auto* S:R.Find<ASentry>())S->Destroy();
+    Raid R(NM_ListenServer,true,TEXT("?Bots=0"));auto* P=R.Join(true);R.Run(.6);auto* Map=UWalkMap::Of(R.Mode);Stage::Paths(Map);P->Pick(0);R.Run(.5);auto* M=R.Man(0);for(auto* S:R.Find<ASentry>())S->Destroy();
     FRandomStream Dice(Seed);int Over=0,Up=0,Slides=0,Lost=0,Held=0;double Still=0,Longest=0;FVector Was=M->GetActorLocation();float Skid=0,Reel=0;double Best=0;
     for(double t=0;t<75;t+=1/30.){
         if(int(t*30)%240==0){const int n=int(Dice.FRand()*Map->Num());M->SetActorLocation(Map->Spot(FMath::Clamp(n,0,Map->Num()-1))+FVector(0,0,97));P->SetControlRotation(FRotator(0,Dice.FRandRange(0,360),0));R.Press(P,EKeys::W);R.Press(P,EKeys::LeftShift);Was=M->GetActorLocation();Still=0;}

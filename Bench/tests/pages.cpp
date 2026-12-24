@@ -4,6 +4,8 @@
 #include "Front.h"
 #include "Haul.h"
 #include "Raid.h"
+#include "Arsenal.h"
+#include "Smith.h"
 using namespace Stage;
 namespace {
 struct FBox{float X0,Y0,X1,Y1;std::string T;};
@@ -36,7 +38,8 @@ TEST(pages_fit_every_window){
     const int Size[][2]={{1920,1080},{1440,810},{1280,720},{2560,1080},{1024,768},{844,390},{3840,2160},{740,360}};
     for(int Money=0;Money<2;Money++){
         if(Money)Rich(P);
-        for(int Page:{1,2,4,5,8,9,10})for(const auto& s:Size){
+        for(int Page:{1,2,4,5,8,9,10,11})for(const auto& s:Size){
+            if(Page==11)P->Looked=int32((&s-Size)%Arsenal::Count);
             P->Success=Money!=0;P->Page(Page);for(int k=0;k<50;k++){R.Run(1/30.);Paint(P,s[0],s[1]);}
             const auto All=Paint(P,s[0],s[1]);Seen+=int(All.size());EXPECT(All.size()>6);EXPECT(P->Shown.Num()>0);
             for(size_t i=0;i<All.size();i++){
@@ -63,11 +66,18 @@ TEST(pages_do_what_they_say){
     };
     EXPECT(P->Screen==1);
     EXPECT(Click("LOCKER"));EXPECT(P->Screen==2);
-    const int32 Had=P->Profile->Scrip,Pile=P->Profile->Bank;
-    EXPECT(Click("SELL EVERYTHING"));EXPECT(P->Profile->Scrip==Had+Pile);EXPECT(P->Profile->Bank==0);
+    // The pieces for the bench are not junk: they stay when everything else is sold.
+    int32 Kept=0;for(int32 i=0;i<Smith::Pieces;i++)Kept+=Haul::Worth(uint8(Smith::First+i))*P->Profile->Store[Smith::First+i];const int32 Had=P->Profile->Scrip,Pile=P->Profile->Bank-Kept;
+    EXPECT(Click("SELL EVERYTHING"));EXPECT(P->Profile->Scrip==Had+Pile);EXPECT(P->Profile->Bank==Kept);EXPECT(Kept>0);
     EXPECT(Click("COAT"));EXPECT(P->Profile->Armor==3);EXPECT(P->Profile->Scrip==Had+Pile-155);
     EXPECT(Click("BACK"));EXPECT(P->Screen==1);
-    const int32 Coils=P->Profile->Coils;EXPECT(Click("OXIDE"));EXPECT(P->Profile->OxideLevel==3);EXPECT(P->Profile->Coils==Coils-3);
+    // The armoury: look at a gun, let the bench learn, screw something on, take it along.
+    EXPECT(Click("ARMOURY"));EXPECT(P->Screen==11);const int32 Coils=P->Profile->Coils;EXPECT(Click("OXIDE"));EXPECT(P->Looked==6);
+    EXPECT(Click("TO STAGE IV"));EXPECT(P->Profile->OxideLevel==3);EXPECT(P->Profile->Coils==Coils-3);
+    const int32 Had2=P->Profile->Scrip;EXPECT(Click("SELL ONE"));EXPECT(P->Profile->Rack[6]==0);EXPECT(P->Profile->Scrip==Had2+Smith::Price(6)/2);
+    EXPECT(Click("BUILD ONE"));EXPECT(P->Profile->Rack[6]==1);EXPECT(P->Profile->Scrip==Had2-Smith::Price(6)/2);
+    EXPECT(Click("SECOND GUN"));EXPECT(P->Profile->GunTwo==6);EXPECT(Click("SHRIKE"));EXPECT(P->Looked==7);EXPECT(Click("FIRST GUN"));EXPECT(P->Profile->GunOne==7);EXPECT(P->Profile->GunTwo==6);
+    EXPECT(Click("BACK"));EXPECT(P->Screen==1);
     EXPECT(Click("CREW"));EXPECT(P->Screen==8);
     EXPECT(Click("SALT ROAD"));EXPECT(P->Crew==2);EXPECT(Click("ALONE"));EXPECT(P->Crew==0);EXPECT(Click("NINTH BELL"));EXPECT(P->Crew==3);
     EXPECT(Click("BACK"));

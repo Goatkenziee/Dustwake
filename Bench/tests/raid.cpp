@@ -6,7 +6,7 @@
 using namespace Stage;
 static ARaidState* State(Raid& R){return ARaidState::Of(R.Mode);}
 // The walk map at once: spread over frames it takes as long as the machine is busy, and every run would be another raid.
-static void Measure(Raid& R){R.Run(.1);UWalkMap::Of(R.Mode)->Finish();}
+static void Measure(Raid& R){R.Run(.1);Stage::Paths(UWalkMap::Of(R.Mode));}
 static void Go(ARunner* M,int32 Crew=0){M->Enter(0,0,0,Crew,0,false);}
 static double Apart(const AActor* A,const AActor* B){return FVector::Dist(A->GetActorLocation(),B->GetActorLocation());}
 
