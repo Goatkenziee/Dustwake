@@ -1,6 +1,7 @@
 #pragma once
 #include "CoreMinimal.h"
 class UStaticMesh;
+class USkeletalMesh;
 class UMeshComponent;
 class UMaterialInstanceDynamic;
 // Things carved, baked and painted in the workshop (Art/Milestone1/Atelier/forge.inl) and brought in by Art/Milestone1/forge.py.
@@ -16,6 +17,8 @@ struct FSet{
 const FSet* Of(const TCHAR* Name);
 // The mesh of one part, or nothing if it has not been brought in yet. Left: the mirrored one, for things that come in pairs.
 UStaticMesh* Piece(const TCHAR* Set,const TCHAR* Name,bool Left=false);
+// Something soft of a set, with bones, or nothing if it has not been brought in yet.
+USkeletalMesh* Body(const TCHAR* Set,const TCHAR* Name);
 // Its own copy of the skin: Core is the colour of the light in it, Power how strong it is, Heat how much the iron glows.
 UMaterialInstanceDynamic* Skin(UMeshComponent* On);
 }

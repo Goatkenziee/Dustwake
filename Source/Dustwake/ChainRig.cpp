@@ -3,6 +3,7 @@
 #include "Relay.h"
 #include "Site.h"
 #include "Crew.h"
+#include "Forged.h"
 #include "Foundry.h"
 #include "Earshot.h"
 #include "ChoirMix.h"
@@ -16,11 +17,33 @@
 #include "Kismet/GameplayStatics.h"
 
 namespace {
-// In the frame of the winch, in centimetres: see Art/Milestone1/Atelier/chain.cpp.
-const FVector Muzzle(19.4,9.35,0),Cradle(16.2,9.35,0),Axle(9.4,10.1,0);
+// In the frame of the winch, in centimetres. The forged winch brings its own numbers (Art/Milestone1/Atelier/crew_wear.inl). These are of the first one,
+// chain.cpp, which stands in for as long as the forged one has not been brought into the project.
+struct FHoist{FVector Mouth=FVector(19.4,9.35,0),Cradle=FVector(16.2,9.35,0),Axle=FVector(9.4,10.1,0);double Hinge=4.1,Out=2.15,Long=6.6;bool Fine=false;};
+const FHoist& Hoist(){
+    static const FHoist H=[]{
+        FHoist N;const auto* S=Forged::Of(TEXT("Arms"));const auto *D=S?S->Find(TEXT("Drum")):nullptr,*C=S?S->Find(TEXT("Claw")):nullptr,*T=S?S->Find(TEXT("Talon")):nullptr;
+        if(!D||!C||!T)return N;
+        for(const TCHAR* Name:{TEXT("Winch"),TEXT("Drum"),TEXT("Claw"),TEXT("Talon")})if(!Forged::Piece(TEXT("Arms"),Name))return N;
+        N.Mouth=S->Eject;N.Axle=D->At;N.Cradle=C->At;N.Hinge=T->At.X;N.Out=FVector2D(T->At.Y,T->At.Z).Size();N.Long=4.4;N.Fine=true;return N;
+    }();
+    return H;
+}
+UStaticMesh* Made(const TCHAR* Name){return Hoist().Fine?Forged::Piece(TEXT("Arms"),Name):Crew::Piece(*FString::Printf(TEXT("Chain%s"),Name));}
 const FLinearColor Core(1.f,.07f,.03f),Rim(.5f,.012f,.006f);
 // On the back of the forearm, turned a little towards the thumb. In one's own eyes it sits lower and is smaller: the gun has to stay in view.
-FTransform Seated(bool Own){return FTransform(FQuat(FVector::ForwardVector,FMath::DegreesToRadians(Own?6.:-24.)),FVector::ZeroVector,FVector(Own?.8:1.));}
+FTransform Seated(bool Own){const bool Fine=Hoist().Fine;return FTransform(FQuat(FVector::ForwardVector,FMath::DegreesToRadians(Own?(Fine?0.:6.):-24.)),FVector::ZeroVector,FVector(Own&&!Fine?.8:1.));}
+// How bright the red in it is: the fuse on the winch, the heart of the claw.
+void Burn(UStaticMeshComponent* On,const TCHAR* Old,float Power){
+    if(!On)return;
+    if(!Hoist().Fine){Crew::Glow(On,Old,Core,Rim,Power);return;}
+    if(auto* M=Forged::Skin(On)){M->SetVectorParameterValue(TEXT("Core"),Core);M->SetScalarParameterValue(TEXT("Power"),Power);}
+}
+// Where one of the three talons turns, seen from the eye of the claw, and how it lies when it is opened that far.
+FTransform Fluke(int32 Which,double Open){
+    const double A=2*PI*Which/3;const FVector Out(0,FMath::Cos(A),FMath::Sin(A)),X=FVector::ForwardVector*FMath::Cos(Open)+Out*FMath::Sin(Open),Y=Out*FMath::Cos(Open)-FVector::ForwardVector*FMath::Sin(Open);
+    return FTransform(FRotationMatrix::MakeFromXY(X,Y).ToQuat(),FVector(Hoist().Hinge,0,0)+Out*Hoist().Out);
+}
 // Its own sounds. Whoever went back to the old recordings hears what the hook made before.
 void Heard(ARunner* R,Ear::EChain What,const FVector& At){
     if(Ear::Chain(R,What,At))return;
@@ -38,13 +61,14 @@ FTransform Rod(const FVector& A,const FVector& B,double Radius){                
 }
 FChainRig::FChainRig(ARunner* R){
     for(int v=0;v<2;v++){
-        auto* W=Crew::Hang(v?R->GetRootComponent():static_cast<USceneComponent*>(R->GetMesh()),Crew::Piece(TEXT("ChainWinch")),v?FTransform::Identity:Seated(false),v?FName(NAME_None):FName(TEXT("lowerarm_l")));
-        auto* Reel=Crew::Hang(W,Crew::Piece(TEXT("ChainDrum")),FTransform(Axle));auto* Home=Crew::Hang(W,Crew::Piece(TEXT("ChainSeat")),FTransform(Cradle));
-        Crew::Glow(Home,TEXT("Ember"),Core,Rim,.35f);
+        auto* W=Crew::Hang(v?R->GetRootComponent():static_cast<USceneComponent*>(R->GetMesh()),Made(TEXT("Winch")),v?FTransform::Identity:Seated(false),v?FName(NAME_None):FName(TEXT("lowerarm_l")));
+        auto* Reel=Crew::Hang(W,Made(TEXT("Drum")),FTransform(Hoist().Axle));auto* Home=Crew::Hang(W,Made(Hoist().Fine?TEXT("Claw"):TEXT("Seat")),FTransform(Hoist().Cradle));
+        Burn(Home,TEXT("Ember"),.35f);
+        TArray<UStaticMeshComponent*,TInlineAllocator<6>> All={W,Reel,Home};if(Hoist().Fine)for(int32 i=0;i<3;i++)All.Add(Crew::Hang(Home,Made(TEXT("Talon")),Fluke(i,-.05)));
         if(v){
             W->SetAbsolute(true,true,true);
-            for(auto* M:{W,Reel,Home}){M->SetFirstPersonPrimitiveType(EFirstPersonPrimitiveType::FirstPerson);M->SetCastShadow(false);M->SetForcedLodModel(1);}
-        }else{W->SetCullDistance(7000);Reel->SetCullDistance(2600);Home->SetCullDistance(3400);}
+            for(auto* M:All){M->SetFirstPersonPrimitiveType(EFirstPersonPrimitiveType::FirstPerson);M->SetCastShadow(false);M->SetForcedLodModel(1);}
+        }else{for(auto* M:All)M->SetCullDistance(3400);W->SetCullDistance(7000);Reel->SetCullDistance(2600);}
         W->SetVisibility(false,true);Winch[v]=W;Drum[v]=Reel;Seat[v]=Home;
     }
     for(int32 i=0;i<Knots;i++)P[i]=Q[i]=V[i]=FVector::ZeroVector;
@@ -53,8 +77,8 @@ FChainRig::FChainRig(ARunner* R){
 void FChainRig::Ready(ARunner* R){
     if(Hook.IsValid())return;
     auto Loose=[&](UStaticMesh* Mesh){auto* M=Crew::Hang(R->GetRootComponent(),Mesh);M->SetAbsolute(true,true,true);M->SetCastShadow(false);M->SetVisibility(false);return M;};
-    Hook=Loose(Crew::Piece(TEXT("ChainClaw")));Crew::Glow(Hook.Get(),TEXT("Ember"),Core,Rim,1.4f);
-    for(auto& T:Talon)T=Loose(Crew::Piece(TEXT("ChainTalon")));
+    Hook=Loose(Made(TEXT("Claw")));Burn(Hook.Get(),TEXT("Ember"),1.4f);
+    for(auto& T:Talon)T=Loose(Made(TEXT("Talon")));
     Halo=Loose(DW::Shape(4));Halo->SetMaterial(0,Foundry::Film(Halo.Get(),TEXT("Sunburst"),0xFF2008,1,5.f));
     for(int32 k=0;k<Swarms;k++){
         auto* M=NewObject<UInstancedStaticMeshComponent>(R);M->SetupAttachment(R->GetRootComponent());M->SetAbsolute(true,true,true);
@@ -140,8 +164,8 @@ void FChainRig::Lay(){
     Fine.Reset();FVector A=Knot(Knots),B=Knot(Knots-1),C=Knot(Knots-2);
     for(int32 i=Knots-1;i>0;i--){const FVector E=Knot(i-2);for(int s=0;s<4;s++)Fine.Add(Between(A,B,C,E,s*.25));A=B;B=C;C=E;}
     Fine.Add(Knot(0));
-    TArray<FVector,TInlineAllocator<760>> Spots;FVector Last=Fine[0];double Want=2.3;
-    for(int32 n=1;n<Fine.Num()&&Spots.Num()<760;){
+    TArray<FVector,TInlineAllocator<1100>> Spots;FVector Last=Fine[0];double Want=1.4;
+    for(int32 n=1;n<Fine.Num()&&Spots.Num()<1100;){
         const FVector& To=Fine[n];if(FVector::DistSquared(To,Last)<Want*Want){n++;continue;}
         const FVector Way=To-Fine[n-1],Off=Fine[n-1]-Last;const double W=Way.SizeSquared(),Half=Off|Way;
         const double T=W>1e-9?(-Half+FMath::Sqrt(FMath::Max(0.,Half*Half-W*(Off.SizeSquared()-Want*Want))))/W:1;
@@ -167,13 +191,9 @@ void FChainRig::Show(ARunner* R,const FVector& Eye){
     for(int32 k=0;k<3;k++)Heap[k].Reset();
     for(const auto& L:Poses){const double Far=FVector::DistSquared(L.GetLocation(),Eye);Heap[Far<90000?0:Far<810000?1:2].Add(L);}
     for(int32 k=0;k<3;k++)Many(k,Heap[k]);
-    const FVector Up=Ahead^Flat;const FQuat Turn=FRotationMatrix::MakeFromXY(Ahead,Flat).ToQuat();
-    Hook->SetWorldTransform(FTransform(Turn,Tip));if(!Hook->IsVisible())Hook->SetVisibility(true);
-    for(int32 i=0;i<3;i++){
-        const double A=2*PI*i/3;const FVector Out=Flat*FMath::Cos(A)+Up*FMath::Sin(A);
-        const FVector X=Ahead*FMath::Cos(Open)+Out*FMath::Sin(Open),Y=Out*FMath::Cos(Open)-Ahead*FMath::Sin(Open);
-        Talon[i]->SetWorldTransform(FTransform(FRotationMatrix::MakeFromXY(X,Y).ToQuat(),Tip+Ahead*4.1+Out*2.15));if(!Talon[i]->IsVisible())Talon[i]->SetVisibility(true);
-    }
+    const FTransform Eyed(FRotationMatrix::MakeFromXY(Ahead,Flat).ToQuat(),Tip);
+    Hook->SetWorldTransform(Eyed);if(!Hook->IsVisible())Hook->SetVisibility(true);
+    for(int32 i=0;i<3;i++){Talon[i]->SetWorldTransform(Fluke(i,Open)*Eyed);if(!Talon[i]->IsVisible())Talon[i]->SetVisibility(true);}
     // The light around the claw: a glare to look at, and a lamp that colours whatever it flies past.
     const FVector Heart=Tip+Ahead*6,To=(Eye-Heart).GetSafeNormal();const double Off=FVector::Dist(Eye,Heart);
     const float Beats=.82f+.18f*FMath::Sin(R->GetWorld()->GetTimeSeconds()*71)*FMath::Sin(R->GetWorld()->GetTimeSeconds()*23),Bright=Live*Beats+2.2f*Flash;
@@ -188,9 +208,9 @@ void FChainRig::Sparks(ARunner* R,const FVector& Eye,float D){
     auto Bolt=[&](const FVector& A,const FVector& B,double Radius,bool White){(White?Hot:Bolts).Add(Rod(A,B,Radius*FMath::Clamp(FVector::Dist(A,Eye)/170,.45,14.)));};
     // The current jumps from link to link, never twice the same way, and most of it near the claw.
     if((Reroll-=D)<=0){
-        Reroll=Dice.FRandRange(.022f,.045f);Arcs.SetNum(FMath::Clamp(FMath::RoundToInt((9+N*.024f)*Live),2,26));
+        Reroll=Dice.FRandRange(.022f,.045f);Arcs.SetNum(FMath::Clamp(FMath::RoundToInt((9+N*.015f)*Live),2,26));
         for(auto& A:Arcs){
-            const float Near=Dice.FRand();A.Hop=Dice.RandRange(3,14);A.At=int32((Near<.55f?Near*Near*N*.6f:Near*N));A.At=FMath::Clamp(A.At,0,FMath::Max(0,N-A.Hop-1));
+            const float Near=Dice.FRand();A.Hop=Dice.RandRange(5,22);A.At=int32((Near<.55f?Near*Near*N*.6f:Near*N));A.At=FMath::Clamp(A.At,0,FMath::Max(0,N-A.Hop-1));
             A.Size=Dice.FRandRange(1.6f,8.5f);A.Wide=Dice.FRandRange(.045f,.115f);A.Turn=Dice.FRandRange(0,2*PI);A.Hot=Dice.FRand()<.4f;A.Fork=Dice.FRand()<.45f?Dice.RandRange(2,7):0;A.Out=Dice.VRand();
             for(float& J:A.Jag)J=Dice.FRandRange(-1,1);
         }
@@ -208,7 +228,7 @@ void FChainRig::Sparks(ARunner* R,const FVector& Eye,float D){
     }
     // From talon to talon, and into whatever they have bitten.
     FVector Ends[3];const FVector Up=Ahead^Flat;
-    for(int32 i=0;i<3;i++){const double A=2*PI*i/3,Reach=6.6;const FVector Out=Flat*FMath::Cos(A)+Up*FMath::Sin(A);Ends[i]=Tip+Ahead*(4.1+Reach*FMath::Cos(Open))+Out*(2.4+Reach*FMath::Sin(Open));}
+    for(int32 i=0;i<3;i++){const double A=2*PI*i/3,Reach=Hoist().Long;const FVector Out=Flat*FMath::Cos(A)+Up*FMath::Sin(A);Ends[i]=Tip+Ahead*(Hoist().Hinge+Reach*FMath::Cos(Open))+Out*(Hoist().Out+.2+Reach*FMath::Sin(Open));}
     for(int32 i=0;i<3;i++){
         const FVector A=Ends[i],B=i<2&&Act!=Grip?Ends[i+1]:Tip+Ahead*6.5;FVector Last=A;
         for(int s=1;s<=5;s++){const FVector Next=s==5?B:FMath::Lerp(A,B,s/5.)+Dice.VRand()*2.1;Bolt(Last,Next,.075,i==0);Last=Next;}
@@ -235,9 +255,9 @@ void FChainRig::Tick(ARunner* R,float D){
     // The winch goes where the arm goes: on the body for everybody, in front of the lens for its owner.
     const bool Body=R->Active&&R->GetMesh()->IsVisible(),Own=R->Active&&!Body&&R->Arms&&R->Arms->IsVisible();
     if(!Winch[0].IsValid()||!Winch[1].IsValid())return;
-    for(int v=0;v<2;v++){const bool On=v?Own:Body;if(Winch[v]->IsVisible()!=On){Winch[v]->SetVisibility(On);Drum[v]->SetVisibility(On);}const bool In=On&&Act==Rest;if(Seat[v]->IsVisible()!=In)Seat[v]->SetVisibility(In);}
+    for(int v=0;v<2;v++){const bool On=v?Own:Body;if(Winch[v]->IsVisible()!=On){Winch[v]->SetVisibility(On);Drum[v]->SetVisibility(On);}const bool In=On&&Act==Rest;if(Seat[v]->IsVisible()!=In)Seat[v]->SetVisibility(In,true);}
     if(Own)Winch[1]->SetWorldTransform(Seated(true)*R->Feel.Forearm);
-    const FTransform W=Winch[Own?1:0]->GetComponentTransform();Mouth=W.TransformPosition(Muzzle);if(Own)Mouth=R->Seen(Mouth);
+    const FTransform W=Winch[Own?1:0]->GetComponentTransform();Mouth=W.TransformPosition(Hoist().Mouth);if(Own)Mouth=R->Seen(Mouth);
     if(!Tuned){Tuned=true;Count=R->ChainCount;}
     if(!R->Active){if(Act!=Rest)Go(Rest,R);Count=R->ChainCount;return;}
     if(Count!=R->ChainCount){Count=R->ChainCount;if(R->ChainKind)Go(Fly,R);}
@@ -259,7 +279,7 @@ void FChainRig::Tick(ARunner* R,float D){
     Spin=FMath::Fmod(Spin+Speed*D*57.3f,360.f);for(auto& X:Drum)if(X.IsValid()&&X->IsVisible())X->SetRelativeRotation(FQuat(FVector::UpVector,FMath::DegreesToRadians(double(Spin))));
     // The fuse burns when the chain is ready, goes out with the throw and fills again from below.
     const float Full=Act!=Rest?.04f:R->ReelCooldown>0?.05f+.30f*FMath::Clamp(1-R->ReelCooldown/3.f,0.f,1.f):1.25f;
-    if(FMath::Abs(Full-Fuse)>.02f){Fuse=Full;for(auto& X:Winch)Crew::Glow(X.Get(),TEXT("Lamp"),Core,Rim,Fuse);}
+    if(FMath::Abs(Full-Fuse)>.02f){Fuse=Full;for(auto& X:Winch)Burn(X.Get(),TEXT("Lamp"),Fuse);}
     if(!Charged&&Act==Rest&&R->ReelCooldown<=0){Charged=true;if(R->Mine())Heard(R,Ear::Charged,Mouth);}
     if(Act==Rest)return;
     const auto* Cam=UGameplayStatics::GetPlayerCameraManager(R,0);const FVector Eye=Cam?Cam->GetCameraLocation():R->GetActorLocation();

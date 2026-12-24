@@ -5,7 +5,7 @@ Bench/later.txt gets the names of all the models, so that the bench and the brow
     python3 Art/Milestone1/forged.py"""
 import json,pathlib
 root=pathlib.Path(__file__).resolve().parents[2]
-SETS=['cinder','vespers','knell','timmy','wren','rush','oxide']
+SETS=['cinder','vespers','knell','timmy','wren','rush','oxide','arms']     # arms: the winch on the forearm. Its chain leaves at Eject
 def quat(x,y,z):
     """Axes to a quaternion, x y z w."""
     m=[[x[0],y[0],z[0]],[x[1],y[1],z[1]],[x[2],y[2],z[2]]];t=m[0][0]+m[1][1]+m[2][2]
@@ -21,16 +21,17 @@ for s in SETS:
     if not p.exists():continue
     d=json.loads(p.read_text());name=s.capitalize();parts=[]
     for k,a in d['parts'].items():
+        if s=='arms' and k in ('claw','talon'):a=dict(a,at=d['cradle' if k=='claw' else 'hinge'],seats=None)      # made beside the arm, used at the winch
         for q in a.get('seats') or [a]:parts.append('{TEXT("%s"),FVector(%s),FQuat(%s),FVector(%s),%sf,%sf}'%(k.capitalize(),f(q['at']),f(quat(q['x'],q['y'],q['z'])),f(a['axis']),'%.3f'%a['travel'],'%.2f'%a['angle']))
     out.append('static const FPart %sParts[]={\n    %s};'%(name,',\n    '.join(parts)))
-    rows.append('{TEXT("%s"),FLinearColor(%sf),FVector(%s),FVector(%s),FVector(%s),%sParts,%d}'%(name,'f,'.join('%.3f'%c for c in d.get('flame',[1,.4,.07])),f(d['eject_at']),f(d['eject_toward']),f(d['bolt_knob']),name,len(parts)))
+    rows.append('{TEXT("%s"),FLinearColor(%sf),FVector(%s),FVector(%s),FVector(%s),%sParts,%d}'%(name,'f,'.join('%.3f'%c for c in d.get('flame',[1,.4,.07])),f(d.get('eject_at') or d['mouth']),f(d.get('eject_toward') or [1,0,0]),f(d.get('bolt_knob') or [0,0,0]),name,len(parts)))
 out.append('static const FSet Sets[]={\n    %s};\n'%',\n    '.join(rows));(root/'Source/Dustwake/ForgedMarks.inl').write_text('\n'.join(out),'utf-8',newline='\n');print(len(rows),'sets')
 later=root/'Bench/later.txt';keep=[l for l in later.read_text('utf-8').splitlines() if not l.startswith('World/Forge/')]
 for s in SETS+['vielle']:
     p=root/'Saved/Forge'/s/'info.json'
     if not p.exists():continue
     for k,a in json.loads(p.read_text())['parts'].items():
-        keep.append('World/Forge/SM_%s_%s'%(s.capitalize(),k.capitalize()))
+        keep.append('World/Forge/%s_%s_%s'%('SK' if (p.parent/(k+'_0.fms')).exists() else 'SM',s.capitalize(),k.capitalize()))
         if s=='vielle':keep.append(keep[-1]+'_L')               # what she has on both sides, she has twice
 keep.append('World/Forge/IES_Torch')                          # the reflector of the shoulder lamp, forge.py makes it
 later.write_text('\n'.join(keep)+'\n','utf-8',newline='\n')

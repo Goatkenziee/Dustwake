@@ -108,7 +108,7 @@ struct Sleeve {
         for (int i = 0; i < N; i++) { int c3[3]; K(x[i], c3); V o; int cnt = 0; int iu = i % nu, iv = i / nu; for (int z = max(0, c3[2] - 1); z <= min(n[2] - 1, c3[2] + 1); z++) for (int y = max(0, c3[1] - 1); y <= min(n[1] - 1, c3[1] + 1); y++) for (int X_ = max(0, c3[0] - 1); X_ <= min(n[0] - 1, c3[0] + 1); X_++) for (int j = head[(size_t(z) * n[1] + y) * n[0] + X_]; j >= 0; j = next[j]) { int du = std::abs(j % nu - iu); du = min(du, nu - du); if (du <= near_ && std::abs(j / nu - iv) <= near_) continue; V d = x[i] - x[j]; float l = len2(d); if (l > r * r || l < 1e-10f) continue; l = std::sqrt(l); o += d * ((r - l) * .5f / l); cnt++; } if (cnt) push[i] = o / float(cnt); }
         for (int i = 0; i < N; i++) x[i] += push[i] * w[i];
     }
-    void shade_() { n.assign(x.size(), V()); for (int j = 0; j < nv; j++) for (int i = 0; i < nu; i++) { V a = x[at(i + 1, j)] - x[at(i - 1, j)], b = x[at(i, min(j + 1, nv - 1))] - x[at(i, max(j - 1, 0))]; n[at(i, j)] = unit(cross(b, a)); } }
+    void shade_() { n.assign(x.size(), V()); for (int j = 0; j < nv; j++) for (int i = 0; i < nu; i++) { V a = x[at(i + 1, j)] - x[at(i - 1, j)], b = x[at(i, min(j + 1, nv - 1))] - x[at(i, max(j - 1, 0))]; n[at(i, j)] = unit(cross(a, b)); } }
     // the same cloth with twice the threads, on smooth curves between them
     Sleeve finer() const {
         Sleeve o = *this; o.nu = nu * 2; o.nv = nv * 2 - 1; o.x.resize(size_t(o.nu) * o.nv); auto cr = [](V a, V b, V c, V d) { return (b + c) * .5625f - (a + d) * .0625f; };

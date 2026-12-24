@@ -6,9 +6,10 @@ file of its own per set (forge_<set>_m.txt) and is fetched together with the sha
 import json, pathlib
 import numpy as np
 from PIL import Image
-FIRST = 'timmy'
-SETS = ['cinder', 'vespers', 'knell', 'timmy', 'wren', 'rush', 'oxide', 'vielle']
+FIRST = ('timmy', 'arms')                                                # what is in the picture from the first moment
+SETS = ['cinder', 'vespers', 'knell', 'timmy', 'wren', 'rush', 'oxide', 'vielle', 'arms']
 V = np.dtype([('p', '<u2', 3), ('s', 'u1', 2), ('n', '<u4'), ('t', '<u4'), ('u', '<u2', 2)])
+B = np.dtype(V.descr + [('b', 'u1', 4), ('w', 'u1', 4)])                 # the same with four bones and their shares
 
 def small(a, n):
     """Mean of whole blocks: the honest way down for normals and masks."""
@@ -53,14 +54,34 @@ def read(p):
     v = np.frombuffer(b, '<f4', h[1] * 16, 16).reshape(-1, 16)
     return v, np.frombuffer(b, '<i4', h[2] * 4, 16 + h[1] * 64).reshape(-1, 4)
 
-def pack(saved, out, Pool, box16, tight):
-    pool, models, sets = Pool(), {}, []
+def soft(p):
+    """A mesh for a skeleton: like the stiff ones, with the names of the bones in front and four bones per point."""
+    b = p.read_bytes(); h = np.frombuffer(b, '<i4', 5)
+    assert h[0] == 0x33544C46, p
+    names = [b[20 + 32 * i:52 + 32 * i].split(b'\0')[0].decode() for i in range(h[4])]; at = 20 + 32 * h[4]
+    v = np.frombuffer(b, '<f4', h[1] * 24, at).reshape(-1, 24)
+    return v, np.frombuffer(b, '<i4', h[2] * 4, at + h[1] * 96).reshape(-1, 4), names
+
+def bent(folder, part, number, pool, joints, box16, tight):
+    levels = [soft(p) for p in (folder / f'{part}_{k}.fms' for k in range(3)) if p.exists()]
+    all_ = np.concatenate([l[0][:, :3] for l in levels]); lo, hi = all_.min(0), all_.max(0); lod = []; order = {n: i for i, n in enumerate(joints)}
+    for v, t, names in levels:
+        keep, I = tight(t[:, :3], len(v)); v = v[keep]; a = np.zeros(len(v), B); m = np.array([order[n] for n in names])
+        a['p'] = box16(v[:, :3], lo, hi); a['n'] = ten(v[:, 3:6], np.ones(len(v))); a['t'] = ten(v[:, 6:9], v[:, 9]); a['u'] = np.clip(np.round(v[:, 10:12] * 65535), 0, 65535)
+        a['b'] = m[v[:, 16:20].astype(int)]; w = np.round(v[:, 20:24] / np.maximum(v[:, 20:24].sum(1, keepdims=True), 1e-6) * 255).astype(int); w[:, 0] += 255 - w.sum(1); a['w'] = np.clip(w, 0, 255)
+        at = pool.add(a, I); lod.append([at[0], at[1], int(I.size), 0])
+    return {'set': number, 'soft': 1, 'lo': [round(float(x), 3) for x in lo], 'hi': [round(float(x), 3) for x in hi], 'lod': lod}
+
+def pack(saved, out, Pool, box16, tight, joints=()):
+    pool, limbs, models, sets = Pool(), Pool(), {}, []
     for name in SETS:
         folder = saved / 'Forge' / name
         if not (folder / 'info.json').exists() or not (folder / 'E.png').exists(): continue
         info = json.loads((folder / 'info.json').read_text()); number = len(sets)
         sets.append([name] + pictures(folder, out, name) + [info.get('flame', [1, .4, .07])]); own = Pool()
         for part in info['parts']:
+            if (folder / f'{part}_0.fms').exists():
+                models[f'SK_{name.capitalize()}_{part.capitalize()}'] = bent(folder, part, number, limbs, joints, box16, tight); continue
             levels = [read(p) for p in (folder / f'{part}_{k}.fmd' for k in range(3)) if p.exists()]
             levels = [l for l in levels if len(l[1])]
             if not levels: continue
@@ -71,7 +92,7 @@ def pack(saved, out, Pool, box16, tight):
                 a = np.zeros(len(v), V)
                 a['p'] = box16(v[:, :3], lo, hi); a['n'] = ten(v[:, 3:6], np.ones(len(v))); a['t'] = ten(v[:, 6:9], v[:, 9])
                 a['u'] = np.clip(np.round(v[:, 10:12] * 65535), 0, 65535); a['s'][I.reshape(-1), 0] = np.repeat(slot, 3)
-                I = np.concatenate([I[slot == 0], I[slot != 0]]); apart = k == 0 and len(levels) > 1 and name != FIRST; at = (own if apart else pool).add(a, I)
+                I = np.concatenate([I[slot == 0], I[slot != 0]]); apart = k == 0 and len(levels) > 1 and name not in FIRST; at = (own if apart else pool).add(a, I)
                 one = [at[0], at[1], int((slot == 0).sum() * 3), int((slot != 0).sum() * 3)]
                 if apart: fine = one
                 else: lod.append(one)
@@ -80,6 +101,7 @@ def pack(saved, out, Pool, box16, tight):
             one = {'set': number, 'lo': [round(float(x), 3) for x in lo], 'hi': [round(float(x), 3) for x in hi], 'lod': lod, **({'fine': fine} if fine else {})}
             models[title] = one
             if name == 'vielle': models[title + '_L'] = {**one, 'flip': 1}
-        if name != FIRST: own.save(f'forge_{name}_m')
+        if name not in FIRST: own.save(f'forge_{name}_m')
     if models: print('forged', pool.save('forged') >> 10, 'kB raw,', len(models), 'parts of', len(sets), 'sets')
+    if any(m.get('soft') for m in models.values()): print('soft', limbs.save('forged_b') >> 10, 'kB raw')
     return models, sets

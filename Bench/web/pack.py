@@ -42,8 +42,8 @@ def pieces(v,slot,I,lo,hi):
     V=np.zeros(len(v),[('p','<u2',3),('s','u1',2),('n','i1',4),('c','u1',4),('u','<i2',2)])
     V['p']=box16(v[:,:3],lo,hi);V['s'][:,0]=slot;V['n']=fold(v[:,3:6]);V['c']=np.clip(np.round(v[:,6:10]*255),0,255).astype('u1');V['u']=np.clip(np.round(v[:,10:12]*1000),-32767,32767);return V,I
 if 'forge' in sys.argv:                                                      # only the guns and the hunter, the rest stays as it is
-    import forge
-    world=json.loads(gzip.decompress(base64.b64decode((out/'world.txt').read_text())));world['forged'],world['forge']=forge.pack(saved,out,Pool,box16,tight)
+    import forge,mdl
+    world=json.loads(gzip.decompress(base64.b64decode((out/'world.txt').read_text())));world['forged'],world['forge']=forge.pack(saved,out,Pool,box16,tight,mdl.joints(root))
     keep('world',json.dumps(world,separators=(',',':')).encode());sys.exit()
 world={'rooms':[],'kinds':{},'spots':[],'lights':[],'models':{}}
 d=json.loads((saved/'World/cecilia.json').read_text('utf-8'))
@@ -116,7 +116,7 @@ for n,size in (('Wear',512),('Cloud',512)):
 import mdl
 world['models']=mdl.pack(root,saved,out,Pool,pieces,fold,box16,tight,split)
 import forge
-world['forged'],world['forge']=forge.pack(saved,out,Pool,box16,tight)
+world['forged'],world['forge']=forge.pack(saved,out,Pool,box16,tight,mdl.joints(root))
 pr=saved/'World/web/probes.bin'
 if pr.exists():
     b=pr.read_bytes();_,n=struct.unpack_from('<2i',b);at=8;parts=[];grid=[]

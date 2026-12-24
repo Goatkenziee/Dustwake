@@ -4,8 +4,10 @@ It is not Unreal. It knows the names the scripts used when they last ran on a PC
 anything else stops the script with an error. It keeps the graphs of the materials, checks every wire, and hands the code of each
 Custom node to Microsoft's shader compilers with inputs of the right types (Bench/editor/run.sh fetches them).
 """
+import math
 import os
 import pathlib
+import random
 import struct
 import subprocess
 import sys
@@ -336,6 +338,160 @@ class WorldKit:
         m = ASSETS[package] = Thing('StaticMesh', package)
         LOG.append(('mesh', package, len(files), sorted(used)))
         return m
+
+
+class Vector(tuple):
+    """Three numbers with names."""
+    def __new__(cls, *a):
+        a = tuple(float(q) for q in a)
+        if len(a) != cls.SIZE or not all(math.isfinite(q) for q in a):
+            raise Unknown(f'{cls.__name__} of {a}')
+        return super().__new__(cls, a)
+    SIZE = 3
+    x, y, z = (property(lambda self, k=k: self[k]) for k in range(3))
+
+
+class Vector2D(Vector):
+    SIZE = 2
+
+
+class IntVector(Vector):
+    pass
+
+
+class Quat(Vector):
+    SIZE = 4
+    w = property(lambda self: self[3])
+
+
+class Struct:
+    """A thing of which the script may only set what is listed."""
+    MAY = ''
+
+    def set_editor_property(self, k, v):
+        if k not in self.MAY.split():
+            raise Unknown(f'{type(self).__name__} has no {k}')
+        self.__dict__[k] = v
+
+
+def _struct(name, may):
+    return type(name, (Struct,), {'MAY': may})
+
+
+GeometryScriptSimpleMeshBuffers = _struct('GeometryScriptSimpleMeshBuffers', 'vertices normals uv0 vertex_colors triangles')
+GeometryScriptBoneWeight = _struct('GeometryScriptBoneWeight', 'bone_index weight')
+GeometryScriptCreateNewSkeletalMeshAssetOptions = _struct('GeometryScriptCreateNewSkeletalMeshAssetOptions', 'enable_recompute_normals enable_recompute_tangents materials use_mesh_bone_proportions')
+
+
+class DynamicMesh:
+    def __init__(self):
+        self.points, self.normals, self.pictures, self.faces, self.along, self.over, self.weights, self.bones = [], [], [], [], None, None, None, None
+
+
+class SkeletalMesh(Thing):
+    def __init__(self, path):
+        super().__init__('SkeletalMesh', path)
+
+
+def new_object(cls, *a):
+    return cls()
+
+
+class Place:
+    def __init__(self, p, q):
+        self.translation, self.rotation, self.scale3d = Vector(*p), Quat(*q), Vector(1, 1, 1)
+
+
+class Bone:
+    def __init__(self, i, name, parent, p, q):
+        self.index, self.name, self.parent_index, self.world_transform = i, name, parent, Place(p, q)
+
+
+def _bones():
+    """The skeleton of this stand-in is nobody's: the workshop's own with every limb a little longer and every joint a little turned.
+    A script that takes the workshop's body for the real one is found out by that."""
+    raw = (PROJECT / 'Saved' / 'Crew' / 'manny.body').read_bytes()
+    _, _, nb, _ = struct.unpack_from('<4i', raw, 0)
+    out, dice = [], random.Random(5)
+    for i in range(nb):
+        name, parent, *f = struct.unpack_from('<32si10f', raw, 16 + 76 * i)
+        axis, a = [dice.uniform(-1, 1) for _ in range(3)], .5 * math.radians(6)
+        n = math.sqrt(sum(c * c for c in axis))
+        x, y, z, w = *(c / n * math.sin(a) for c in axis), math.cos(a)
+        X, Y, Z, W = f[3:7]
+        q = (w * X + x * W + y * Z - z * Y, w * Y - x * Z + y * W + z * X, w * Z + x * Y - y * X + z * W, w * W - x * X - y * Y - z * Z)
+        out.append(Bone(i, name.split(b'\0')[0].decode(), parent, [f[k] * (1.03, .97, 1.02)[k] for k in range(3)], q))
+    return out
+
+
+class GeometryScript_List:
+    convert_array_to_vector_list = staticmethod(lambda a: list(a))
+
+
+class GeometryScript_MeshEdits:
+    @staticmethod
+    def append_buffers_to_mesh(m, b, material=0, **_):
+        at, n = len(m.points), len(b.vertices)
+        if len(b.normals) != n or len(b.uv0) != n or any(min(t) < 0 or max(t) >= n for t in b.triangles):
+            raise Unknown('the buffers do not fit together')
+        m.points += b.vertices
+        m.normals += b.normals
+        m.pictures += b.uv0
+        m.faces += [(int(t[0]) + at, int(t[1]) + at, int(t[2]) + at, material) for t in b.triangles]
+        return m
+
+
+class GeometryScript_Normals:
+    @staticmethod
+    def set_mesh_per_vertex_tangents(m, x, y, debug=None):
+        if len(x) != len(m.points) or len(y) != len(m.points):
+            raise Unknown('as many tangents as points are wanted')
+        m.along, m.over = x, y
+        return m
+
+
+class GeometryScript_BoneWeights:
+    @staticmethod
+    def copy_bones_from_skeleton(skeleton, m, *a):
+        if skeleton is None:
+            raise Unknown('no skeleton')
+        m.bones = _bones()
+        return m
+
+    get_all_bones_info = staticmethod(lambda m: (m, list(m.bones)))
+
+    @staticmethod
+    def mesh_create_bone_weights(m, replace=False, **_):
+        m.weights = {}
+        return m, True
+
+    @staticmethod
+    def set_vertex_bone_weights(m, i, w, *a):
+        if m.weights is None or not 0 <= i < len(m.points) or not w or any(not 0 <= q.bone_index < len(m.bones) for q in w) or abs(sum(q.weight for q in w) - 1) > .02:
+            raise Unknown(f'weights of point {i}: {[(q.bone_index, q.weight) for q in w]}')
+        m.weights[i] = w
+        return m, True
+
+
+class GeometryScript_NewAssetUtils:
+    @staticmethod
+    def create_new_skeletal_mesh_asset_from_mesh_lods(ms, skeleton, path, options, *a):
+        if path in ASSETS:
+            raise Unknown(f'{path} is there already')
+        for k, m in enumerate(ms):
+            dot = lambda a, b: sum(p * q for p, q in zip(a, b))
+            crooked = sum(abs(dot(n, n) - 1) > .01 for n in m.normals) + (0 if m.along is None else sum(abs(dot(t, t) - 1) > .01 or abs(dot(t, n)) > .30 for t, n in zip(m.along, m.normals)))
+            if len(m.weights) != len(m.points) or crooked > len(m.points) * .001:
+                raise Unknown(f'{path} level {k}: {len(m.points) - len(m.weights)} points without bones, {crooked} crooked ones')
+            if {f[3] for f in m.faces} - set(range(len(options.materials))):
+                raise Unknown(f'{path}: a face without a material')
+        ASSETS[path] = SkeletalMesh(path)
+        ASSETS[path].levels = ms
+        LOG.append(('skinned mesh', path, len(ms)))
+        return ASSETS[path], 'SUCCESS'
+
+
+ASSETS['/Game/Characters/Mannequins/Meshes/SK_Mannequin'] = Thing('Skeleton', '/Game/Characters/Mannequins/Meshes/SK_Mannequin')
 
 
 def report():

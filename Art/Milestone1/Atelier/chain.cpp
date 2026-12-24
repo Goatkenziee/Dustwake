@@ -69,16 +69,16 @@ static void drum(Thing& g) {
     g.add("axle", BRASS, 300, .08f, V(-1.2f, -1.2f, -4.6f), V(1.2f, 1.2f, 4.6f), [](V p) { V q(p.x, p.y, std::fabs(p.z)); float d = Ext(len(p.x, p.y) - .72f, p.z, 4.0f, .1f); return min(d, Screw(V(p.x, p.y, q.z - 4.1f), .55f)); });
 }
 
-// ---- one link: a bent bar, welded on one long side under a copper collar. 5.2 cm from link to link.
+// ---- one link: a bent bar of 4.8 mm, welded on one long side. 3.2 cm from link to link, 2 cm wide: a load chain, not an anchor chain.
 static Model link(int level) {
-    const int N[3] = {20, 12, 8}, S[3] = {9, 6, 4}; const int n = N[level], s = S[level]; const float half = 1.72f, bend = 1.32f, wire = .43f; Model m;
+    const int N[3] = {20, 12, 8}, S[3] = {9, 6, 4}; const int n = N[level], s = S[level]; const float half = 1.08f, bend = .76f, wire = .24f; Model m;
     auto path = [&](float t, V& at, V& out) { float straight = 2 * half, arc = PI * bend, all = 2 * (straight + arc), x = t * all; if (x < straight) { at = V(-half + x, bend, 0); out = V(0, 1, 0); } else if (x < straight + arc) { float a = (x - straight) / bend; out = V(std::sin(a), std::cos(a), 0); at = V(half, 0, 0) + out * bend; } else if (x < 2 * straight + arc) { at = V(half - (x - straight - arc), -bend, 0); out = V(0, -1, 0); } else { float a = (x - 2 * straight - arc) / bend; out = V(-std::sin(a), -std::cos(a), 0); at = V(-half, 0, 0) + out * bend; } };
     auto ring = [&](V at, V out, float r, int slot, float wear) { for (int k = 0; k < s; k++) { float a = 2 * PI * (k + .5f) / s; V d = out * std::cos(a) + V(0, 0, 1) * std::sin(a); Vert v; v.p = at + d * r; v.n = d; float in = sat(-std::cos(a)); v.c[0] = 1 - .55f * in * (std::fabs(at.x) > half ? 1.f : .35f); v.c[1] = .5f + wear * (.35f + .65f * in); m.v.push_back(v); } (void)slot; };
     auto quad = [&](int a, int b, int slot) { for (int k = 0; k < s; k++) { int k2 = (k + 1) % s; m.t.push_back({a + k, b + k, b + k2, slot}); m.t.push_back({a + k, b + k2, a + k2, slot}); } };
     // more stations in the bends than on the straights
     vector<float> T; float straight = 2 * half, arc = PI * bend, all = 2 * (straight + arc); int b = max(3, n / 2 - 1); for (int side = 0; side < 2; side++) { float base = side * (straight + arc); T.push_back(base / all); for (int i = 0; i < b; i++) T.push_back((base + straight + arc * i / b) / all); }
     for (float t : T) { V at, out; path(t, at, out); ring(at, out, wire, STEEL, std::fabs(at.x) > half ? .42f : .12f); } for (size_t i = 0; i < T.size(); i++) quad(int(i) * s, int((i + 1) % T.size()) * s, STEEL);
-    if (level < 2) { int at0 = int(m.v.size()); const float X[4] = {-.72f, -.42f, .42f, .72f}, R[4] = {wire * .98f, wire * 1.42f, wire * 1.42f, wire * .98f}; for (int i = 0; i < 4; i++) ring(V(X[i], bend, 0), V(0, 1, 0), R[i], BRASS, .30f); for (int i = 0; i < 3; i++) quad(at0 + i * s, at0 + (i + 1) * s, BRASS); }
+    if (level < 2) { int at0 = int(m.v.size()); const float X[4] = {-.26f, -.11f, .11f, .26f}, R[4] = {wire * .98f, wire * 1.20f, wire * 1.20f, wire * .98f}; for (int i = 0; i < 4; i++) ring(V(X[i], bend, 0), V(0, 1, 0), R[i], STEEL, .22f); for (int i = 0; i < 3; i++) quad(at0 + i * s, at0 + (i + 1) * s, STEEL); }
     // outward winding, the way the other pieces are wound
     for (auto& t : m.t) { V a = m.v[t[0]].p, b2 = m.v[t[1]].p, c = m.v[t[2]].p, o = m.v[t[0]].n + m.v[t[1]].n + m.v[t[2]].n; if (dot(cross(c - a, b2 - a), o) < 0) std::swap(t[1], t[2]); }
     return m;
@@ -95,7 +95,7 @@ int main() {
     { vector<Model> m(3); for (int l = 0; l < 3; l++) whole(m[l], l, V(0.f), -.03f); made["chain_seat"] = m; }
     for (auto& [n, m] : made) { for (int l = 0; l < 3; l++) m[l].save(O + n + "_" + char('0' + l) + ".mdl"); printf("%-12s %zu / %zu / %zu tris, %zu points\n", n.c_str(), m[0].t.size(), m[1].t.size(), m[2].t.size(), m[0].v.size()); }
     Model A; join(A, made["chain_winch"][0], turn(V(1, 0, 0), V(0, 1, 0), V(0.f))); join(A, made["chain_drum"][0], turn(V(1, 0, 0), V(0, 1, 0), V(DX, DY, 0))); join(A, made["chain_seat"][0], turn(V(1, 0, 0), V(0, 1, 0), V(16.2f, MUZZLE, 0)));
-    Model B; whole(B, 0, V(0.f), .66f); for (int i = 0; i < 9; i++) join(B, made["chain_link"][0], i % 2 ? turn(V(1, 0, 0), V(0, 1, 0), V(-2.3f - 5.2f * i, 0, 0)) : turn(V(1, 0, 0), V(0, 0, 1), V(-2.3f - 5.2f * i, 0, 0)));
+    Model B; whole(B, 0, V(0.f), .66f); for (int i = 0; i < 14; i++) join(B, made["chain_link"][0], i % 2 ? turn(V(1, 0, 0), V(0, 1, 0), V(-1.4f - 3.2f * i, 0, 0)) : turn(V(1, 0, 0), V(0, 0, 1), V(-1.4f - 3.2f * i, 0, 0)));
     // the picture lies on its side: y of the winch is up in it
     auto stand = [](const Model& m, V t) { Model o = m; for (auto& v : o.v) { v.p = V(v.p.x, -v.p.z, v.p.y) + t; v.n = V(v.n.x, -v.n.z, v.n.y); } return o; };
     Model wall = stand(A, V(0.f)); { Model b = stand(B, V(0, 400, 0)); Pose id = turn(V(1, 0, 0), V(0, 1, 0), V(0.f)); join(wall, b, id); }

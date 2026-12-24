@@ -13,7 +13,7 @@ from PIL import Image
 
 Image.MAX_IMAGE_PIXELS = None
 FORGE = pathlib.Path(__file__).resolve().parents[2] / 'Saved' / 'Forge'
-SETS = 'timmy cinder vespers knell wren rush oxide vielle'.split()
+SETS = 'timmy arms cinder vespers knell wren rush oxide vielle'.split()
 
 
 def one(job):
@@ -26,8 +26,9 @@ def one(job):
         Image.open(src / f'{stem}.png').convert('RGB').save(to / f'{stem}.jpg', quality=quality, subsampling=colour, optimize=True)
     e = Image.open(src / 'E.png').convert('RGB')
     e.resize((e.width // 2, e.height // 2), Image.BOX).save(to / 'E.png', optimize=True)
-    for f in [*src.glob('*.fmd'), src / 'info.json']:
-        shutil.copy2(f, to / f.name)
+    for f in [*src.glob('*.fm[ds]'), src / 'info.json']:
+        if f.suffix != '.fmd' or not f.with_suffix('.fms').exists():             # what has bones travels with its bones only
+            shutil.copy2(f, to / f.name)
     return name, sum(f.stat().st_size for f in to.iterdir()) / 1e6
 
 

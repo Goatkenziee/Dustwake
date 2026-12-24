@@ -17,7 +17,7 @@ namespace forge {
 #include "forge_paint.inl"
 #include "forge_kit.inl"
 
-struct Part { string name; Pose joint; vector<Pose> seats; V axis = V(1, 0, 0); float travel = 0, angle = 0; };  // seats: where the game puts it (one pose, or one per copy)
+struct Part { string name; Pose joint; vector<Pose> seats; V axis = V(1, 0, 0); float travel = 0, angle = 0; vector<Pose> shown; };  // seats: where the game puts it (one pose, or one per copy). shown: where the pictures put it, if elsewhere
 struct Piece {
     string name; int part = 0, slot = 0; V lo, hi, cut = V(0, 0, -1); float cell = .03f, err = .0035f, px = 1; bool solid = true, round = false; Fn base, fine; Coat coat; vector<V> spine; V flat;
     Piece& detail(Fn f) { fine = std::move(f); return *this; }                         // what only the bake sees
@@ -58,11 +58,16 @@ inline void flood(vector<uint8_t>& px, const vector<uint8_t>& on, int W) {
 }
 inline uint8_t srgb(float v, float shake = .5f) { v = sat(v); v = v < .0031308f ? v * 12.92f : 1.055f * std::pow(v, 1 / 2.4f) - .055f; return uint8_t(clampf(v * 255 + shake, 0, 255)); }
 
+// Where a point of something soft goes, and what it hangs on: up to four bones.
+struct Bent { V x = V(1, 0, 0), y = V(0, 1, 0), z = V(0, 0, 1), t; int b[4] = {}; float w[4] = {1, 0, 0, 0}; V at(V p) const { return x * p.x + y * p.y + z * p.z + t; } V dir(V p) const { return x * p.x + y * p.y + z * p.z; } };
 struct Maps { int W = 0; vector<uint8_t> bc, n, orm, e; };  // colour (sRGB), normal (green down), occlusion-roughness-metal, heat-glow-mask
 #include "forge_look.inl"
 
 struct Forge {
     string name, out, tmp; int size = 0; double t0 = omp_get_wtime(), limit = 50; vector<string> words; std::deque<Part> parts; std::deque<Piece> pieces; int budget[3] = {70000, 18000, 5000}; vector<V> eyes; float near_eye = 26; vector<string> notes; vector<Shot> shots; function<bool(Room&)> guests;
+    // Gloves and cloth are made in whatever pose suits them. bend: from there to the pose of rest, with the bones; parts in `soft` are written a second time that way
+    // (.fms). stand: from there to the pose of the pictures.
+    function<Bent(int piece, V p)> bend, stand; vector<string> bones; std::map<int, bool> soft;
     Hull lod[3]; float density = 40; float clearance = .11f; bool more = false;
 
     Forge(const string& n, int argc, char** argv) : name(n) {
@@ -130,6 +135,8 @@ struct Forge {
 #pragma omp parallel for schedule(dynamic, 64)
                 for (int i = 0; i < nt; i++) { if (o[i] > 0) continue; int near_ = 0; for (int e = 0; e < 3; e++) { int j = ed.across(q.t[i], e, i); near_ += j >= 0 && o[j] > 0; } if (!near_) continue; if (near_ > 1) { n[i] = .01f; continue; } V a = q.p[q.t[i][0]], b = q.p[q.t[i][1]], c = q.p[q.t[i][2]], N = unit(cross(c - a, b - a)); int hits = 0; for (int r = 0; r < 900 && !hits; r++) { float s = std::sqrt(Hash(i, r, 5)), v = Hash(i, r, 6); V p = a * (1 - s) + b * (s * (1 - v)) + c * (s * v) + N * .004f; float far = 1e6f; hits += tree.hit(p, bowl(N, Hash(i, r, 7), Hash(i, r, 8)), far, nullptr, nullptr, true) < 0; } if (hits) n[i] = .004f; }
                 o.swap(n); }
+            for (int pass = 0; pass < 9; pass++) {  // cloth: a fold goes on for a bit under what hides it, or its edge would be torn
+                vector<float> n = o; for (int i = 0; i < nt; i++) if (o[i] <= 0 && pieces[q.piece[i]].made) for (int e = 0; e < 3; e++) { int j = ed.across(q.t[i], e, i); if (j >= 0 && o[j] > 0) n[i] = .002f; } o.swap(n); }
             Sets isle(nt); vector<float> land(nt); for (int i = 0; i < nt; i++) for (int e = 0; e < 3; e++) { int j = ed.across(q.t[i], e, i); if (j > i && o[i] > 0 && o[j] > 0 && q.chart[j] == q.chart[i]) isle.join(i, j); } for (int i = 0; i < nt; i++) land[isle.root(i)] += .5f * len(cross(q.p[q.t[i][2]] - q.p[q.t[i][0]], q.p[q.t[i][1]] - q.p[q.t[i][0]])) * ramp(0, .05f, o[i]); for (int i = 0; i < nt; i++) if (land[isle.root(i)] < .0012f) o[i] = 0;
             Hull k = q; k.t.clear(); k.tn.clear(); k.tu.clear(); k.piece.clear(); k.chart.clear(); for (int i = 0; i < nt; i++) { if (o[i] <= 0) { unseen++; continue; } k.t.push_back(q.t[i]); k.tn.push_back(q.tn[i]); k.tu.push_back(q.tu[i]); k.piece.push_back(q.piece[i]); k.chart.push_back(q.chart[i]); open.push_back(o[i]); } h.add(k); q = Hull();
         }
@@ -156,6 +163,16 @@ struct Forge {
             for (size_t i = 0; i < h.t.size(); i++) { const Piece& a = pieces[h.piece[i]]; if (a.part != p) continue; slots = max(slots, a.slot + 1); array<int, 4> q; q[3] = a.slot;
                 for (int k = 0; k < 3; k++) { const Q4& T = h.tan[i][k]; array<int, 6> key = {h.t[i][k], h.tn[i][k], h.tu[i][k], int(std::lround(T[0] * 512)) * 4096 + int(std::lround(T[1] * 512)), int(std::lround(T[2] * 512)), T[3] > 0}; auto it = id.emplace(key, int(v.size())); if (it.second) { V P = J.in(h.p[h.t[i][k]]), N = h.n[h.tn[i][k]], n(dot(J.m[0], N), dot(J.m[1], N), dot(J.m[2], N)), g(T[0], T[1], T[2]), w(dot(J.m[0], g), dot(J.m[1], g), dot(J.m[2], g)); UV u = h.uv[h.tu[i][k]]; v.push_back({P.x, P.y, P.z, n.x, n.y, n.z, w.x, w.y, w.z, T[3], u[0], u[1], 1, float(a.slot), (h.piece[i] + .5f) / 256, 1}); } q[k] = it.first->second; } t.push_back(q); }
             string path = out + "/" + parts[p].name + "_" + std::to_string(l) + ".fmd"; FILE* f = fopen(path.c_str(), "wb"); int head[4] = {0x32544C46, int(v.size()), int(t.size()), slots}; fwrite(head, 4, 4, f); fwrite(v.data(), 64, v.size(), f); fwrite(t.data(), 16, t.size(), f); fclose(f); if (!l) printf("  %-10s %6d vertices %6d triangles\n", parts[p].name.c_str(), head[1], head[2]);
+        }
+    }
+    // A mesh for a skeleton: the vertex of the stiff one, then four bones and their shares; in front the names of all bones.
+    void export_soft() const {
+        for (int p = 0; p < int(parts.size()); p++) if (soft.count(p)) for (int l = 0; l < 3; l++) {
+            const Hull& h = lod[l]; std::map<array<int, 6>, int> id; vector<array<float, 24>> v; vector<array<int, 4>> t; int slots = 1; vector<std::pair<bool, Bent>> of(h.p.size());
+            for (size_t i = 0; i < h.t.size(); i++) if (pieces[h.piece[i]].part == p) for (int k : h.t[i]) if (!of[k].first) of[k] = {true, bend(h.piece[i], h.p[k])};
+            for (size_t i = 0; i < h.t.size(); i++) { const Piece& a = pieces[h.piece[i]]; if (a.part != p) continue; slots = max(slots, a.slot + 1); array<int, 4> q; q[3] = a.slot;
+                for (int k = 0; k < 3; k++) { const Q4& T = h.tan[i][k]; array<int, 6> key = {h.t[i][k], h.tn[i][k], h.tu[i][k], int(std::lround(T[0] * 512)) * 4096 + int(std::lround(T[1] * 512)), int(std::lround(T[2] * 512)), T[3] > 0}; auto it = id.emplace(key, int(v.size())); if (it.second) { const Bent& B = of[h.t[i][k]].second; V P = B.at(h.p[h.t[i][k]]), n = unit(B.dir(h.n[h.tn[i][k]])), g = B.dir(V(T[0], T[1], T[2])); g = unit(g - n * dot(g, n)); UV u = h.uv[h.tu[i][k]]; v.push_back({P.x, P.y, P.z, n.x, n.y, n.z, g.x, g.y, g.z, T[3], u[0], u[1], 1, float(a.slot), (h.piece[i] + .5f) / 256, 1, float(B.b[0]), float(B.b[1]), float(B.b[2]), float(B.b[3]), B.w[0], B.w[1], B.w[2], B.w[3]}); } q[k] = it.first->second; } t.push_back(q); }
+            string path = out + "/" + parts[p].name + "_" + std::to_string(l) + ".fms"; FILE* f = fopen(path.c_str(), "wb"); int head[5] = {0x33544C46, int(v.size()), int(t.size()), slots, int(bones.size())}; fwrite(head, 4, 5, f); for (auto& n : bones) { char c[32] = {}; strncpy(c, n.c_str(), 31); fwrite(c, 1, 32, f); } fwrite(v.data(), 96, v.size(), f); fwrite(t.data(), 16, t.size(), f); fclose(f); if (!l) printf("  %-10s %6d vertices %6d triangles on %d bones\n", parts[p].name.c_str(), head[1], head[2], head[4]);
         }
     }
     void info() const {
@@ -227,7 +244,7 @@ struct Forge {
 
     int run() {
         bool all = !said("mesh") && !said("bake") && !said("paint") && !said("look"); if (!shape()) return 3; if (!join()) return 1; info();
-        if (all || said("mesh")) export_meshes();
+        if (all || said("mesh")) { export_meshes(); if (bend) export_soft(); }
         if (all || said("bake")) if (!bake()) return more ? 3 : 1;
         if (all || said("paint")) { if (!paint()) return 1; save_maps(); }
         if (all || said("look")) { Room room; room.wire = said("wire"); room.clay = said("clay") || room.wire; if (!room.clay && !load_maps()) { printf("paint first\n"); return 1; } if (guests) guests(room); if (value("level").size()) room.level = atoi(value("level").c_str()); if (value("rays").size()) for (auto& s : shots) s.rays = atoi(value("rays").c_str()); room.flame = flame; room.build(*this); string which = value("shot"); for (auto& s : shots) if (which.empty() || ("," + which + ",").find("," + s.name + ",") != string::npos) { if (clock() > limit * 3) { printf("out of time before %s\n", s.name.c_str()); break; } room.shoot(s, out + "/look/" + s.name + ".png"); printf("  %s (%.1fs)\n", s.name.c_str(), clock()); } }
@@ -235,6 +252,12 @@ struct Forge {
     }
 };
 template <class F> void Room::build(const F& f) {
-    vector<Actor> a; for (size_t p = 0; p < f.parts.size(); p++) for (auto& s : f.parts[p].seats) a.push_back({int(p), f.parts[p].joint, s}); fill(f.lod[level], [&](int face) { return f.pieces[f.lod[level].piece[face]].part; }, [&](int face) { return f.pieces[f.lod[level].piece[face]].slot; }, a, f.maps);
+    vector<Actor> a; for (size_t p = 0; p < f.parts.size(); p++) for (auto& s : f.parts[p].shown.size() ? f.parts[p].shown : f.parts[p].seats) a.push_back({int(p), f.parts[p].joint, s});
+    if (f.stand) {                                                                                      // soft things are carried into the pose of the picture first
+        Hull h = f.lod[level]; const Hull& o = f.lod[level]; vector<uint8_t> dp(h.p.size()), dn(h.n.size()); vector<Bent> of(h.p.size());
+        for (size_t i = 0; i < h.t.size(); i++) { if (!f.soft.count(f.pieces[h.piece[i]].part)) continue; for (int k = 0; k < 3; k++) { int v = h.t[i][k], n = h.tn[i][k]; if (!dp[v]) { dp[v] = 1; of[v] = f.stand(h.piece[i], o.p[v]); h.p[v] = of[v].at(o.p[v]); } if (!dn[n]) { dn[n] = 1; h.n[n] = unit(of[v].dir(o.n[n])); } Q4& T = h.tan[i][k]; V g = unit(of[v].dir(V(T[0], T[1], T[2]))); T[0] = g.x; T[1] = g.y; T[2] = g.z; } }
+        fill(h, [&](int face) { return f.pieces[h.piece[face]].part; }, [&](int face) { return f.pieces[h.piece[face]].slot; }, a, f.maps); return;
+    }
+    fill(f.lod[level], [&](int face) { return f.pieces[f.lod[level].piece[face]].part; }, [&](int face) { return f.pieces[f.lod[level].piece[face]].slot; }, a, f.maps);
 }
 }

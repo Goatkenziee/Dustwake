@@ -18,7 +18,7 @@ FVector Path(const FVector& A,const FVector& B,double T,uint8 Kind); // where th
 struct FChainRig {
     enum EAct:uint8{Rest,Fly,Grip,Back};
     static constexpr int32 Knots=28;                                // of the rope behind the picture
-    static constexpr double Pitch=5.2;                              // from link to link
+    static constexpr double Pitch=3.2;                              // from link to link
     explicit FChainRig(ARunner* R);
     void Tick(ARunner* R,float D);
     EAct Act=Rest;

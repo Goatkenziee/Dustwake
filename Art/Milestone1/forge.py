@@ -20,7 +20,8 @@ import unreal as u
 BASE = Path(u.Paths.convert_relative_path_to_full(u.Paths.project_dir())).resolve()
 exec((BASE / 'Art' / 'Milestone1' / 'materials.py').read_text('utf-8').split('def main')[0])
 ROOT, FORGE = '/Game/World/Forge', BASE / 'Saved' / 'Forge'
-SETS = os.environ.get('SETS', 'timmy cinder vespers knell wren rush oxide vielle').split()
+SETS = os.environ.get('SETS', 'timmy arms cinder vespers knell wren rush oxide vielle').split()
+SKELETON = '/Game/Characters/Mannequins/Meshes/SK_Mannequin'
 FRESH = os.environ.get('FRESH') == '1'
 PICTURES = {'C': ('BC', 'colour'), 'N': ('N', 'normal'), 'S': ('ORM', 'pack'), 'E': ('E', 'pack')}
 LIT = u.TranslucencyLightingMode
@@ -136,6 +137,96 @@ def full(path):
         return struct.unpack('<4i', f.read(16))[2] > 0
 
 
+def soft(path):
+    """A mesh with bones. 24 numbers a point: place, normal, tangent and its sign, picture, four spare, four bones, their shares."""
+    raw = path.read_bytes()
+    magic, nv, nt, _, nb = struct.unpack_from('<5i', raw, 0)
+    if magic != 0x33544C46:
+        raise RuntimeError(f'{path} is no soft mesh')
+    bones, o = [raw[20 + 32 * i:52 + 32 * i].split(b'\0')[0].decode() for i in range(nb)], 20 + 32 * nb
+    v, t = array.array('f'), array.array('i')
+    v.frombytes(raw[o:o + nv * 96])
+    t.frombytes(raw[o + nv * 96:o + nv * 96 + nt * 16])
+    return v, t, bones
+
+
+def axes(t):
+    """Place and axes of a bone, the way the workshop writes them down."""
+    p, (x, y, z, w) = t.translation, (t.rotation.x, t.rotation.y, t.rotation.z, t.rotation.w)
+    return [p.x, p.y, p.z, 1 - 2 * (y * y + z * z), 2 * (x * y + w * z), 2 * (x * z - w * y), 2 * (x * y - w * z), 1 - 2 * (x * x + z * z), 2 * (y * z + w * x),
+            2 * (x * z + w * y), 2 * (y * z - w * x), 1 - 2 * (x * x + y * y)]
+
+
+def fit(v, bones, mine, real):
+    """The workshop sews on a body of its own. Every point goes with its bones to where this skeleton has them. Returns the farthest a joint had to move."""
+    move, far = [], (0., '')
+    used = {int(v[24 * i + 16 + k]) for i in range(len(v) // 24) for k in range(4) if v[24 * i + 20 + k] > .002}
+    for i, b in enumerate(bones):
+        if i not in used:
+            move.append(None)
+            continue
+        a, c = mine[b], real[b]
+        m = [[sum(c[3 + 3 * k + r] * a[3 + 3 * k + q] for k in range(3)) for q in range(3)] for r in range(3)]
+        move.append((m, [c[r] - sum(m[r][q] * a[q] for q in range(3)) for r in range(3)]))
+        far = max(far, (math.dist(a[:3], c[:3]), b))
+    for i in range(0, len(v), 24):
+        s = [(move[int(v[i + 16 + k])], v[i + 20 + k]) for k in range(4) if v[i + 20 + k] > .002]
+        n = sum(w for _, w in s)
+        m = [[sum(q[0][r][c] * w for q, w in s) / n for c in range(3)] for r in range(3)]
+        for at, turn in ((0, False), (3, True), (6, True)):
+            x, y, z = v[i + at:i + at + 3]
+            o = [m[r][0] * x + m[r][1] * y + m[r][2] * z + (0 if turn else sum(q[1][r] * w for q, w in s) / n) for r in range(3)]
+            long = math.sqrt(sum(c * c for c in o)) or 1. if turn else 1.
+            v[i + at], v[i + at + 1], v[i + at + 2] = o[0] / long, o[1] / long, o[2] / long
+    return far
+
+
+def limbs(path, files, skin, rest):
+    """Gloves and sleeves: one skeletal mesh with levels, on the skeleton everybody in this game has."""
+    W, E, L = u.GeometryScript_BoneWeights, u.GeometryScript_MeshEdits, u.GeometryScript_List
+    sk = load(SKELETON)
+    if not sk:
+        raise RuntimeError('no skeleton, run setup.ps1 first')
+    if A.does_asset_exist(path):
+        A.delete_asset(path)
+    ms, exact, far = [], True, (0., '')
+    for f in files:
+        v, t, bones = soft(f)
+        m = u.new_object(u.DynamicMesh)
+        W.copy_bones_from_skeleton(sk, m)
+        info = next(x for x in W.get_all_bones_info(m) if not isinstance(x, u.DynamicMesh))
+        at, real = {str(x.name): x.index for x in info}, {str(x.name): axes(x.world_transform) for x in info}
+        far = fit(v, bones, rest, real)
+        n = range(0, len(v), 24)
+        b = u.GeometryScriptSimpleMeshBuffers()
+        put(b, vertices=[u.Vector(*v[i:i + 3]) for i in n], normals=[u.Vector(*v[i + 3:i + 6]) for i in n], uv0=[u.Vector2D(*v[i + 10:i + 12]) for i in n],
+            triangles=[u.IntVector(*t[i:i + 3]) for i in range(0, len(t), 4)])
+        E.append_buffers_to_mesh(m, b, 0)
+        try:
+            along = [v[i + 6:i + 9] for i in n]
+            over = [[v[i + 9] * c for c in (v[i + 4] * v[i + 8] - v[i + 5] * v[i + 7], v[i + 5] * v[i + 6] - v[i + 3] * v[i + 8], v[i + 3] * v[i + 7] - v[i + 4] * v[i + 6])] for i in n]
+            u.GeometryScript_Normals.set_mesh_per_vertex_tangents(m, L.convert_array_to_vector_list([u.Vector(*q) for q in along]), L.convert_array_to_vector_list([u.Vector(*q) for q in over]))
+        except Exception as e:
+            exact = False
+            print('WORLD note, the engine works out the tangents itself:', str(e)[:120])
+        W.mesh_create_bone_weights(m, True)
+        for k, i in enumerate(n):
+            w = []
+            for q in range(4):
+                if v[i + 20 + q] > .002:
+                    w.append(put(u.GeometryScriptBoneWeight(), bone_index=at[bones[int(v[i + 16 + q])]], weight=v[i + 20 + q]))
+            W.set_vertex_bone_weights(m, k, w)
+        ms.append(m)
+    o = u.GeometryScriptCreateNewSkeletalMeshAssetOptions()
+    put(o, enable_recompute_normals=False, enable_recompute_tangents=not exact, materials={'Set': skin})
+    r = u.GeometryScript_NewAssetUtils.create_new_skeletal_mesh_asset_from_mesh_lods(ms, sk, path, o)
+    mesh = next((x for x in (r if isinstance(r, tuple) else (r,)) if isinstance(x, u.SkeletalMesh)), None)
+    if not mesh:
+        raise RuntimeError(f'{path} could not be built')
+    A.save_loaded_asset(mesh, False)
+    print(f'WORLD limbs {path.split("/")[-1]}: {len(ms)} levels, farthest joint moved {far[0]:.1f} cm ({far[1]})')
+
+
 def forge(name):
     t0, folder, title = time.time(), FORGE / name, name.capitalize()
     info = json.loads((folder / 'info.json').read_text('utf-8'))
@@ -146,6 +237,16 @@ def forge(name):
              variant(f'MI_ForgeGlass_{title}', clear, {'Light': p['E']}, {'Core': flame})]
     big, count, kept = name == 'vielle', 0, 0
     for part in info['parts']:
+        bent = [f for f in (folder / f'{part}_{k}.fms' for k in range(3)) if f.exists()]
+        if bent:
+            path = f'{ROOT}/SK_{title}_{part.capitalize()}'
+            if newer(bent, path):
+                limbs(path, bent, skins[0], info['rest'])
+                made(bent, path)
+                count += 1
+            else:
+                kept += 1
+            continue
         files = [f for f in (folder / f'{part}_{k}.fmd' for k in range(3)) if f.exists() and full(f)]
         if not files:
             continue

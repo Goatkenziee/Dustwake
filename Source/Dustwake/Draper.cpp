@@ -24,6 +24,9 @@ void ARunner::OutfitColors(){
         Crew::Tint(Skin,TEXT("Canvas"),D.Coat);Crew::Tint(Skin,TEXT("Paint"),D.Cap);
         Crew::Tint(Skin,TEXT("Web"),D.Web);Crew::Tint(Skin,TEXT("Trouser"),D.Leg);
     }
+    // The forged sleeves are painted as waxed olive canvas. The other coats are dyes on it.
+    static const FLinearColor Cloth[]={{1,1,1},{1.15f,1.22f,1.52f},{1.36f,.84f,.76f},{.44f,.48f,.66f},{2.15f,1.95f,1.90f},{.42f,.54f,.98f}};
+    if(Arms&&Arms->GetSkinnedAsset()&&Arms->GetSkinnedAsset()->GetName()==TEXT("SK_Arms_Skin"))if(auto* M=Forged::Skin(Arms))M->SetVectorParameterValue(TEXT("Dye"),Cloth[FMath::Clamp(SuitColor,0,5)]);
 }
 // The pack says how the courier is doing: the jars fill with every mind carried, the tail lamps redden with wounds.
 void ARunner::SuitLights(){
@@ -69,7 +72,8 @@ void ARunner::BuildGuns(){
     }
     Arms=NewObject<UPoseableMeshComponent>(this);
     Arms->SetupAttachment(RootComponent);
-    Arms->SetSkinnedAssetAndUpdate(Crew::Body(TEXT("Sleeves")));
+    USkeletalMesh* Own=Forged::Body(TEXT("Arms"),TEXT("Skin"));
+    Arms->SetSkinnedAssetAndUpdate(Own?Own:Crew::Body(TEXT("Sleeves")));
     Arms->SetCollisionEnabled(ECollisionEnabled::NoCollision);Arms->SetGenerateOverlapEvents(false);
     Arms->SetFirstPersonPrimitiveType(EFirstPersonPrimitiveType::FirstPerson);
     Arms->SetCastShadow(false);Arms->SetForcedLOD(1);Arms->SetBoundsScale(3.f);
