@@ -1,4 +1,4 @@
-// Seven guns and the Choir's rifle. Each shot is a real one, whole: crack, boom and the half second of torn air behind them, brought up to where an ear
+// Ten guns and the Choir's rifle. Each shot is a real one, whole: crack, boom and the half second of torn air behind them, brought up to where an ear
 // beside the gun has it (roar.h). A second, slower real shot carries the weight, the crack of a fast rifle sits on the front. Nothing in here rings or hums:
 // a tone behind a bang turns it into a drum. The place it is fired in is computed from the plan of the map (rooms.h).
 //   How it is judged: a trained sound recogniser has to call it gunfire, alone and out of the game's own mix (Art/Milestone1/Sound/judge.py).
@@ -28,6 +28,9 @@ const Load Wren   {"Wren",   1.10, .62,{ 0,   1,   1, 0, 0}, .34,.74, .20, 2.6, 
 const Load Rush   {"Rush",   1.03, .66,{ 1,   1.5, 1, 1, 0}, .46,.70, .30, 2.8, .24};
 const Load Timmy  {"Timmy",   .95, .74,{ 3,   3,   0,-1,-1}, .62,.60, .20, 3.0, .30};
 const Load Oxide  {"Oxide",   .92,1.05,{ 3,   1,   0, 2, 2}, .70,.55, .42, 3.0, .45};
+const Load Shrike {"Shrike", 1.12, .56,{ .5,  1.5, 1, 1, 0}, .40,.72, .26, 2.8, .22};
+const Load Tocsin {"Tocsin",  .93,1.00,{ 3,   2,   0, 1, 0}, .72,.58, .40, 3.0, .42};
+const Load Litany {"Litany",  .98,1.00,{ 2.5, 2.5, 0, 0, 0}, .62,.60, .30, 3.0, .46};
 const Load Reed   {"Reed",    .97, .86,{ 0,   1,   1,-2,-4}, .45,.66, .18, 2.8, .34};
 const Course Fall{{{0,0},{40,-2},{150,-10},{300,-22},{600,-44},{1500,-72}},{{0,0},{60,-3},{200,-10},{500,-24},{900,-42},{1500,-72}},{{0,0},{40,-6},{200,-14},{500,-28},{900,-46},{1500,-72}},
     {{0,0},{20,-8},{150,-18},{400,-32},{800,-54},{1500,-80}},{{0,0},{10,-8},{100,-22},{300,-40},{600,-64},{1500,-84}}};
@@ -95,6 +98,16 @@ void guns(Bank& B){
         for(int k=0;k<4;k++){Buf A=arcs(C,1.2,[&](double T){return 18+320*W(T);},.6,2.2,.02);shape(A,W);O.add(level(through(A,{Bq::hp(1300)}),1),0,.34,(k-1.5)*.4);}Buf H=hum(C,1.2,2.8,.6);shape(H,W);O.add(level(through(H,{Bq::hp(260),Bq::lp(2400)}),1),0,.09);Buf S=hiss(C,1.2);Svf F;double F0=C.u(2500,3100);for(int i=0;i<int(S.size());i++){double T=i/SR;if(!(i&15))F.set(F0*std::pow(.45,T/.8),9);F.step(S[i]);S[i]=float(F.Band*W(T));}O.add(level(S,1),0,.16);return O;});
     B.set("GreenHit",4,-5,-3.5,[](Rng& C,int){Ste O(1.15);Buf A(N(.9));discharge(C,A,.0055,1);double T=.0055;for(int k=0;k<4+C.pick(4);k++){T+=.01+C.g()*.0006;discharge(C,A,T,C.u(.2,.6)*std::pow(.75,k));}Buf L=through(A,{Bq::lp(1100)});warm(A,3);O.add(level(A,1),0,.85);O.add(level(L,1),0,.60);O.add(level(thump(C,92,1.1,.022,.0008,.6),1),.005,.55); // copper splashes, burns through what it hit, and drips
         Ste Z=fizz(C,1.1,[](double t){return hump(t-.005,.002,.10)+.10*hump(t-.05,.05,.3);},2300,10000,.6);O.add(level(Z,1),0,.40);Buf G=grit(C,.5,[](double t){return 900*std::exp(-t/.06);},1.8,.00004,.0002);O.add(level(plate(C,Copper,24,14,1.2,.04,-.1,14,16000).ring(G,.5),1),.006,.20,.15);O.add(level(drops(C,1,26,1700,.05,.16,.5),1),0,.16);Buf R=arcs(C,1,[](double t){return 20+260*std::exp(-t/.14);},.7,2.2,.02);O.add(level(through(R,{Bq::hp(1100)}),1),.02,.20,-.2);return O;});
+    // SHRIKE. A sewing machine that has learned another trade: small quick reports, and the needle bar goes up and down between them.
+    family(B,Shrike,.72,-14,[](Rng& C,Ste& O,int i){steel(C,O,"Stitch/Real",i,.006,.10,.95,1.1);steel(C,O,"BoltBack/Real",i+1,.010,.05,1.2,1.36);steel(C,O,"Stitch/Real",i+3,.030,.08,1.1,1.25);});
+    // Its hand wheel runs on after the burst: the works, without a shot.
+    B.loud("ShrikeRun",3,-9,-24,[](Rng& C,int i){Ste O(1.5);double T=.01,Gap=.050;for(int k=0;T<1.25;k++){steel(C,O,"Stitch/Real",i+k,T,.9*std::exp(-T/.55)*C.u(.8,1.1),.92,1.12);T+=Gap;Gap*=1.055;}O.draw([](double t){return 1-ease(t,1.0,1.45);});return O;});
+    // TOCSIN. A heavy round, and under it the escapement of a tower clock falling on by two teeth.
+    family(B,Tocsin,1.5,-12.2,[](Rng& C,Ste& O,int i){steel(C,O,"BoltBack/Real",i,.024,.10,.78,.88);steel(C,O,"Clockwork/Real",i,.050,.17,.74,.9);steel(C,O,"BoltHome/Real",i,.082,.09,.78,.88);});
+    B.loud("TocsinTrain",4,-7,-22,[](Rng& C,int i){Ste O(.42);steel(C,O,"Clockwork/Real",i,.004,1,.72,.86);steel(C,O,"Clockwork/Real",i+2,.052,.55,.85,1);return O;});
+    // LITANY. Twelve gauge again, shorter and harder than the VESPERS. The drum that turns on is a sound of its own, because it comes after the shot.
+    family(B,Litany,1.45,-11.8,nullptr);
+    B.loud("LitanyDrum",4,-6,-20,[](Rng& C,int i){Ste O(.46);steel(C,O,"BoltBack/Real",i,.004,.55,.72,.82);steel(C,O,"Clockwork/Real",i,.036,.60,.62,.74);steel(C,O,"Ratchet/Real",i,.05,.50,.9,1.05);steel(C,O,"BoltHome/Real",i,.128,.95,.70,.80);return O;});
     // REED. The Choir's rifle: an old long gun with a tired barrel, duller than ours.
     family(B,Reed,1.25,-13,[](Rng& C,Ste& O,int i){steel(C,O,"BoltBack/Real",i+3,.020,.09,.8,.9);});
     // Fights that are not yours. A player should be able to tell the gun, the number of rounds and roughly the way.

@@ -25,6 +25,13 @@ SHELF = [
     ('Chain/Rattle', BF, ['bfh1_metal_falling_0[1245].ogg'], 'one', 1.2),
     ('Chain/Rock', 'breaking-rock', ['rock_break_0.ogg'], 'one', .5),
     ('Chain/Rock', BF, ['bfh1_rock_breaking_0[123].ogg', 'bfh1_breaking_02.ogg'], 'one', .8),
+    # three guns that were machines before: the needle bar of a sewing machine, the escapement of a tower clock, the ratchet under a drum
+    ('Stitch/Real', 'typewriter-sounds', ['typewriter*.wav'], 'events', .085, 240),
+    ('Clockwork/Real', 'ticking-clock', ['ticking clock - tick*.wav'], 'one', .15),
+    ('Clockwork/Real', 'chain-winch-sounds', ['winch - Marker #7.wav'], [(.180, .285), (.580, .740), (1.100, 1.260)], 0),
+    ('Ratchet/Real', 'chain-winch-sounds', ['winch - Marker #5.wav'], [(.360, .560), (.625, .840)], 0, 120),
+    ('Ratchet/Real', 'chain-winch-sounds', ['winch - Marker #6.wav'], [(.605, .800), (.785, .990)], 0, 120),
+    ('Ratchet/Real', 'clock-wind-sounds', ['multiwind2.wav'], [(.190, .420), (.480, .700)], 0, 120),
     # what the hands do, one gesture per file, cut by eye in the spectrogram
     ('MagOut/Real', 'gun-reload-sounds', ['assaultriflereload1_0.wav'], [(.105, .40)], 0, 260),
     ('MagOut/Real', 'gun-reload-sounds', ['gunreload1.wav'], [(.03, .34), (.64, .84)], 0, 260),

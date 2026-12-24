@@ -8220,6 +8220,198 @@
      "source": "https://opengameart.org/sites/default/files/book_flips_-_starninjas.zip \u2192 book_flip.9.ogg"
     }
    ]
+  },
+  "typewriter-sounds": {
+   "repo": "opengameart-sound-effect-3",
+   "license": "CC0-1.0",
+   "page": "https://opengameart.org/content/typewriter-sounds",
+   "files": [
+    {
+     "path": "typewriter-sounds/typewriter1.wav",
+     "bytes": 29106,
+     "sha256": "f860766aa7922afbf1523ea1a41504c64f3f6362fa03a60b6497c75c1d0d0344",
+     "source": "https://opengameart.org/sites/default/files/typewriter1.wav"
+    },
+    {
+     "path": "typewriter-sounds/typewriter2.wav",
+     "bytes": 58168,
+     "sha256": "b40c17fe45c9e3a6ad8a617f7831da5ccb3c8baab1fa0eb368f8ba3ade52c8a4",
+     "source": "https://opengameart.org/sites/default/files/typewriter2.wav"
+    },
+    {
+     "path": "typewriter-sounds/typewriter3.wav",
+     "bytes": 50228,
+     "sha256": "c9bb2c6245bdd60b996fe39f2fb74c810309ee03bbe2d8ae1ee6715888df9c69",
+     "source": "https://opengameart.org/sites/default/files/typewriter3.wav"
+    },
+    {
+     "path": "typewriter-sounds/typewriter4.wav",
+     "bytes": 47584,
+     "sha256": "28d4c07732fbd6f324f257c27a92d8a3c14ea5c26517972295b288bb75d5a2c3",
+     "source": "https://opengameart.org/sites/default/files/typewriter4.wav"
+    },
+    {
+     "path": "typewriter-sounds/typewriter5.wav",
+     "bytes": 60816,
+     "sha256": "f52a889a483985d40ca31ed97ddd86227a776650f4666f5899c86dfec6de2edf",
+     "source": "https://opengameart.org/sites/default/files/typewriter5.wav"
+    },
+    {
+     "path": "typewriter-sounds/typewriter6.wav",
+     "bytes": 27828,
+     "sha256": "825b668508448212edbf8ddcff2801b0a6251528aaccdf8ab85427023cf0797f",
+     "source": "https://opengameart.org/sites/default/files/typewriter6.wav"
+    },
+    {
+     "path": "typewriter-sounds/typewriter7.wav",
+     "bytes": 24476,
+     "sha256": "113210a80c394cb3ad0d8b7d773ff752b81cb42bb193efb4d11eb8379f736144",
+     "source": "https://opengameart.org/sites/default/files/typewriter7.wav"
+    },
+    {
+     "path": "typewriter-sounds/typewriter8.wav",
+     "bytes": 41148,
+     "sha256": "c29966383e602df84db68577758e34f830deb01aff6a208579ee943511217118",
+     "source": "https://opengameart.org/sites/default/files/typewriter8.wav"
+    }
+   ]
+  },
+  "ticking-clock": {
+   "repo": "opengameart-sound-effect-12",
+   "license": "CC0-1.0",
+   "page": "https://opengameart.org/content/ticking-clock",
+   "files": [
+    {
+     "path": "ticking-clock/ticking_clock.wav",
+     "bytes": 2822588,
+     "sha256": "dc4dc1bf2c4bbeee5fd0841a87610ed19d851a92abc973ce0f5ff3caec40d537",
+     "source": "https://opengameart.org/sites/default/files/ticking_clock.wav"
+    },
+    {
+     "path": "ticking-clock/ticks/ticking clock - tick1.wav",
+     "bytes": 59154,
+     "sha256": "b597797e43c9acc583c643b66153db1b9e9abf6fea7c536cb7613654a25bfa18",
+     "source": "https://opengameart.org/sites/default/files/ticks.zip \u2192 ticking clock - tick1.wav"
+    },
+    {
+     "path": "ticking-clock/ticks/ticking clock - tick2.wav",
+     "bytes": 63074,
+     "sha256": "d6f9002cbf5e94060bdca749243bfec53e9402710b47d70c0773a30722a0970a",
+     "source": "https://opengameart.org/sites/default/files/ticks.zip \u2192 ticking clock - tick2.wav"
+    },
+    {
+     "path": "ticking-clock/ticks/ticking clock - tick3.wav",
+     "bytes": 66994,
+     "sha256": "7e03ee2529ab6df50ab742267417cbf5ab76da419522593189fe944d6cd9fb04",
+     "source": "https://opengameart.org/sites/default/files/ticks.zip \u2192 ticking clock - tick3.wav"
+    },
+    {
+     "path": "ticking-clock/ticks/ticking clock - tick4.wav",
+     "bytes": 63074,
+     "sha256": "183aaed08a3836e34e4e9acce926f64055b0380899e8c8cc3b4951a6e95dd215",
+     "source": "https://opengameart.org/sites/default/files/ticks.zip \u2192 ticking clock - tick4.wav"
+    }
+   ]
+  },
+  "ticking-clock-0": {
+   "repo": "opengameart-sound-effect-12",
+   "license": "CC0-1.0",
+   "page": "https://opengameart.org/content/ticking-clock-0",
+   "files": [
+    {
+     "path": "ticking-clock-0/ticking_clock/LICENSE.txt",
+     "bytes": 7048,
+     "sha256": "a2010f343487d3f7618affe54f789f5487602331c0a8d03f49e9a7c547cf0499",
+     "source": "https://opengameart.org/sites/default/files/ticking_clock.zip \u2192 LICENSE.txt"
+    },
+    {
+     "path": "ticking-clock-0/ticking_clock/clock-1.ogg",
+     "bytes": 10872,
+     "sha256": "d8d303624616ab9be2e47d6612fd1f5322425be626d2b4ac62482634f0e5ed13",
+     "source": "https://opengameart.org/sites/default/files/ticking_clock.zip \u2192 clock-1.ogg"
+    },
+    {
+     "path": "ticking-clock-0/ticking_clock/clock-1.wav",
+     "bytes": 322620,
+     "sha256": "9b2828190f51cfc94d93101ecba93b80659fcaa93f75dfd056c156e34347a7de",
+     "source": "https://opengameart.org/sites/default/files/ticking_clock.zip \u2192 clock-1.wav"
+    }
+   ]
+  },
+  "clock-tick-0": {
+   "repo": "opengameart-sound-effect-11",
+   "license": "CC0-1.0",
+   "page": "https://opengameart.org/content/clock-tick-0",
+   "files": [
+    {
+     "path": "clock-tick-0/Timetick.ogg",
+     "bytes": 7049,
+     "sha256": "fcceab5059d16196618e00ddc320bab85880efb11045e98ef33c01f90740e3db",
+     "source": "https://opengameart.org/sites/default/files/Timetick.ogg"
+    }
+   ]
+  },
+  "rotating-bicycle-bell": {
+   "repo": "opengameart-sound-effect-11",
+   "license": "CC0-1.0",
+   "page": "https://opengameart.org/content/rotating-bicycle-bell",
+   "files": [
+    {
+     "path": "rotating-bicycle-bell/bicycle-1.wav",
+     "bytes": 64602,
+     "sha256": "b153454003b7bd494cf486d1129cd66d6bdbee5e572ead34f8680a3df43142a0",
+     "source": "https://opengameart.org/sites/default/files/bicycle-1.wav"
+    }
+   ]
+  },
+  "bicycle-sounds": {
+   "repo": "opengameart-sound-effect-11",
+   "license": "CC0-1.0",
+   "page": "https://opengameart.org/content/bicycle-sounds",
+   "files": [
+    {
+     "path": "bicycle-sounds/bicycle_sounds/LICENSE.txt",
+     "bytes": 7048,
+     "sha256": "a2010f343487d3f7618affe54f789f5487602331c0a8d03f49e9a7c547cf0499",
+     "source": "https://opengameart.org/sites/default/files/bicycle_sounds.zip \u2192 LICENSE.txt"
+    },
+    {
+     "path": "bicycle-sounds/bicycle_sounds/bicycle_horn-1.ogg",
+     "bytes": 12411,
+     "sha256": "18ea2c8ffd23deffbfad28eb397424f8555e6f68ce00b1f9fc4b1a556024fc7a",
+     "source": "https://opengameart.org/sites/default/files/bicycle_sounds.zip \u2192 bicycle_horn-1.ogg"
+    },
+    {
+     "path": "bicycle-sounds/bicycle_sounds/bicycle_horn-1.wav",
+     "bytes": 62404,
+     "sha256": "14f39499ae93be9cc88d7db8e22297108599c902b03a1417fb8ca93e47bbdb1f",
+     "source": "https://opengameart.org/sites/default/files/bicycle_sounds.zip \u2192 bicycle_horn-1.wav"
+    },
+    {
+     "path": "bicycle-sounds/bicycle_sounds/bicycle_spokes-1.ogg",
+     "bytes": 16284,
+     "sha256": "e7bd7a119545dc9e78590bd11a36c50ddcd27e6a7185e3eaccf40a269623b2fe",
+     "source": "https://opengameart.org/sites/default/files/bicycle_sounds.zip \u2192 bicycle_spokes-1.ogg"
+    },
+    {
+     "path": "bicycle-sounds/bicycle_sounds/bicycle_spokes-1.wav",
+     "bytes": 102190,
+     "sha256": "556848fe9cb9e150abf0a241b2d0ee82706a200e1d1afe0d5d91112e6d66af2b",
+     "source": "https://opengameart.org/sites/default/files/bicycle_sounds.zip \u2192 bicycle_spokes-1.wav"
+    },
+    {
+     "path": "bicycle-sounds/bicycle_sounds/rotating_bicycle_bell-1.ogg",
+     "bytes": 15242,
+     "sha256": "9e1944db5543e17cb401e4d30accf08491e42de76542a0e48c5ab0e975020495",
+     "source": "https://opengameart.org/sites/default/files/bicycle_sounds.zip \u2192 rotating_bicycle_bell-1.ogg"
+    },
+    {
+     "path": "bicycle-sounds/bicycle_sounds/rotating_bicycle_bell-1.wav",
+     "bytes": 64602,
+     "sha256": "b153454003b7bd494cf486d1129cd66d6bdbee5e572ead34f8680a3df43142a0",
+     "source": "https://opengameart.org/sites/default/files/bicycle_sounds.zip \u2192 rotating_bicycle_bell-1.wav"
+    }
+   ]
   }
  }
 }
