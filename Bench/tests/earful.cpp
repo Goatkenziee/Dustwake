@@ -38,7 +38,7 @@ Loud Measure(const std::vector<float>& O){
     return L;
 }
 void Write(const char* Name,const std::vector<float>& O){
-    std::filesystem::create_directories("Saved/Bench/ear");std::ofstream f(std::string("Saved/Bench/ear/")+Name+".wav",std::ios::binary);
+    const char* Env=std::getenv("EAR");const std::string Dir=Env?Env:"Saved/Bench/ear";std::filesystem::create_directories(Dir);std::ofstream f(Dir+"/"+Name+".wav",std::ios::binary);
     auto U=[&](uint32 v){f.write((char*)&v,4);};auto H=[&](uint16 v){f.write((char*)&v,2);};const uint32 N=uint32(O.size()*2);
     f<<"RIFF";U(36+N);f<<"WAVEfmt ";U(16);H(1);H(2);U(Hz);U(Hz*4);H(4);H(16);f<<"data";U(N);std::vector<int16> S(O.size());for(size_t i=0;i<O.size();i++)S[i]=int16(std::max(-1.f,std::min(1.f,O[i]))*32767);f.write((char*)S.data(),N);
 }
@@ -83,6 +83,24 @@ TEST(earful_fight){
     for(const auto& G:Guns){S.Tap(G);S.Go(.9);for(int i=0;i<3;i++){Face();S.Key(EKeys::LeftMouseButton,true);S.Go(.45);S.Key(EKeys::LeftMouseButton,false);S.Go(.5);}S.Tap(EKeys::R);S.Go(2.4);}
     S.Go(3);const auto L=Measure(S.Out);Note=S.Done("fight");EXPECT(L.All>-28);EXPECT(L.All<-9);EXPECT(L.Peak<=.9);
 }
+// Every gun, one round at a time, in a corridor, in the great hall and under the open sky. Art/Milestone1/Sound/judge.py --each says whether they are guns.
+static void Range(const FKey& Gun,const char* Name,std::string& Note){
+    if(!Here()){Note="no bank here";return;}
+    Scene S;auto* M=S.M;M->Enter(0,0,0,1,0,false);S.P->Page(0);S.Alone();S.Go(1);double Low=0;
+    const struct{const char* Name;FVector At;double Yaw;}Places[]={{"corridor",FVector(-6400,-60,96),0},{"hall",FVector(3200,0,96),0},{"yard",FVector(-3300,-500,96),180}};
+    for(const auto& W:Places){
+        S.At(W.At,W.Yaw,2);S.Tap(Gun);S.Go(1.6);M->Magazine=M->MagSize();S.Out.clear();for(int i=0;i<4;i++){S.Tap(EKeys::LeftMouseButton,.05);S.Go(1.95);}
+        const auto L=Measure(S.Out);Low=FMath::Min(Low,L.Short);EXPECT(L.Peak<=.9);EXPECT(L.Short>-18);Write((std::string("gun_")+Name+"_"+W.Name).c_str(),S.Out);
+    }
+    Note=Text("the quietest place reaches %.1f LUFS",Low);
+}
+TEST(earful_gun_cinder){Range(EKeys::Four,"cinder",Note);}
+TEST(earful_gun_vespers){Range(EKeys::Two,"vespers",Note);}
+TEST(earful_gun_knell){Range(EKeys::Three,"knell",Note);}
+TEST(earful_gun_timmy){Range(EKeys::One,"timmy",Note);}
+TEST(earful_gun_wren){Range(EKeys::Five,"wren",Note);}
+TEST(earful_gun_rush){Range(EKeys::Six,"rush",Note);}
+TEST(earful_gun_oxide){Range(EKeys::Seven,"oxide",Note);}
 TEST(earful_warehouse){
     if(!Here()){Note="no bank here";return;}
     Scene S;S.M->Enter(0,0,0,1,0,false);S.P->Page(0);S.Alone();S.Go(1);S.At(FVector(3200,0,96),0,4);S.Go(5);

@@ -18,7 +18,11 @@ static const Job Jobs[]={
     {"Oxide","Body","SKS/U_14P"},{"Oxide","Body","Marlin 336/I_22P"},{"Oxide","Tail","SKS/U_19P"},{"Oxide","Tail","Marlin 336/I_17P"},
     {"Reed","Body","Model 1894/L_23P"},{"Reed","Body","Arisaka/E_25P"},{"Reed","Tail","Model 1894/L_17P"},{"Reed","Tail","Arisaka/E_18P"},
     {"Timmy","Body","1911/A_42P"},{"Timmy","Body","Carl Gustav M45/G_35P"},{"Timmy","Tail","1911/A_34P"},{"Timmy","Tail","Carl Gustav M45/G_24P"},
-    {"Chain","Body","1911/A_42P"},{"Chain","Body","Smith & Wesson 642/V_27P"}};
+    {"Chain","Body","1911/A_42P"},{"Chain","Body","Smith & Wesson 642/V_27P"},
+    // The same guns near by, every shot with all of its tail: what the player's own guns are made of (roar.h).
+    {"Cinder","Whole","AK-47/C_28P"},{"Cinder","Whole","SKS/U_14P"},{"Vespers","Whole","Model 12/K_22P"},{"Vespers","Whole","Nova/O_21P"},{"Vespers","Whole","CD/H_21P"},{"Vespers","Whole","Mossberg/N_30P"},
+    {"Knell","Whole","Mosin Nagant/M_21P"},{"Knell","Whole","Tikka/W_29P"},{"Knell","Whole","1917/B_24P"},{"Wren","Whole","Carl Gustav M45/G_31P"},{"Wren","Whole","Bersa/F_47P"},{"Rush","Whole","PPSh/P_30P"},{"Rush","Whole","AR-15/D_32P"},
+    {"Oxide","Whole","SKS/U_14P"},{"Oxide","Whole","Marlin 336/I_22P"},{"Reed","Whole","Model 1894/L_23P"},{"Reed","Whole","Arisaka/E_25P"},{"Timmy","Whole","1911/A_42P"},{"Timmy","Whole","Carl Gustav M45/G_31P"},{"Snap","Whole","AR-15/D_32P"},{"Snap","Whole","Tikka/W_29P"}};
 struct Walk{const char* Place;int First,Last;};
 static const Walk Walks[]={{"Step/Boot",145,168},{"StepSand/Boot",169,174},{"StepMetal/Boot",175,180},{"StepTile/Boot",181,186}}; // numbers in Art/Field/Masters
 struct Piece{const char *Place,*File;std::vector<std::array<double,2>> Cuts;}; // seconds from, seconds to
@@ -46,15 +50,15 @@ static void save(const std::string& Path,const Buf& L,const Buf& R,uint32_t Rate
     FILE* F=std::fopen(Path.c_str(),"wb");if(!F)return;uint32_t Len=uint32_t(D.size()),Riff=36+Len,Fmt=16,Bytes=Rate*6;uint16_t K=1,Ch=2,Al=6,Bits=24;std::fwrite("RIFF",1,4,F);std::fwrite(&Riff,4,1,F);std::fwrite("WAVEfmt ",1,8,F);std::fwrite(&Fmt,4,1,F);std::fwrite(&K,2,1,F);std::fwrite(&Ch,2,1,F);std::fwrite(&Rate,4,1,F);std::fwrite(&Bytes,4,1,F);std::fwrite(&Al,2,1,F);std::fwrite(&Bits,2,1,F);std::fwrite("data",1,4,F);std::fwrite(&Len,4,1,F);std::fwrite(D.data(),1,D.size(),F);std::fclose(F);}
 int main(int Args,char** Arg){
     host::polite();quiet();const std::string Word=Args>1?Arg[1]:"";const bool Find=Word=="find",Rest=Word.empty();int Files=0;double Bytes=0;auto Skip=[&](const Job& J){return !Find&&!Rest&&Word!=J.Gun;};
-    if(!Find){std::error_code E;for(auto& J:Jobs)if(!Skip(J))for(std::string Layer:{std::string(J.Layer),std::string("Distance")})std::filesystem::remove_all(std::string("Saved/Sound/source/")+J.Gun+"/"+Layer,E);}
-    for(auto& J:Jobs){if(Skip(J))continue;Clip W;if(!open(J.File,W)||W.Rate!=96000){std::printf("cannot read %s\n",J.File);return 1;}auto S=shots(W);bool Tail=!std::strcmp(J.Layer,"Tail");
+    if(!Find){std::error_code E;for(auto& J:Jobs)if(!Skip(J))for(std::string Layer:{std::string(J.Layer),std::string("Distance")})if(Layer!="Distance"||!std::strcmp(J.Layer,"Tail"))std::filesystem::remove_all(std::string("Saved/Sound/source/")+J.Gun+"/"+Layer,E);}
+    for(auto& J:Jobs){if(Skip(J))continue;Clip W;if(!open(J.File,W)||W.Rate!=96000){std::printf("cannot read %s\n",J.File);return 1;}auto S=shots(W);bool Tail=!std::strcmp(J.Layer,"Tail"),All=!std::strcmp(J.Layer,"Whole");
         if(Find){std::printf("%-8s %-6s %-22s %5.1f s :",J.Gun,J.Layer,J.File,W.L.size()/SR);for(auto& s:S)std::printf(" %.3f(%.0f,%.2f)",s.At/SR,(s.Next-s.At)/96.,s.Top);std::printf("\n");continue;}
         std::string Name=J.File;Name=Name.substr(Name.find('/')+1);std::string Dir=std::string("Saved/Sound/source/")+J.Gun+"/"+J.Layer;std::filesystem::create_directories(Dir);auto LowL=floorOf(W.L),LowR=floorOf(W.R);
         for(int Pass=0;Pass<(Tail?2:1);Pass++){ // a tail begins at the last boom; Distance begins at the bullet's crack before it
         if(Pass){Dir=std::string("Saved/Sound/source/")+J.Gun+"/Distance";std::filesystem::create_directories(Dir);}
-        double Need=Tail?1.2:.055,Want=Tail?3.2:.42;std::vector<Shot> Good;for(size_t i=0;i<S.size();i++)if((S[i].Next-S[i].At)/SR>=Need){Shot s=S[i];if(Pass){size_t k=i;while(k>0&&S[k].At-S[k-1].At<N(.21)&&i-k<2)k--;if(k==i||(k>0&&S[k].At-S[k-1].At<N(.21)))continue;s.At=S[k].At;}Good.push_back(s);}size_t Most=Tail?3:4;std::vector<Shot> Pick;for(size_t i=0;i<Most&&i<Good.size();i++)Pick.push_back(Good[Good.size()<=Most?i:i*Good.size()/Most]);
+        double Need=Tail?1.2:All?.75:.055,Want=Tail?3.2:All?2.2:.42;std::vector<Shot> Good;for(size_t i=0;i<S.size();i++)if((S[i].Next-S[i].At)/SR>=Need){Shot s=S[i];if(Pass){size_t k=i;while(k>0&&S[k].At-S[k-1].At<N(.21)&&i-k<2)k--;if(k==i||(k>0&&S[k].At-S[k-1].At<N(.21)))continue;s.At=S[k].At;}Good.push_back(s);}size_t Most=Tail?3:All?5:4;std::vector<Shot> Pick;for(size_t i=0;i<Most&&i<Good.size();i++)Pick.push_back(Good[Good.size()<=Most?i:i*Good.size()/Most]);
         int n=0;for(auto& s:Pick){int A=std::max(0,s.At-N(.002)),E=std::min({int(W.L.size()),s.Next-N(.0025),A+N(Want)});Buf L(W.L.begin()+A,W.L.begin()+E),R(W.R.begin()+A,W.R.begin()+E);clean(L,LowL,N(Tail?.09:.05));clean(R,LowR,N(Tail?.09:.05));
-            for(Buf* X:{&L,&R}){run(*X,Bq::hp(32,.7));int C=int(X->size()),O=std::min(C/4,N(Tail?.5:.012));for(int i=0;i<O;i++)(*X)[C-1-i]*=float(ease(double(i)/O));for(int i=0;i<48;i++)(*X)[i]*=float(i)/48;}
+            for(Buf* X:{&L,&R}){run(*X,Bq::hp(32,.7));int C=int(X->size()),O=std::min(C/4,N(Tail?.5:All?.3:.012));for(int i=0;i<O;i++)(*X)[C-1-i]*=float(ease(double(i)/O));for(int i=0;i<48;i++)(*X)[i]*=float(i)/48;}
             double T=std::max(peak(L),peak(R));scale(L,.89/T);scale(R,.89/T);char P[40];std::snprintf(P,40,"_%d.wav",n++);save(Dir+"/"+Name+P,L,R);Files++;Bytes+=L.size()*6.;}}}
     if(Rest)for(auto& J:Walks){std::string Dir=std::string("Saved/Sound/source/")+J.Place;std::error_code E;std::filesystem::remove_all(Dir,E);std::filesystem::create_directories(Dir);
         for(auto& X:std::filesystem::directory_iterator("Art/Field/Masters",E)){std::string Name=X.path().stem().string();int Id=std::atoi(Name.c_str());Clip W;if(Id<J.First||Id>J.Last||!readWav(X.path().generic_string(),W))continue;save(Dir+"/"+Name+".wav",W.L,W.R,uint32_t(W.Rate));Files++;Bytes+=W.L.size()*6.;}}

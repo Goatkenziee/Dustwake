@@ -37,17 +37,17 @@ float Show(ARelayPilot* Me,int32 Which){
     if(Things[Which].Row==0){
         struct FAct{const FSet &Shot,&Air,&Hall,&Nave;float Loud,Tail,Gap;int32 Many;};
         static const FAct Guns[]={{CinderShot,CinderAir,CinderHall,CinderNave,.80f,.74f,.128f,4},{VespersShot,VespersAir,VespersHall,VespersNave,.97f,1.f,.74f,2},{KnellShot,KnellAir,KnellHall,KnellNave,1.f,1.f,1.2f,1},
-            {TimmyShot,TimmyAir,TimmyHall,TimmyNave,.76f,.66f,.064f,9},{WrenShot,WrenAir,WrenHall,WrenNave,.70f,.6f,.064f,10},{RushShot,RushAir,RushHall,RushNave,.64f,.55f,.05f,12},{OxideShot,OxideAir,OxideHall,OxideNave,.96f,.95f,.62f,2}};
+            {TimmyShot,TimmyAir,TimmyHall,TimmyNave,.76f,.66f,.064f,9},{WrenShot,WrenAir,WrenHall,WrenNave,.76f,.62f,.064f,10},{RushShot,RushAir,RushHall,RushNave,.74f,.60f,.05f,12},{OxideShot,OxideAir,OxideHall,OxideNave,.96f,.95f,.62f,2}};
         const auto& G=Guns[Which];
         for(int32 i=0;i<G.Many;i++){
-            FTone T(G.Loud*Vary(.03f),900,Vary(.012f),.05f+i*G.Gap,FTone::Guns);T.Wet=.34f;H->Any(G.Shot,nullptr,T);
+            FTone T(G.Loud*Vary(.03f),900,Vary(.012f),.05f+i*G.Gap,FTone::Guns);T.Wet=.1f;H->Any(G.Shot,nullptr,T);
             const FVector Drop=At(-20,70+FMath::FRandRange(-20.f,30.f),-150);
-            if(Which==1){Hand(PumpBack,.30f+i*G.Gap,.62f);Hand(PumpHome,.48f+i*G.Gap,.66f);Out(ShellStone,Drop,.74f+i*G.Gap,.62f,500);}
+            if(Which==1){Hand(PumpBack,.30f+i*G.Gap,.42f);Hand(PumpHome,.48f+i*G.Gap,.45f);Out(ShellStone,Drop,.74f+i*G.Gap,.62f,500);}
             else if(Which==6){const FVector Mid=At(700,0);Out(OxideTrail,Mid,.08f+i*G.Gap,1.15f,900);Hand(OxideVent,.22f+i*G.Gap,.72f);}
             else Out(CaseStone,Drop,.45f+i*G.Gap+FMath::FRandRange(0.f,.12f),.5f,480,Which==2?.8f:1.f);
         }
-        const float Last=.05f+(G.Many-1)*G.Gap;FTone Tail(G.Tail*.92f,900,1,Last+.006f,FTone::Guns);Tail.Wet=.1f;H->Any(Open?G.Air:Great?G.Nave:G.Hall,nullptr,Tail);
-        if(Which==2){Hand(RifleUp,Last+.26f,.5f);Hand(RifleBack,Last+.36f,.6f);Hand(RifleHome,Last+.54f,.65f);Hand(RifleDown,Last+.72f,.5f);}
+        const float Last=.05f+(G.Many-1)*G.Gap;FTone Tail(G.Tail*.58f,900,1,Last+.006f,FTone::Guns);Tail.Wet=.1f;H->Any(Open?G.Air:Great?G.Nave:G.Hall,nullptr,Tail);
+        if(Which==2){Hand(RifleUp,Last+.26f,.32f);Hand(RifleBack,Last+.36f,.40f);Hand(RifleHome,Last+.54f,.43f);Hand(RifleDown,Last+.72f,.32f);}
         const float R=Last+1.6f;Hand(MagOut,R,.95f);Hand(Rattle,R+.05f,.35f);Hand(MagIn,R+.62f,1.f);Hand(MagTap,R+.80f,.9f);Hand(BoltBack,R+1.12f,.9f);Hand(BoltHome,R+1.21f,1.f);
         if(Which==6)Hand(OxideCharge,R+1.24f,.42f,1.25f);
         return R+2.f;
