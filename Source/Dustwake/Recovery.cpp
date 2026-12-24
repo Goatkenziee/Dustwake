@@ -72,22 +72,22 @@ void ARunner::Shatter(FVector Point,float Size){
 void ARunner::RelayCue_Implementation(int32 Event,FVector Point){
     if(GetNetMode()==NM_DedicatedServer)return;
     const bool Local=Mine();
-    if(Ear::Relay(this,Event,Point)){if(Mine())if(auto* PC=Cast<ARelayPilot>(GetController()))PC->MixDip=.47f;return;}
-    const bool StudioBreak=Event==0&&ChoirMix::FieldCue(this,Point,218,1950,.71f);
+    const bool Heard=Ear::Relay(this,Event,Point);if(Heard&&Local)if(auto* PC=Cast<ARelayPilot>(GetController()))PC->MixDip=.47f;
+    const bool StudioBreak=!Heard&&Event==0&&ChoirMix::FieldCue(this,Point,218,1950,.71f);
     const FString Name=Event==0?FString(TEXT("Fracture"))+FString::FromInt(FMath::RandRange(0,2)):Event==1?TEXT("Redline"):TEXT("Restart");
-    if(Local){
+    if(!Heard&&Local){
         if(auto* PC=Cast<ARelayPilot>(GetController())){if(!StudioBreak)PC->PlayLocal(Name,Event==1?.19f:.43f);PC->MixDip=.47f;}
-    }else if(!StudioBreak)DW::At(this,Name,Point,Event==1?.45f:1.15f);
+    }else if(!Heard&&!StudioBreak)DW::At(this,Name,Point,Event==1?.45f:1.15f);
     if(FParse::Param(FCommandLine::Get(),TEXT("DustwakeTest")))UE_LOG(LogTemp,Display,TEXT("CHOIR cue %s local=%d"),*Name,int(Local));
     if(Event==0){
         Fracture=.77f;
-        if(Local&&Flare)Flare->SetLightColor(DW::C(0x8EFFF7));
+        if(Local&&Flare)Flare->SetLightColor(DW::C(0xFFA24A));
         const FVector P=Point+FVector(0,0,16);
         // The owner's camera is right inside this blast. The dedicated flash,
         // teal shards and lamp already fill that view. Keep the second, large
         // Niagara plume for the other players who see it from a distance.
         if(!Local)Shatter(P,1.63f);
-        for(TActorIterator<ADistrict> I(GetWorld());I;++I){I->Emit(P,P,4,2);break;}
+        for(TActorIterator<ADistrict> I(GetWorld());I;++I){I->Emit(P,P,4,Local?1:2);break;}
     }else if(Event==1){
         Launch=Point+FVector(0,0,62);BeaconTime=7.5f;
         ChoirMix::Signal(this,Launch,false,true);

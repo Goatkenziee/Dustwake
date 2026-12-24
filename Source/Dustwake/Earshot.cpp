@@ -82,6 +82,8 @@ static void Hit(UHearing* H,const AActor* Who,const FVector& At,const FVector& W
     const FVector P=At-Way*14;FTone T(.80f*Vary(.08f),1050,Vary(.05f),Later);T.Who=Who;
     if(Surface==4){H->Any(HitCloth,&P,T);H->Any(HitMachine,&P,FTone(.24f,900,.9f,Later).From(Who));}
     else if(Surface==5){H->Any(HitCloth,&P,FTone(1.15f*Vary(.08f),1300,.86f*Vary(.06f),Later).From(Who));H->Any(HitSand,&P,FTone(.3f,700,.7f,Later+.02f).From(Who));}
+    else if(Surface==6){H->Any(HitSheet,&P,FTone(.5f*Vary(.08f),1300,1.15f*Vary(.05f),Later).From(Who));H->Any(HitGlass,&P,FTone(.42f,1300,1.3f*Vary(.06f),Later+.006f).From(Who));}
+    else if(Surface==7){H->Any(HitSheet,&P,FTone(.8f,1700,.95f,Later).From(Who));H->Any(HitCloth,&P,FTone(.8f,1300,.8f,Later).From(Who));}
     else if(Surface==3){H->Any(HitMachine,&P,T);if(FMath::FRand()<.3f)H->Any(Ricochet,&P,FTone(.4f,1300,Vary(.1f),Later+.01f).From(Who));}
     else if(Surface==2){H->Any(FMath::FRand()<.4f?HitSheet:HitMetal,&P,T);if(FMath::FRand()<.28f)H->Any(Ricochet,&P,FTone(.5f,1500,Vary(.12f),Later+.012f).From(Who));}
     else{
@@ -213,6 +215,9 @@ bool Move(ARunner* Who,EMove What,float Force){
         case Grab:H->Any(HitCloth,&P,T(.42f,.86f));H->Any(Scuff,&P,T(.8f,.9f,.05f));H->Any(Gear,&P,T(.9f));H->Any(Foundry::Breath,&P,T(.5f,1.05f,.10f));break;
         case Breath:H->Any(Foundry::Breath,&P,T(.85f));break;
         case Lamp:H->Any(Foundry::Tick,&P,T(2.2f,1.1f));H->Any(MagTap,&P,T(.3f,1.5f));break;
+        case Holster:H->Any(Lower,&P,T(.9f));H->Any(Gear,&P,T(.9f,1,.06f));H->Any(Rattle,&P,T(.5f,.92f,.16f));break;
+        case Gasp:H->Any(Foundry::Breath,&P,T(1.15f,.90f));H->Any(Foundry::Breath,&P,T(.95f,.95f,.55f));break;
+        case Thud:H->Any(HitCloth,&P,T(.9f,.70f));H->Any(Gear,&P,T(1.2f,.85f,.03f));H->Any(Rattle,&P,T(.9f,.85f,.06f));if(Force>.8f)H->Any(Foundry::Breath,&P,T(.8f,.88f,.18f));break;
         case Heal:H->Any(Loot,&P,T(1.f));H->Any(Scuff,&P,T(.7f,1,.32f));H->Any(Foundry::Breath,&P,T(.6f,1,.8f));break;
     }
     return true;
@@ -247,25 +252,33 @@ bool Flare(AActor* Who,const FVector& At,bool Sky,bool Distress,bool Boss){
     else{H->Any(Distress?FarShot:GreenHit,&At,FTone(Distress?1.4f:.6f,7000,Boss?.7f:.86f));H->Any(HitGlass,&At,FTone(.5f,5000,.7f,.04f));}
     return true;
 }
-bool Note(ARunner* Who,int32 Cue){
+bool Note(ARunner* Who,int32 Cue,float Later){
     auto* H=Of(Who);if(!H)return false;
+    auto Say=[&](const FSet& Set,FTone T){T.Delay+=Later;H->Any(Set,nullptr,T);};
     switch(Cue){
-        case 0:H->Any(Coin,nullptr,FTone(.7f));break;
-        case 1:H->Any(FluoroPop,nullptr,FTone(.42f,900,.8f));break;
-        case 2:H->Any(Foundry::Lower,nullptr,FTone(1.f,900,.8f));break;
-        case 3:H->Any(UiPick,nullptr,FTone(.8f,900,1.3f,0,FTone::Own));break;
+        case 0:Say(Coin,FTone(.7f));break;
+        case 1:Say(FluoroPop,FTone(.42f,900,.8f));break;
+        case 2:Say(Foundry::Lower,FTone(1.f,900,.8f));break;
+        case 3:Say(UiPick,FTone(.8f,900,1.3f,0,FTone::Own));break;
         case 4:{                                             // a blow is felt every time, but nobody cries out twice in a second
-            auto* PC=Cast<ARelayPilot>(Who->GetController());auto* S=PC?PC->Sounds.Get():nullptr;H->Any(HitCloth,nullptr,FTone(.7f*Vary(.12f),900,.9f*Vary(.06f)));
-            if(!S||S->Now>S->Ouch){H->Any(Hurt,nullptr,FTone(.55f,900,Vary(.05f)));if(S)S->Ouch=S->Now+FMath::FRandRange(.9f,1.7f);}
+            auto* PC=Cast<ARelayPilot>(Who->GetController());auto* S=PC?PC->Sounds.Get():nullptr;Say(HitCloth,FTone(.7f*Vary(.12f),900,.9f*Vary(.06f)));
+            if(!S||S->Now>S->Ouch){Say(Hurt,FTone(.55f,900,Vary(.05f)));if(S)S->Ouch=S->Now+FMath::FRandRange(.9f,1.7f);}
             break;
         }
-        case 5:H->Any(LiftHorn,nullptr,FTone(.5f));break;
-        case 6:H->Any(HitTick,nullptr,FTone(.95f,900,Vary(.03f),.01f,FTone::Own));break;
+        case 5:Say(LiftHorn,FTone(.5f));break;
+        case 6:Say(HitTick,FTone(.95f,900,Vary(.03f),.01f,FTone::Own));break;
         case 7:break;                                       // the hands make the sound of a reload, stage by stage
-        case 8:H->Any(Gear,nullptr,FTone(1.1f));H->Any(Loot,nullptr,FTone(.9f));break;
-        case 10:H->Any(WeakBell,nullptr,FTone(.42f,900,1,.01f,FTone::Own));break;
-        case 11:H->Any(KillKnock,nullptr,FTone(.75f,900,1,.02f,FTone::Own));break;
-        case 12:H->Any(HitGlass,nullptr,FTone(.55f,900,1.12f,.01f,FTone::Own));H->Any(HitSheet,nullptr,FTone(.4f,900,1.2f,.02f,FTone::Own));break;     // the other one's plate is gone
+        case 8:Say(Gear,FTone(1.1f));Say(Loot,FTone(.9f));break;
+        case 10:Say(WeakBell,FTone(.42f,900,1,.01f,FTone::Own));break;
+        case 11:Say(KillKnock,FTone(.75f,900,1,.02f,FTone::Own));break;
+        // A person: the plate holds (a tick and a splinter of glass), the plate is gone (glass, sheet and a blow in the bass), it went into the body. 17 on top: the head.
+        case 12:Say(HitGlass,FTone(.62f,900,.96f,.01f,FTone::Own));Say(HitSheet,FTone(.45f,900,1.1f,.014f,FTone::Own));Say(BellStep,FTone(.72f,900,.80f,.01f,FTone::Own));break;
+        case 13:Say(HitTick,FTone(.72f,900,1.24f*Vary(.03f),.01f,FTone::Own));Say(HitGlass,FTone(.20f,900,1.5f*Vary(.07f),.012f,FTone::Own));break;
+        case 14:Say(HitTick,FTone(.95f,900,.94f*Vary(.03f),.01f,FTone::Own));Say(HitCloth,FTone(.45f,900,.80f*Vary(.05f),.012f,FTone::Own));break;
+        case 17:Say(WeakBell,FTone(.34f,900,1.22f,.016f,FTone::Own));break;
+        // And on my own chest: the plate takes it, the plate goes.
+        case 15:Say(HitSheet,FTone(.42f*Vary(.12f),900,.88f*Vary(.06f)));Say(HitGlass,FTone(.22f,900,.78f*Vary(.05f),.008f));break;
+        case 16:Say(HitGlass,FTone(.80f,900,.78f));Say(BellStep,FTone(.85f,900,.76f));Say(FluoroPop,FTone(.35f,900,.7f,.03f));break;
         default:return false;
     }
     return true;

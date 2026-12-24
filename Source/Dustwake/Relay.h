@@ -68,6 +68,7 @@ public:
     UPROPERTY() bool OldSound=false;                            // the recordings from before, for whoever likes them better
     UPROPERTY() float Hand=1;                                   // how fast the view follows the hand, and how fast while aiming
     UPROPERTY() float Steady=1;
+    UPROPERTY() float Shake=1;                                  // how much the picture is thrown about: steps, blows, blasts
     UPROPERTY() float Lens=90;                                  // how much one sees to the sides, in degrees
     UPROPERTY() bool Flip=false;                                // up is down
     UPROPERTY() float Loud=1;                                   // everything, the score, and other people
@@ -159,7 +160,7 @@ public:
     TArray<FCinderParticle> Cinders;
     void Scar(FVector At,FVector Normal,int Surface);    // what a round leaves in a wall
     int32 ScarSlot[3]={};
-    UInstancedStaticMeshComponent* Shards[16]={};
+    UInstancedStaticMeshComponent* Shards[18]={};
     TArray<FSignalFlight> Flights;
     UPROPERTY() TObjectPtr<class UPointLightComponent> LightPool[6];
     float LightLife[6]={};
@@ -339,8 +340,10 @@ public:
     FVector MuzzleAt() const;
     void PlayVoice(const TArray<uint8>& Buffer);
     // What a hit took, and if it took nothing, why not. Fractions of a point are kept for the next one.
-    struct FDealt{int32 PlateWas=0,Plate=0,HealthWas=0,Health=0;const TCHAR* Why=nullptr;};float Owed=0;
-    FDealt TakeHit(float Points,AActor* From);
+    struct FDealt{int32 PlateWas=0,Plate=0,HealthWas=0,Health=0;float Met=0,Felt=0;const TCHAR* Why=nullptr;};float Owed=0,Worn=0;      // Met: what the plate took off itself, Felt: what came through to the body
+    UPROPERTY(Replicated) uint8 Coat=0;                         // which plate, see Arsenal::Plate
+    bool HitSkull=false;float PlateBlink=0,PlateBroke=0;         // for the screen: the last hit was a head, my own plate was hit, my own plate went
+    FDealt TakeHit(float Points,AActor* From,bool Bare=false);     // Bare: no plate helps, as with a fall
     TWeakObjectPtr<AActor> HurtBy;                      // whoever hit last. Only the server knows
     void Finish(bool Success);
     UFUNCTION(NetMulticast,Reliable) void RelayCue(int32 Event,FVector Point);
@@ -361,7 +364,24 @@ public:
     float RecentShot=0;
     void Shatter(FVector Point,float Size);
     void BreakLink();
-    void SendNoise(float Radius);
+    void SendNoise(float Radius,bool Steps=false);
+    // Strain.cpp: breath, weight, falls, and who hears the feet.
+    UPROPERTY(Replicated) bool Winded=false;            // nothing left: no running and no slide until a third of it is back
+    UPROPERTY(Replicated) bool Stowed=false;            // the gun hangs on the back
+    UPROPERTY(Replicated) float Stagger=0;              // seconds of heavy legs after a long way down
+    UPROPERTY(Replicated) float RollSpan=.83f;          // how long this roll takes. Without breath it is a slow one
+    float Breather=0,Peak=0,FeetWas=0,FallOwes=0,FallHurt=0,StowBlend=0;bool Airborne=false,Eased=false,StowWas=false,WindWas=false;
+    float Load() const;                                 // kilos in the pack
+    float Burden() const;                               // 0: nobody feels it, 1: all one can drag
+    float Nimble() const;                               // what plate, pack and a hard landing leave of the speed
+    bool Spry(uint8 Deed) const;                        // is there breath enough for it?
+    void Spend(uint8 Deed);
+    uint8 Doing() const;                                // Strain::EDeed
+    void BreathTick(float D);
+    void FallTick(float D);
+    void Tread();
+    void Stow(bool Away);
+    void OnJumped_Implementation() override;
     void ActivateLift();
     void StartFire();
     void DoInteract();
@@ -524,6 +544,8 @@ public:
     float Kick=0,Muzzle=0,DamageGlow=0,FlashHit=0,Step=0,AimEase=0,WeaponReady=0,SignalBudget=0;
     // The gun in the hands. Index 0 is the one everybody sees, 1 the one in front of its owner's eyes.
     UPROPERTY() TArray<TObjectPtr<UStaticMesh>> Racks;
+    UPROPERTY() TObjectPtr<UStaticMeshComponent> Spare[3];                    // the other gun, on the back: body, magazine, bolt
+    int32 OldSpare=-1;
     UPROPERTY() TObjectPtr<UStaticMeshComponent> Shell[2];
     UPROPERTY() TObjectPtr<UStaticMeshComponent> MagPart[2];
     UPROPERTY() TObjectPtr<UStaticMeshComponent> KnobPart[2];
@@ -556,9 +578,8 @@ public:
     void Kinetics(float Delta);
     void AnimateBody(float Delta);
     void FitLoadout();
-    float RollPhase() const {return FMath::Clamp(1.f-Tumble/.83f,0.f,1.f);}
+    float RollPhase() const {return FMath::Clamp(1.f-Tumble/FMath::Max(.1f,RollSpan),0.f,1.f);}
     bool IsRolling() const {return Tumble>.001f;}
-    bool Dodging() const {return Tumble>.18f&&Tumble<.715f;}
     UPROPERTY(Replicated) FVector SkidDir=FVector::ForwardVector;
     int32 FootCycle=0; FDWStride Feel;
     float SlideBlend=0, SlideReady=0, LastSkid=0;
@@ -649,7 +670,7 @@ public:
     int32 ListenSerial=0,SelectedVoice=3;
     bool Pad=false,Thumbs=false;                         // a gamepad in the hands, or fingers on glass
     int32 ItemFocus=0,NavIndex=0;
-    float RollBuffer=0,SlideBuffer=0,UseBuffer=0,PullBuffer=0;bool WasPull=false;
+    float RollBuffer=0,HoldY=0,StowAsk=0,SlideBuffer=0,UseBuffer=0,PullBuffer=0;bool WasPull=false;
     void CrownTest(ARunner* R,float Delta);
     bool Hunt=false;
     TWeakObjectPtr<ASentry> TestBoss;

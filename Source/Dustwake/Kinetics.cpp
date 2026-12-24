@@ -2,6 +2,7 @@
 #include "ChoirMix.h"
 #include "Earshot.h"
 #include "Flow.h"
+#include "Strain.h"
 #include "EngineUtils.h"
 #include "Animation/AnimSequence.h"
 
@@ -15,14 +16,15 @@ FVector ARunner::ViewOrigin() const
 void ARunner::Dodge_Implementation(FVector Direction)
 {
     auto* Move=GetCharacterMovement();
-    if(!Active||Waits()||Fading>0||Helping.IsValid()||Heal>0||Tumble>0||RollCooldown>0||Skid>.8f||Stamina<24||Direction.ContainsNaN()||!Move->IsMovingOnGround())return;
+    if(!Active||Waits()||Fading>0||Helping.IsValid()||Heal>0||Tumble>0||RollCooldown>0||Skid>.8f||Direction.ContainsNaN()||!Move->IsMovingOnGround())return;
     Direction=Direction.GetSafeNormal2D();
     if(Direction.IsNearlyZero())return;
-    DodgeAxis=Direction;Tumble=.83f;RollCooldown=1.06f;Skid=0;Stamina-=24.f;
+    // Out of breath it is still possible, but it is a slow and heavy thing.
+    RollSpan=Spry(Strain::Roll)?.83f:1.2f;DodgeAxis=Direction;Tumble=RollSpan;RollCooldown=RollSpan+.23f;Skid=0;Spend(Strain::Roll);
     Reload=0;FastRun=Aiming=false;
-    Crouch();SendNoise(1290);
-    Move->Velocity=DodgeAxis*409.;ForceNetUpdate();
-    if(FParse::Param(FCommandLine::Get(),TEXT("DustwakeTest")))UE_LOG(LogTemp,Display,TEXT("CROWN dodge start %s cost=24"),*DodgeAxis.ToString());
+    Crouch();SendNoise(Strain::Of(Strain::Roll).Heard);
+    Move->Velocity=DodgeAxis*(RollSpan>1?300.:409.);ForceNetUpdate();
+    if(FParse::Param(FCommandLine::Get(),TEXT("DustwakeTest")))UE_LOG(LogTemp,Display,TEXT("CROWN dodge start %s cost=22"),*DodgeAxis.ToString());
 }
 
 void ARunner::Kinetics(float D)
@@ -48,10 +50,11 @@ void ARunner::Kinetics(float D)
     RunBlend=Follow(RunBlend,Ground&&FastRun&&!Rolling&&!Slide?FMath::SmoothStep(338.f,618.f,Speed):0.f,10.4f);
     Lean=Follow(Lean,FMath::Clamp(float(Local.Y*.011),-5.5f,5.5f),11.f);
     // Somebody whose legs still have current in them does not run anywhere.
-    const float TargetSpeed=Fading>0?84.f:Jolt>0?205.f:FastRun?636.f:Aiming?249.f:414.f;
+    const float TargetSpeed=Fading>0?84.f:(Jolt>0?205.f:FastRun?636.f:Aiming||Heal>0?249.f:414.f)*Nimble();
     Move->MaxWalkSpeed=Follow(Move->MaxWalkSpeed,TargetSpeed,19.f);
-    const float RollSpeed=384.f+249.f*FMath::Sin(PI*RollPhase())-148.f*FMath::SmoothStep(.64f,1.f,RollPhase());
+    const float RollSpeed=(384.f+249.f*FMath::Sin(PI*RollPhase())-148.f*FMath::SmoothStep(.64f,1.f,RollPhase()))*(RollSpan>1?.7f:1.f)*(1-.12f*Burden());
     Move->MaxWalkSpeedCrouched=Fading>0?84.f:Rolling?RollSpeed:Slide?FMath::Max(Glide,140.f):163.f;
+    Move->JumpZVelocity=Winded?455.f:525.f*(1-.08f*Burden());
     Move->MaxAcceleration=Rolling?6200.f:Slide?2500.f:FastRun?3170.f:Aiming?3470.f:3720.f;
     Move->GroundFriction=Slide?2.2f:Rolling?8.f:FastRun?5.55f:8.4f;       // little grip: a slide turns slowly
     Move->BrakingFriction=Rolling?1.6f:Slide?.65f:FastRun?1.2f:1.74f;
@@ -72,7 +75,7 @@ void ARunner::Kinetics(float D)
     if(Moving)TravelPhase+=Distance/(2*Stride);
     const int Plant=FMath::FloorToInt(2*TravelPhase-.105f);
     if(Moving&&Plant>FMath::FloorToInt(2*Before-.105f)&&Feel.FootAge>.184f){
-        ChoirMix::Step(this,Plant,bIsCrouched);
+        ChoirMix::Step(this,Plant,bIsCrouched);Tread();
         Feel.FootAge=0;
     }
     Step=TravelPhase*2*PI;
@@ -92,8 +95,8 @@ void ARunner::Kinetics(float D)
         if(Feel.WasLow!=bool(bIsCrouched)&&!Rolling&&!Slide){Ear::Move(this,Ear::Stoop,bIsCrouched?1.f:.75f);Sound(372+K,bIsCrouched?.225f:.17f);}
         if(!Ground&&!Feel.Air&&GetVelocity().Z>120){Ear::Move(this,Ear::Leap);Sound(376+K,.26f);Sound(372+(K+2)%4,.215f);}
         if(Tumble>LastTumble+.08f){Ear::Move(this,Ear::RollIn);Sound(200,.33f);Sound(372+K,.37f);}
-        if(Rolling&&LastTumble>.49f&&Tumble<=.49f){Sound(380+K,.46f);Sound(242,.24f);}
-        if(Rolling&&LastTumble>.238f&&Tumble<=.238f){Ear::Move(this,Ear::RollOut);Sound(376+(K+2)%4,.32f);Sound(380+K,.28f);}
+        if(Rolling&&LastTumble>.59f*RollSpan&&Tumble<=.59f*RollSpan){Sound(380+K,.46f);Sound(242,.24f);}
+        if(Rolling&&LastTumble>.287f*RollSpan&&Tumble<=.287f*RollSpan){Ear::Move(this,Ear::RollOut);Sound(376+(K+2)%4,.32f);Sound(380+K,.28f);}
         if(Skid>LastSkid+.08f){Ear::Move(this,Ear::SlideIn);Sound(201,.45f);Sound(380+K,.37f);Sound(376+K,.38f);}
         if(LastSkid>.44f&&Skid<=.44f&&Slide){Sound(376+(K+1)%4,.4f);Sound(372+K,.21f);}
         const bool Over=ReelTime>0&&!CableOut;

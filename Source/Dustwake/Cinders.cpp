@@ -67,17 +67,17 @@ void ADistrict::Emit(FVector A,FVector B,int Effect,int Surface)
 {
     if(GetNetMode()==NM_DedicatedServer||!FApp::CanEverRender())return;
     if(!Shards[0]){
-        static const int Tint[]={0xD99A54,0xB4B9B0,0xE57F45,0xAA9988,0xFFF8BE,0x25FF76,0xFF9D22,0xFF3404,0x443F3A,0x23FF7F,0xFFB456,0xFFAF32,0x3E0605,0x191613,0x9C9488,0x8F8C86};
+        static const int Tint[]={0xD99A54,0xB4B9B0,0xE57F45,0xAA9988,0xFFF8BE,0x25FF76,0xFF9D22,0xFF3404,0x443F3A,0x23FF7F,0xFFB456,0xFFAF32,0x3E0605,0x191613,0x9C9488,0x8F8C86,0x7FE6FF,0xFF7E22};
         const TCHAR* Cards[]={TEXT("Plume"),TEXT("Plume"),TEXT("Soot"),TEXT("Sunburst"),TEXT("Sunburst"),TEXT("Flake")};
-        // 12 dark drops, 13 to 15 what a round leaves in a wall: the hole, the plaster around it, bare metal.
-        for(int k=0;k<16;k++){
+        // 12 dark drops, 13 to 15 what a round leaves in a wall: the hole, the plaster around it, bare metal. 16 and 17 splinters of a plate that holds and of one that breaks.
+        for(int k=0;k<18;k++){
             auto* M=Shards[k]=NewObject<UInstancedStaticMeshComponent>(this);
             M->SetupAttachment(RootComponent);
-            M->SetStaticMesh(DW::Shape(k>=12?2:k>=6?4:k==3?0:2));
+            M->SetStaticMesh(DW::Shape(k>=16?0:k>=12?2:k>=6?4:k==3?0:2));
             if(k>=6&&k<12){
                 auto* Mat=Foundry::Film(M,Cards[k-6],Tint[k],1,k==8?1.f:k==7?1.32f:k==6?2.6f:6.5f);
                 M->SetMaterial(0,Mat);
-            }else M->SetMaterial(0,DW::Surface(M,Tint[k],k==3||k==12||k==15?0:k>12?2:1));
+            }else M->SetMaterial(0,DW::Surface(M,Tint[k],k==3||k==12||k==15?0:k>12&&k<16?2:1));
             M->SetCastShadow(false);M->SetCollisionEnabled(ECollisionEnabled::NoCollision);
             M->SetGenerateOverlapEvents(false);M->SetCanEverAffectNavigation(false);
             M->SetMobility(EComponentMobility::Movable);M->RegisterComponent();
@@ -117,6 +117,15 @@ void ADistrict::Emit(FVector A,FVector B,int Effect,int Surface)
         for(int k=0;k<9;k++)Add(B,(FMath::VRand()*.55+Way*FMath::FRandRange(.3f,1.3f)+FVector(0,0,.25))*FMath::FRandRange(90.f,430.f),FMath::FRandRange(.22f,.5f),FMath::FRandRange(.35f,1.15f),12);
         for(int k=0;k<4;k++)Add(B,(FMath::VRand()*.8-Way*.5+FVector(0,0,.3))*FMath::FRandRange(60.f,220.f),FMath::FRandRange(.3f,.6f),FMath::FRandRange(.5f,1.2f),1);
         Add(B-Way*4,-Way*30+FVector(0,0,16),.26f,15.f,8);
+        return;
+    }
+    if(Effect==12&&(Surface==6||Surface==7)){
+        // The plate under somebody's coat. While it holds it throws thin cold splinters back at whoever shot; the round that breaks it brings the hot ones.
+        const FVector Way=Ray.GetSafeNormal();const bool Gone=Surface==7;
+        for(int k=0;k<(Gone?12:7);k++)Add(B,(FMath::VRand()*.85-Way*.62+FVector(0,0,.32))*FMath::FRandRange(150.f,Gone?760.f:520.f),FMath::FRandRange(.22f,Gone?.72f:.46f),FMath::FRandRange(.7f,Gone?2.9f:1.9f),Gone&&k%4?17:16);
+        for(int k=0;k<3;k++)Add(B,(FMath::VRand()*.9-Way*.5)*FMath::FRandRange(500.f,1100.f),FMath::FRandRange(.05f,.1f),FMath::FRandRange(.35f,.7f),Gone?17:16);
+        if(Gone)Add(B-Way*8,-Way*44+FVector(0,0,24),.4f,30.f,8);
+        LightAt(B-Way*14,DW::C(Gone?0xFF8A34:0x7FE6FF),Gone?42000.f:15000.f,Gone?420.f:240.f,Gone?.1f:.05f);
         return;
     }
     if(Effect==13){
@@ -223,13 +232,13 @@ void ADistrict::Emit(FVector A,FVector B,int Effect,int Surface)
         }
     }
     if(Burst){
-        Add(A,FVector::ZeroVector,.215f,366,Effect==4?9:10);
+        if(Effect!=4||Surface!=1)Add(A,FVector::ZeroVector,.215f,Effect==4?210:366,10);         // not in the eyes of whoever it happens to
         for(int i=0;i<7;i++)Add(A,FMath::VRand()*264+FVector(0,0,98),.88f,207,8);
     }
     for(int k=0;k<(Burst?44:Steel?12:Surface==2?8:4);++k){
         FVector V=(FMath::VRand()+FVector(0,0,.39)-(Burst?FVector::ZeroVector:Ray.GetSafeNormal()*.54))*FMath::FRandRange(139.f,Burst?912.f:Steel?1150.f:364.f);
         const bool Stone=Surface==1?k>1:!Steel&&k%5==0;
-        int Type=Effect==4?1:Stone?3:Steel&&k%3==1?4:0;
+        int Type=Effect==4?k%4?17:16:Stone?3:Steel&&k%3==1?4:0;
         Add(Point,V,FMath::FRandRange(.14f,Burst?.79f:Steel?.46f:.32f),FMath::FRandRange(.39f,Stone?2.3f:Steel?2.7f:1.04f),Type);
     }
 }
@@ -269,7 +278,7 @@ void ADistrict::Tick(float Delta)
         ActiveLight=true;
     }
     if(!Shards[0])return;
-    int Used[13]={};
+    int Used[18]={};
     auto* Cam=UGameplayStatics::GetPlayerCameraManager(this,0);
     FVector Eye=Cam?Cam->GetCameraLocation():FVector::ZeroVector;
     if(Gale)Gale->Update(Delta,GetWorld()->GetTimeSeconds(),Eye);
@@ -352,18 +361,19 @@ void ADistrict::Tick(float Delta)
             }
             Card(C.Kind,P,S,T*2.7f+C.Speed.Y*.09f);
         }else{
-            const bool Beam=C.Duration<.13f,Chip=C.Kind==3;
+            const bool Beam=C.Duration<.13f,Splint=C.Kind>=16&&!Beam,Chip=C.Kind==3||Splint;
             if(!Beam){P.Z-=T*T*575;V.Z-=T*1150;}
             double Width=C.Size*(Beam?1.:FMath::Sqrt(Fade));
-            double L=Beam?FMath::Min(C.Kind==2?260.:163.,V.Length()*(C.Duration-T)):Chip?Width*1.3:Width+V.Length()*.061*Fade;
+            double L=Beam?FMath::Min(C.Kind==2?260.:163.,V.Length()*(C.Duration-T)):Splint?Width*2.7:Chip?Width*1.3:Width+V.Length()*.061*Fade;
             if(Beam)P+=V.GetSafeNormal()*L*.5;
             FRotator Turn=V.Rotation();
             if(Chip){Turn.Roll+=T*612;Turn.Yaw+=T*377;}
-            Draw(C.Kind,P,Turn,FVector(L,Width,Chip?Width*.58:Width));
+            Draw(C.Kind,P,Turn,FVector(L,Width,Splint?Width*.2:Chip?Width*.58:Width));
         }
         C.Age+=Delta;
     }
-    for(int k=0;k<13;k++){
+    for(int k=0;k<18;k++){
+        if(k>=13&&k<16)continue;                                 // the marks in the walls stay
         auto* M=Shards[k];int Old=M->GetInstanceCount();
         if(Old>Used[k]){TArray<int32> Drop;for(int j=Old-1;j>=Used[k];j--)Drop.Add(j);M->RemoveInstances(Drop,true);}
         if(Used[k])M->MarkRenderStateDirty();

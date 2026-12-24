@@ -2,6 +2,7 @@
 #include "Chain.h"
 #include "Carry.h"
 #include "Foundry.h"
+#include "Strain.h"
 #include "Reclaim.h"
 #include "ChoirMix.h"
 #include "Earshot.h"
@@ -54,7 +55,7 @@ void ARunner::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeP
     DOREPLIFETIME(ARunner,SaidReady);
     DOREPLIFETIME(ARunner,Fading);
     DOREPLIFETIME(ARunner,Recovery);
-    DOREPLIFETIME(ARunner,Buffer);
+    DOREPLIFETIME(ARunner,Buffer);DOREPLIFETIME(ARunner,Coat);
     DOREPLIFETIME(ARunner,Spent);
     DOREPLIFETIME(ARunner,SuitColor);
     DOREPLIFETIME(ARunner,Tool);
@@ -78,7 +79,7 @@ void ARunner::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeP
     DOREPLIFETIME(ARunner,Lift);
     DOREPLIFETIME(ARunner,Scan);
     DOREPLIFETIME(ARunner,Pulse);
-    DOREPLIFETIME(ARunner,Stamina);
+    DOREPLIFETIME(ARunner,Stamina);DOREPLIFETIME(ARunner,Winded);DOREPLIFETIME(ARunner,Stowed);DOREPLIFETIME(ARunner,Stagger);DOREPLIFETIME(ARunner,RollSpan);
     DOREPLIFETIME(ARunner,Skid);
     DOREPLIFETIME(ARunner,Glide);
     DOREPLIFETIME(ARunner,Climb);
@@ -279,12 +280,14 @@ void ARunner::CalcCamera(float Dt,FMinimalViewInfo& View){
     P.Z+=(Feel.FollowZ-EyePos.Z)*Blend*Feel.Boom;
     const float StrideMotion=FMath::SmoothStep(40.f,430.f,SpeedBlend)*(1-AimEase)*(1-SlideBlend)*(1-HipDip);
     const float Settle=-FMath::Lerp(3.25f,2.1f,Blend)*Feel.Load+StrideMotion*(.52f*FMath::Sin(2*Step-.46f)-.26f*FMath::Sin(Step))-.89f*Feel.Brake;
-    P+=FVector(0,0,Settle);
+    // How much the picture is thrown about belongs to whoever sits in front of it.
+    const float Shakes=Viewer&&Viewer->Profile?FMath::Clamp(Viewer->Profile->Shake,0.f,1.f):1.f;
+    P+=FVector(0,0,Settle*(.3f+.7f*Shakes)-Feel.Slump*(.4f+.6f*Shakes));
     // The first two seconds of a run: up from one knee.
     if(Landed<1.9f)P.Z-=(1-Blend)*46*FMath::Square(1-FMath::SmoothStep(0.f,1.9f,Landed));
     P+=Dir.RotateVector({-Feel.Impulse*(1.05+1.60*Blend),StrideMotion*.41*FMath::Cos(Step)+Feel.YawJolt*.49,.47*Feel.Impulse});
     if(FParse::Param(FCommandLine::Get(),TEXT("DustwakeSurvey"))&&Shoulder)P=EyePos+Dir.RotateVector(FVector(-390,111,14));
-    const double Rumble=Feel.Quake*FMath::Sin(GetWorld()->GetTimeSeconds()*43.);
+    const double Rumble=Shakes*Feel.Quake*FMath::Sin(GetWorld()->GetTimeSeconds()*43.);
     Feel.Quake*=FMath::Exp(-Tick*6.5f);
     P.Z+=2.1*Rumble;
     Feel.ShotEye=P;if(Viewer&&!Front::InPage())Viewer->Picture();
@@ -294,7 +297,7 @@ void ARunner::CalcCamera(float Dt,FMinimalViewInfo& View){
         // Over something: the head goes down to the planted hand and comes up again behind it.
         const float Over=ReelTime>0&&!CableOut&&ReelSpan>0?FMath::Sin(PI*(1.f-ReelTime/ReelSpan))*(Climb==Flow::Across?1.f:.62f):0.f;
         Feel.Haul=FMath::FInterpTo(Feel.Haul,Over,Tick,15.f);
-        View.Rotation.Roll+=Feel.Reel-6.5f*Feel.Haul;View.Rotation.Pitch-=5.f*Feel.Haul;
+        View.Rotation.Roll+=Feel.Reel*(.25f+.75f*Shakes)-6.5f*Feel.Haul;View.Rotation.Pitch-=5.f*Feel.Haul;
     }
     if(Fading>0){
         // Follow the body rather than the capsule while the fall animation shifts the torso.
@@ -342,7 +345,8 @@ void ARunner::CalcCamera(float Dt,FMinimalViewInfo& View){
         const float A=FMath::SmoothStep(0.f,1.f,Lens),Off=1.f-A;
         // The scope of the long rifle fills the whole view, so the gun around it is put away. Display.cpp draws the glass.
         const bool Scoped=GunId()==2&&Lens>.86f;
-        ViewGear->SetVisibility(Near&&!Scoped,true);Arms->SetVisibility(Near&&!Scoped);
+        const float Away=FMath::SmoothStep(0.f,1.f,StowBlend);const bool Gone=StowBlend>.97f;                  // the gun on the back: it goes down out of the picture, and the hands with it
+        ViewGear->SetVisibility(Near&&!Scoped&&!Gone,true);Arms->SetVisibility(Near&&!Scoped&&(!Gone||RunBlend>.03f||ReelBlend>.03f));
         const FRotator Change=(Dir-PreviousEye).GetNormalized();PreviousEye=Dir;
         Drift=FMath::Vector2DInterpTo(Drift,FVector2D(FMath::Clamp(Change.Yaw/FMath::Max(.002f,Dt)/75.,-2.,2.),FMath::Clamp(Change.Pitch/FMath::Max(.002f,Dt)/75.,-2.,2.)),Dt,12.f/Gun.Weight);
         const FQuat Look=View.Rotation.Quaternion();
@@ -359,8 +363,8 @@ void ARunner::CalcCamera(float Dt,FMinimalViewInfo& View){
         At+=FVector(-2.1*Arc,-.5*Arc,-1.7*Arc);
         At+=FVector(-1.6*Kick-.95*Feel.Impulse,Feel.YawJolt*.62*(1-.5*A),.42*Kick*Off);
         At+=FVector(0,Walk*1.05*FMath::Cos(Step)-Off*Drift.X*.8-Sway*.85,Walk*.66*FMath::Sin(2*Step-.5)-Off*Drift.Y*.65+(Off*.17+.02)*FMath::Sin(Time*1.8)+LandOffset*(1-.55*A)-1.2*Feel.Load);
-        At+=FVector(-3.5,-3,-4.2)*Run+FVector(1,-5.5,7)*Check+FVector(-5,3,-19)*Drawing+FVector(-3,-3.8,4.6)*Work+FVector(0,0,-27)*HipDip+FVector(-1.5,-1.2,-1.4)*(SlideBlend*Off);
-        const FRotator Tip(Kick*(2.5-1.62*A)+.6*Feel.Impulse*(1-.45*A)-16*Run+4*Check-34*Drawing-38*HipDip-Off*Drift.Y*1.1+Walk*.5*FMath::Sin(2*Step+.7)-1.1*LandOffset*Off,
+        At+=FVector(-3.5,-3,-4.2)*Run+FVector(1,-5.5,7)*Check+FVector(-5,3,-19)*Drawing+FVector(-9,5,-33)*Away+FVector(-3,-3.8,4.6)*Work+FVector(0,0,-27)*HipDip+FVector(-1.5,-1.2,-1.4)*(SlideBlend*Off);
+        const FRotator Tip(Kick*(2.5-1.62*A)+.6*Feel.Impulse*(1-.45*A)-16*Run+4*Check-34*Drawing-46*Away-38*HipDip-Off*Drift.Y*1.1+Walk*.5*FMath::Sin(2*Step+.7)-1.1*LandOffset*Off,
             Feel.YawJolt*(1.05-.55*A)-2.2*Off-34*Run-47*Check-Sway*1.3-Off*Drift.X*1.5+Walk*.8*FMath::Cos(Step-.35)+Kick*.3*Off,
             Feel.YawJolt*1.6*(1-.6*A)-5.5*Arc+15*Run+13*Check+18*Drawing-23*SlideBlend*Off+Sway*3.4+Off*Drift.X*1.2+Walk*1.1*FMath::Cos(Step+.2)-Lean*.35*Off);
         FTransform Rig(Look*Tip.Quaternion(),P+Look.RotateVector(At));
@@ -406,7 +410,7 @@ void ARunner::Tick(float D){
     Super::Tick(D);
     // A body nobody sees keeps its last pose: eighteen couriers in fifty rooms, and mostly none of them is in the picture. One's own always moves.
     GetMesh()->VisibilityBasedAnimTickOption=Mine()?EVisibilityBasedAnimTickOption::AlwaysTickPoseAndRefreshBones:EVisibilityBasedAnimTickOption::OnlyTickPoseWhenRendered;
-    ReelTick(D);Kinetics(D);LampTick(D);Astray(D);
+    ReelTick(D);Kinetics(D);FallTick(D);LampTick(D);Astray(D);
     if(Flight){if(HasAuthority())Flight->Fly(*this,D);Flight->Settle(*this,D);}
     // One's own chain is drawn after the camera has found its place, see CalcCamera. Everybody else's here.
     if(Chain&&GFrameCounter>ChainFrame+1)Chain->Tick(this,D);
@@ -462,10 +466,13 @@ void ARunner::Tick(float D){
     const float Vertical=GetVelocity().Z;
     if(LastZ<-260&&Vertical>-25&&GetCharacterMovement()->IsMovingOnGround()){
         LandOffset=FMath::Max(-4.5f,LastZ*.0052f);
+        // A long way down goes into the knees, and up again slowly.
+        if(LastZ<-640){const float Much=FMath::Clamp((-LastZ-640)/760.f,0.f,1.f);Feel.SlumpRate+=190+420*Much;Feel.Quake=FMath::Max(Feel.Quake,.5f+1.1f*Much);Ear::Move(this,Ear::Thud,.6f+.6f*Much);}
         Feel.Load=FMath::Clamp(-LastZ/495.f,.34f,1.24f);ChoirMix::Landing(this,-LastZ);
     }
+    Damped(Feel.Slump,Feel.SlumpRate,8.5f);
     LastZ=Vertical;LandOffset=FMath::FInterpTo(LandOffset,0.f,D,13.f);
-    RecentShot=FMath::Max(0.f,RecentShot-D);Fracture=FMath::Max(0.f,Fracture-D);
+    RecentShot=FMath::Max(0.f,RecentShot-D);Fracture=FMath::Max(0.f,Fracture-D);PlateBlink=FMath::Max(0.f,PlateBlink-D);PlateBroke=FMath::Max(0.f,PlateBroke-D);
     if(BeaconTime>0)BeaconTick(D);
     FlashHit=FMath::Max(0.f,FlashHit-D);
     DamageGlow=FMath::Max(0.f,DamageGlow-D);Muzzle=FMath::Max(0.f,Muzzle-D);
@@ -481,6 +488,10 @@ void ARunner::Tick(float D){
         Toward(Feel.Raise,Up?1.f:0.f,Up?22.f/Heft:Hands?14.f:5.f);
         Toward(Feel.Rest,Low?1.f:0.f,9.f);
         Toward(Feel.Tend,Heal>0&&!Fading?1.f:0.f,8.5f);
+        StowBlend=FMath::Clamp(StowBlend+(Stowed&&Active&&Fading<=0?D*2.8f:-D*2.4f),0.f,1.f);
+        Feel.Loft=FMath::FInterpTo(Feel.Loft,GetCharacterMovement()->IsFalling()&&ReelTime<=0?1.f:0.f,D,7.f);
+        if(Stowed!=StowWas){StowWas=Stowed;if(Active&&!Waits()){if(Stowed)Ear::Move(this,Ear::Holster);else if(Mine())Ear::Draw(this);else Ear::Move(this,Ear::Holster,.8f);}}
+        if(Winded!=WindWas){WindWas=Winded;if(Winded&&Active)Ear::Move(this,Ear::Gasp);}
         Feel.Layer=FMath::Max(Feel.Raise,Feel.Rest);
     }
     auto* Move=GetCharacterMovement();
@@ -496,9 +507,9 @@ void ARunner::Tick(float D){
         // Gear follows the final post-IK skeleton in Transit.cpp.
         if(Flare){
             const bool Shield=Fracture>.63f;
-            Flare->SetLightColor(DW::C(Shield?0x8EFFF7:0xFFD29C));
+            Flare->SetLightColor(DW::C(Shield?0xFFA24A:0xFFD29C));
             const float Life=FMath::Clamp(Muzzle/.052f,0.f,1.f);
-            Flare->SetIntensity(Shield?FMath::Clamp((Fracture-.63f)/.14f,0.f,1.f)*29000.f:Life*Life*(Tool==1?11700.f:5100.f));
+            Flare->SetIntensity(Shield?FMath::Clamp((Fracture-.63f)/.14f,0.f,1.f)*3800.f:Life*Life*(Tool==1?11700.f:5100.f));
             if(Shield)Flare->SetRelativeLocation({25,8,54});
             else if(Muzzle>0)Flare->SetWorldLocation(MuzzleAt());
         }
@@ -536,8 +547,7 @@ void ARunner::Tick(float D){
     if(TimeLeft<=0||GetActorLocation().Z< -600){Finish(false);return;}
     if(RescueTick(D)){StopDigging();return;}
     DigTick(D);
-    if(!IsRolling()&&Skid<=0)Stamina=FMath::Clamp(Stamina+(FastRun&&GetVelocity().Size2D()>0?-16:12)*D,0.f,100.f);
-    if(Stamina<=0)FastRun=false;
+    BreathTick(D);
     if(Reload>0){
         Reload=FMath::Max(0.f,Reload-D);
         if(!Reload){int N=FMath::Min(MagSize()-Magazine,Reserve);Magazine+=N;Reserve-=N;}
@@ -591,8 +601,8 @@ void ARunner::Enter_Implementation(int32 Suit,int32 Pack,int32 Color,int32 Crew,
     auto* Mode=GetWorld()->GetAuthGameMode<ARelayMode>();
     const bool Drills=Task==Exercise&&Mode&&Mode->OpenRange(this,Start,Face);
     if(!Script&&!Drills&&Mode&&!Mode->Seat(this,Crew,Team,Start,Face)){TurnedAway();return;}
-    BreakLink();Fading=0;Recovery=0;Spent=false;Invulnerable=0;Buffer=22;Owed=0;
-    Maximum=100+FMath::Clamp(Suit,0,3)*20;Hp=Maximum;
+    BreakLink();Fading=0;Recovery=0;Spent=false;Invulnerable=0;Coat=uint8(FMath::Clamp(Suit,0,3));Buffer=Arsenal::Plate(Coat).Charge;Owed=Worn=0;
+    Maximum=100;Hp=Maximum;
     Capacity=6+2*FMath::Clamp(Pack,0,3);CrewId=Drills?0:Team;
     SuitColor=FMath::Clamp(Color&3,0,2)+((Color&16)?3:0);ContractId=Drills?Exercise:FMath::Clamp(Task,0,5);
     Calibre=(Color>>6)&15;Kit=Stations=Carried=0;JumpQueue=ReelSpan=ReelTime=ReelCooldown=0;CableOut=HookReady=false;
@@ -600,7 +610,7 @@ void ARunner::Enter_Implementation(int32 Suit,int32 Pack,int32 Color,int32 Crew,
     ChargeHits=8*((Color>>2)&3);RelayDrive=false;Signature=true;
     Kills=Cargo=Value=Called=0;Things.Reset();Digging=nullptr;Dig=0;WrenHeat=0;Inspect=0;Checking=false;RecentShot=0;DrawPulse=.32f;
     FastRun=Aiming=Archive=Boss=false;Lift=Heal=Reload=Pulse=Scan=WeaponReady=0;
-    Stamina=100;Skid=SlideReady=LastSkid=SlideBlend=0;Rise=SidePull=Kick=KickSpeed=StrafeLoad=StrafeSpeed=LastLateral=Brace=AimEase=0;Packs=2;
+    Stamina=100;Winded=Stowed=Airborne=false;Stagger=Breather=FallOwes=FallHurt=StowBlend=0;RollSpan=.83f;Skid=SlideReady=LastSkid=SlideBlend=0;Rise=SidePull=Kick=KickSpeed=StrafeLoad=StrafeSpeed=LastLateral=Brace=AimEase=0;Packs=2;
     const auto* State=ARaidState::Of(this);TimeLeft=Site::Hospital&&State&&State->Running()?State->Left():360;
     for(int32 i=0;i<Arsenal::Count;i++){Rounds[i]=Full(i);Stock[i]=i==5?160:i==6?60:Arsenal::Rounds(i)*6;}
     Hold(Slung.Num()?Smith::FBuild::Of(Slung[0]).Gun:Arsenal::Animal);
@@ -635,11 +645,12 @@ void ARunner::Enter_Implementation(int32 Suit,int32 Pack,int32 Color,int32 Crew,
 }
 void ARunner::MovementFlags_Implementation(bool Fast,bool Focus){
     if(Roped()||Waits())return;
-    FastRun=Active&&!Fading&&!IsRolling()&&Skid<=0&&Jolt<=0&&Fast&&!Focus&&Stamina>4;Aiming=Focus&&Active&&!Fading&&!IsRolling();
+    FastRun=Active&&!Fading&&!IsRolling()&&Skid<=0&&Jolt<=0&&Fast&&!Focus&&!Winded&&Stamina>2;Aiming=Focus&&Active&&!Fading&&!IsRolling();if(Aiming)Stow(false);
 }
-void ARunner::SendNoise(float Radius){
+void ARunner::SendNoise(float Radius,bool Steps){
     for(TActorIterator<ASentry> It(GetWorld());It;++It)if(It->Stage||!Alias)It->Listen(GetActorLocation(),Radius);
-    for(TActorIterator<ACourierMind> It(GetWorld());It;++It)It->Hear(GetActorLocation(),Radius,this);
+    // People have worse ears than the Choir: feet are heard not quite half as far.
+    for(TActorIterator<ACourierMind> It(GetWorld());It;++It)It->Hear(GetActorLocation(),Steps?Radius*.42f:Radius,this);
 }
 bool ARunner::MetGoal()const{
     switch(ContractId){case 0:return Carried||Cargo>=3;case 1:return Kills>=4;case 2:return Value>=350;case 6:case 3:return Boss;case 4:return Archive;default:return Cargo>=5&&Kills>=5;}
@@ -659,7 +670,7 @@ void ARunner::Depart(){
     for(TActorIterator<ARunner> I(GetWorld());I;++I)if(I->Active&&(*I==this||(CrewId&&I->CrewId==CrewId&&I->LiftHere()==N)))All.Add(*I);
     for(auto* R:All)R->Finish(true);                    // on their feet or carried
 }
-ARunner::FDealt ARunner::TakeHit(float Points,AActor* By){
+ARunner::FDealt ARunner::TakeHit(float Points,AActor* By,bool Bare){
     FDealt Took;Took.PlateWas=Took.Plate=Buffer;Took.HealthWas=Took.Health=Hp;
     auto Nothing=[&](const TCHAR* Why){Took.Why=Why;return Took;};
     if(!Active)return Nothing(TEXT("NOT_IN_THE_RAID"));
@@ -671,28 +682,30 @@ ARunner::FDealt ARunner::TakeHit(float Points,AActor* By){
     // Where no person can see it the computer's crews hurt each other less, or the place would be empty before anybody meets them.
     auto* Mode=GetWorld()->GetAuthGameMode<ARelayMode>();
     const bool Unseen=Alias&&Mode&&!Mode->Plans[FMath::Clamp(CrewId-1,0,ARaidState::Crews-1)].Stage&&(!From||From->Alias);
-    if(Unseen)Points*=.35f;
-    // Health is counted in whole points. What is left over waits for the next round, so that twenty small hits are worth what the table says.
-    Owed+=FMath::Max(0.f,Points);int Loss=FMath::FloorToInt(Owed+1e-4f);Owed=FMath::Max(0.f,Owed-Loss);
-    if(!Loss)return Points>0?Took:Nothing(TEXT("ZERO"));
+    Points=FMath::Max(0.f,Points)*(Unseen?.35f:1.f);
+    if(Points<=0)return Nothing(TEXT("ZERO"));
     if(By)HurtBy=By;
-    if(Unseen&&!Mode->MayFall()&&(Fading>0||Hp+Buffer-Loss<30)){
+    // The plate wears away by all of the blow that meets it, and a share of that never gets through. What is more than it still has goes into the body whole.
+    const float Has=!Bare&&Fading<=0&&Buffer>0?FMath::Max(0.f,Buffer-Worn):0.f,Met=FMath::Min(Points,Has);float Felt=Met*(1-Arsenal::Plate(Coat).Share)+Points-Met;
+    if(Unseen&&!Mode->MayFall()&&(Fading>0||Hp-Owed-Felt<30)){
         // Enough of them are gone for this minute: they get away, and both crews break off.
         if(Fading>0)return Nothing(TEXT("ENOUGH_LOST"));
-        Loss=FMath::Max(0,Hp+Buffer-30);
+        Felt=FMath::Max(0.f,Hp-Owed-30);
         for(const ARunner* Side:{static_cast<const ARunner*>(this),static_cast<const ARunner*>(From)})if(Side&&Side->CrewId){auto& Plan=Mode->Plans[FMath::Clamp(Side->CrewId-1,0,ARaidState::Crews-1)];Plan.Away=FMath::Max(Plan.Away,18.f);Plan.Fight=0;}
-        if(!Loss)return Nothing(TEXT("ENOUGH_LOST"));
+        if(Felt<=0)return Nothing(TEXT("ENOUGH_LOST"));
     }
     if(Fading>0){
         // Somebody who lies on the ground can be finished off, but it takes a moment and makes noise.
         if(!From)return Nothing(TEXT("ALREADY_DOWN"));
-        BreakLink();Fading=FMath::Max(.01f,Fading-Loss*.16f);ForceNetUpdate();return Took;
+        BreakLink();Fading=FMath::Max(.01f,Fading-Points*.16f);ForceNetUpdate();return Took;
     }
-    if(Buffer>0){
-        const int Pad=FMath::Min(Buffer,Loss);Buffer-=Pad;Loss-=Pad;
-        if(!Buffer)RelayCue(0,GetActorLocation());
+    // Plate and health are counted in whole points. What is left over waits for the next round, so that twenty small hits are worth what the table says.
+    if(Met>0){
+        Worn+=Met;const int32 Off=FMath::FloorToInt(Worn+1e-4f);Worn=FMath::Max(0.f,Worn-Off);Buffer=FMath::Max(0,Buffer-Off);if(Has-Met<.05f)Buffer=0;
+        if(!Buffer){Worn=0;RelayCue(0,GetActorLocation());}
     }
-    Hp=FMath::Max(0,Hp-Loss);Message(TEXT(""),4);if(By&&By!=this)Struck(By->GetActorLocation(),uint8(FMath::Min(255,FMath::Max(Loss,6))));
+    Owed+=Felt;const int32 Loss=FMath::FloorToInt(Owed+1e-4f);Owed=FMath::Max(0.f,Owed-Loss);Took.Met=Met;Took.Felt=Felt;
+    Hp=FMath::Max(0,Hp-Loss);Message(TEXT(""),Met<=0?4:Buffer?15:16);if(By&&By!=this)Struck(By->GetActorLocation(),uint8(FMath::Clamp(FMath::RoundToInt(Points),6,255)));
     // It takes the legs along: the more it hurts, the shorter the next steps.
     if(auto* Legs=GetCharacterMovement();Legs->IsMovingOnGround()&&Skid<=0)Legs->Velocity*=1-FMath::Min(.45f,Loss*.011f);
     StopDigging();if(auto* Mind=Cast<ACourierMind>(GetController()))Mind->Hurt(By);
@@ -732,8 +745,17 @@ void ARunner::Debrief_Implementation(bool Survived,int32 Worth,int32 Count,int32
 void ARunner::Message_Implementation(const FString& Text,int32 CueId){
     if(auto* PC=Cast<ARelayPilot>(GetController())){
         if(!Text.IsEmpty()){PC->Notice=Text;PC->NoticeTime=Text.StartsWith(TEXT("FLUX SPINE"))?.65f:2.7f;}
+        // To whoever shot: 6 a guard, 10 its weak spot, 13 the plate of a person, 12 that plate is gone, 14 the person behind it, 11 down. 64 on top: it was the head.
+        // To whoever was hit: 4 it went in, 15 the plate took it, 16 the plate is gone.
+        const bool Skull=CueId>=64;CueId=CueId>=64?CueId&63:CueId;
         if(CueId==4)DamageGlow=FMath::Max(DamageGlow,.2f);
-        if(CueId==6||CueId>=10){FlashHit=CueId==11?.30f:CueId==12?.34f:CueId==10?.21f:.16f;HitKind=CueId==11?2:CueId==12?3:CueId==10?1:0;}
+        if(CueId==15||CueId==16){PlateBlink=.3f;if(CueId==16)PlateBroke=1.f;}
+        else if(CueId==6||CueId>=10){
+            const int32 Kind=CueId==11?2:CueId==12?3:CueId==13?4:CueId==14?5:CueId==10?1:0;
+            // What is final stays on the screen: a hit in the same breath does not wipe it away.
+            if(!(FlashHit>.12f&&(HitKind==2||HitKind==3)&&Kind!=2)){static constexpr float Long[]={.16f,.21f,.52f,.42f,.18f,.20f};FlashHit=Long[Kind];HitKind=Kind;HitSkull=Skull;}
+        }
+        if(Skull)Ear::Note(this,17);
         if(Ear::Of(this)){Ear::Note(this,CueId);return;}
         const TCHAR* Names[]={TEXT("Find"),TEXT("Alert"),TEXT("Down"),TEXT("Ping"),TEXT("Hurt"),TEXT("Siren"),TEXT("Find"),TEXT("Seal"),TEXT("Patch")};
         if(CueId==0)PC->PlayLocal(TEXT("Field2"),.42f,1.12f);
@@ -828,13 +850,14 @@ void ARunner::Act_Implementation(int32 What){
     if(What==5){StartGlide();return;}
     if(What==21){if(GlideAge>.22f)EndGlide();return;}            // back onto the feet, and on
     if(What==22){Leap();return;}
+    if(What==23||What==24){Stow(What==23&&!Stowed);return;}      // the gun onto the back or down from it. 24: into the hands, wherever it was
     // Another gun: by its name, by its place on the shoulder (30 the first, 31 the second), or simply the other one (32).
     if(What==32&&Slung.Num()==2)What=Smith::FBuild::Of(Slung[0]).Gun==GunId()?31:30;
     if(What==30||What==31)What=Slung.IsValidIndex(What-30)?40+Smith::FBuild::Of(Slung[What-30]).Gun:-1;
     if(const int32 Slot=SlotOf(What);Slot>=0){
         if(Heal||Helping.IsValid()||Slot==GunId()||!Bears(Slot))return;
         Rounds[Chamber()]=Magazine;Stock[Chamber()]=Reserve;Hold(Slot);
-        Reload=0;WeaponReady=Kit==1||Kit==3?.235f:.28f;
+        Reload=0;Stowed=false;WeaponReady=Kit==1||Kit==3?.235f:.28f;
         RunIndex=0;NextWren=0;RecentShot=0;BurstLeft=0;ForceNetUpdate();return;
     }
     if(What==16&&Timmy()&&!Heal&&!Reload&&!IsRolling()&&Skid<=0&&WeaponReady<=0){
@@ -851,7 +874,7 @@ void ARunner::Act_Implementation(int32 What){
         SendNoise(N?1100:3200);Message(N?TEXT("Their wire is cut. Get close and free them."):TEXT("Echo."),3);
     }
     if(What==3&&!Heal&&Hp<Maximum&&Packs>0){Heal=1.25;Reload=0;Message(TEXT("Hold still."),8);}
-    if(What==4&&!Heal&&!Reload&&Magazine<MagSize()&&Reserve>0){Reload=LoadSpan();BurstLeft=0;Message(TEXT(""),7);}
+    if(What==4&&!Heal&&!Reload&&Magazine<MagSize()&&Reserve>0){Stow(false);Reload=LoadSpan();BurstLeft=0;Message(TEXT(""),7);}
     if(What==99)Finish(false);
 }
 float ARunner::FireGap() const{
@@ -917,7 +940,7 @@ EVerdict ARunner::Judge(const FRotator& Facing,double Now) const{
     if(!Magazine)return EVerdict::Empty;
     if(Facing.Vector().Dot(GetControlRotation().Vector())<.65)return EVerdict::Angle;
     // Whoever runs carries the gun across the chest. It has to come up before anything leaves it where one looks.
-    if(RunBlend>(Remote?.6f:.3f))return EVerdict::GunNotUp;
+    if(RunBlend>(Remote?.6f:.3f)||Stowed||StowBlend>(Remote?.6f:.35f))return EVerdict::GunNotUp;
     if(Tool==3&&Now+(Remote?.22:.035)<NextWren)return EVerdict::TooSoon;
     return EVerdict::Pass;
 }

@@ -269,7 +269,7 @@ void AVielle::Rip(float D){
         if((Blunt-=D)>0)return;
         Blunt=.11f;const FVector A=Here+F*24+FVector(0,0,84),B=Here+F*152+FVector(0,0,84);bool Bit=false,Fell=false;
         for(TActorIterator<ARunner> I(GetWorld());I;++I){
-            if(!I->Active||I->Fading>0||I->Dodging()||I->ReelTime>0||(!Stage&&I->Alias))continue;
+            if(!I->Active||I->Fading>0||I->ReelTime>0||(!Stage&&I->Alias))continue;
             const FVector C=I->GetActorLocation(),N=FMath::ClosestPointOnSegment(C,A,B);if(FVector::Dist2D(C,N)>64||FMath::Abs(C.Z-A.Z)>125)continue;
             FHitResult Wall;if(GetWorld()->LineTraceSingleByObjectType(Wall,Here+FVector(0,0,90),C,FCollisionObjectQueryParams(ECC_WorldStatic),FCollisionQueryParams(NAME_None,false,this)))continue;
             I->TakeHit(17,this);I->Jolt=FMath::Max(I->Jolt,.20f);Bit=true;Tell(Bitten,FMath::Lerp(C,N,.4)+FVector(0,0,18));
@@ -297,7 +297,7 @@ void AVielle::Fan(FVector* Ends) const{
 void AVielle::Throw(){
     FVector Ends[5];Fan(Ends);const FVector Tip=Body?Body->Teeth():GetActorLocation();
     for(const FVector& End:Ends)for(TActorIterator<ARunner> I(GetWorld());I;++I){
-        if(!I->Active||I->Fading>0||I->Dodging()||(!Stage&&I->Alias))continue;
+        if(!I->Active||I->Fading>0||(!Stage&&I->Alias))continue;
         const FVector C=I->GetActorLocation(),N=FMath::ClosestPointOnSegment(C,Tip,End+(End-Tip).GetSafeNormal()*20);if(FVector::Dist2D(C,N)>40||FMath::Abs(C.Z-N.Z)>92)continue;
         I->TakeHit(12,this);
     }

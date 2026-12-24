@@ -79,8 +79,8 @@ namespace {
 float Gap(const FBuild& B,float Rate){return (B.Gun==5?Airwave::Period(1,B.Level):B.Gun==6?Airwave::Period(2,B.Level):B.Gun==3?.064f-.005f*B.Level-(B.Level>=2?.001f:0.f):Arsenal::Beat(B.Gun))/Rate;}
 void Measure(const FBuild& B,float* F){
     const auto T=Tune(B);const float Beat=Gap(B,T.Rate);const bool Shell=Arsenal::ToolOf(B.Gun)==1,Threes=B.Gun==0;
-    // A plain coat and the plate over it are worth 122. Every round hits, the first one at once.
-    const int32 Need=FMath::Max(1,FMath::CeilToInt32(122/(T.Gun.Power*T.Gun.Flesh*(Shell?9:1))));
+    // Somebody with the light plate, which nobody goes in without: 116 points in all. Every round hits, the first one at once.
+    const int32 Need=FMath::Max(1,FMath::CeilToInt32(116/(T.Gun.Power*T.Gun.Flesh*(Shell?9:1))));
     F[Stops]=Threes?float((Need-1)/3)*Beat+float((Need-1)%3)*.058f:float(Need-1)*Beat;
     F[Reach]=Arsenal::Fall(B.Gun).Near/100;F[Flies]=T.Hand.Speed;
     F[Holds]=float(FMath::RoundToInt32((B.Gun==5?Airwave::Capacity(1,B.Level):B.Gun==6?Airwave::Capacity(2,B.Level):Arsenal::Rounds(B.Gun))*T.Rounds));F[Loads]=T.Gun.Load;

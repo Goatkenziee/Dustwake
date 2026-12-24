@@ -62,7 +62,7 @@ bool ACourierMind::Blocked(const FVector& A,const FVector& B,const AActor* Self,
 void ACourierMind::Hear(const FVector& At,float Radius,const ARunner* Who){
     const auto* R=Cast<ARunner>(GetPawn());if(!R||!R->Active||Who==R||(Who&&Who->CrewId==R->CrewId))return;
     const auto* Map=UWalkMap::Of(this);const FVector Here=R->GetActorLocation();
-    if((Map&&Map->Ready()?Map->Heard(At,Here):FVector::Dist(At,Here))>Radius*.9)return;
+    if(FVector::Dist2D(At,Here)>Radius*.9||(Map&&Map->Ready()?Map->Heard(At,Here):FVector::Dist(At,Here))>Radius*.9)return;
     // It turns to the door the sound came through.
     FVector Door=At;if(Map&&Map->Ready())Map->Far(At,Here,&Door);
     Noise=At;Curious=FMath::Max(Curious,Dice.FRandRange(2.5f,5.f));
@@ -449,7 +449,7 @@ void ACourierMind::Move(ARunner* R,ARelayMode* Mode,const UWalkMap& Map,float D)
         }
     }
     Halt=FMath::Max(0.f,Halt-D);
-    const bool Running=Pace>1.5f&&Halt<=0&&R->Stamina>(Fast?6:34)&&!Focus&&R->Reload<=0&&R->Heal<=0;
+    const bool Running=Pace>1.5f&&Halt<=0&&!R->Winded&&R->Stamina>(Fast?6:34)&&!Focus&&R->Reload<=0&&R->Heal<=0;
     if(Running!=Fast||Focus!=Sights){Fast=Running;Sights=Focus;R->MovementFlags(Fast,Sights);R->Zoom=Sights;}
     // Under fire, and free floor ahead: down, and on. It is harder to hit, and it looks like somebody who wants to live.
     if(Running&&Pain<1.6f&&R->SlideReady<=0&&R->Stamina>44&&R->GetVelocity().Size2D()>570&&Dice.FRand()<D*(.5f+1.6f*Skill)&&Map.Straight(Here,Here+R->GetVelocity().GetSafeNormal2D()*470,34))R->Act(5);

@@ -46,7 +46,7 @@ TEST(hurt_a_heavy_blow){
 TEST(hurt_a_courier){
     Ring T(0,true);if(!T.N){EXPECT(T.N);return;}auto* B=T.Body(T.N);T.N->Hp=100;T.N->Buffer=8;T.M->FlashHit=0;
     T.Send(T.N->GetActorLocation()+FVector(0,0,25),28);T.R.Run(.12,1/60.);EXPECT(T.N->Buffer==0);EXPECT(T.M->HitKind==3);EXPECT(T.M->FlashHit>0);if(B)EXPECT(B->Flinch.Bend.Size()>.03);
-    T.R.Run(.5);T.Send(T.N->GetActorLocation()+FVector(0,0,25),28);T.R.Run(.1,1/60.);EXPECT(T.M->HitKind==0);EXPECT(T.N->Hp<100);
+    T.R.Run(.5);T.Send(T.N->GetActorLocation()+FVector(0,0,25),28);T.R.Run(.1,1/60.);EXPECT(T.M->HitKind==5);EXPECT(T.N->Hp<100);
 }
 // The one who is hit: the view is thrown aside, comes back, and for all that time the middle of the screen is where the gun points.
 TEST(hurt_oneself){

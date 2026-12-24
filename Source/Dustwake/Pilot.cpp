@@ -2,6 +2,7 @@
 #include "ChoirMix.h"
 #include "Earshot.h"
 #include "Flow.h"
+#include "Strain.h"
 #include "WrenTrack.h"
 #include "Airwave.h"
 #include "Front.h"
@@ -356,8 +357,9 @@ void ARelayPilot::PostProcessInput(float D,bool Paused){
         return;
     }
     if(!R->Active)return;
+    bool Other=North;                                           // the top button: the other gun. Held, it puts this one onto the back
     auto Rack=[&]{
-        const bool Wheel=North||Tap(EKeys::MouseScrollUp)||Tap(EKeys::MouseScrollDown);
+        const bool Wheel=Other||Tap(EKeys::MouseScrollUp)||Tap(EKeys::MouseScrollDown);
         if(R->Slung.Num()&&R->Slung.Num()<=2){
             // One over the shoulder, one on the back.
             if(Tap(EKeys::One))R->Act(30);
@@ -368,7 +370,7 @@ void ARelayPilot::PostProcessInput(float D,bool Paused){
         // The whole rack is open.
         static constexpr int32 Order[]={3,1,2,0,4,5,6,7,8,9};const FKey Keys[]={EKeys::One,EKeys::Two,EKeys::Three,EKeys::Four,EKeys::Five,EKeys::Six,EKeys::Seven,EKeys::Eight,EKeys::Nine,EKeys::Zero};
         for(int32 k=0;k<Arsenal::Count;k++)if(Tap(Keys[k]))R->Act(40+Order[k]);
-        if(Wheel){int32 i=0;while(i<Arsenal::Count-1&&Order[i]!=R->GunId())++i;R->Act(40+Order[(i+(North||Tap(EKeys::MouseScrollDown)?1:Arsenal::Count-1))%Arsenal::Count]);}
+        if(Wheel){int32 i=0;while(i<Arsenal::Count-1&&Order[i]!=R->GunId())++i;R->Act(40+Order[(i+(Other||Tap(EKeys::MouseScrollDown)?1:Arsenal::Count-1))%Arsenal::Count]);}
     };
     if(R->Waits()){
         // The crew gathers. One can take another gun, say that one is ready, or go home again.
@@ -436,7 +438,7 @@ void ARelayPilot::PostProcessInput(float D,bool Paused){
         else if(R->Skid>0&&!Crouching&&WantsSprint&&Move.X>.15&&R->Glide<445)R->Act(21);
     }
     const bool Roll=R->IsRolling(),Slide=R->Skid>0;
-    const bool QueuedSlide=SlideBuffer>0&&!Roll&&!Slide&&WantsSprint&&Move.X>.15&&R->Stamina>=18&&!Focus&&!PressFire;
+    const bool QueuedSlide=SlideBuffer>0&&!Roll&&!Slide&&WantsSprint&&Move.X>.15&&R->Spry(Strain::Slide)&&!Focus&&!PressFire;
     if(!Aid){
         FVector Input=Desired;
         if(Roll&&!Fallen){
@@ -447,10 +449,17 @@ void ARelayPilot::PostProcessInput(float D,bool Paused){
         else if(Slide&&!Fallen)Input=(R->SkidDir+Desired*.5).GetSafeNormal();
         R->AddMovementInput(Input.GetSafeNormal(),Input.Size());
     }
-    Focus=Focus&&!Roll;R->Zoom=Focus;
+    Focus=Focus&&!Roll;R->Zoom=Focus&&R->StowBlend<.5f;
+    // The gun on the back and down again: H, or Y held for a moment. Whoever wants to shoot has it in the hands without asking.
+    if(!Fallen&&!Aid&&!Roll){
+        const bool Top=Down(EKeys::Gamepad_FaceButton_Top);Other=!Top&&HoldY>0&&HoldY<=.42f;HoldY=Top?HoldY+D:0;
+        if(Tap(EKeys::H)||(HoldY>.42f&&HoldY-D<=.42f))R->Act(23);
+        else if(R->Stowed&&(PressFire||Focus)&&StowAsk<=0){R->Act(24);StowAsk=.4f;}
+        StowAsk=FMath::Max(0.f,StowAsk-D);
+    }
     // A press of the trigger is remembered for a moment: whoever runs brings the gun up first, and then the round goes where one looks.
     if(Tap(EKeys::LeftMouseButton)||(FirePad&&!WasPull))PullBuffer=.32f;else PullBuffer=FMath::Max(0.f,PullBuffer-D);WasPull=FirePad;
-    const bool Fast=!Fallen&&!Aid&&!Roll&&!Slide&&Move.X>.15&&WantsSprint&&(!Crouching||QueuedSlide)&&!Focus&&!PressFire&&PullBuffer<=0&&R->RecentShot<=0&&R->Stamina>(WasFast?0:18);
+    const bool Fast=!Fallen&&!Aid&&!Roll&&!Slide&&Move.X>.15&&WantsSprint&&(!Crouching||QueuedSlide)&&!Focus&&!PressFire&&PullBuffer<=0&&R->RecentShot<=0&&!R->Winded&&R->Stamina>(WasFast?0:8);
     if(WasFast!=Fast||Focus!=WasZoom){WasFast=Fast;WasZoom=Focus;R->MovementFlags(Fast,Focus);}
     // A dodge owns the movement and firing inputs, but do not discard
     // look controls during it. Coalesce view saves outside the push-in.
@@ -499,7 +508,7 @@ void ARelayPilot::PostProcessInput(float D,bool Paused){
     if(Tap(EKeys::T)&&GetNetMode()!=NM_Standalone)PushToTalk(true);
     if(Talk&&!Down(EKeys::T))PushToTalk(false);
     if(Tap(EKeys::Y))Muted=!Muted;
-    const bool Firing=WaitInput<=0&&!ShowMap&&(PressFire||PullBuffer>0);
+    const bool Firing=WaitInput<=0&&!ShowMap&&(PressFire||PullBuffer>0)&&!R->Stowed&&R->StowBlend<.3f;
     if(Firing&&!WasFiring&&R->Magazine<=0&&R->Reload<=0&&R->Heal<=0&&(Tap(EKeys::LeftMouseButton)||FirePad))Ear::Dry(R);
     if(Firing&&FireTimer<=0&&R->Reload<=0&&R->Heal<=0&&R->RunBlend<.16f){
         // Preserve fractional-frame timing while held. A fresh press never borrows time from idle.

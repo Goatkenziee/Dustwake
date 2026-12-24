@@ -8,7 +8,7 @@ class UFont;
 // Barlow Condensed is the voice of the signs in the building, Courier Prime the voice of whoever typed something.
 namespace Press {
 enum EFace:int32{Thin,Plain,Strong,Heavy,Typed,TypedStrong,Faces};
-inline constexpr int32 Bone=0xEDE6D6,Muted=0xA3A79E,Amber=0xF0B04C,Verdigris=0x74C7A4,Red=0xF04A2E,Dark=0x070B0A;
+inline constexpr int32 Bone=0xEDE6D6,Muted=0xA3A79E,Amber=0xF0B04C,Verdigris=0x74C7A4,Red=0xF04A2E,Plated=0x7FDDF6,Shatter=0xFF8A2E,Dark=0x070B0A;
 // How wide a line will be, in the units Size is given in. Known without the engine, so a layout is the same everywhere.
 float Wide(const FString& Text,float Size,int32 Face=Plain,float Air=0);   // Air: extra room between the letters, in parts of the size
 // The size in real pixels.

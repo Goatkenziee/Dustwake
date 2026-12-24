@@ -61,7 +61,7 @@ void ARunner::Throw(){
     StopDigging();
     ChainKind=Kind;ChainEnd=End;ChainPrey=Prey;ChainPlace=Place;ChainHolds=false;ChainCount++;ChainAge=0;
     ChainWay=Claw::Way(FVector::Dist(ViewOrigin(),End));
-    Stamina-=Kind==Claw::Nothing?8:18;ReelCooldown=ChainWay+(Kind==Claw::Nothing?.8f:Kind==Claw::Ledge||Kind==Claw::Wall?2.2f:Kind==Claw::Friend?3.2f:5.f);
+    Stamina=FMath::Max(0.f,Stamina-(Kind==Claw::Nothing?8:18));Breather=FMath::Max(Breather,.9f);ReelCooldown=ChainWay+(Kind==Claw::Nothing?.8f:Kind==Claw::Ledge||Kind==Claw::Wall?2.2f:Kind==Claw::Friend?3.2f:5.f);
     FastRun=Aiming=Zoom=false;Reload=0;BurstLeft=0;
     SendNoise(1770);ForceNetUpdate();
 }

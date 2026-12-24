@@ -4,6 +4,7 @@
 #include "Earshot.h"
 #include "WrenTrack.h"
 #include "Works.h"
+#include "Smith.h"
 #include "Components/PoseableMeshComponent.h"
 
 // What a courier wears and carries, for the body everyone sees and for the hands only its owner sees.
@@ -70,6 +71,8 @@ void ARunner::BuildGuns(){
             Part->SetCastShadow(false);Part->SetForcedLodModel(1);
         }
     }
+    // The gun that is not in the hands hangs on the back, where everybody can see what else there is to be afraid of.
+    for(int32 k=0;k<3;k++){Spare[k]=k?Crew::Hang(Spare[0],nullptr):Crew::Hang(GetMesh(),nullptr,Carry::OnBack(true),TEXT("spine_04"));Spare[k]->SetVisibility(false);}
     Arms=NewObject<UPoseableMeshComponent>(this);
     Arms->SetupAttachment(RootComponent);
     USkeletalMesh* Own=Forged::Body(TEXT("Arms"),TEXT("Skin"));
@@ -85,6 +88,17 @@ void ARunner::Appearance(){
     if(!Held)return;
     if(OldLook!=SuitColor){OldLook=SuitColor;OutfitColors();}
     SuitLights();
+    {
+        int32 Then=-1;if(Slung.Num()==2)for(int32 Code:Slung)if(const int32 Id=Smith::FBuild::Of(Code).Gun;Id!=GunId())Then=Id;
+        if(Then!=OldSpare){
+            OldSpare=Then;const auto* Set=Then>=0&&Works->Has(Then)?Forged::Of(Arsenal::Set(Then)):nullptr;
+            for(auto& Part:Spare)Part->EmptyOverrideMaterials();
+            Spare[0]->SetStaticMesh(Then<0?nullptr:Racks[Then].Get());Spare[1]->SetStaticMesh(Then<0?nullptr:Racks[Arsenal::Count+Then].Get());Spare[2]->SetStaticMesh(Set?Forged::Piece(Set->Name,TEXT("Bolt")):nullptr);
+            const auto* Mag=Set?Set->Find(TEXT("Mag")):nullptr;const auto* Bolt=Set?Set->Find(TEXT("Bolt")):nullptr;
+            Spare[1]->SetRelativeTransform(Mag?FTransform(Mag->Turn,Mag->At):FTransform(Arsenal::Well));if(Bolt)Spare[2]->SetRelativeTransform(FTransform(Bolt->Turn,Bolt->At));
+        }
+        if(const bool On=OldSpare>=0&&Active&&GetMesh()->IsVisible();Spare[0]->IsVisible()!=On)Spare[0]->SetVisibility(On,true);
+    }
     const int Now=GunId();
     if(OldGun==Now)return;
     OldGun=Now;
@@ -153,10 +167,20 @@ void ARunner::PoseArms(const FVector& Eye,const FQuat& View){
     const FQuat Turn=View*FQuat(FVector::UpVector,-HALF_PI);
     const FTransform Space(Turn,Eye-Turn.RotateVector(FVector(0,8,163)));
     const FTransform Gun=ViewGear->GetComponentTransform().GetRelativeTransform(Space);
+    const double Bare=FMath::SmoothStep(.46f,.94f,StowBlend);
     for(int k=0;k<2;k++){
         const Carry::FArm A{Sk.FindBoneIndex(k?TEXT("upperarm_l"):TEXT("upperarm_r")),Sk.FindBoneIndex(k?TEXT("lowerarm_l"):TEXT("lowerarm_r")),Sk.FindBoneIndex(k?TEXT("hand_l"):TEXT("hand_r"))};
         if(!A.Good())return;
-        const FTransform Goal=(k?Feel.Left:Works?Works->Palm(*this):Carry::OnGrip().Wrist())*Gun;
+        FTransform Goal=(k?Feel.Left:Works?Works->Palm(*this):Carry::OnGrip().Wrist())*Gun;
+        if(Bare>.001){
+            // Nothing in the hands. On a run they come up into the picture one after the other, otherwise they hang where nobody sees them. An edge gets both of them.
+            const double Q=k?-1:1,Fore=FMath::Cos(Step)*Q,Up=FMath::Max(0.,Fore),Fast=RunBlend;auto To=[](const FVector& E){return FVector(-E.Y,E.X,E.Z);};
+            const FVector At=FMath::Lerp(FVector(8+6*Fore,Q*25,-47),FVector(22+19*Fore,Q*(20-6.5*Up),-27+13.5*Fore+1.6*FMath::Sin(2*Step-.5)+LandOffset),Fast);
+            const FVector Way=FMath::Lerp(FVector(.5,-.1*Q,-.8),FVector(.80,-.24*Q,.10+.56*Fore),Fast).GetSafeNormal(),Back=FVector(-.10,Q,.22).GetSafeNormal();
+            FTransform Swing(Carry::Open(k!=0,To(Way),To(Back)),FVector(0,8,163)+To(At));
+            if(ReelBlend>.001)Swing.BlendWith((k?Feel.Left:Feel.Right)*Gun,FMath::Min(1.f,ReelBlend));
+            Goal.BlendWith(Swing,Bare);
+        }
         // The shoulder rides behind the lens and leans in when the hand is far out. Nobody sees it.
         FVector Seat(k?19.:-19.,-2.6,143.6);
         const FVector Span=Goal.GetLocation()-Seat;

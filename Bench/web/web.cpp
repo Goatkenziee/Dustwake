@@ -130,6 +130,9 @@ WEB void dw_enter(int Crew){if(auto* R=Me?Cast<ARunner>(Me->GetPawn()):nullptr)R
 // For pictures: puts the courier somewhere and turns the head.
 WEB void dw_place(float x,float y,float z,float Yaw,float Pitch){auto* R=Me?Cast<ARunner>(Me->GetPawn()):nullptr;if(!R)return;if(auto* S=ARaidState::Of(R);S&&R->Waits())S->Start(S->GetServerWorldTimeSeconds());R->Landed=9;R->SetActorLocation(FVector(x,y,z));R->SetActorRotation(FRotator(0,Yaw,0));Me->SetControlRotation(FRotator(Pitch,Yaw,0));R->GetCharacterMovement()->Velocity=FVector::ZeroVector;}
 WEB void dw_thumbs(int On){if(Me)Me->Thumbs=On!=0;}
+// For pictures: a blow from that side (degrees to the right of where I look), and what a hit of my own is answered with.
+WEB void dw_hurt(float Turn,float Points){auto* R=Me?Cast<ARunner>(Me->GetPawn()):nullptr;if(!R)return;R->Invulnerable=0;R->TakeHit(Points,nullptr);R->Struck(R->GetActorLocation()+FRotator(0,Me->GetControlRotation().Yaw+Turn,0).Vector()*1500,uint8(FMath::Clamp(Points,6.f,255.f)));}
+WEB void dw_cue(int n){if(auto* R=Me?Cast<ARunner>(Me->GetPawn()):nullptr)R->Message(TEXT(""),n);}
 WEB void dw_pick(int n){if(Me){Me->WaitInput=0;Me->Pick(n);}}
 WEB void dw_page(int n){if(Me)Me->Page(n);}
 // For pictures: a courier who has been in there before, and a run that went one way or the other.

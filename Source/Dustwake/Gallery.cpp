@@ -13,6 +13,7 @@ static const FExhibit Things[]={
     {TEXT("HOST"),TEXT("It hums to itself until it hears you."),2},{TEXT("STOKER"),TEXT("Bellows, and what comes out of them."),2},{TEXT("CARILLON"),TEXT("Bells that walk."),2},{TEXT("BELLMOTHER"),TEXT("You feel her before you hear her."),2},{TEXT("VIELLE"),TEXT("If the music stops, do not move."),2},
     {TEXT("STONE"),TEXT("The court."),3},{TEXT("TILE"),TEXT("Clinics, laundry, the dead house."),3},{TEXT("METAL"),TEXT("Lifts and catwalks."),3},{TEXT("GRATE"),TEXT("The walks above the jars."),3},{TEXT("GLASS"),TEXT("Everybody hears you on this one."),3},{TEXT("WATER"),TEXT("Where the pipes gave up."),3},{TEXT("SNOW"),TEXT("Where the roof did."),3},{TEXT("SAND"),TEXT("Dust and plaster."),3},
     {TEXT("LIFT"),TEXT("The way home, and everybody knows it is moving."),4},{TEXT("JAR"),TEXT("Somebody is in there."),4},{TEXT("LAMP"),TEXT("A tube that is about to die."),4},{TEXT("TUBE POST"),TEXT("It still delivers."),4},{TEXT("PIANO"),TEXT("In the day room. Nobody sits there."),4},{TEXT("RADIO"),TEXT("A dead relay wakes up."),4},{TEXT("DARK"),TEXT("What a room without light has to say."),4},
+    {TEXT("HITS"),TEXT("A plate that holds, a plate that breaks, the person behind it. Then the same from the other side."),0},
 };
 TArrayView<const FExhibit> Shelf(){return MakeArrayView(Things,UE_ARRAY_COUNT(Things));}
 const TCHAR* Row(int32 i){static const TCHAR* N[]={TEXT("GUNS"),TEXT("CHAIN"),TEXT("WHAT WALKS IN THERE"),TEXT("FLOORS"),TEXT("THE HOUSE")};return N[FMath::Clamp(i,0,4)];}
@@ -56,6 +57,12 @@ float Show(ARelayPilot* Me,int32 Which){
         if(Which==6)Hand(OxideCharge,R+1.24f,.42f,1.25f);
         if(Which==7)Hand(ShrikeRun,Last+.10f,.55f);if(Which==9)Hand(LitanyDrum,R+1.26f,.6f);
         return R+2.f;
+    }
+    if(Which==UE_ARRAY_COUNT(Things)-1){
+        // As the game plays them: three rounds into the plate, the one that breaks it, two into the coat, the head, down. Then my own plate, twice held and once gone.
+        auto* R=Cast<ARunner>(Me->GetPawn());if(!R)return 0;static constexpr int32 Say[]={13,13,13,12,14,14,14,17,11,15,15,16};static constexpr float When[]={.05f,.17f,.29f,.41f,.75f,.87f,.99f,.99f,1.35f,2.7f,3.1f,3.6f};
+        for(int32 i=0;i<12;i++)Ear::Note(R,Say[i],When[i]);
+        return 5.2f;
     }
     switch(Which-10){                                          // what stands behind the ten guns
         case 0:{Hand(ChainFire,.05f,1.f);Loop(ChainRun.First,nullptr,.07f,.42f,.8f,1.f,.01f);const FVector P=At(1500,120,200);Out(ChainBite,P,.52f,1.6f,2600);Loop(ChainVolt.First,nullptr,.56f,1.5f,.5f,1,.03f);Hand(ChainSlack,2.1f,.7f);Hand(ChainDrop,2.5f,.7f);Hand(ChainReady,4.f,.6f);return 4.8f;}

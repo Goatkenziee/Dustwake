@@ -198,21 +198,21 @@ void FFlight::Fly(ARunner& Who,float D,int32 First_){
     }
     for(auto& Pair:Bills){
         const FBill& B=Pair.Value;auto* Host=Cast<ASentry>(Pair.Key);auto* Other=Cast<ARunner>(Pair.Key);
-        Who.Lands(Pair.Key,B.At,B.Way,B.Kind,uint8(FMath::Clamp(FMath::RoundToInt(B.Sum/(Other?Arsenal::Get(B.Slot).Flesh:1.f)/28*40),4,255)));
-        int32 Tell=6;
+        const uint8 Force=uint8(FMath::Clamp(FMath::RoundToInt(B.Sum/(Other?Arsenal::Get(B.Slot).Flesh:1.f)/28*40),4,255));
+        int32 Tell=6;if(!Other)Who.Lands(Pair.Key,B.At,B.Way,B.Kind,Force);
         if(Host){
             const int32 Was=Who.AnimalStage();const float Had=Host->Hull;if(B.Slot==Arsenal::Animal&&Who.Timmy()&&Host->Hull>0)Who.ChargeHits=FMath::Min(24,Who.ChargeHits+B.Rounds);
             Host->Strike(&Who,B.Sum);Tell=Host->Hull<=0?11:B.Keen?10:6;
             SHOT_LOG(TEXT("SHOT %d server APPLY %s grade=%d hull=%.2f>%.2f took=%.2f rounds=%d relevant=%s"),B.Shot,*Host->GetName(),Host->Grade,Had,Host->Hull,Had-Host->Hull,B.Rounds,Host->bAlwaysRelevant?TEXT("always"):TEXT("by distance"));
             if(Was!=Who.AnimalStage())Who.Grown();
         }else if(Other){
-            const bool Stood=Other->Active&&Other->Fading<=0,Plated=Other->Buffer>0;const auto Took=Other->TakeHit(B.Sum,&Who);
+            const bool Stood=Other->Active&&Other->Fading<=0;const auto Took=Other->TakeHit(B.Sum,&Who);Who.Lands(Pair.Key,B.At,B.Way,Took.Met>0?Took.Plate>0?6:7:B.Kind,Force);
             if(Took.Why)SHOT_LOG(TEXT("SHOT %d server APPLY %s NOTHING reason=%s raw=%.2f"),B.Shot,*Other->GetName(),Took.Why,B.Sum);
-            else SHOT_LOG(TEXT("SHOT %d server APPLY %s plate=%d>%d health=%d>%d raw=%.2f rounds=%d relevant=%s"),B.Shot,*Other->GetName(),Took.PlateWas,Took.Plate,Took.HealthWas,Took.Health,B.Sum,B.Rounds,Other->bAlwaysRelevant?TEXT("always"):TEXT("by distance"));
+            else SHOT_LOG(TEXT("SHOT %d server APPLY %s plate=%d>%d health=%d>%d raw=%.2f worn=%.2f felt=%.2f rounds=%d relevant=%s"),B.Shot,*Other->GetName(),Took.PlateWas,Took.Plate,Took.HealthWas,Took.Health,B.Sum,Took.Met,Took.Felt,B.Rounds,Other->bAlwaysRelevant?TEXT("always"):TEXT("by distance"));
             if(Took.Why)continue;                                                       // nobody is told of a hit that did nothing
-            Tell=Stood&&(!Other->Active||Other->Fading>0)?11:Plated&&Other->Buffer<=0?12:B.Keen?10:6;
+            Tell=(Stood&&(!Other->Active||Other->Fading>0)?11:Took.Met>0?Took.Plate>0?13:12:14)+(B.Keen?64:0);
         }
-        Who.Message(TEXT(""),Tell);SHOT_LOG(TEXT("SHOT %d client HIT kind=%s"),B.Shot,Tell==11?TEXT("DOWN"):Tell==12?TEXT("PLATE_GONE"):Tell==10?TEXT("WEAK_SPOT"):TEXT("BODY"));
+        Who.Message(TEXT(""),Tell);const int32 Say=Tell&63;SHOT_LOG(TEXT("SHOT %d client HIT kind=%s%s"),B.Shot,Say==11?TEXT("DOWN"):Say==12?TEXT("PLATE_GONE"):Say==13?TEXT("PLATE"):Say==10?TEXT("WEAK_SPOT"):TEXT("BODY"),Tell>=64?TEXT(" HEAD"):TEXT(""));
     }
 }
 // Something soft or something with a shell was in the way, here and now.

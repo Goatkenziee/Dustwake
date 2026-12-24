@@ -24,6 +24,12 @@ struct FGrasp {
 const FGrasp& OnGrip();                                         // the right hand: grip and trigger are the same on every gun. Gun space.
 const FGrasp& OnFore(int32 Gun);                                // the left hand under the barrel. Gun space.
 const FGrasp& OnMagazine(int32 Gun);                            // the left hand round the magazine, in the magazine's own space.
+// Where a gun hangs on the back, in the space of spine_04: the one that was in the hands comes over the right shoulder, the other one hangs over the left.
+inline const FTransform& OnBack(bool Other){
+    static const FTransform One=Axes({-.866,0,-.5},{0,1,0},{23,-45,12}),Two=Axes({-.866,0,.5},{0,-1,0},{23,-38,-12});return Other?Two:One;
+}
+// A hand by the way its fingers point and its back looks. The bones of the right one run the other way.
+inline FQuat Open(bool Left,FVector Fingers,FVector Back){return FRotationMatrix::MakeFromXY(Left?Fingers:-Fingers,Left?Back:-Back).ToQuat();}
 struct FArm {int Top=-1,Mid=-1,End=-1; bool Good() const {return Top>=0&&Mid>=0&&End>=0;}};
 inline bool Under(const FReferenceSkeleton& Sk,int Bone,int Root){while(Bone>Root)Bone=Sk.GetParentIndex(Bone);return Bone==Root;}
 // Turns a bone and everything it carries about its own joint.

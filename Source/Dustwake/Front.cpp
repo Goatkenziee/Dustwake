@@ -323,7 +323,7 @@ void FFront::Locker(){
     Plate(9,TEXT("SELL EVERYTHING"),Money(P->Bank),X,Y,Rw,P->Bank?TEXT("The shelf keeps its own. Only the pile goes."):TEXT("There is nothing to sell."),n++,P->Bank>0,P->Bank>0,Tall?50:44);Y+=St+(Tall?26:16);
     Head(TEXT("GEAR"),X,Y);Rule(X,Y+15,Rw);Y+=Tall?46:40;
     auto Buy=[&](int32 Id,const TCHAR* Name,int32 Have,int32 Cost,const TCHAR* Says){const bool Full=Have>=3;Plate(Id,Name,Full?FString(TEXT("FULL")):Money(Cost),X,Y,Rw,Full?FString(TEXT("Nothing left to add.")):FString(Says),n++,!Full&&P->Scrip>=Cost,false,Tall?44:40);Pips(Have,3,X+Rw*.5f-14,Y,In(n));Y+=St;};
-    Buy(10,TEXT("COAT"),P->Armor,155,TEXT("Another layer. Twenty more to lose before it is you."));
+    Buy(10,Arsenal::Plate(P->Armor).Name,P->Armor,155,*FString::Printf(TEXT("Next: %s. %s"),Arsenal::Plate(P->Armor+1).Name,Arsenal::Plate(P->Armor+1).Says));
     Buy(11,TEXT("PACK"),P->Pockets,100,TEXT("Room for more."));
     const int32 Tier=FMath::Clamp(int32(Me->Deck.Rank),0,3);Buy(51,TEXT("TIMMY II"),Tier,75*(Tier+1),TEXT("Starts one step further. Eight hits add another one in there."));
     Plate(220,TEXT("ARMOURY"),FString::Printf(TEXT("%s, %s"),Arsenal::Name(P->GunOne),Arsenal::Name(P->GunTwo)),X,Y,Rw,TEXT("Ten guns, twelve pieces, and what the bench makes of them."),n++,true,false,Tall?44:40);Y+=St;
@@ -419,6 +419,7 @@ void FFront::Settings(){
     Slide(170,TEXT("MOUSE"),P->Hand,.2f,3,FString::Printf(TEXT("%.2f"),P->Hand),X,Y,C,TEXT("How fast the view follows your hand."),n++,High);Y+=St;
     Slide(171,TEXT("WHILE AIMING"),P->Steady,.2f,3,FString::Printf(TEXT("%.2f"),P->Steady),X,Y,C,TEXT("The same with the gun at your eye."),n++,High);Y+=St;
     Slide(172,TEXT("WIDTH OF VIEW"),P->Lens,70,110,FString::Printf(TEXT("%.0f"),P->Lens),X,Y,C,TEXT("How much you see to the sides. A wide view costs a little speed."),n++,High);Y+=St;
+    Slide(176,TEXT("SHAKING"),P->Shake,0,1,Share(P->Shake),X,Y,C,TEXT("Steps, blows and blasts throw the picture about. As much as you like."),n++,High);Y+=St;
     Plate(124,TEXT("UP IS DOWN"),P->Flip?TEXT("YES"):TEXT("NO"),X,Y,C,TEXT("For whoever learned it in an aeroplane."),n++,true,false,High);Y+=St;
     Plate(12,TEXT("VIEW"),P->First?TEXT("FIRST PERSON"):TEXT("OVER THE SHOULDER"),X,Y,C,TEXT("V changes it in there as well."),n++,true,false,High);
     X+=C+Gap;Y=Top;
@@ -427,7 +428,7 @@ void FFront::Settings(){
     Slide(174,TEXT("SCORE"),P->Score,0,1,Share(P->Score),X,Y,C,TEXT("The music. The building keeps its own noises."),n++,High);Y+=St;
     Slide(175,TEXT("VOICES"),P->Voices,0,1,Share(P->Voices),X,Y,C,TEXT("How loud other people are."),n++,High);Y+=St;
     if(!Out)Plate(120,TEXT("SOUND ROOM"),TEXT(""),X,Y,C,TEXT("Every shot, every step, and everything that walks in there."),n++,true,false,High);
-    Y=Top+4*St;Plate(1,TEXT("BACK"),TEXT(""),X,Y,C,TEXT(""),n++,true,true,High);
+    Y=Top+5*St;Plate(1,TEXT("BACK"),TEXT(""),X,Y,C,TEXT(""),n++,true,true,High);
 }
 void FFront::Crew(){
     Title(TEXT("CREW"),Tone(Bone),TEXT("Up to four go in as one. They see each other through walls and pull each other up."));

@@ -1,5 +1,6 @@
 // The slide, and everything one gets over. The server decides, like with the chain.
 #include "Flow.h"
+#include "Strain.h"
 #include "Relay.h"
 #include "Site.h"
 #include "Earshot.h"
@@ -81,7 +82,9 @@ void ARunner::ClimbOver(){
     ReelOrigin=GetActorLocation();ReelGoal=E.Goal;CableOut=false;ReelTime=ReelSpan=E.Span;Climb=E.Kind;ClimbRise=E.Rise;Lip=E.Lip;ClimbPace=float(FMath::Clamp(Fast/560,0.,1.));
     // At a run one comes down running.
     ClimbLeaves=E.Kind==Flow::Across?float(FMath::Clamp(Fast*.94,300.,620.)):150.f;
-    FastRun=Aiming=Zoom=false;Reload=0;StopDigging();StopJumping();SendNoise(E.Kind==Flow::Across?1100:900);
+    // Without breath the arms are slow, and it takes half as long again.
+    const uint8 Deed=E.Kind==Flow::Across?Strain::Over:Strain::Up;if(!Spry(Deed)){ReelTime=ReelSpan=E.Span*1.5f;ClimbLeaves=FMath::Min(ClimbLeaves,300.f);}else if(Burden()>.5f)ReelTime=ReelSpan=E.Span*1.18f;else if(Stowed)ReelTime=ReelSpan=E.Span*.88f;      // two free hands are better than one
+    Spend(Deed);FastRun=Aiming=Zoom=false;Reload=0;StopDigging();StopJumping();SendNoise(Strain::Of(Deed).Heard);
     GetCharacterMovement()->StopMovementImmediately();GetCharacterMovement()->SetMovementMode(MOVE_Flying);
     ForceNetUpdate();
     UE_LOG(LogTemp,Display,TEXT("FLOW %s rise=%.0f span=%.2f speed=%.0f"),E.Kind==Flow::Across?TEXT("over"):TEXT("up"),E.Rise,E.Span,Fast);
@@ -89,12 +92,12 @@ void ARunner::ClimbOver(){
 // ---------------------------------------------------------------------------------------- the slide
 void ARunner::StartGlide(){
     auto* Move=GetCharacterMovement();const FVector V=GetVelocity();const float Fast=float(V.Size2D());
-    if(Skid>0||SlideReady>0||Stamina<10||Fast<430||!Move->IsMovingOnGround()||Heal>0||Fading>0||IsRolling()||Roped())return;
+    if(Skid>0||SlideReady>0||!Spry(Strain::Slide)||Fast<430||!Move->IsMovingOnGround()||Heal>0||Fading>0||IsRolling()||Roped())return;
     SkidDir=V.GetSafeNormal2D();
     // Whoever throws the weight behind it goes faster than at a run. But only every now and then: nobody gets quicker and quicker by sliding on and on.
     Glide=FMath::Clamp(PushRest<=0?FMath::Max(Fast,610.f)+Flow::Push:Fast,430.f,Flow::Most);PushRest=2.1f;
     Skid=FMath::Clamp((Glide-Flow::Ends)/516.f,.1f,1.2f);GlideAge=0;Incline=0;GlideFrom=GetActorLocation()-FVector(0,0,GetCapsuleComponent()->GetScaledCapsuleHalfHeight());
-    Stamina-=10;SlideReady=.34f;FastRun=false;Crouch();SendNoise(1180);Move->Velocity=SkidDir*Glide;ForceNetUpdate();
+    Spend(Strain::Slide);SlideReady=.34f;FastRun=false;Crouch();SendNoise(Strain::Of(Strain::Slide).Heard);Move->Velocity=SkidDir*Glide;ForceNetUpdate();
     UE_LOG(LogTemp,Display,TEXT("NIGHT slide started speed=%.1f cost=10"),Glide);
 }
 void ARunner::EndGlide(){
@@ -121,6 +124,6 @@ void ARunner::Leap(){
     if(Skid<=0||GlideAge<.1f)return;
     auto* Move=GetCharacterMovement();FVector V=GetVelocity().GetSafeNormal2D()*FMath::Max(double(Glide),GetVelocity().Size2D());
     // Up onto the feet first, while there still is a floor under them.
-    EndGlide();Move->UnCrouch(false);Stamina=FMath::Max(0.f,Stamina-6);
+    EndGlide();Move->UnCrouch(false);Spend(Strain::Leap);SendNoise(Strain::Of(Strain::Leap).Heard);
     V.Z=Move->JumpZVelocity;LaunchCharacter(V,true,true);
 }

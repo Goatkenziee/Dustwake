@@ -69,7 +69,7 @@ TEST(pages_do_what_they_say){
     // The pieces for the bench are not junk: they stay when everything else is sold.
     int32 Kept=0;for(int32 i=0;i<Smith::Pieces;i++)Kept+=Haul::Worth(uint8(Smith::First+i))*P->Profile->Store[Smith::First+i];const int32 Had=P->Profile->Scrip,Pile=P->Profile->Bank-Kept;
     EXPECT(Click("SELL EVERYTHING"));EXPECT(P->Profile->Scrip==Had+Pile);EXPECT(P->Profile->Bank==Kept);EXPECT(Kept>0);
-    EXPECT(Click("COAT"));EXPECT(P->Profile->Armor==3);EXPECT(P->Profile->Scrip==Had+Pile-155);
+    EXPECT(Click("HEAVY PLATE"));EXPECT(P->Profile->Armor==3);EXPECT(P->Profile->Scrip==Had+Pile-155);
     EXPECT(Click("BACK"));EXPECT(P->Screen==1);
     // The armoury: look at a gun, let the bench learn, screw something on, take it along.
     EXPECT(Click("ARMOURY"));EXPECT(P->Screen==11);const int32 Coils=P->Profile->Coils;EXPECT(Click("OXIDE"));EXPECT(P->Looked==6);

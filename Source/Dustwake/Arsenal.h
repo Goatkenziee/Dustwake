@@ -46,6 +46,16 @@ inline float Share(int Slot,float Went){
 inline float Part(int Slot,int Place){static constexpr float Head[]={1.5f,1.5f,2.f,1.5f,1.5f,1.5f,1.5f,2.f,1.7f,1.5f};return Place==1?Head[FMath::Clamp(Slot,0,Count-1)]:Place==3?.9f:Place==4?.8f:1.f;}
 // And what gets through the shell of a walking bell. A swarm of needles hardly does.
 inline float Steel(int Slot){static constexpr float S[]={1,1,1.25f,1,1,.8f,1.25f,.2f,1.15f,1};return S[FMath::Clamp(Slot,0,Count-1)];}
+// ---- the plate under the coat. The whole weight of a blow wears it away, and it holds back a share of that blow. It is no second life: what it lets through is felt at once.
+struct FPlate{const TCHAR* Name;int32 Charge;float Share,Slow;const TCHAR* Says;};
+inline const FPlate& Plate(int32 Coat){
+    static const FPlate T[]={
+        {TEXT("LIGHT PLATE"), 40,.40f, 0.f, TEXT("Forty points. Two of every five stay in the plate.")},
+        {TEXT("MIDDLE PLATE"),70,.425f,.05f,TEXT("Seventy points, and a twentieth slower on your feet.")},
+        {TEXT("HEAVY PLATE"), 90,.525f,.10f,TEXT("Ninety points. Half of every blow stays in it. A tenth slower.")},
+        {TEXT("BELL PLATE"),  90,.525f,.05f,TEXT("Cast from a cracked bell. As thick as the heavy one, at half the weight.")}};
+    return T[FMath::Clamp(Coat,0,3)];
+}
 // Where the rounds go. A cone is given as its half angle in degrees, and the crosshair draws exactly this cone. Over the sights the first round of
 // somebody who stands goes where the dot is. Everything else has a price one can see before one pulls the trigger.
 struct FHandle{

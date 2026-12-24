@@ -127,7 +127,7 @@ TEST(chain_pulls_to_any_wall){
         Lost+=!Site::Within(H.M->GetActorLocation())||H.M->GetActorLocation().Z< -300;EXPECT(!H.M->ChainKind);
     }
     Note=Text("%d of %d throws pulled, %.0f cm on average, at least %.0f cm/s, %d in a wall, %d in the air, %d lost",Pulled,Tried,Way/FMath::Max(1,Pulled),Slow,Inside,Hangs,Lost);
-    EXPECT(Pulled>Tried*.6);EXPECT(Inside==0);EXPECT(Hangs==0);EXPECT(Lost==0);EXPECT(Slow>700);
+    EXPECT(Pulled>Tried*.6);EXPECT(H.M->Hp==100);EXPECT(Inside==0);EXPECT(Hangs==0);EXPECT(Lost==0);EXPECT(Slow>700);
 }
 TEST(chain_can_be_cut_short){
     FHall H;FVector Goal;const bool Can=Below(H,TEXT("Sorting"),Goal);EXPECT(Can);if(!Can)return;H.M->Stamina=100;const double Way=FVector::Dist(H.M->GetActorLocation(),Goal);H.M->Reel(true);

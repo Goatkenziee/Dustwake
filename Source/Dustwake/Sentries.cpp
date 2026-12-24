@@ -132,9 +132,9 @@ void ASentry::Bolt(int32 Points){
     const FVector End=Tip+(TargetPoint-Tip).GetSafeNormal()*FMath::Min(5200.,FVector::Distance(Tip,TargetPoint)+360);
     const bool Block=GetWorld()->SweepSingleByChannel(Contact,Tip,End,FQuat::Identity,ECC_Visibility,FCollisionShape::MakeSphere(12),FCollisionQueryParams(NAME_None,false,this));
     Spark(Tip,Block?Contact.ImpactPoint:End,0);
-    if(ARunner* R=Cast<ARunner>(Contact.GetActor()))if(!R->Dodging())R->TakeHit(Points,this);
+    if(ARunner* R=Cast<ARunner>(Contact.GetActor()))R->TakeHit(Points,this);                                 // no roll protects. It takes one out of the way, or it does not
 }
-// The toll travels along the street. Being off the ground, in a roll or behind something solid lets it pass.
+// The toll travels along the street. Being off the ground or behind something solid lets it pass.
 void ASentry::Waves(float D){
     if(Wave<0)return;
     Wave+=D;
@@ -144,7 +144,7 @@ void ASentry::Waves(float D){
         const double Far=FVector::Dist2D(I->GetActorLocation(),WaveAt);
         if(Far>Front)continue;
         Rung.Add(*I);
-        const bool Over=I->GetCharacterMovement()->IsFalling()||I->Dodging()||I->ReelTime>0;
+        const bool Over=I->GetCharacterMovement()->IsFalling()||I->ReelTime>0;
         FHitResult Wall;
         const bool Cover=GetWorld()->LineTraceSingleByChannel(Wall,WaveAt,I->GetActorLocation(),ECC_Visibility,FCollisionQueryParams(NAME_None,false,this))&&Wall.GetActor()!=*I;
         if(Over||Cover)continue;
@@ -169,7 +169,7 @@ void ASentry::CastJet(float D)
     if(HasAuthority()&&FireTick<=0){
         FireTick=.145f;
         for(TActorIterator<ARunner> I(GetWorld());I;++I){
-            if(!I->Active||I->Fading||I->Dodging())continue;
+            if(!I->Active||I->Fading)continue;
             const FVector Body=I->GetActorLocation();
             const FVector Near=FMath::ClosestPointOnSegment(Body,Tip,Finish);
             if(FVector::Dist(Body,Near)>(Queen?131.f:107.f))continue;
@@ -252,7 +252,6 @@ void ASentry::Pursue(float D)
     if(Look_)for(TActorIterator<ARunner> I(GetWorld());I;++I){
         if(!I->Active||I->Fading>0||(!Stage&&I->Alias)||I->Waits())continue;
         float Gap=FVector::Dist(P,I->GetActorLocation());
-        if(I->FastRun&&Gap<2510)Listen(I->GetActorLocation(),2510);
         float Reach=Queen?4200.f:Heard>0?3000.f+Grade*300.f:I->bIsCrouched?1150.f:2150.f+Grade*490.f;
         // A lamp is seen from far away. Without one a dark room hides whoever stands in it.
         if(I->LampOn)Reach=FMath::Max(Reach*1.34f,I->bIsCrouched?2150.f:0.f);

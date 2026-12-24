@@ -16,7 +16,7 @@ bool Shot(ARunner* Who,int32 Index,const FVector& To,int32 Surface);
 void Lands(ARunner* Who,const FVector& At,const FVector& Way,int32 Surface);   // a round met somebody: 3 a shell, 4 cloth
 bool Step(ARunner* Who,int32 Beat,bool Quiet);
 bool Land(ARunner* Who,float Speed);
-enum EMove:uint8{Halt,Turn,Stoop,Leap,RollIn,RollOut,SlideIn,SlideOut,Breath,Lamp,Heal,Grab,SlideOn};
+enum EMove:uint8{Halt,Turn,Stoop,Leap,RollIn,RollOut,SlideIn,SlideOut,Breath,Lamp,Heal,Grab,SlideOn,Holster,Gasp,Thud};
 bool Move(ARunner* Who,EMove What,float Force=1);
 bool Load(ARunner* Who,int32 Stage);                        // 0 the catch, 1 magazine out, 2 magazine home, 3 the palm, 4 the knob
 bool Draw(ARunner* Who);                                    // another gun
@@ -25,7 +25,7 @@ bool Relay(ARunner* Who,int32 Event,const FVector& At);     // 0 the plate break
 enum EChain:uint8{Throw,Bite,Shock,Clang,Loose,Slack,Home,Charged};
 bool Chain(ARunner* Who,EChain What,const FVector& At);     // the live chain. Its loops, the links, the current and the winch, are in Tick
 bool Flare(AActor* Who,const FVector& At,bool Sky,bool Distress,bool Boss);
-bool Note(ARunner* Who,int32 Cue);                          // what the server tells one courier: the cues of ARunner::Message
+bool Note(ARunner* Who,int32 Cue,float Later=0);                          // what the server tells one courier: the cues of ARunner::Message
 bool Found(const UObject* Any,int32 Rank,int32 How);        // How: 0 seen, 1 taken, 2 no room, 3 put back. Rank below zero: cartridges, a dressing
 // ---- what walks in there
 bool Spark(ASentry* Who,int32 Type,const FVector& From,const FVector& To);

@@ -162,9 +162,9 @@ TEST(reach_t6_damage_is_the_table){
         std::printf("%s\n",Line.c_str());
     }
     EXPECT(Wrong==0);
-    // A person loses exactly what the rounds weigh together, fractions and all: forty rounds of 2.37 points are 94 and not 80.
+    // A person loses exactly what the rounds weigh together, fractions and all: forty rounds of 2.37 points are 94.8. The light plate takes 40 of them and holds back 16; 78.8 reach the body.
     Raid R(NM_ListenServer,false,TEXT("?Bots=0"));R.Join(true);R.Join(false);R.Run(.6);auto* A=R.Man(0);auto* N=R.Man(1);A->Enter(0,0,0,1,0,false);R.Run(.2);N->Enter(0,0,0,2,0,false);R.Run(.3);N->Invulnerable=0;
-    const int32 Whole=N->Hp+N->Buffer;for(int i=0;i<40;i++)N->TakeHit(2.37f,A);Note=Text("%d rounds, %d not as in the table written by hand. A person: forty times 2.37 points: %d gone",Lines,Wrong,Whole-N->Hp-N->Buffer);EXPECT(Whole-N->Hp-N->Buffer==94);
+    const int32 Whole=N->Hp+N->Buffer;for(int i=0;i<40;i++)N->TakeHit(2.37f,A);Note=Text("%d rounds, %d not as in the table written by hand. A person: forty times 2.37 points: %d gone",Lines,Wrong,Whole-N->Hp-N->Buffer);EXPECT(N->Buffer==0);EXPECT(N->Hp==100-78);
 }
 // T7. The edge of the reach, and the thing that was broken: somebody who crosses at a guard's pace, with the crosshair on the chest one sees.
 TEST(reach_t7_edge){

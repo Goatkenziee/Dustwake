@@ -6,6 +6,8 @@
 #include "Haul.h"
 #include "Mind.h"
 #include "Lineup.h"
+#include "Strain.h"
+#include "Earshot.h"
 #include "Walk.h"
 #include "Airwave.h"
 #include "Chain.h"
@@ -24,6 +26,7 @@ struct FFieldFace
     TWeakObjectPtr<ARunner> Who;
     float Job=14,Life=1,Gun=5,Tools=6,Hints=50,Dug=99,Place=9,Stay=0,Banner=99,Full=0,Claws=0;
     uint8 Prey=0;
+    float Loud=0,SoleAge=0;uint8 Sole=0;
     int32 JobWas=-1,Tool=-1,Patches=-1,Stage=-1,Awake=0;
     bool Met=false;
     const Site::FRoom* Room=nullptr;const Site::FRoom* Next=nullptr;
@@ -236,7 +239,8 @@ void FSheet::World(){
 }
 void FSheet::Aim(){
     const float X=W*.5f,Y=H*.5f;const int32 Sight=Me->Profile->Optic;
-    const FLinearColor Struck=Tone(R->HitKind==3?0x8CE1F9:R->HitKind==2?Red:R->HitKind==1?Amber:0xFFFFFF),Ink=R->FlashHit>0?Struck:Tone(0xF6F1E6);
+    static constexpr int32 Marks[]={0xFFFFFF,Amber,Red,Shatter,Plated,Red};
+    const FLinearColor Struck=Tone(Marks[FMath::Clamp(R->HitKind,0,5)]),Ink=R->FlashHit>0?Struck:Tone(0xF6F1E6);
     const bool Scoped=R->GunId()==2&&!R->ThirdPerson&&R->Feel.ViewAim>.86f;
     // Light lines with a dark breath around them, so they can be seen on snow and in a coal cellar.
     auto Hair=[&](float A,float B,float P,float Q,float T,FLinearColor C){Pen.Line(A,B,P,Q,T+2.2f,FLinearColor(0,0,0,.42f*C.A));Pen.Line(A,B,P,Q,T,C);};
@@ -275,25 +279,46 @@ void FSheet::Aim(){
         }
     }
     if(R->FlashHit>0){
-        // White: it landed. Amber: it hurt. Red: it is finished. The mark jumps out and settles back.
-        const float Out=(R->HitKind==2?9.f:R->HitKind==1?6.f:3.5f)*FMath::Clamp(R->FlashHit/.16f,0.f,1.f),In=7+Out,Long=R->HitKind==2?12.f:R->HitKind==1?10.f:8.f;
-        for(int32 s:{-1,1})for(int32 k:{-1,1})Hair(X+s*In,Y+k*In,X+s*(In+Long),Y+k*(In+Long),R->HitKind?3.f:2.2f,Struck);
-        // The plate of the other one is gone: its pieces fly off. From here on every round goes into the person.
-        if(R->HitKind==3){const float Age=1-R->FlashHit/.34f;for(int32 i=0;i<6;i++){const float A=.26f+i*PI/3;Pen.Ring(X,Y,19+20*Age,22.4f+20*Age,A+.05f,A+.62f-.3f*Age,Tone(0x8CE1F9,1-Age));}}
+        // A guard: white, its weak spot amber. A person: cold blue while the plate holds, orange splinters when it breaks, red when it goes into the body. A diamond that closes: down.
+        static constexpr float Whole[]={.16f,.21f,.52f,.42f,.18f,.20f};const int32 Kind=FMath::Clamp(R->HitKind,0,5);const float Age=1-R->FlashHit/Whole[Kind],Left=FMath::Clamp(R->FlashHit/.16f,0.f,1.f);
+        const bool Down=Kind==2,Broke=Kind==3;const float Out=(Down?9.f:Broke?8.f:Kind==1?6.f:Kind==5?5.f:3.5f)*Left,In=7+Out,Long=(Down||Broke?12.f:Kind==0||Kind==4?8.f:10.f)+(R->HitSkull?5.f:0.f);
+        FLinearColor C=Struck;C.A*=Down||Broke?FMath::Clamp(R->FlashHit/.12f,0.f,1.f):1.f;
+        for(int32 s:{-1,1})for(int32 k:{-1,1})Hair(X+s*In,Y+k*In,X+s*(In+Long),Y+k*(In+Long),Kind?3.f:2.2f,C);
+        // The head: a second, shorter line outside of each of the four.
+        if(R->HitSkull)for(int32 s:{-1,1})for(int32 k:{-1,1})Hair(X+s*(In+Long+4),Y+k*(In+Long+4),X+s*(In+Long+8),Y+k*(In+Long+8),3.f,C);
+        if(Broke||Kind==4)for(int32 i=0;i<(Broke?9:5);i++){
+            // Splinters that fly off across the glass, each on its own way.
+            const float A=i*2*PI/(Broke?9:5)+.5f*FMath::Sin(i*7.3f+R->Buffer),Go=(Broke?26.f:20.f)+(Broke?64.f:26.f)*(1-FMath::Square(1-Age))*(.72f+.28f*FMath::Sin(i*5.1f)),Big=(Broke?8.5f:4.6f)*(1-.55f*Age),Spin=A+Age*(i%2?4.f:-3.f);
+            const FVector2D O(X+FMath::Cos(A)*Go,Y+FMath::Sin(A)*Go),U(FMath::Cos(Spin),FMath::Sin(Spin)),V(-U.Y,U.X);const FVector2D P[3]={O+U*Big,O-U*Big*.55f+V*Big*.42f,O-U*Big*.4f-V*Big*.5f};
+            FLinearColor K=C;K.A=1-FMath::Square(Age);Pen.Shape(P,3,K);
+        }
+        if(Down){const float Shut=1-FMath::Square(1-FMath::Clamp(Age*5,0.f,1.f)),Size=46-18*Shut;FLinearColor K=C;K.A*=Shut;FLinearColor Dim(0,0,0,.45f*K.A);Pen.Diamond(X,Y,Size+1.5f,5.2f,Dim);Pen.Diamond(X,Y,Size,2.8f,K);}
     }
     // What the hands are doing, as a ring that closes.
     const float Load=R->Reload>0?R->LoadPhase():R->Heal>0?1-R->Heal/1.25f:-1;
     if(Load>=0&&R->Fading<=0){Pen.Ring(X,Y,24.5f,29.5f,0,2*PI,FLinearColor(0,0,0,.38f));Pen.Ring(X,Y,25.6f,28.4f,0,2*PI*FMath::Clamp(Load,0.f,1.f),Tone(R->Heal>0?Verdigris:Bone,.95f));}
-    if(R->Fracture>.01f&&R->Fading<=0)for(int32 i=0;i<4;i++){const float A=.35f+i*PI*.5f;Pen.Ring(X,Y,60+18*(.5f-R->Fracture),63+18*(.5f-R->Fracture),A,A+.9f,Tone(0x8CE1F9,FMath::Min(1.f,R->Fracture*1.9f)));}
+    // My own plate is gone: its pieces fly past the eyes.
+    if(R->PlateBroke>.01f&&R->Fading<=0){
+        const float Age=1-R->PlateBroke;
+        for(int32 i=0;i<14;i++){
+            const float A=i*2*PI/14+.4f*FMath::Sin(i*3.7f),Go=(120+430*FMath::Pow(Age,.6f))*(.8f+.35f*FMath::Sin(i*9.1f)),Big=(9+7*FMath::Abs(FMath::Sin(i*2.3f)))*(1+Age),Spin=A+Age*(i%2?5.f:-4.f);
+            const FVector2D O(X+FMath::Cos(A)*Go*1.35f,Y+FMath::Sin(A)*Go),U(FMath::Cos(Spin),FMath::Sin(Spin)),V(-U.Y,U.X);const FVector2D P[3]={O+U*Big,O-U*Big*.6f+V*Big*.4f,O-U*Big*.35f-V*Big*.55f};
+            Pen.Shape(P,3,Tone(i%4?Shatter:Plated,.85f*FMath::Square(1-Age)));
+        }
+    }
 }
 void FSheet::Blows(){
-    // Where it came from: a red arc on that side of the middle, wider for a heavy one.
+    // Where it came from: a red arc of single teeth far out on that side, as wide and as thick as the blow was heavy. It jumps in and burns out.
+    const float Rim=FMath::Min(H*.385f,W*.31f);
     for(int32 i=R->Blows.Num()-1;i>=0;i--){
-        auto& B=R->Blows[i];B.Age+=D;if(B.Age>1.5f){R->Blows.RemoveAt(i);continue;}
-        const float Turn=FMath::DegreesToRadians(float(FRotator::NormalizeAxis((B.From-At).Rotation().Yaw-Eye.Yaw))),Half=FMath::Clamp(.16f+B.Weight*.006f,.18f,.42f),A=1-FMath::SmoothStep(.5f,1.5f,B.Age);
-        const float Far=138-14*Ease(B.Age*6);
-        Pen.Ring(W*.5f,H*.5f,Far-2,Far+11,Turn-Half-.02f,Turn+Half+.02f,FLinearColor(0,0,0,.35f*A));
-        Pen.Ring(W*.5f,H*.5f,Far,Far+9,Turn-Half,Turn+Half,Tone(Red,.92f*A));
+        auto& B=R->Blows[i];B.Age+=D;if(B.Age>1.6f){R->Blows.RemoveAt(i);continue;}
+        const float Turn=FMath::DegreesToRadians(float(FRotator::NormalizeAxis((B.From-At).Rotation().Yaw-Eye.Yaw))),Heavy=FMath::Clamp((B.Weight-6)/44.f,0.f,1.f),A=1-FMath::SmoothStep(.6f,1.6f,B.Age),Hot=1-FMath::Clamp(B.Age/.12f,0.f,1.f);
+        const int32 Side=1+FMath::RoundToInt(3.6f*Heavy);const float Far=Rim+34*FMath::Square(1-FMath::Clamp(B.Age/.09f,0.f,1.f)),Tooth=.088f,Step=.112f;
+        for(int32 k=-Side;k<=Side;k++){
+            const float Mid=Turn+k*Step,Off=FMath::Abs(float(k))/(Side+1),Thick=(7+15*Heavy)*(1-.62f*Off),Alpha=A*(1-.5f*Off);
+            Pen.Ring(W*.5f,H*.5f,Far-2.4f,Far+Thick+2.4f,Mid-Tooth*.5f-.009f,Mid+Tooth*.5f+.009f,FLinearColor(0,0,0,.42f*Alpha));
+            Pen.Ring(W*.5f,H*.5f,Far,Far+Thick,Mid-Tooth*.5f,Mid+Tooth*.5f,FMath::Lerp(Tone(Red,.96f*Alpha),Tone(0xFFE9DC,Alpha),Hot));
+        }
     }
 }
 // Somebody is looking this way and is not sure yet. An arc on that side fills while it makes up its mind, and turns red when it has.
@@ -323,12 +348,28 @@ void FSheet::Vital(float Alpha){
     Pen.Bar(X,Y-3,Long*Face.Life,7,Tone(Red,.75f*Alpha));Pen.Bar(X,Y-3,Long*Life,7,C);
     for(int32 i=1;i<4;i++)Pen.Bar(X+Long*i/4-.75f,Y-3,1.5f,7,Tone(Dark,.8f*Alpha));
     const float Wide1=Pen.Count(FString::FromInt(R->Hp),X,Y-24,32,C,Strong,-1);
-    // The coat takes the first blows. Two plates, and each of them is seen to break.
-    for(int32 i=0;i<2;i++){
-        const float U=X+Wide1+14+i*42,Part=FMath::Clamp((R->Buffer-11*i)/11.f,0.f,1.f);
-        Pen.Bar(U,Y-21,38,6,Tone(Dark,.55f*Alpha));Pen.Bar(U,Y-21,38*Part,6,Tone(Verdigris,Alpha));
+    // The plate under the coat: a tooth for every ten points. White when it is hit, orange when it is gone.
+    const int32 Most=Arsenal::Plate(R->Coat).Charge,Teeth=Most/10;
+    for(int32 i=0;i<Teeth;i++){
+        const float U=X+Wide1+14+i*15.5f,Part=FMath::Clamp((R->Buffer-10*i)/10.f,0.f,1.f);
+        Pen.Bar(U,Y-22,12.5f,8,Tone(Dark,.6f*Alpha));
+        if(Part>0)Pen.Bar(U,Y-22,12.5f*Part,8,FMath::Lerp(Tone(Plated,Alpha),Tone(0xFFFFFF,Alpha),FMath::Clamp(R->PlateBlink/.3f,0.f,1.f)));
+        else if(!R->Buffer)Pen.Frame(U,Y-22,12.5f,8,1.2f,Tone(Shatter,Alpha*(.38f+.5f*R->PlateBroke)));
     }
-    if(R->Stamina<99){const float Part=FMath::Clamp(R->Stamina/100.f,0.f,1.f);Pen.Bar(X,Y+8,Long,2.4f,Tone(Dark,.5f*Alpha));Pen.Bar(X,Y+8,Long*Part,2.4f,Tone(Part<.2f?Red:Amber,.95f*Alpha));}
+    // Breath. The mark is where running begins again for somebody who has used up all of it.
+    if(R->Stamina<99){
+        const float Part=FMath::Clamp(R->Stamina/100.f,0.f,1.f),Beat=R->Winded?.62f+.38f*FMath::Sin(float(R->GetWorld()->GetTimeSeconds())*9):1.f;
+        Pen.Bar(X,Y+8,Long,3,Tone(Dark,.5f*Alpha));Pen.Bar(X,Y+8,Long*Part,3,Tone(R->Winded||Part<.2f?Red:Amber,.95f*Alpha*Beat));
+        if(R->Winded)Pen.Bar(X+Long*Strain::Back*.01f-.8f,Y+6,1.6f,7,Tone(Bone,.8f*Alpha));
+    }
+    // How far one is heard just now: up to three waves. They swell at once and die away slowly.
+    {
+        const uint8 Now=R->Doing();const float Far=Strain::Of(Now).Heard*(Now==Strain::Creep||Now==Strain::Walk||Now==Strain::Sight||Now==Strain::Run?Strain::Floor(uint8(Face.Sole)):1.f);
+        if((Face.SoleAge-=D)<=0){Face.SoleAge=.25f;Face.Sole=uint8(Ear::Ground(R,At-FVector(0,0,R->bIsCrouched?58.:92.)));}
+        const float Goal=R->RecentShot>0?3.6f:FMath::Min(3.6f,Far<=0?0.f:Far<260?.7f:Far<700?1.5f:Far<1500?2.4f:3.2f);Face.Loud=Goal>Face.Loud?Goal:FMath::Max(Goal,Face.Loud-D*2.2f);
+        const float U=X+Long+9,V=Y+.5f;Pen.Disc(U,V,1.8f,Tone(Muted,(.35f+.5f*FMath::Min(1.f,Face.Loud))*Alpha));
+        for(int32 i=0;i<3;i++){const float On=FMath::Clamp(Face.Loud-i,0.f,1.f);Pen.Ring(U,V,3.6f+i*3.5f,5.2f+i*3.5f,PI*.5f-.75f,PI*.5f+.75f,FMath::Lerp(Tone(Bone,.13f*Alpha),Tone(i==2?Red:i==1?Amber:Bone,.95f*Alpha),On));}
+    }
     // What the pockets hold: patches, the jammer, the chain. A dark ring that closes says how long.
     if(R->Packs!=Face.Patches){Face.Patches=R->Packs;Face.Tools=6;}
     const auto* In=Site::Hospital?Site::RoomAt(At):nullptr;const bool Blind=In&&In->Dark&&!R->LampOn;
@@ -362,7 +403,7 @@ void FSheet::Crew(){
         if(Out)Pen.Diamond(Lx+5,Y,6,0,C);else Pen.Disc(Lx+5,Y,3.6f,Tone(Amber));
         Pen.Say(Name,Lx+18,Y,18,C,Plain);
         if(Out)Pen.Say(FString::Printf(TEXT("DOWN  %d"),FMath::CeilToInt32(I->Fading)),Lx+120,Y,17,C,Strong);
-        else{Pen.Bar(Lx+120,Y-2,84,4,Tone(Dark,.6f));Pen.Bar(Lx+120,Y-2,84*Life,4,Tone(Life<.36f?Red:Bone,.92f));if(I->Buffer>0)Pen.Bar(Lx+120,Y-6,84*FMath::Min(1.f,I->Buffer/22.f),2,Tone(Verdigris,.9f));}
+        else{Pen.Bar(Lx+120,Y-2,84,4,Tone(Dark,.6f));Pen.Bar(Lx+120,Y-2,84*Life,4,Tone(Life<.36f?Red:Bone,.92f));if(I->Buffer>0)Pen.Bar(Lx+120,Y-6,84*FMath::Min(1.f,I->Buffer/float(Arsenal::Plate(I->Coat).Charge)),2,Tone(Plated,.95f));}
         Y-=25;
     }
     if(Me->Talk||Me->RadioLamp>0||Me->Muted){
@@ -547,8 +588,8 @@ void FSheet::Boss(){
 void FSheet::Hints(){
     // Only at the very beginning, and only for people who are new.
     if(Thumbs||Me->Profile->Runs>3||(Face.Hints-=D)<=0||R->Digging||R->Zoom||R->RecentShot>0||R->Fading>0||Face.Banner<5)return;
-    static const TCHAR* Board[][2]={{TEXT("SHIFT"),TEXT("sprint")},{TEXT("C"),TEXT("slide")},{TEXT("ALT"),TEXT("roll")},{TEXT("E"),TEXT("search")},{TEXT("L"),TEXT("lamp")},{TEXT("X"),TEXT("chain")},{TEXT("M"),TEXT("plan")},{TEXT("TAB"),TEXT("pack")}};
-    static const TCHAR* Stick[][2]={{TEXT("L3"),TEXT("sprint")},{TEXT("R3"),TEXT("slide")},{TEXT("CIRCLE"),TEXT("roll")},{TEXT("SQUARE"),TEXT("search")},{TEXT("RIGHT"),TEXT("lamp")},{TEXT("LEFT"),TEXT("chain")},{TEXT("SELECT"),TEXT("plan")},{TEXT("DOWN"),TEXT("view")}};
+    static const TCHAR* Board[][2]={{TEXT("SHIFT"),TEXT("sprint")},{TEXT("C"),TEXT("slide")},{TEXT("ALT"),TEXT("roll")},{TEXT("E"),TEXT("search")},{TEXT("L"),TEXT("lamp")},{TEXT("H"),TEXT("gun away")},{TEXT("X"),TEXT("chain")},{TEXT("M"),TEXT("plan")},{TEXT("TAB"),TEXT("pack")}};
+    static const TCHAR* Stick[][2]={{TEXT("L3"),TEXT("sprint")},{TEXT("R3"),TEXT("slide")},{TEXT("CIRCLE"),TEXT("roll")},{TEXT("SQUARE"),TEXT("search")},{TEXT("RIGHT"),TEXT("lamp")},{TEXT("TRIANGLE"),TEXT("held: gun away")},{TEXT("LEFT"),TEXT("chain")},{TEXT("SELECT"),TEXT("plan")},{TEXT("DOWN"),TEXT("view")}};
     const auto& List=Me->Pad?Stick:Board;const float A=FMath::Min(1.f,Face.Hints/2);float Long=0;
     for(const auto& K:List)Long+=FMath::Max(21.f,Wide(K[0],14,Strong)+10.5f)+7+Wide(K[1],16,Plain)+20;
     float U=(Lx+508+Rx-170)*.5f-Long*.5f+10;
@@ -558,14 +599,21 @@ void FSheet::Bag(){
     const int32 n=R->Things.Num(),Rows=FMath::Max(R->Capacity,n);const float Row=FMath::Min(44.f,(H-300)/FMath::Max(1,Rows)),Long=600,X=W*.5f-Long*.5f,Tall=Row*Rows+150;float Y=FMath::Max(96.f,(H-Tall)*.5f);
     Pen.Bar(X-26,Y-34,Long+52,Tall+16,Tone(Dark,.86f));Pen.Frame(X-26,Y-34,Long+52,Tall+16,1.4f,Tone(Bone,.28f));
     Pen.Say(TEXT("PACK"),X,Y,28,Tone(Bone),Strong,-1,.05f);Pen.Say(FString::Printf(TEXT("%d / %d"),R->Cargo,R->Capacity),X+84,Y,24,Tone(R->Cargo>=R->Capacity?Amber:Muted),Plain);
-    Pen.Say(FString::Printf(TEXT("%d SCRIP"),R->Value),X+Long,Y,24,Tone(Amber),Strong,1);
+    const float Sum=Pen.Say(FString::Printf(TEXT("%d SCRIP"),R->Value),X+Long,Y,24,Tone(Amber),Strong,1);
+    // What it weighs. Up to the first mark nobody feels it.
+    {
+        const float Kilos=R->Load(),Bw=150,U=X+Long-Sum-24-Bw,Part=FMath::Clamp(Kilos/Strain::Heavy,0.f,1.f),First=Strain::Light/Strain::Heavy;const bool Drags=Kilos>Strain::Light;
+        Pen.Bar(U,Y+7,Bw,4,Tone(Bone,.14f));Pen.Bar(U,Y+7,Bw*Part,4,Tone(!Drags?Bone:R->Burden()>.6f?Red:Amber));Pen.Bar(U+Bw*First-.8f,Y+4,1.6f,10,Tone(Bone,.7f));
+        Pen.Say(FString::Printf(TEXT("%.1f KG"),Kilos),U,Y-6,17,Tone(Drags?Amber:Bone),Strong,-1,.03f);if(Drags)Pen.Say(FString::Printf(TEXT("%.0f%% slower"),16*R->Burden()),U+Bw,Y-6,14,Tone(Amber),Typed,1);
+    }
     Y+=24;Pen.Bar(X,Y,Long,1.4f,Tone(Bone,.45f));Y+=8+Row*.5f;
     for(int32 i=0;i<Rows;i++,Y+=Row){
         if(i>=n){Pen.Frame(X,Y-Row*.5f+3,Long,Row-6,1,Tone(Bone,.10f));continue;}
         const auto& T=Haul::Thing(R->Things[i]);const int32 C=Haul::Colour(T.Rank);const bool Two=Row>36;
         Pen.Fade(X,Y-Row*.5f+3,Long*.6f,Row-6,Tone(C,.16f),Tone(C,0));Pen.Bar(X,Y-Row*.5f+3,3,Row-6,Tone(C));
         Pen.Say(T.Name,X+16,Two?Y-8:Y,20,Tone(Bone),Plain);if(Two)Pen.Say(T.Line,X+16,Y+10,14,Tone(Muted,.95f),Typed);
-        const float Worth=Pen.Say(FString::FromInt(T.Worth),X+Long-8,Y,20,Tone(C),Strong,1);Pen.Say(Haul::Rank(T.Rank),X+Long-22-FMath::Max(Worth,30.f),Y,14,Tone(C,.75f),Plain,1,.08f);
+        const float Worth=Pen.Say(FString::FromInt(T.Worth),X+Long-8,Y,20,Tone(C),Strong,1),Name=Pen.Say(Haul::Rank(T.Rank),X+Long-22-FMath::Max(Worth,30.f),Y,14,Tone(C,.75f),Plain,1,.08f);
+        const float Kilos=Strain::Weight(R->Things[i]);Pen.Say(FString::Printf(TEXT("%.1f kg"),Kilos),X+Long-36-FMath::Max(Worth,30.f)-FMath::Max(Name,56.f),Y,14,Tone(Kilos>=2?Amber:Muted,.9f),Plain,1);
     }
     Y+=6-Row*.5f;Pen.Bar(X,Y,Long,1.4f,Tone(Bone,.45f));Y+=24;
     const bool Met=R->MetGoal();Pen.Say(Front::Task(R->ContractId),X,Y,17,Tone(Met?Verdigris:Bone),Typed);Pen.Say(Met?TEXT("DONE"):FString::Printf(TEXT("%d DOWN"),R->Kills),X+Long,Y,17,Tone(Met?Verdigris:Muted),Strong,1);Y+=25;

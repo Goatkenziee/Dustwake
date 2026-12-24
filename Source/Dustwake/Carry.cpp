@@ -166,6 +166,9 @@ void UTransitMesh::HoldGun(ARunner* R,TArray<FTransform>& P,const FReferenceSkel
     }
     const double Dip=R->Active?Ease(0,.33,R->DrawPulse):0;
     if(Dip>.001)Gun=FTransform(FRotator(-34*Dip,9*Dip,-12*Dip),FVector(-2*Dip,0,-12*Dip))*Gun;
+    // Over the right shoulder and down the back. The right hand takes it there, the left one lets go first.
+    const double Over=Ease(0,.62,R->StowBlend),Let=Ease(.46,.94,R->StowBlend);
+    if(Over>.001){Gun.BlendWith(OnBack(false)*P[Ribs],Over);Gun.AddToTranslation(Trunk.RotateVector(FVector(-5,17,24))*FMath::Sin(PI*Over));}
     // The gun goes back into the shoulder and the muzzle climbs. The body's own answer is in ApplyMovement.
     Gun=FTransform(FRotator(3*R->Kick+.6*F.Impulse,.8*F.YawJolt,1.4*F.YawJolt),FVector(-2.2*R->Kick-1.2*F.Impulse,0,.3*R->Kick))*Gun;
 
@@ -193,30 +196,48 @@ void UTransitMesh::HoldGun(ARunner* R,TArray<FTransform>& P,const FReferenceSkel
         const FVector Delta=Gun.TransformPosition(k?Grip.GetLocation():Hold.GetLocation())-P[A.Top].GetLocation();
         const double Dist=Delta.Length(),Excess=Dist-(Reach(P,A)-.56),Soft=Pass?0.:2.7;
         if(Dist<1||Excess<=-Soft)continue;
-        Gun.AddToTranslation(-Delta*((Excess>=Soft?Excess:FMath::Square(Excess+Soft)/(4*Soft))/Dist));
+        Gun.AddToTranslation(-Delta*((1-Over)*(Excess>=Soft?Excess:FMath::Square(Excess+Soft)/(4*Soft))/Dist));
     }
-    Limb(P,Sk,Rt,Hold*Gun);
+    // Hands that hold nothing swing against the legs: straight and slow on a walk, bent and high on a run, out to the sides in the air.
+    const double Fast=R->RunBlend,Going=Ease(40,360,R->SpeedBlend),Loft=F.Loft;
+    auto Loose=[&](int k){
+        const double Q=k?-1:1,Fore=FMath::Cos(R->Step)*Q,Up=FMath::Max(0.,Fore);
+        FVector At=FMath::Lerp(FVector(4+13*Fore*Going,Q*4.5,-52.5+2.5*FMath::Abs(Fore)*Going),FVector(13+20*Fore,Q*(3-6*Up),-28+13*Fore),Fast);
+        FVector Way=FMath::Lerp(FVector(.12+.26*Fore*Going,-.05*Q,-1),FVector(.80,-.16*Q,.05+.62*Fore),Fast),Out_=FMath::Lerp(FVector(.32,Q,0),FVector(.05,Q,.12),Fast);
+        const double Low=FMath::Max(double(R->CrouchBlend)*(1-Fast),double(R->SlideBlend));
+        At=FMath::Lerp(At,FVector(17,Q*9,-37),Low);Way=FMath::Lerp(Way,FVector(.75,-.1*Q,-.6),Low);
+        At=FMath::Lerp(At,FVector(11,Q*23,-31),Loft);Way=FMath::Lerp(Way,FVector(.6,Q*.45,-.35),Loft);Out_=FMath::Lerp(Out_,FVector(-.1,Q*.5,.8),Loft);
+        return FTransform(Trunk*Open(k!=0,Way.GetSafeNormal(),Out_.GetSafeNormal()),P[(k?Lt:Rt).Top].GetLocation()+Trunk.RotateVector(At));
+    };
+    // The palm on the edge. With nothing in the hands both of them take it.
+    auto OnLip=[&](int k){
+        const FTransform World=GetComponentTransform();const FVector Way=(R->ReelGoal-R->ReelOrigin).GetSafeNormal2D(),Goal=World.InverseTransformPosition(R->Lip+FVector(0,0,4)+FVector(Way.Y,-Way.X,0)*(k?17:-17));
+        const FArm& A=k?Lt:Rt;const FVector Along=(Goal-P[A.Top].GetLocation()).GetSafeNormal();const double Far=FMath::Min(Reach(P,A)-1.2,FVector::Dist(Goal,P[A.Top].GetLocation()));
+        return FTransform(Open(k!=0,World.InverseTransformVectorNoScale(Way),World.InverseTransformVectorNoScale(FVector::UpVector)),P[A.Top].GetLocation()+Along*Far);
+    };
+    auto Elbow=[&](int k){const FArm& A=k?Lt:Rt;return FMath::Lerp((P[A.Mid].GetLocation()-P[A.Top].GetLocation()).GetSafeNormal(),Trunk.RotateVector(FVector(-1,k?-.35:.35,-.15)),Let);};
+    const double Bare=Let*(R->ArmOut?0.:FMath::Min(1.,double(R->ReelBlend)));
+    FTransform Main=Hold*Gun;
+    if(Let>.001){Main.BlendWith(Loose(0),Let);if(Bare>.001)Main.BlendWith(OnLip(0),Bare);}
+    {const FVector Pole=Elbow(0);Limb(P,Sk,Rt,Main,Let>.001?&Pole:nullptr);}
     FTransform Hand=Grip*Gun;
-    if(R->ReelBlend>.001){
-        // The chain: the arm points down it. A ledge: the palm goes flat onto the lip and the body swings over it.
+    if(Let>.001)Hand.BlendWith(Loose(1),Let);
+    if(R->ReelBlend>.001&&!R->ArmOut)Hand.BlendWith(OnLip(1),FMath::Min(1.f,R->ReelBlend));
+    else if(R->ReelBlend>.001){
+        // The chain: the arm points down it.
         const FTransform World=GetComponentTransform();
-        FVector To=R->ArmOut?R->ArmAim:R->Lip;
-        if(!R->ArmOut){
-            const FVector Way=(R->ReelGoal-R->ReelOrigin).GetSafeNormal2D();
-            To+=FVector(0,0,4)+FVector(Way.Y,-Way.X,0)*17;
-        }
-        const FVector Goal=World.InverseTransformPosition(To);FVector Along=(Goal-P[Lt.Top].GetLocation()).GetSafeNormal();
-        if(R->ArmOut&&Along.Y<.3){Along.Y=.3;Along.Normalize();}            // nobody can point an arm through their own back
-        const FVector Flat=R->ArmOut?Along:World.InverseTransformVectorNoScale((R->ReelGoal-R->ReelOrigin).GetSafeNormal2D());
+        const FVector Goal=World.InverseTransformPosition(R->ArmAim);FVector Along=(Goal-P[Lt.Top].GetLocation()).GetSafeNormal();
+        if(Along.Y<.3){Along.Y=.3;Along.Normalize();}            // nobody can point an arm through their own back
         const double Far=FMath::Min(Reach(P,Lt)-1.2,FVector::Dist(Goal,P[Lt.Top].GetLocation()));
-        Hand.BlendWith(FTransform(FRotationMatrix::MakeFromXY(Flat,World.InverseTransformVectorNoScale(FVector::UpVector)).ToQuat(),P[Lt.Top].GetLocation()+Along*Far),FMath::Min(1.f,R->ReelBlend));
+        Hand.BlendWith(FTransform(FRotationMatrix::MakeFromXY(Along,World.InverseTransformVectorNoScale(FVector::UpVector)).ToQuat(),P[Lt.Top].GetLocation()+Along*Far),FMath::Min(1.f,R->ReelBlend));
     }
     if(F.Tend>.001)Hand.BlendWith(FTransform(FRotationMatrix::MakeFromXY(Trunk.RotateVector(FVector(.1,.95,.3)),Trunk.RotateVector(FVector(1,0,.1))).ToQuat(),
         P[Chest].GetLocation()+Trunk.RotateVector(FVector(16+1.6*FMath::Sin(Time*9),-9,1))),F.Tend);
-    Limb(P,Sk,Lt,Hand);
-    Close(P,Sk,Digits,false,OnGrip(),1,R->Works?.55*R->Works->Bolting(*R):0.,R->Works?R->Works->Pull:0.);
-    Close(P,Sk,Digits,true,Shut>Firm?OnMagazine(R->GunId()):OnFore(R->GunId()),FMath::Max(Shut,Firm)*(1-Free),Free*.8);
-    F.Gun=Gun*Body;F.Left=P[Lt.End].GetRelativeTransform(Gun);F.Firm=Firm;
+    {const FVector Pole=Elbow(1);Limb(P,Sk,Lt,Hand,Let>.001?&Pole:nullptr);}
+    const double Fist=Let*FMath::Lerp(.78,.30,Fast*(1-Bare));                              // half a fist on a run, open everywhere else
+    Close(P,Sk,Digits,false,OnGrip(),1,FMath::Max(Fist,R->Works?.55*R->Works->Bolting(*R):0.),R->Works?R->Works->Pull*(1-Let):0.);
+    Close(P,Sk,Digits,true,Shut>Firm?OnMagazine(R->GunId()):OnFore(R->GunId()),FMath::Max(Shut,Firm)*(1-Free),FMath::Max(Free*.8,Fist));
+    F.Gun=Gun*Body;F.Left=P[Lt.End].GetRelativeTransform(Gun);F.Right=P[Rt.End].GetRelativeTransform(Gun);F.Firm=Firm;
     static const bool Track=FParse::Param(FCommandLine::Get(),TEXT("TrackGrips"));
     if(Track&&R->Active)UE_LOG(LogTemp,Display,TEXT("BIND right=%.3f left=%.3f raise=%.2f rest=%.2f load=%.2f roll=%.2f"),
         FVector::Dist(P[Rt.End].GetLocation(),(Hold*Gun).GetLocation()),FVector::Dist(P[Lt.End].GetLocation(),Hand.GetLocation()),Raise,Calm,R->Reload,Roll);
