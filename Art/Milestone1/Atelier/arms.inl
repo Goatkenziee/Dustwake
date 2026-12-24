@@ -208,6 +208,19 @@ static void side_bolt(Forge& f, int bolt, float r, Coat knob_coat) {
     f.add(bolt, "handle", V(13.2f, .3f, 6.6f), V(15.4f, 3.8f, 8.1f), .025f, [](V p) { return Us(Bev(max(In(p.x, 13.6f, 15.0f), std::fabs(p.z - 7.3f) - .33f), In(p.y, .6f, 2.15f), .06f), Taper(p, V(14.3f, 1.9f, 7.3f), V(14.1f, 3.35f, 7.55f), .30f, .22f), .18f); }).paint(blue(.75f, Y));
     f.add(bolt, "ball", V(13, 2.6f, 6.5f), V(15.2f, 5.1f, 8.8f), .03f, [](V p) { V q = p - V(14.05f, 3.85f, 7.63f); return Us(len(q * V(1, .92f, 1)) - .80f, Rod(p, V(14.1f, 3.0f, 7.5f), V(14.05f, 3.5f, 7.6f), .42f, .05f), .1f); }).paint(knob_coat).loose(.005f);
 }
+// ------------------------------------------------------------------------------------------------ ornament: a curl ends in an eye. Engraved, or in gold leaf that has mostly gone
+typedef vector<array<float, 2>> Pen_;
+static Pen_ curl(float x, float y, float a0, float r0, float r1, float turns, float hand) { Pen_ o; int n = int(14 + 26 * turns); for (int i = 0; i <= n; i++) { float t = float(i) / n, a = (a0 + hand * turns * 360 * t) * PI / 180, r = mix(r0, r1, t * (2 - t)); o.push_back({x + r * std::cos(a), y + r * std::sin(a)}); } return o; }
+static void scrolls(Mark& k, float x, float y, float s, float dir) {  // one branch: a stem and four curls, leaves between them
+    auto at = [&](Pen_ q) { for (auto& a : q) a = {x + a[0] * s * dir, y + a[1] * s}; return q; };
+    k.line(at({{-2.6f, -.10f}, {-1.8f, .12f}, {-.9f, .16f}, {0, -.02f}, {.9f, -.20f}, {1.8f, -.14f}, {2.7f, .14f}}));
+    k.line(at(curl(-1.55f, .52f, -95, .46f, .08f, 1.05f, 1))).line(at(curl(-.25f, -.44f, 80, .44f, .08f, 1.05f, -1))).line(at(curl(1.05f, .34f, -100, .50f, .08f, 1.10f, 1))).line(at(curl(2.35f, -.34f, 95, .42f, .08f, 1.0f, -1)));
+    for (auto q : {array<float, 3>{-2.15f, -.36f, 40}, {-.85f, .60f, 120}, {.45f, .30f, 60}, {.55f, -.62f, -70}, {1.75f, .42f, 50}, {-1.1f, -.32f, -120}}) { float a = q[2] * PI / 180, c = std::cos(a) * .26f, e = std::sin(a) * .26f; k.line(at({{q[0] - c, q[1] - e}, {q[0], q[1]}, {q[0] + c, q[1] + e}})); k.line(at({{q[0] - c * .5f + e * .22f, q[1] - e * .5f - c * .22f}, {q[0] + c * .5f + e * .22f, q[1] + e * .5f - c * .22f}})); }
+}
+static void leaf(Matter& m, const Spot& s, float d, float keep) {
+    float a = ramp(s.px * .6f, -s.px * .6f, d); if (a <= 0) return; float n = .62f * cloud(s.p * 1.7f, 4, 901) + .40f * grit(s.p * 19, 902); a *= ramp(-.16f, .20f, keep - .5f - n) * (1 - .85f * rubbed(s, .9f));
+    lay(m, matter(V(.68f, .46f, .165f) * (1 + .18f * grit(s.p * 9, 903)), .33f + .10f * n, 1), a * .94f);
+}
 // The parts every gun has, in the order the game knows them.
 struct Parts { int body, mag, bolt, trigger, selector, witness, glass; };
 static Parts parts(Forge& f, const Slope& w) {
