@@ -3,6 +3,7 @@
 #include "Palette.h"
 #include "Foundry.h"
 #include "Haul.h"
+#include "Physic.h"
 #include "Earshot.h"
 #include "Reclaim.h"
 #include "Mind.h"
@@ -23,7 +24,7 @@ ABoxCache::ABoxCache(){
 void ABoxCache::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const{
     Super::GetLifetimeReplicatedProps(OutLifetimeProps);
     DOREPLIFETIME(ABoxCache,Tier);DOREPLIFETIME(ABoxCache,Kind);DOREPLIFETIME(ABoxCache,Open);DOREPLIFETIME(ABoxCache,Left);
-    DOREPLIFETIME(ABoxCache,Rounds);DOREPLIFETIME(ABoxCache,Patches);DOREPLIFETIME(ABoxCache,Bare);DOREPLIFETIME(ABoxCache,Whose);
+    DOREPLIFETIME(ABoxCache,Rounds);DOREPLIFETIME(ABoxCache,Meds);DOREPLIFETIME(ABoxCache,Bare);DOREPLIFETIME(ABoxCache,Whose);
 }
 bool ABoxCache::Own() const{return Kind==Haul::Case||Kind>=Haul::Bag;}
 FVector ABoxCache::Hand() const{return GetActorLocation()+(Person()?FVector(0,0,71):Kind>=Haul::Bag?FVector(0,0,26):Own()?FVector(0,0,60):GetActorForwardVector()*4);}
@@ -34,12 +35,13 @@ FString ABoxCache::Label() const{
 }
 void ABoxCache::Stock(FRandomStream& Dice){
     Haul::Fill(Dice,Kind,Tier,Hidden);Left=uint8(Hidden.Num());
-    const auto& K=Haul::Kind(Kind);Rounds=Dice.FRand()<K.Rounds;Patches=uint8(Dice.FRand()<K.Patch)+uint8(Tier==3||Tier==4);
+    const auto& K=Haul::Kind(Kind);Rounds=Dice.FRand()<K.Rounds;Meds.Reset();
+    for(int32 n=int32(Dice.FRand()<K.Patch)+int32(Tier==3||Tier==4)+int32(Kind==Haul::Medicine&&Dice.FRand()<.45f);n>0;n--)Meds.Add(Physic::Draw(Dice,Kind,Tier));
 }
 void ABoxCache::BeginPlay(){
     using namespace DW;
     Super::BeginPlay();
-    if(HasAuthority()&&!Person()&&!Left&&!Open.Num()&&!Rounds&&!Patches){FRandomStream Dice(FMath::Rand());Stock(Dice);}
+    if(HasAuthority()&&!Person()&&!Left&&!Open.Num()&&!Rounds&&!Meds.Num()){FRandomStream Dice(FMath::Rand());Stock(Dice);}
     auto* B=GetRootComponent();
     if(Person()){
         Foundry::Mount(B,TEXT("Case"),{0,0,0},FRotator(0,90,0),FVector(.48));
@@ -67,7 +69,7 @@ void ABoxCache::BeginPlay(){
 }
 void ABoxCache::OnRep_State(){if(Lamp)Lamp->SetVisibility(!Bare);}
 void ABoxCache::Changed(){
-    Left=uint8(Hidden.Num());Bare=Touched&&!Left&&!Open.Num()&&!Rounds&&!Patches;
+    Left=uint8(Hidden.Num());Bare=Touched&&!Left&&!Open.Num()&&!Rounds&&!Meds.Num();
     OnRep_State();ForceNetUpdate();
 }
 
@@ -82,7 +84,7 @@ bool ARunner::Better(const ABoxCache* C) const{
 // Is there anything in it for this courier? People and the archive weigh nothing. Everything else needs a place in the pack.
 bool ARunner::Fits(const ABoxCache* C) const{
     if(!C||C->Bare)return false;
-    if(C->Person()||C->Left||C->Rounds||(C->Patches&&Packs<MostPatches))return true;
+    if(C->Person()||C->Left||C->Rounds||Uses(C))return true;
     return C->Open.Num()&&(Room()||C->Open.Contains(uint8(Haul::Archive))||Better(C));
 }
 // Whoever can still take something wants that. With a full pack they want to go home, and once the lift is called there is time to look.
@@ -107,7 +109,7 @@ ABoxCache* ARunner::Near() const{
 void ARunner::StopDigging(){if(Digging){Digging=nullptr;Dig=0;ForceNetUpdate();}}
 void ARunner::StartDigging(ABoxCache* C){
     if(Digging==C)return;
-    if(!C->Left&&!C->Rounds&&!C->Patches&&C->Touched&&!Room()){
+    if(!C->Left&&!C->Rounds&&!Uses(C)&&C->Touched&&!Room()&&C->Open.Num()){
         // Both have been looked through: change the poorest thing in the pack for the best one in there.
         if(!Better(C)){Message(TEXT("The pack is full, and nothing in here is better."),1);return;}
         const int32 A=Best(C->Open),B=Least(Things);const uint8 In=C->Open[A],Out=Things[B];
@@ -131,7 +133,7 @@ void ARunner::DigTick(float D){
             for(int32 i=0;i<Arsenal::Count;i++)if(i!=Chamber())Stock[i]+=Arsenal::Rounds(i);
             Found(Haul::RoundsFound,1);
         }
-        while(C->Patches&&Packs<MostPatches){C->Patches--;Packs++;Found(Haul::PatchFound,1);}
+        for(int32 i=C->Meds.Num()-1;i>=0;i--)if(const uint8 K=C->Meds[i];Stows(K)){C->Meds.RemoveAt(i);Found(uint8(Physic::Found+K),1);}
     }else if(DigAct==1&&C->Hidden.Num()){
         const uint8 Id=C->Hidden[0];C->Hidden.RemoveAt(0);C->Open.Add(Id);Found(Id,Room()||Id==Haul::Archive?0:2);SendNoise(430);
     }else if(DigAct==2){
@@ -147,6 +149,7 @@ void ARunner::DigTick(float D){
     else if(C->Hidden.Num()){DigAct=1;DigSpan=Haul::Span(C->Hidden[0]);}
     else{
         if(C->Open.Num())Message(Better(C)?TEXT("The pack is full. Again to swap."):TEXT("The pack is full."),1);
+        else if(C->Meds.Num())Message(TEXT("You cannot carry more of those."),1);
         StopDigging();
     }
 }
@@ -167,7 +170,10 @@ void ARunner::DropBag(){
         auto* C=GetWorld()->SpawnActorDeferred<ABoxCache>(ABoxCache::StaticClass(),At,nullptr,nullptr,ESpawnActorCollisionHandlingMethod::AlwaysSpawn);
         if(!C)return nullptr;
         C->Tier=Tier;C->Kind=Kind;
-        if(Kind==Haul::Bag){C->Open=Things;Leaves(C->Open);C->Rounds=1;C->Patches=uint8(FMath::Clamp(Packs,0,2));C->Whose=Alias?FString(ACourierMind::Name(Alias)).ToUpper():FString();}
+        if(Kind==Haul::Bag){C->Open=Things;Leaves(C->Open);C->Rounds=1;
+            // What is left in the satchel, the good things first.
+            for(int32 r=2;r>=0;r--)for(int32 k=Physic::Kinds-1;k>=0;k--)if(Physic::Of(k).Rank==r)for(int32 n=Has(k);n>0&&C->Meds.Num()<4;n--)C->Meds.Add(uint8(k));
+            C->Whose=Alias?FString(ACourierMind::Name(Alias)).ToUpper():FString();}
         C->FinishSpawning(At);return C;
     };
     Put(Feet,1,Haul::Bag);
@@ -178,8 +184,8 @@ void ARunner::DropBag(){
 void ARunner::Found_Implementation(uint8 Id,uint8 How){
     auto* PC=Cast<ARelayPilot>(GetController());if(!PC)return;
     PC->Feed.Insert(FHaulNote{Id,How,0.f},0);if(PC->Feed.Num()>7)PC->Feed.SetNum(7);
-    if(Ear::Of(this)){Ear::Found(this,Haul::Real(Id)?int32(Haul::Thing(Id).Rank):-1,Id==Haul::PatchFound?1:How);}
-    else if(Id>=Haul::RoundsFound)PC->PlayLocal(TEXT("Seal"),.2f,Id==Haul::PatchFound?1.2f:.92f);
+    if(Ear::Of(this)){Ear::Found(this,Haul::Real(Id)?int32(Haul::Thing(Id).Rank):-1,Physic::Is(Id)?1:How);}
+    else if(Id>=Physic::Found)PC->PlayLocal(TEXT("Seal"),.2f,Physic::Is(Id)?1.2f:.92f);
     else{
         const int32 R=Haul::Thing(Id).Rank;
         if(How==0||How==2)PC->PlayLocal(TEXT("Field2"),.26f+.05f*R,.94f+.09f*R);else PC->PlayLocal(TEXT("Find"),.17f,How==3?.82f:1.f);

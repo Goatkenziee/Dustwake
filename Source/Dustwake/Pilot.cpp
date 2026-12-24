@@ -7,6 +7,7 @@
 #include "Airwave.h"
 #include "Front.h"
 #include "Haul.h"
+#include "Physic.h"
 #include "Showcase.h"
 #include "VoiceModule.h"
 #include "GameFramework/PlayerInput.h"
@@ -393,25 +394,38 @@ void ARelayPilot::PostProcessInput(float D,bool Paused){
     if(!Walk.IsNearlyZero()||!Look.IsNearlyZero()||FirePad||AimPad)Pad=true;
     if(FMath::Abs(DX)+FMath::Abs(DY)>.2f)Pad=false;
     const bool Fallen=R->Fading>0;
-    const bool NearAlly=!Fallen&&R->CrewId&&R->CanReach();
+    const bool NearAlly=!Fallen&&R->CanReach();
     const bool Aid=Fallen?(Down(EKeys::F)||Down(EKeys::Gamepad_DPad_Up)):((Down(EKeys::E)||Down(EKeys::Gamepad_FaceButton_Left))&&NearAlly);
     if(Aid!=HoldingAid){R->Assist(Aid);HoldingAid=Aid;}
     FVector Move((Down(EKeys::W)?1:0)-(Down(EKeys::S)?1:0)+Walk.Y,(Down(EKeys::D)?1:0)-(Down(EKeys::A)?1:0)+Walk.X,0);
     Move=Move.GetClampedToMaxSize(1);
-    const bool PressFire=Tap(EKeys::LeftMouseButton)||Down(EKeys::LeftMouseButton)||FirePad;
+    const bool PressFire=!Wheel&&(Tap(EKeys::LeftMouseButton)||Down(EKeys::LeftMouseButton)||FirePad);
     const bool Crouching=Down(EKeys::C)||Down(EKeys::LeftControl)||Down(EKeys::Gamepad_RightThumbstick);
     const bool WantsSprint=Down(EKeys::LeftShift)||Down(EKeys::Gamepad_LeftThumbstick);
-    bool Focus=!Fallen&&!Aid&&!R->IsRolling()&&R->Reload<=0&&(Down(EKeys::RightMouseButton)||AimPad);
+    bool Focus=!Fallen&&!Aid&&!Wheel&&!R->Tending&&!R->IsRolling()&&R->Reload<=0&&(Down(EKeys::RightMouseButton)||AimPad);
     const float Hand=FMath::Clamp(Profile->Hand,.1f,5.f),Steady=FMath::Clamp(Profile->Steady,.1f,5.f),Up=Profile->Flip?-1.f:1.f;
     const float Factor=FMath::Lerp(.135f*Hand,.077f*Hand*Steady,R->AimEase);
     const float PadRate=FMath::Lerp(227.f*Hand,103.f*Hand*Steady,R->AimEase)*FMath::Min(D,.046f)*(.34f+.66f*Look.Size());
-    float Across=DX*Factor+Look.X*PadRate,Over=(DY*Factor+Look.Y*PadRate*.78f)*Up;R->Counter(Across,Over);
+    float Across=DX*Factor+Look.X*PadRate,Over=(DY*Factor+Look.Y*PadRate*.78f)*Up;
+    // While the satchel is open the hand moves over the six pockets and the eyes stay where they are.
+    if(Wheel){WheelAt+=FVector2D(Across,Over*Up)/7;if(WheelAt.Size()>1)WheelAt=WheelAt.GetSafeNormal();WheelPick=WheelAt.Size()>.42f?(FMath::RoundToInt32(FMath::RadiansToDegrees(FMath::Atan2(WheelAt.X,WheelAt.Y))/60)+6)%6:-1;Across=Over=0;}
+    R->Counter(Across,Over);
     FRotator Face=GetControlRotation();Face.Yaw+=Across;Face.Pitch=FMath::Clamp(FRotator::NormalizeAxis(Face.Pitch)+Over,-81.,81.);
     SetControlRotation(Face);
     if((Tap(EKeys::X)||Tap(EKeys::Gamepad_DPad_Left))&&!Fallen&&!Aid)R->Reel(true);
     if(R->ReelTime>0){
         R->Zoom=R->Checking=WasFast=WasZoom=WasFiring=false;
         RollBuffer=SlideBuffer=R->JumpQueue=0;R->StopJumping();return;
+    }
+    // On the floor one can let go of it.
+    LetGo=Fallen&&(Down(EKeys::G)||Down(EKeys::Gamepad_DPad_Down))?LetGo+D:0;if(LetGo>1.2f){LetGo=0;R->Act(98);return;}
+    // F: at once what is missing most, or stop. Held: the satchel opens. Whatever wants the hands more urgently takes them.
+    if(Fallen||Aid||R->Roped()||ShowMap){HoldF=0;Wheel=false;}
+    else{
+        const bool Hold=Down(EKeys::F)||Down(EKeys::Gamepad_DPad_Up);
+        if(Hold){HoldF+=D;if(HoldF>.24f&&!Wheel&&!R->Tending){Wheel=true;WheelAt=FVector2D::ZeroVector;WheelPick=-1;}}
+        else if(HoldF>0){if(!Wheel)R->Act(3);else if(WheelPick>=0)R->Act(60+Physic::Wheel[WheelPick]);HoldF=0;Wheel=false;}
+        if(R->Tending&&WaitInput<=0&&(Tap(EKeys::LeftMouseButton)||Tap(EKeys::RightMouseButton)||Tap(EKeys::LeftShift)||Tap(EKeys::Gamepad_LeftThumbstick)||(FirePad&&!WasPull)||(AimPad&&!WasZoom)))R->Act(69);
     }
     UseBuffer=FMath::Max(0.f,UseBuffer-D);
     if(R->ChainKind){
@@ -459,7 +473,7 @@ void ARelayPilot::PostProcessInput(float D,bool Paused){
     }
     // A press of the trigger is remembered for a moment: whoever runs brings the gun up first, and then the round goes where one looks.
     if(Tap(EKeys::LeftMouseButton)||(FirePad&&!WasPull))PullBuffer=.32f;else PullBuffer=FMath::Max(0.f,PullBuffer-D);WasPull=FirePad;
-    const bool Fast=!Fallen&&!Aid&&!Roll&&!Slide&&Move.X>.15&&WantsSprint&&(!Crouching||QueuedSlide)&&!Focus&&!PressFire&&PullBuffer<=0&&R->RecentShot<=0&&!R->Winded&&R->Stamina>(WasFast?0:8);
+    const bool Fast=!Fallen&&!Aid&&!Roll&&!Slide&&Move.X>.15&&WantsSprint&&(!Crouching||QueuedSlide)&&!Focus&&!PressFire&&PullBuffer<=0&&R->RecentShot<=0&&!R->Tending&&!R->Winded&&R->Stamina>(WasFast?0:8);
     if(WasFast!=Fast||Focus!=WasZoom){WasFast=Fast;WasZoom=Focus;R->MovementFlags(Fast,Focus);}
     // A dodge owns the movement and firing inputs, but do not discard
     // look controls during it. Coalesce view saves outside the push-in.
@@ -471,7 +485,7 @@ void ARelayPilot::PostProcessInput(float D,bool Paused){
         if(Tap(EKeys::B)||Tap(EKeys::Gamepad_RightShoulder))R->Left=!R->Left;
     }
     if(Fallen||Aid||Roll){
-        R->StopJumping();if(Fallen||Roll)R->Crouch();R->Zoom=false;ShowMap=ShowBag=WasFiring=false;R->Checking=false;
+        R->StopJumping();R->Crouch();R->Zoom=false;ShowMap=ShowBag=WasFiring=false;R->Checking=false;
         if(Talk)PushToTalk(false);
         return;
     }
@@ -499,7 +513,6 @@ void ARelayPilot::PostProcessInput(float D,bool Paused){
     if((Tap(EKeys::E)||Use||(UseBuffer>0&&R->Disconnectable()))&&!NearAlly){UseBuffer=0;R->Act(1);}
     if(Tap(EKeys::L)||Tap(EKeys::Gamepad_DPad_Right))R->Act(6);
     if(Tap(EKeys::Q)||Tap(EKeys::Gamepad_LeftShoulder))R->Act(2);
-    if(Tap(EKeys::F)||Tap(EKeys::Gamepad_DPad_Up))R->Act(3);
     if(Tap(EKeys::R)||(West&&!Use&&!NearAlly))R->Act(4);
     R->Checking=Down(EKeys::I);
     Rack();
@@ -508,7 +521,7 @@ void ARelayPilot::PostProcessInput(float D,bool Paused){
     if(Tap(EKeys::T)&&GetNetMode()!=NM_Standalone)PushToTalk(true);
     if(Talk&&!Down(EKeys::T))PushToTalk(false);
     if(Tap(EKeys::Y))Muted=!Muted;
-    const bool Firing=WaitInput<=0&&!ShowMap&&(PressFire||PullBuffer>0)&&!R->Stowed&&R->StowBlend<.3f;
+    const bool Firing=WaitInput<=0&&!ShowMap&&(PressFire||PullBuffer>0)&&!R->Stowed&&R->StowBlend<.3f&&R->Feel.Tend<.35f;
     if(Firing&&!WasFiring&&R->Magazine<=0&&R->Reload<=0&&R->Heal<=0&&(Tap(EKeys::LeftMouseButton)||FirePad))Ear::Dry(R);
     if(Firing&&FireTimer<=0&&R->Reload<=0&&R->Heal<=0&&R->RunBlend<.16f){
         // Preserve fractional-frame timing while held. A fresh press never borrows time from idle.
@@ -754,7 +767,7 @@ void ARelayPilot::PlayerTick(float D){
                 if(DemoStep==10)FScreenshotRequest::RequestScreenshot(TEXT("Redline"),false,false);
                 if(DemoStep==13)SetControlRotation(FRotator(0,0,0));
                 if(DemoStep==14)FScreenshotRequest::RequestScreenshot(TEXT("Crew"),false,false);
-                if(DemoStep==45){
+                if(DemoStep==72){
                     for(TActorIterator<ARunner> It(GetWorld());It;++It)if(*It!=R)UE_LOG(LogTemp,Display,TEXT("CHOIR timeout active=%d down=%.1f"),int(It->Active),It->Fading);
                     FPlatformMisc::RequestExit(false);
                 }
@@ -821,7 +834,7 @@ void ARelayPilot::PlayerTick(float D){
                 if(!Take)R->AddMovementInput((Dest-Position).GetSafeNormal2D());
                 else if(!R->Digging)R->Act(1);
             }else if(!R->Lift)R->Act(1);
-            if(R->Hp<=60&&R->Packs&&!R->Heal)R->Act(3);
+            if(R->Hp+R->HpDue<=60&&R->Remedy()>=0&&R->Heal<=0)R->Act(3);
             if(!R->Pulse&&DemoElapsed>13)R->Act(2);
             if(FMath::FloorToInt(DemoElapsed)>DemoStep-7){
                 DemoStep++;

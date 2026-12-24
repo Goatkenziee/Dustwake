@@ -55,7 +55,8 @@ uint8 ARunner::FindHold(FVector& End,AActor*& Prey,FVector& Place,bool Walls) co
 
 void ARunner::Throw(){
     if(ChainKind){LetGo();return;}                          // the same key lets go
-    if(!Active||Fading||ReelTime>0||IsRolling()||Helping.IsValid()||Skid>0||Heal>0||ReelCooldown>0||Stamina<18)return;
+    if(!Active||Fading||ReelTime>0||IsRolling()||Helping.IsValid()||Skid>0||ReelCooldown>0||Stamina<18)return;
+    StopTending();
     FVector End=FVector::ZeroVector,Place=FVector::ZeroVector;AActor* Prey=nullptr;uint8 Kind=FindHold(End,Prey,Place);
     if(!Kind){Kind=Claw::Nothing;Message(TEXT("Nothing up there to bite."),-1);}
     StopDigging();

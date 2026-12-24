@@ -182,7 +182,7 @@ public:
     UPROPERTY(ReplicatedUsing=OnRep_State) TArray<uint8> Open;   // found, and still in there
     UPROPERTY(ReplicatedUsing=OnRep_State) uint8 Left=0;         // how many nobody has seen yet. What they are only the server knows
     UPROPERTY(ReplicatedUsing=OnRep_State) uint8 Rounds=0;       // ammunition
-    UPROPERTY(ReplicatedUsing=OnRep_State) uint8 Patches=0;
+    UPROPERTY(ReplicatedUsing=OnRep_State) TArray<uint8> Meds;   // dressings, needles and cells, Physic.h
     UPROPERTY(ReplicatedUsing=OnRep_State) bool Bare=false;      // nothing left
     UPROPERTY(Replicated) FString Whose;                         // a bag: who carried it
     TArray<uint8> Hidden;
@@ -399,8 +399,37 @@ public:
     void FaceRotation(FRotator Way,float D) override;      // in the line a person looks into the picture, wherever the mouse points
     void StepOut();                                     // home again before it began: nothing was risked, nothing is lost
     ABoxCache* Near() const;
+    // Physic.cpp: what mends one, and getting up again. The server counts, everybody is told.
+    UPROPERTY(Replicated) TArray<uint8> Satchel;        // how many of each kind
+    UPROPERTY(Replicated) uint8 Tending=0;              // what the hands are busy with: a kind plus one, 0 nothing. Heal is the time it still takes
+    UPROPERTY(Replicated) uint8 HpDue=0;                // health that is still on its way
+    UPROPERTY(Replicated) uint8 PlateDue=0;             // and plate
+    UPROPERTY(Replicated) uint8 Canned=0;               // what is left in the open can
+    UPROPERTY(Replicated) uint8 Bands=0;                // how often black gauze was wound round this arm. Everybody can see it
+    UPROPERTY(Replicated) uint8 Falls=0;                // how often this one went down in this run
+    UPROPERTY(Replicated) uint8 FadeSpan=30;            // the seconds there were on the floor to begin with
+    UPROPERTY(Replicated) bool Steady=false;            // somebody has stopped the bleeding
+    float Due=0,DuePace=0,Filling=0,FillPace=0,Grain=0,Can=0,Sated=0,Crumb=0;      // the server's own count, with fractions
+    float TendAge=0;uint8 TendWas=0,TendBeat=0;         // everywhere: how long the hands have been at it
+    int32 Has(int32 Kind) const;
+    int32 Medicine() const;                             // all of it together
+    int32 Remedy() const;                               // the best thing for what is missing, or -1
+    bool Stows(int32 Kind);                             // into the satchel, if there is room for one more
+    bool Uses(const ABoxCache* C) const;                // it holds something the satchel has room for
+    void Unpacked();                                    // a fresh satchel, and no wounds
+    bool Tend(int32 Kind);
+    void Tended(int32 Kind);
+    void StopTending();
+    void Mends(float Points);
+    void Jolted();
+    void Tally();
+    void PhysicTick(float D);
+    void PhysicLook(float D);
+    float TendPhase() const;
+    ARunner* InFront() const;                           // whom the spray would reach
+    bool CanRise() const;                               // by oneself, with a spike
+    bool Hope() const;                                  // somebody can still come
     // Haul.cpp: looking for things, the pack, and what one leaves behind.
-    static constexpr int32 MostPatches=6;
     UPROPERTY(Replicated) TArray<uint8> Things;         // what is in the pack, in the order it came. Cargo counts them
     UPROPERTY(Replicated) TObjectPtr<ABoxCache> Digging; // what the hands are in
     UPROPERTY(Replicated) float Dig=0;                  // 0 to 1: how long until the next thing turns up
@@ -495,7 +524,6 @@ public:
     UPROPERTY(Replicated) int32 Maximum=100;
     UPROPERTY(Replicated) int32 Magazine=24;
     UPROPERTY(Replicated) int32 Reserve=120;
-    UPROPERTY(Replicated) int32 Packs=2;
     UPROPERTY(Replicated) int32 Cargo=0;
     UPROPERTY(Replicated) int32 Value=0;
     UPROPERTY(Replicated) int32 Capacity=6;
@@ -510,7 +538,7 @@ public:
     TSharedPtr<struct FTorch> Torch;                            // what the beam finds, Lamp.cpp
     FRotator BeamTurn=FRotator::ZeroRotator;
     float BeamLife=0,Dread=0;                                   // Dread: something that eats current is close
-    bool LampWas=false,HealWas=false;
+    bool LampWas=false;
     void LampTick(float D);
     void Astray(float D);                                        // back from behind a wall or under a floor, Astray.cpp
     FVector Firm=FVector::ZeroVector;float AstrayClock=0,Adrift=0;
@@ -670,6 +698,7 @@ public:
     int32 ListenSerial=0,SelectedVoice=3;
     bool Pad=false,Thumbs=false;                         // a gamepad in the hands, or fingers on glass
     int32 ItemFocus=0,NavIndex=0;
+    float HoldF=0,LetGo=0;bool Wheel=false;int32 WheelPick=-1;FVector2D WheelAt=FVector2D::ZeroVector;     // F held: the satchel is open, and the hand picks
     float RollBuffer=0,HoldY=0,StowAsk=0,SlideBuffer=0,UseBuffer=0,PullBuffer=0;bool WasPull=false;
     void CrownTest(ARunner* R,float Delta);
     bool Hunt=false;

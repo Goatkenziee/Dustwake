@@ -48,7 +48,7 @@ void ARunner::LampTick(float D){
     if(GetNetMode()==NM_DedicatedServer)return;
     if(Mine())Lineup::Light(this);
     if(LampOn!=LampWas){LampWas=LampOn;if(Active)Ear::Move(this,Ear::Lamp);}
-    if((Heal>0)!=HealWas){HealWas=Heal>0;if(HealWas&&Active)Ear::Move(this,Ear::Heal);}
+    PhysicLook(D);
     // Somebody on the floor: the lamp goes with them.
     const bool Want=LampOn&&Active&&(Fading<=0||FMath::Fmod(Fading,1.3f)>.7f);
     BeamLife=FMath::FInterpTo(BeamLife,Want?1.f:0.f,D,Want?24.f:15.f);

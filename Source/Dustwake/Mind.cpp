@@ -221,10 +221,10 @@ void ACourierMind::Think(ARunner* R,ARelayMode* Mode,const UWalkMap& Map,float D
     if(!S&&Plan.Told<2&&Curious<=0){Watch=Plan.Contact;Curious=1.2f;}
     const bool Danger=S&&S->Gone<1.7f;
     const double Range=S?FVector::Dist(S->At,R->GetActorLocation()):1e9;
-    const float Health=float(R->Hp)/FMath::Max(1,R->Maximum);
+    const float Health=float(R->Hp+R->HpDue)/FMath::Max(1,R->Maximum),Shield=float(R->Buffer+R->PlateDue)/FMath::Max(1,Arsenal::Plate(R->Coat).Charge);
     if(R->Fading>0){
         Job=Down;
-        if(R->Packs>0&&!R->Helper.IsValid()&&(!S||S->Gone>1.5f||Range>2600)&&R->Fading<15)R->Assist(true);
+        if(R->CanRise()&&!R->Helper.IsValid()&&(!S||S->Gone>1.5f||Range>2600)&&R->FadeSpan-R->Fading>3)R->Assist(true);
         return;
     }
     // When this crew wants to be out, and which way.
@@ -242,15 +242,16 @@ void ACourierMind::Think(ARunner* R,ARelayMode* Mode,const UWalkMap& Map,float D
     const ARunner* Boss=Plan.Lead.Get();
     const int32 Way=Plan.Led?(Boss->Lift>0?Boss->LiftHere():0):Plan.Way;
     Hiding=FMath::Max(0.f,Hiding-D);
-    if(Job==Cover&&Hiding>0&&(Health<.8f||R->Reload>0||R->Heal>0)){
+    if(Job==Cover&&Hiding>0&&(Health<.8f||Shield<.4f||R->Reload>0||R->Heal>0)){
         // Behind something it reloads and patches itself up.
-        if(!S||!S->Clear||S->Gone>.4f){if(Health<.75f&&R->Packs>0&&!R->Heal)R->Act(3);else if(R->Magazine<R->MagSize()/2&&!R->Reload)R->Act(4);}
+        if(!S||!S->Clear||S->Gone>.4f){if((Health<.75f||Shield<.4f)&&R->Heal<=0&&R->Remedy()>=0)R->Act(3);else if(R->Magazine<R->MagSize()/2&&!R->Reload)R->Act(4);}
         return;
     }
     if(Friend.IsValid()&&(!Danger||Range>1700||FVector::Dist(Here,Feet(Friend.Get()))<260)){Job=Rescue;return;}
     if(Danger&&Hiding<=0&&(Health<.36f||(R->Reload>0&&Range<2600))&&Dice.FRand()<.75f&&Hide(R,Map)){Job=Cover;Hiding=Dice.FRandRange(2.6f,4.8f);return;}
-    if(Danger){Job=Fight;return;}
-    if(Health<.66f&&R->Packs>0&&Quiet>1.3f){Job=Mend;if(!R->Heal)R->Act(3);if(R->Heal>0)return;}
+    if(Danger){if(R->Heal>.5f&&S->Clear&&Range<2300)R->Act(69);Job=Fight;return;}
+    if(R->Heal>0&&Quiet>.6f){Job=Mend;return;}                    // what is begun is finished
+    if((Health<.66f||(Shield<.45f&&Quiet>3))&&Quiet>1.3f&&R->Remedy()>=0){Job=Mend;R->Act(3);if(R->Heal>0)return;}
     if(Way){Job=Leave;return;}
     if(Boss&&Boss!=R){
         // In a crew without a person everybody looks for something, but not far from the others.

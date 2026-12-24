@@ -175,7 +175,7 @@ void ARunner::PoseArms(const FVector& Eye,const FQuat& View){
         if(Bare>.001){
             // Nothing in the hands. On a run they come up into the picture one after the other, otherwise they hang where nobody sees them. An edge gets both of them.
             const double Q=k?-1:1,Fore=FMath::Cos(Step)*Q,Up=FMath::Max(0.,Fore),Fast=RunBlend;auto To=[](const FVector& E){return FVector(-E.Y,E.X,E.Z);};
-            const FVector At=FMath::Lerp(FVector(8+6*Fore,Q*25,-47),FVector(22+19*Fore,Q*(20-6.5*Up),-27+13.5*Fore+1.6*FMath::Sin(2*Step-.5)+LandOffset),Fast);
+            const FVector At=FMath::Lerp(FVector(8+6*Fore,Q*25,-47),FVector(20+22*Fore,Q*(21-4.5*Up),-31+13.5*Fore+1.6*FMath::Sin(2*Step-.5)+LandOffset),Fast);
             const FVector Way=FMath::Lerp(FVector(.5,-.1*Q,-.8),FVector(.80,-.24*Q,.10+.56*Fore),Fast).GetSafeNormal(),Back=FVector(-.10,Q,.22).GetSafeNormal();
             FTransform Swing(Carry::Open(k!=0,To(Way),To(Back)),FVector(0,8,163)+To(At));
             if(ReelBlend>.001)Swing.BlendWith((k?Feel.Left:Feel.Right)*Gun,FMath::Min(1.f,ReelBlend));

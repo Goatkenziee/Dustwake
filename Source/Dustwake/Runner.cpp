@@ -3,6 +3,7 @@
 #include "Carry.h"
 #include "Foundry.h"
 #include "Strain.h"
+#include "Physic.h"
 #include "Reclaim.h"
 #include "ChoirMix.h"
 #include "Earshot.h"
@@ -63,7 +64,8 @@ void ARunner::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeP
     DOREPLIFETIME(ARunner,Maximum);
     DOREPLIFETIME(ARunner,Magazine);
     DOREPLIFETIME(ARunner,Reserve);
-    DOREPLIFETIME(ARunner,Packs);
+    DOREPLIFETIME_CONDITION(ARunner,Satchel,COND_OwnerOnly);DOREPLIFETIME(ARunner,Tending);DOREPLIFETIME(ARunner,HpDue);DOREPLIFETIME(ARunner,PlateDue);DOREPLIFETIME_CONDITION(ARunner,Canned,COND_OwnerOnly);
+    DOREPLIFETIME(ARunner,Bands);DOREPLIFETIME(ARunner,Falls);DOREPLIFETIME(ARunner,FadeSpan);DOREPLIFETIME(ARunner,Steady);
     DOREPLIFETIME(ARunner,Cargo);DOREPLIFETIME(ARunner,Digging);DOREPLIFETIME(ARunner,DigAct);
     DOREPLIFETIME_CONDITION(ARunner,Things,COND_OwnerOnly);DOREPLIFETIME_CONDITION(ARunner,Dig,COND_OwnerOnly);
     DOREPLIFETIME(ARunner,Value);
@@ -487,7 +489,7 @@ void ARunner::Tick(float D){
         auto Toward=[D](float& X,float Goal,float Rate){X=FMath::Lerp(X,Goal,1.f-FMath::Exp(-D*Rate));};
         Toward(Feel.Raise,Up?1.f:0.f,Up?22.f/Heft:Hands?14.f:5.f);
         Toward(Feel.Rest,Low?1.f:0.f,9.f);
-        Toward(Feel.Tend,Heal>0&&!Fading?1.f:0.f,8.5f);
+        Toward(Feel.Tend,(Heal>0||(Recovery>0&&Active))&&!Fading?1.f:0.f,8.5f);
         StowBlend=FMath::Clamp(StowBlend+(Stowed&&Active&&Fading<=0?D*2.8f:-D*2.4f),0.f,1.f);
         Feel.Loft=FMath::FInterpTo(Feel.Loft,GetCharacterMovement()->IsFalling()&&ReelTime<=0?1.f:0.f,D,7.f);
         if(Stowed!=StowWas){StowWas=Stowed;if(Active&&!Waits()){if(Stowed)Ear::Move(this,Ear::Holster);else if(Mine())Ear::Draw(this);else Ear::Move(this,Ear::Holster,.8f);}}
@@ -545,16 +547,13 @@ void ARunner::Tick(float D){
     BurstTick(D);
     TimeLeft-=D;WeaponReady=FMath::Max(0.f,WeaponReady-D);Pulse=FMath::Max(0.f,Pulse-D);Scan=FMath::Max(0.f,Scan-D);
     if(TimeLeft<=0||GetActorLocation().Z< -600){Finish(false);return;}
+    PhysicTick(D);
     if(RescueTick(D)){StopDigging();return;}
     DigTick(D);
     BreathTick(D);
     if(Reload>0){
         Reload=FMath::Max(0.f,Reload-D);
         if(!Reload){int N=FMath::Min(MagSize()-Magazine,Reserve);Magazine+=N;Reserve-=N;}
-    }
-    if(Heal>0){
-        Heal=FMath::Max(0.f,Heal-D);
-        if(!Heal){Hp=FMath::Min(Maximum,Hp+55);Packs--;}
     }
     if(Lift>0){
         if(!LiftHere()){Lift=0;Message(TEXT("The lift stopped. Stay with it."),1);}
@@ -601,7 +600,7 @@ void ARunner::Enter_Implementation(int32 Suit,int32 Pack,int32 Color,int32 Crew,
     auto* Mode=GetWorld()->GetAuthGameMode<ARelayMode>();
     const bool Drills=Task==Exercise&&Mode&&Mode->OpenRange(this,Start,Face);
     if(!Script&&!Drills&&Mode&&!Mode->Seat(this,Crew,Team,Start,Face)){TurnedAway();return;}
-    BreakLink();Fading=0;Recovery=0;Spent=false;Invulnerable=0;Coat=uint8(FMath::Clamp(Suit,0,3));Buffer=Arsenal::Plate(Coat).Charge;Owed=Worn=0;
+    BreakLink();Fading=0;Recovery=0;Invulnerable=0;Unpacked();Coat=uint8(FMath::Clamp(Suit,0,3));Buffer=Arsenal::Plate(Coat).Charge;Owed=Worn=0;
     Maximum=100;Hp=Maximum;
     Capacity=6+2*FMath::Clamp(Pack,0,3);CrewId=Drills?0:Team;
     SuitColor=FMath::Clamp(Color&3,0,2)+((Color&16)?3:0);ContractId=Drills?Exercise:FMath::Clamp(Task,0,5);
@@ -610,7 +609,7 @@ void ARunner::Enter_Implementation(int32 Suit,int32 Pack,int32 Color,int32 Crew,
     ChargeHits=8*((Color>>2)&3);RelayDrive=false;Signature=true;
     Kills=Cargo=Value=Called=0;Things.Reset();Digging=nullptr;Dig=0;WrenHeat=0;Inspect=0;Checking=false;RecentShot=0;DrawPulse=.32f;
     FastRun=Aiming=Archive=Boss=false;Lift=Heal=Reload=Pulse=Scan=WeaponReady=0;
-    Stamina=100;Winded=Stowed=Airborne=false;Stagger=Breather=FallOwes=FallHurt=StowBlend=0;RollSpan=.83f;Skid=SlideReady=LastSkid=SlideBlend=0;Rise=SidePull=Kick=KickSpeed=StrafeLoad=StrafeSpeed=LastLateral=Brace=AimEase=0;Packs=2;
+    Stamina=100;Winded=Stowed=Airborne=false;Stagger=Breather=FallOwes=FallHurt=StowBlend=0;RollSpan=.83f;Skid=SlideReady=LastSkid=SlideBlend=0;Rise=SidePull=Kick=KickSpeed=StrafeLoad=StrafeSpeed=LastLateral=Brace=AimEase=0;
     const auto* State=ARaidState::Of(this);TimeLeft=Site::Hospital&&State&&State->Running()?State->Left():360;
     for(int32 i=0;i<Arsenal::Count;i++){Rounds[i]=Full(i);Stock[i]=i==5?160:i==6?60:Arsenal::Rounds(i)*6;}
     Hold(Slung.Num()?Smith::FBuild::Of(Slung[0]).Gun:Arsenal::Animal);
@@ -645,7 +644,7 @@ void ARunner::Enter_Implementation(int32 Suit,int32 Pack,int32 Color,int32 Crew,
 }
 void ARunner::MovementFlags_Implementation(bool Fast,bool Focus){
     if(Roped()||Waits())return;
-    FastRun=Active&&!Fading&&!IsRolling()&&Skid<=0&&Jolt<=0&&Fast&&!Focus&&!Winded&&Stamina>2;Aiming=Focus&&Active&&!Fading&&!IsRolling();if(Aiming)Stow(false);
+    FastRun=Active&&!Fading&&!IsRolling()&&Skid<=0&&Jolt<=0&&Fast&&!Focus&&!Winded&&Stamina>2&&Heal<=0;Aiming=Focus&&Active&&!Fading&&!IsRolling()&&Heal<=0;if(Aiming)Stow(false);
 }
 void ARunner::SendNoise(float Radius,bool Steps){
     for(TActorIterator<ASentry> It(GetWorld());It;++It)if(It->Stage||!Alias)It->Listen(GetActorLocation(),Radius);
@@ -704,6 +703,7 @@ ARunner::FDealt ARunner::TakeHit(float Points,AActor* By,bool Bare){
         Worn+=Met;const int32 Off=FMath::FloorToInt(Worn+1e-4f);Worn=FMath::Max(0.f,Worn-Off);Buffer=FMath::Max(0,Buffer-Off);if(Has-Met<.05f)Buffer=0;
         if(!Buffer){Worn=0;RelayCue(0,GetActorLocation());}
     }
+    Jolted();
     Owed+=Felt;const int32 Loss=FMath::FloorToInt(Owed+1e-4f);Owed=FMath::Max(0.f,Owed-Loss);Took.Met=Met;Took.Felt=Felt;
     Hp=FMath::Max(0,Hp-Loss);Message(TEXT(""),Met<=0?4:Buffer?15:16);if(By&&By!=this)Struck(By->GetActorLocation(),uint8(FMath::Clamp(FMath::RoundToInt(Points),6,255)));
     // It takes the legs along: the more it hurts, the shorter the next steps.
@@ -714,8 +714,9 @@ ARunner::FDealt ARunner::TakeHit(float Points,AActor* By,bool Bare){
     Took.Plate=Buffer;Took.Health=Hp;
     if(!Hp){
         Tumble=Skid=0;
-        if(!Spent&&(Packs>0||CrewId!=0)){
-            Fading=18.f;FastRun=Aiming=false;Heal=Reload=Lift=0;Crouch();
+        if(Hope()){
+            Fading=Physic::Bleeds(Falls);FadeSpan=uint8(Fading);Falls=uint8(FMath::Min(250,Falls+1));Steady=false;
+            FastRun=Aiming=false;StopTending();Reload=Lift=0;Crouch();
             RelayCue(1,GetActorLocation());ForceNetUpdate();
         }else Finish(false);
     }
@@ -844,7 +845,11 @@ void ARunner::Act_Implementation(int32 What){
         if(What==99){StepOut();return;}
         if(SlotOf(What)<0&&(What<30||What>32))return;
     }
+    if(What==98){if(Fading>0)Finish(false);return;}             // lets go
     if((Fading||IsRolling()||Roped())&&What!=99)return;
+    if(What==69){StopTending();return;}
+    if(What==3){if(Tending)StopTending();else Tend(Remedy());return;}
+    if(What>=60&&What<60+Physic::Kinds){StopTending();Tend(What-60);return;}
     if(What==6){LampOn=!LampOn;ForceNetUpdate();return;}
     if(What!=1&&What!=2)StopDigging();
     if(What==5){StartGlide();return;}
@@ -855,7 +860,8 @@ void ARunner::Act_Implementation(int32 What){
     if(What==32&&Slung.Num()==2)What=Smith::FBuild::Of(Slung[0]).Gun==GunId()?31:30;
     if(What==30||What==31)What=Slung.IsValidIndex(What-30)?40+Smith::FBuild::Of(Slung[What-30]).Gun:-1;
     if(const int32 Slot=SlotOf(What);Slot>=0){
-        if(Heal||Helping.IsValid()||Slot==GunId()||!Bears(Slot))return;
+        if(Helping.IsValid()||Slot==GunId()||!Bears(Slot))return;
+        StopTending();
         Rounds[Chamber()]=Magazine;Stock[Chamber()]=Reserve;Hold(Slot);
         Reload=0;Stowed=false;WeaponReady=Kit==1||Kit==3?.235f:.28f;
         RunIndex=0;NextWren=0;RecentShot=0;BurstLeft=0;ForceNetUpdate();return;
@@ -873,7 +879,6 @@ void ARunner::Act_Implementation(int32 What){
         }
         SendNoise(N?1100:3200);Message(N?TEXT("Their wire is cut. Get close and free them."):TEXT("Echo."),3);
     }
-    if(What==3&&!Heal&&Hp<Maximum&&Packs>0){Heal=1.25;Reload=0;Message(TEXT("Hold still."),8);}
     if(What==4&&!Heal&&!Reload&&Magazine<MagSize()&&Reserve>0){Stow(false);Reload=LoadSpan();BurstLeft=0;Message(TEXT(""),7);}
     if(What==99)Finish(false);
 }

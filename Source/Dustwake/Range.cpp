@@ -1,3 +1,4 @@
+#include "Physic.h"
 #include "Relay.h"
 #include "Raid.h"
 #include "Walk.h"
@@ -62,7 +63,7 @@ void ARelayMode::RangeTick(float D){
         M.Down=0;const bool Walks=!M.From.Equals(M.To);Man=Post(M.From,Walks?90.f:180.f,M.Grade,0,true);M.Man=Man;
         if(Man){Man->Dummy=true;Man->Lane[0]=M.From;Man->Lane[1]=M.To;Man->Stage=true;}
     }
-    for(TActorIterator<ARunner> I(GetWorld());I;++I)if(I->Active&&I->Practises()){I->Reserve=FMath::Max(I->Reserve,I->MagSize()*4);I->TimeLeft=360;I->Packs=2;I->Hp=I->Maximum;}
+    for(TActorIterator<ARunner> I(GetWorld());I;++I)if(I->Active&&I->Practises()){I->Reserve=FMath::Max(I->Reserve,I->MagSize()*4);I->TimeLeft=360;I->Hp=I->Maximum;for(int32 k=0;k<I->Satchel.Num();k++)I->Satchel[k]=FMath::Max(I->Satchel[k],Physic::Of(k).First);}
 }
 // It only stands there, or walks up and down. A round shoves it like any other, and it goes back to its place.
 void ASentry::Parade(float D){

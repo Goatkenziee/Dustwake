@@ -9,6 +9,7 @@ namespace Carry {
 const FGrasp& OnGrip(){return RightGrip;}
 const FGrasp& OnFore(int32 Gun){return LeftFore[FMath::Clamp(Gun,0,Arsenal::Count-1)];}
 const FGrasp& OnMagazine(int32 Gun){return LeftMagazine[FMath::Clamp(Gun,0,Arsenal::Count-1)];}
+const FGrasp& OnThing(int32 Thing){return LeftThing[FMath::Clamp(Thing,0,4)];}
 void Close(TArray<FTransform>& P,const FReferenceSkeleton& Sk,const TArray<int32>& Digits,bool Left,const FGrasp& Grasp,double Hold,double Slack,double Pull){
     if(Digits.Num()<30)return;
     const auto& Rest=Sk.GetRefBonePose();
@@ -234,9 +235,12 @@ void UTransitMesh::HoldGun(ARunner* R,TArray<FTransform>& P,const FReferenceSkel
     if(F.Tend>.001)Hand.BlendWith(FTransform(FRotationMatrix::MakeFromXY(Trunk.RotateVector(FVector(.1,.95,.3)),Trunk.RotateVector(FVector(1,0,.1))).ToQuat(),
         P[Chest].GetLocation()+Trunk.RotateVector(FVector(16+1.6*FMath::Sin(Time*9),-9,1))),F.Tend);
     {const FVector Pole=Elbow(1);Limb(P,Sk,Lt,Hand,Let>.001?&Pole:nullptr);}
-    const double Fist=Let*FMath::Lerp(.78,.30,Fast*(1-Bare));                              // half a fist on a run, open everywhere else
-    Close(P,Sk,Digits,false,OnGrip(),1,FMath::Max(Fist,R->Works?.55*R->Works->Bolting(*R):0.),R->Works?R->Works->Pull*(1-Let):0.);
-    Close(P,Sk,Digits,true,Shut>Firm?OnMagazine(R->GunId()):OnFore(R->GunId()),FMath::Max(Shut,Firm)*(1-Free),FMath::Max(Free*.8,Fist));
+    // A hand that lets go opens first. After that it hangs half closed, is a fist on a run and flat on an edge.
+    const double Slip=Ease(0,.5,Let),Loosely=FMath::Lerp(1.,FMath::Lerp(FMath::Lerp(.62,.08,Fast),1.,FMath::Max(Bare,double(Loft)*.8)),Ease(.5,1,Let));
+    if(Let<.5)Close(P,Sk,Digits,false,OnGrip(),1,FMath::Max(Slip,R->Works?.55*R->Works->Bolting(*R):0.),R->Works?R->Works->Pull*(1-Let):0.);
+    else Close(P,Sk,Digits,false,OnThing(0),1,Loosely);
+    if(Let<.5)Close(P,Sk,Digits,true,Shut>Firm?OnMagazine(R->GunId()):OnFore(R->GunId()),FMath::Max(Shut,Firm)*(1-Free),FMath::Max(Free*.8,Slip));
+    else Close(P,Sk,Digits,true,OnThing(0),1,FMath::Lerp(Loosely,.8,Free));
     F.Gun=Gun*Body;F.Left=P[Lt.End].GetRelativeTransform(Gun);F.Right=P[Rt.End].GetRelativeTransform(Gun);F.Firm=Firm;
     static const bool Track=FParse::Param(FCommandLine::Get(),TEXT("TrackGrips"));
     if(Track&&R->Active)UE_LOG(LogTemp,Display,TEXT("BIND right=%.3f left=%.3f raise=%.2f rest=%.2f load=%.2f roll=%.2f"),

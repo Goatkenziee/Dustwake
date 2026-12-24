@@ -128,6 +128,8 @@ WEB int dw_sound(int Frames){
 }
 WEB void dw_enter(int Crew){if(auto* R=Me?Cast<ARunner>(Me->GetPawn()):nullptr)R->Enter(0,0,0,Crew,0,false);}
 // For pictures: puts the courier somewhere and turns the head.
+// Where the player stands: x, y, z of the middle of the body, and the way it looks. For pictures from outside.
+WEB float dw_me(int k){auto* R=Me?Cast<ARunner>(Me->GetPawn()):nullptr;if(!R)return 0;return k==3?float(R->GetActorRotation().Yaw):float(R->GetActorLocation()[k]);}
 WEB void dw_place(float x,float y,float z,float Yaw,float Pitch){auto* R=Me?Cast<ARunner>(Me->GetPawn()):nullptr;if(!R)return;if(auto* S=ARaidState::Of(R);S&&R->Waits())S->Start(S->GetServerWorldTimeSeconds());R->Landed=9;R->SetActorLocation(FVector(x,y,z));R->SetActorRotation(FRotator(0,Yaw,0));Me->SetControlRotation(FRotator(Pitch,Yaw,0));R->GetCharacterMovement()->Velocity=FVector::ZeroVector;}
 WEB void dw_thumbs(int On){if(Me)Me->Thumbs=On!=0;}
 // For pictures: a blow from that side (degrees to the right of where I look), and what a hit of my own is answered with.

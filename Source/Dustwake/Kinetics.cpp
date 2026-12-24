@@ -16,9 +16,10 @@ FVector ARunner::ViewOrigin() const
 void ARunner::Dodge_Implementation(FVector Direction)
 {
     auto* Move=GetCharacterMovement();
-    if(!Active||Waits()||Fading>0||Helping.IsValid()||Heal>0||Tumble>0||RollCooldown>0||Skid>.8f||Direction.ContainsNaN()||!Move->IsMovingOnGround())return;
+    if(!Active||Waits()||Fading>0||Helping.IsValid()||Tumble>0||RollCooldown>0||Skid>.8f||Direction.ContainsNaN()||!Move->IsMovingOnGround())return;
     Direction=Direction.GetSafeNormal2D();
     if(Direction.IsNearlyZero())return;
+    StopTending();
     // Out of breath it is still possible, but it is a slow and heavy thing.
     RollSpan=Spry(Strain::Roll)?.83f:1.2f;DodgeAxis=Direction;Tumble=RollSpan;RollCooldown=RollSpan+.23f;Skid=0;Spend(Strain::Roll);
     Reload=0;FastRun=Aiming=false;

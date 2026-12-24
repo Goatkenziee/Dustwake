@@ -24,6 +24,8 @@ struct FGrasp {
 const FGrasp& OnGrip();                                         // the right hand: grip and trigger are the same on every gun. Gun space.
 const FGrasp& OnFore(int32 Gun);                                // the left hand under the barrel. Gun space.
 const FGrasp& OnMagazine(int32 Gun);                            // the left hand round the magazine, in the magazine's own space.
+// A left hand round something that stands up along z: 0 nothing, which is a fist, 1 a roll of gauze, 2 a pen, 3 a can with a button, 4 a plate cell.
+const FGrasp& OnThing(int32 Thing);
 // Where a gun hangs on the back, in the space of spine_04: the one that was in the hands comes over the right shoulder, the other one hangs over the left.
 inline const FTransform& OnBack(bool Other){
     static const FTransform One=Axes({-.866,0,-.5},{0,1,0},{23,-45,12}),Two=Axes({-.866,0,.5},{0,-1,0},{23,-38,-12});return Other?Two:One;

@@ -74,8 +74,9 @@ bool ARunner::FindEdge(Flow::FEdge& E) const{
     return false;
 }
 void ARunner::ClimbOver(){
-    if(!Active||Waits()||Fading>0||Roped()||IsRolling()||Helping.IsValid()||Heal>0)return;
+    if(!Active||Waits()||Fading>0||Roped()||IsRolling()||Helping.IsValid())return;
     Flow::FEdge E;if(!FindEdge(E))return;
+    StopTending();
     const FVector Way=(E.Goal-GetActorLocation()).GetSafeNormal2D();const double Fast=FMath::Max(0.,GetVelocity()|Way);
     // Out of a crouch or a slide one stands up first, and where nobody can stand nobody climbs.
     EndGlide();if(bIsCrouched){UnCrouch();GetCharacterMovement()->UnCrouch(false);if(bIsCrouched)return;}
@@ -92,7 +93,8 @@ void ARunner::ClimbOver(){
 // ---------------------------------------------------------------------------------------- the slide
 void ARunner::StartGlide(){
     auto* Move=GetCharacterMovement();const FVector V=GetVelocity();const float Fast=float(V.Size2D());
-    if(Skid>0||SlideReady>0||!Spry(Strain::Slide)||Fast<430||!Move->IsMovingOnGround()||Heal>0||Fading>0||IsRolling()||Roped())return;
+    if(Skid>0||SlideReady>0||!Spry(Strain::Slide)||Fast<430||!Move->IsMovingOnGround()||Fading>0||IsRolling()||Roped())return;
+    StopTending();
     SkidDir=V.GetSafeNormal2D();
     // Whoever throws the weight behind it goes faster than at a run. But only every now and then: nobody gets quicker and quicker by sliding on and on.
     Glide=FMath::Clamp(PushRest<=0?FMath::Max(Fast,610.f)+Flow::Push:Fast,430.f,Flow::Most);PushRest=2.1f;

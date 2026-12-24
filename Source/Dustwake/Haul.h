@@ -90,7 +90,7 @@ inline constexpr FThing Things[]={
     {TEXT("Saw and file"),TEXT("The stock was too long anyway."),70,1,InCrate|InTote|InCart}};
 inline constexpr int32 Count=UE_ARRAY_COUNT(Things),Archive=41,Tooth=46,Roll=47,Face=48;
 static_assert(Count==61,"saved games count by this order, and the shelf has 63 bits");
-inline constexpr uint8 RoundsFound=250,PatchFound=251;            // not things: they go straight into the pouches
+inline constexpr uint8 RoundsFound=250;                            // not a thing: it goes straight into the pouches. 240 to 246 is medicine, Physic.h
 inline constexpr int32 Guns=200;                                   // 200 to 209: a whole gun. What was screwed onto it lies beside it
 inline bool IsGun(int32 Id){return Id>=Guns&&Id<Guns+Arsenal::Count;}
 inline bool Real(int32 Id){return (Id>=0&&Id<Count)||IsGun(Id);}

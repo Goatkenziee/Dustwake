@@ -3,6 +3,7 @@
 #include "ChoirMix.h"
 #include "Earshot.h"
 #include "Haul.h"
+#include "Physic.h"
 #include "Raid.h"
 #include "Site.h"
 #include "Walk.h"
@@ -333,7 +334,7 @@ void AVielle::Die(ARunner* Source){
     if(GetWorld()->LineTraceSingleByObjectType(Hit,P,P-FVector(0,0,400),FCollisionObjectQueryParams(ECC_WorldStatic),Q))P.Z=Hit.ImpactPoint.Z;
     const FTransform At(FRotator(0,GetActorRotation().Yaw+40,0),P);
     if(auto* Drop=GetWorld()->SpawnActorDeferred<ABoxCache>(ABoxCache::StaticClass(),At,nullptr,nullptr,ESpawnActorCollisionHandlingMethod::AlwaysSpawn)){
-        Drop->Kind=Haul::Hoard;Drop->Tier=4;Drop->Open={uint8(Haul::Tooth),uint8(Haul::Tooth),uint8(Dice.FRand()<.35f?Haul::Face:Haul::Roll)};Drop->Rounds=1;Drop->Patches=1;Drop->FinishSpawning(At);
+        Drop->Kind=Haul::Hoard;Drop->Tier=4;Drop->Open={uint8(Haul::Tooth),uint8(Haul::Tooth),uint8(Dice.FRand()<.35f?Haul::Face:Haul::Roll)};Drop->Rounds=1;Drop->Meds={uint8(Physic::Field),uint8(Physic::Cell),uint8(Physic::Spike)};Drop->FinishSpawning(At);
     }
 }
 // ---------------------------------------------------------------------------------------------- what everybody sees of it

@@ -4,62 +4,6 @@
 #include "NiagaraFunctionLibrary.h"
 #include "NiagaraSystem.h"
 
-ARunner* ARunner::CanReach() const{
-    if(!Active||!CrewId||Fading>0||Heal>0||Reload>0)return nullptr;
-    ARunner* Nearest=nullptr;double Best=273.;
-    for(TActorIterator<ARunner> I(GetWorld());I;++I){
-        if(*I==this||!I->Active||I->Fading<=0||I->CrewId!=CrewId||I->Towed)continue;
-        double D=FVector::Dist(GetActorLocation(),I->GetActorLocation());
-        if(D>Best)continue;
-        FCollisionQueryParams Test(NAME_None,false,this);Test.AddIgnoredActor(*I);
-        if(GetWorld()->LineTraceTestByChannel(GetActorLocation(),I->GetActorLocation(),ECC_Visibility,Test))continue;
-        Nearest=*I;Best=D;
-    }
-    return Nearest;
-}
-void ARunner::BreakLink(){
-    if(auto* Other=Helping.Get();Other&&Other->Helper.Get()==this){Other->Helper.Reset();Other->Recovery=0;}
-    if(auto* Other=Helper.Get();Other&&Other->Helping.Get()==this){Other->Helping.Reset();Other->Recovery=0;}
-    Helping.Reset();Helper.Reset();Recovery=0;
-}
-void ARunner::Assist_Implementation(bool HeldDown){
-    if(!HeldDown){if(Helping.IsValid())BreakLink();return;}
-    if(!Active||Helping.IsValid())return;
-    auto* Patient=Fading>0?(Packs>0?this:nullptr):CanReach();
-    if(!Patient||Patient->Helper.IsValid())return;
-    Helping=Patient;Patient->Helper=this;Recovery=Patient->Recovery=0;
-    FastRun=false;Aiming=false;
-}
-bool ARunner::RescueTick(float Dt){
-    Invulnerable=FMath::Max(0.f,Invulnerable-Dt);
-    if(Fading<=0){
-        if(Recovery>0&&!Helping.IsValid())BreakLink();
-        return false;
-    }
-    Fading=FMath::Max(0.f,Fading-Dt);
-    if(Fading<=0){
-        // Out of sight the computer's couriers only die as often as the run allows.
-        if(auto* Mode=GetWorld()->GetAuthGameMode<ARelayMode>();Mode&&Alias&&!Mode->Plans[FMath::Clamp(CrewId-1,0,ARaidState::Crews-1)].Stage&&!Mode->Raw&&Mode->Fallen>=Mode->MayLose()){BreakLink();Spent=true;Hp=35;Invulnerable=2.f;UnCrouch();ForceNetUpdate();return false;}
-        Finish(false);return true;
-    }
-    auto* Ally=Helper.Get();
-    if(!Ally){Recovery=0;return true;}
-    const bool Self=Ally==this;
-    if(!Ally->Active||Ally->Helping.Get()!=this||(!Self&&Ally->CanReach()!=this)||
-        (Self&&Packs<=0)||GetVelocity().Size2D()>24||Ally->GetVelocity().Size2D()>42){
-        BreakLink();return true;
-    }
-    Recovery+=Dt/(Self?4.5f:2.55f);
-    Ally->Recovery=Recovery;
-    if(Recovery>=1){
-        if(Self)Packs--;
-        Spent=true;Hp=Self?35:58;Invulnerable=2.f;Fading=0.f;
-        BreakLink();UnCrouch();ForceNetUpdate();
-        RelayCue(2,GetActorLocation());
-        UE_LOG(LogTemp,Display,TEXT("CHOIR recovery self=%d hp=%d packs=%d"),int(Self),Hp,Packs);
-    }
-    return true;
-}
 void ARunner::Shatter(FVector Point,float Size){
     if(GetNetMode()==NM_DedicatedServer||!FApp::CanEverRender())return;
     static TWeakObjectPtr<UNiagaraSystem> Effect;
@@ -102,7 +46,7 @@ void ARunner::RelayCue_Implementation(int32 Event,FVector Point){
         }
         LaunchRise=DW::Headroom(this,Launch,2930);
         if(Beacon){Beacon->SetWorldLocation(Launch);Beacon->SetVisibility(true,true);}
-    }else{
+    }else if(Event!=3){
         BeaconTime=0;
         if(Beacon)Beacon->SetVisibility(false,true);
         if(WarningLight)WarningLight->SetIntensity(0);
