@@ -89,7 +89,8 @@ GLSL.kitV=GLSL.head+GLSL.light+`uniform float span;
 layout(location=0)in vec3 p;layout(location=1)in vec2 s;layout(location=2)in vec4 n;layout(location=3)in vec4 c;layout(location=4)in vec2 u;layout(location=8)in vec4 i0;layout(location=9)in vec4 i1;layout(location=10)in vec4 i2;
 uniform mat4 pv;uniform vec3 lo,hi;out vec3 P,N,W,A0,A1,A2,A3;out vec4 C;out vec2 U;flat out int S;flat out float Id;
 void main(){vec4 q=vec4(mix(lo,hi,p),1.);P=vec3(dot(i0,q),dot(i1,q),dot(i2,q));N=normalize(vec3(dot(i0.xyz,n.xyz),dot(i1.xyz,n.xyz),dot(i2.xyz,n.xyz)));C=c;U=u*span;S=int(s.x*255.+.5);W=vec3(i0.w,i1.w,i2.w);Id=fract(sin(dot(floor(P/31.7),vec3(12.99,78.23,37.72)))*43758.5);Air a=air(P+N*22.);A0=a.a;A1=a.x;A2=a.y;A3=a.z;gl_Position=pv*vec4(P,1.);}`;
-GLSL.kitF=GLSL.head+GLSL.light+GLSL.skin+`Air q0(vec3 a,vec3 b,vec3 c,vec3 d){return Air(a,b,c,d);}
+GLSL.kitF=GLSL.head+GLSL.light+GLSL.skin+`float ign(vec2 p){return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715))));}
+Air q0(vec3 a,vec3 b,vec3 c,vec3 d){return Air(a,b,c,d);}
 in vec3 P,N,W,A0,A1,A2,A3;in vec4 C;in vec2 U;flat in int S;flat in float Id;out vec4 O;uniform float plain;uniform vec3 bulb;uniform vec4 Tone[18],Coat[18],Under[18],Look[18];uniform float Fine[18];uniform vec4 Real[18],mark;uniform float span;uniform vec3 dye[16];uniform vec2 mean[48];
 void main(){vec3 n=normalize(N),v=normalize(eye-P);if(!gl_FrontFacing)n=-n;Air q=Air(A0,A1,A2,A3);
   if(S==14){O=vec4(bulb,1.);return;}
@@ -97,11 +98,11 @@ void main(){vec3 n=normalize(N),v=normalize(eye-P);if(!gl_FrontFacing)n=-n;Air q
   if(S==12){vec2 r=U/1.7+W.xy*.0021;vec4 a=texture(cloud,r),b=texture(cloud,vec2(U.x*2.4+U.y*2.4,W.z*.0011)),c=texture(cloud,U/.33);float film=clamp(.16+(a.r-.4)*.9+(b.g-.5)*.55+(1.-C.r)*.55+C.b*.35+(c.b-.5)*.22,0.,1.);vec3 E=max(from(q,-v),from(q,v))*.6+from(q,n)*.4;float R=mix(.06,.7,film),fr=.04+.96*pow(max(0.,1.-abs(dot(n,v))),5.);O=vec4(E*mix(vec3(.10,.12,.11),vec3(.42,.42,.38),film)*film+(plain>.5?E:mirror(P,n,v,R,E))*fr,clamp(mix(.06,.62,film)+fr*.8,0.,.94));return;}
   float mask=1.;vec3 T,col,m;float R,M;float open=C.r;
   if(S==15&&abs(C.a*15.-7.)<.4){ // snow: runs out in single grains where it lies thin, a little blue where it is deep, glints
-    float up=P.z-W.z,g1=texture(cloud,P.xy/31.).r,g2=hash(floor(P.xy*2.6)+.5);if(C.b>.5&&up<.2+2.1*(g1*1.25-.32)+1.3*(g2-.5))discard;
+    float up=P.z-W.z,g0=texture(cloud,P.xy/143.+.2).g,g1=texture(cloud,P.xy/31.).r,g2=mix(hash(floor(P.xy*2.6)+.5),ign(gl_FragCoord.xy),clamp(length(fwidth(P.xy))*2.6-.5,0.,1.)),lie=up-.35-1.9*(g0-.42)-1.7*(g1-.42);if(C.b>.5&&lie<1.5*(g2-.5))discard;
     vec2 q=P.xy/112.+.3;vec4 s=texture(picS,vec3(q,mark.w)),f=texture(picS,vec3(q*4.3+.4,mark.w));vec3 c=texture(picC,vec3(q,mark.w)).rgb;c*=c;float m0=mean[int(mark.w)].x;vec2 e=(s.xy*2.-1.)*1.1+(f.xy*2.-1.)*.7;m=normalize(frame(n,P,P.xy*.01)*vec3(e,1.));
-    col=vec3(.80,.83,.87)*mix(1.,lum(c)/m0,.8)*mix(vec3(.62,.72,.86),vec3(1),clamp(open*1.1,0.,1.));float dirt=C.b>.5?clamp(1.-up/3.5,0.,1.)*.35:0.;col=mix(col,vec3(.30,.27,.23),dirt*g1);R=.62;M=0.;vec3 E=from(q0(A0,A1,A2,A3),normalize(mix(m,n,.35)))*mix(.45,1.,open);
+    col=vec3(.72,.75,.79)*mix(1.,lum(c)/m0,.9)*mix(vec3(.62,.72,.86),vec3(1),clamp(open*1.1,0.,1.));float dirt=C.b>.5?clamp(.16+(g0-.40)*.9,0.,.45)+clamp(1.-lie/2.6,0.,1.)*.42:clamp((g0-.5)*.6,0.,.2);col*=mix(vec3(1),vec3(.42,.38,.33),dirt*(.55+.9*g1));R=.62;M=0.;vec3 E=from(q0(A0,A1,A2,A3),normalize(mix(m,n,.35)))*mix(.45,1.,open);
     float gl=pow(hash(floor(P.xy*3.1)+floor(v.xy*70.)),90.);O=vec4(col*E*(1.+gl*2.5)+lamps(P,m,v,col,vec3(.03),R),1.);return;}
-  if(S==17){vec2 w=fwidth(U)*1.2,s=abs(fract(U/vec2(.100,.034))-.5)*vec2(.100,.034);float bar=1.-clamp((s.y-.0026)/max(w.y,1e-5)+.5,0.,1.),rod=1.-clamp((s.x-.0032)/max(w.x,1e-5)+.5,0.,1.),far=clamp(max(w.y/.012,w.x/.03)-.6,0.,1.);if(mix(max(bar,rod),.30+.3*hash(gl_FragCoord.xy),far)<.45)discard;vec4 c=texture(cloud,U/1.3+W.xy*.004);float r=clamp((c.r+c.g*.6-.72)*3.,0.,1.);R=mix(.45,.86,r);M=1.-r;col=mix(vec3(.21,.205,.20),vec3(.105,.052,.030),r);m=n;}
+  if(S==17){vec2 w=fwidth(U)*1.2,s=abs(fract(U/vec2(.100,.034))-.5)*vec2(.100,.034);float bar=1.-clamp((s.y-.0026)/max(w.y,1e-5)+.5,0.,1.),rod=1.-clamp((s.x-.0032)/max(w.x,1e-5)+.5,0.,1.),far=clamp(max(w.y/.012,w.x/.03)-.6,0.,1.);if(mix(max(bar,rod),.45+.29-ign(gl_FragCoord.xy),far)<.45)discard;vec4 c=texture(cloud,U/1.3+W.xy*.004);float r=clamp((c.r+c.g*.6-.72)*3.,0.,1.);R=mix(.45,.86,r);M=1.-r;col=mix(vec3(.21,.205,.20),vec3(.105,.052,.030),r);m=n;}
   else{
   vec4 tone=Tone[S],coat=Coat[S],und=Under[S],look=Look[S];vec2 d=U/look.x,r=U/1.1+W.xy*.0031;vec4 D=texture(picS,vec3(d,Fine[S])),Us=texture(picS,vec3(r,mark.x));vec3 Uc=texture(picC,vec3(r,mark.x)).rgb;Uc*=Uc;
   vec4 c1=texture(cloud,U/3.1+W.yz*.0047),c2=texture(cloud,U.yx/.62+W.xz*.0083);T=tone.w>.5?dye[int(clamp(C.a*15.+.5,0.,15.))]:tone.rgb;vec2 k=(D.xy*2.-1.)*look.y;

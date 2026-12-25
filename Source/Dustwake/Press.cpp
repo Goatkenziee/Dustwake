@@ -221,7 +221,8 @@ void FPen::Flush(){
         const float Top=(N.Y-Press::Rise(N.Face)*N.Size)*S;
         auto Put=[&](const FString& Text,float X){
             FCanvasTextItem Item(FVector2D(FMath::RoundToFloat(X*S),FMath::RoundToFloat(Top)),FText::FromString(Text),Info,N.Color);
-            Item.Font=Base;Item.EnableShadow(FLinearColor(0,0,0,.62f*N.Color.A),FVector2D(Low,Low));Canvas->DrawItem(Item);
+            Item.Font=Base;if(N.Color.R*.3f+N.Color.G*.59f+N.Color.B*.11f>.36f)Item.EnableShadow(FLinearColor(0,0,0,.62f*N.Color.A),FVector2D(Low,Low));   // dark ink on paper throws none
+            Canvas->DrawItem(Item);
         };
         if(N.Air==0)Put(N.Text,N.X);
         else{float U=N.X;for(int32 i=0;i<N.Text.Len();i++){const FString One=FString::Chr(N.Text[i]);if(N.Text[i]!=' ')Put(One,U);U+=Press::Wide(One,N.Size,N.Face,N.Air);}}

@@ -149,6 +149,7 @@ WEB void dw_give(int k,int n){auto* R=Me?Cast<ARunner>(Me->GetPawn()):nullptr;if
 WEB void dw_pick(int n){if(Me){Me->WaitInput=0;Me->Pick(n);}}
 WEB void dw_page(int n){if(Me)Me->Page(n);}
 // For pictures: a courier who has been in there before, and a run that went one way or the other.
+WEB void dw_tale(int Chapter,int Minds){if(!Me)return;auto* P=Me->Profile.Get();P->Chapter=Chapter;P->Opened=Chapter;P->Freed=Minds;}   // the story as if one had come this far, for pictures
 WEB void dw_past(int Won){if(!Me)return;auto* P=Me->Profile.Get();P->Scrip=1284;P->Coils=4;P->Exits=17;P->Freed=0b000100101;P->Armor=2;P->Pockets=1;P->RushLevel=1;P->OxideLevel=2;P->Store.Init(0,Haul::Count);P->Bank=0;P->Shelf=0;FRandomStream Dice(11);
     for(int i=0;i<34;i++){const int T=FMath::Min(Dice.RandHelper(Haul::Count),Dice.RandHelper(Haul::Count+6))%Haul::Count;P->Store[T]++;P->Bank+=Haul::Worth(uint8(T));P->Shelf|=int64(1)<<T;}
     Me->Brought={3,7,7,19,28,41,12};Me->Earned=0;for(uint8 T:Me->Brought)Me->Earned+=Haul::Worth(T);Me->New=(int64(1)<<28)|(int64(1)<<41);Me->Success=Won!=0;Me->Completed=Won!=0;Me->Fragged=6;Me->Recovered=7;}
