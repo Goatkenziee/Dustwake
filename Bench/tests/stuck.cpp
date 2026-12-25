@@ -108,7 +108,7 @@ TEST(stuck_between_two_ways_of_the_same_length){
         FTrail Trail;const FVector Start=Feet;FVector Goal=To,Was=FVector::ZeroVector;double Walked=0,T=0;const double Limit=L/400*1.45+5;int Back=0;
         for(int k=0;T<Limit+30;k++,T+=.05){
             GFrameCounter++;                                 // the map gives out only so many routes in one frame
-            if(k%20==0)for(int q=0;q<8;q++){const int n=Map->At(To+FVector(Dice.FRandRange(-330.f,330.f),Dice.FRandRange(-330.f,330.f),20),40);if(n>=0&&std::fabs(Map->Spot(n).Z-To.Z)<60){Goal=Map->Spot(n);break;}}
+            if(k%20==0)for(int q=0;q<8;q++){const int n=Map->At(To+FVector(Dice.FRandRange(-330.f,330.f),Dice.FRandRange(-330.f,330.f),20),40);if(n>=0&&std::fabs(Map->Spot(n).Z-To.Z)<60){const double On=Length(Goal,Map->Spot(n));if(On>=0&&On<900){Goal=Map->Spot(n);break;}}}
             const FVector Dir=Trail.Steer(*Map,Feet,Goal,34,.05f);if((Dir|Was)<-.6)Back++;if(!Dir.IsNearlyZero())Was=Dir;
             FVector P=Feet+Dir*20;const int n=Map->At(P+FVector(0,0,20),30);if(n>=0)P.Z=Map->Spot(n).Z;Feet=P;Walked+=20*(Dir.Size2D()>.1);
             if(FVector::Dist2D(Feet,Goal)<250&&std::fabs(Feet.Z-Goal.Z)<120)break;

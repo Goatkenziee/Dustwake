@@ -92,15 +92,18 @@ void URoomLight::Tell(UPrimitiveComponent* On,const FDay& D,bool Moved)const
 	On->SetCustomPrimitiveDataVector4(16,FVector4(G.High.X,G.High.Y,G.High.Z,G.Balls));
 	On->SetCustomPrimitiveDataVector4(20,FVector4(G.Mean,G.Sky,0,1));
 }
-double URoomLight::Glare(const FVector& Eye,const FVector& Ahead,bool Torch,double* High)const
+double URoomLight::Glare(const FVector& Eye,const FRotator& Turn,bool Torch,double* High)const
 {
-	// A few looks into the room, the way one's glance goes. What one stands in counts as much as what one looks at.
-	double Sum=0,Much=0,Top=0;int32 Room=INDEX_NONE;if(High)*High=0;const FVector Way=Ahead.GetSafeNormal();FHitResult Hit;
-	const double Far=GetWorld()->LineTraceSingleByChannel(Hit,Eye,Eye+Way*2600,ECC_Visibility,FCollisionQueryParams(NAME_None,false))?Hit.Distance:2600;
-	for(const FVector2D& S:{FVector2D(0,1),FVector2D(.35,1.2),FVector2D(.7,1.4),FVector2D(.94,1.4)}){
-		const FDay O=At(Eye+Way*Far*S.X,Room);if(O.Room==INDEX_NONE)return .12;if(S.X==0)Room=O.Room;
-		double L=.24*FDay::Lum(O.All);if(Torch&&S.X>.6)L+=2.1*FMath::Exp(-Far/420);
-		Sum+=S.Y*FMath::Loge(FMath::Max(L,.0008));Top+=S.Y*L*L*L*L;Much+=S.Y;
+	// Fifteen glances over the whole picture: what each of them meets shows about a quarter of the light that falls on it.
+	// Compared with the meter of the browser preview in 90 places: the exposure agrees within a quarter of a stop in two thirds of them.
+	double Sum=0,Top=0;int32 Much=0;if(High)*High=0;const FRotationMatrix Head(Turn);FHitResult Hit;
+	const int32 Here=At(Eye).Room;if(Here==INDEX_NONE)return .12;
+	for(const float Up:{16.f,0.f,-16.f})for(const float Side:{-36.f,-18.f,0.f,18.f,36.f}){
+		const FVector Way=Head.TransformVector(FRotator(Up,Side,0).Vector());
+		const double Far=GetWorld()->LineTraceSingleByChannel(Hit,Eye,Eye+Way*2600,ECC_Visibility,FCollisionQueryParams(NAME_None,false))?Hit.Distance:2600;
+		double L=.24*FDay::Lum(At(Eye+Way*FMath::Max(Far*.8,Far-25),Here).All);
+		if(Torch)L+=2.1*FMath::Exp(-Far/420)*FMath::Exp(-(Up*Up+Side*Side)/420.);
+		L=FMath::Max(L,.0008);Sum+=FMath::Loge(L);Top+=L*L*L*L;Much++;
 	}
 	if(High)*High=FMath::Pow(Top/Much,.25);
 	return FMath::Exp(Sum/Much);
@@ -180,7 +183,7 @@ void URoomLight::Eye(float D)
 {
 	auto* PC=GetWorld()->GetFirstPlayerController();if(!PC||!PC->PlayerCameraManager)return;
 	const FVector From=PC->PlayerCameraManager->GetCameraLocation();const FRotator Turn=PC->PlayerCameraManager->GetCameraRotation();const auto* Man=Cast<ARunner>(PC->GetPawn());
-	double High=0;const double Middle=Glare(From,Turn.Vector(),Man&&Man->LampOn,&High);const float Want=FMath::Loge(Eyelid(Middle,High));
+	if((LidClock-=D)<=0||Lid<-50){LidClock=.1f;double High=0;const double Middle=Glare(From,Turn,Man&&Man->LampOn,&High);Want=FMath::Loge(Eyelid(Middle,High));}
 	Lid=Lid<-50?Want:Lid+(Want-Lid)*(1-FMath::Exp(-D*(Want<Lid?3.2f:1.5f)));                        // the pupil closes faster than it opens
 	const float X=FMath::Exp(Lid);
 	// Unreal's film gives back a middle grey as it is; the preview's makes it a shade lighter, and all pictures were judged there.

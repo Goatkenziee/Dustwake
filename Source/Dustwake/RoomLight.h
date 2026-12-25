@@ -33,7 +33,7 @@ public:
 	FDay At(const FVector& P,int32 Was=INDEX_NONE) const;                     // Was: the room it was in a moment ago
 	int32 RoomOf(const FVector& P,int32 Was=INDEX_NONE) const;
 	void Tell(UPrimitiveComponent* On,const FDay& D,bool Moved) const;        // Moved: another room, so the mirror picture changes too
-	double Glare(const FVector& Eye,const FVector& Ahead,bool Torch,double* High=nullptr) const;   // how bright the picture will be in the middle; High: how bright its bright parts are
+	double Glare(const FVector& Eye,const FRotator& Turn,bool Torch,double* High=nullptr) const;   // how bright the picture will be in the middle; High: how bright its bright parts are
 	static float Eyelid(double Bright,double High=0);                         // how far the eye opens for that
 	static float Dying(double Time,int32 Seed);                               // 0..1, a tube with a bad starter
 	int32 Told=0;                                                             // for the tests: handed over in the last frame
@@ -48,7 +48,7 @@ private:
 	TWeakObjectPtr<APostProcessVolume> Lens;
 	TWeakObjectPtr<UExponentialHeightFogComponent> Air;
 	bool Asked=false,Seen=false;
-	float Look=0,Lid=-1;
+	float Look=0,Lid=-1,Want=0,LidClock=0;
 	void Census();
 	void Follow(FLit& L,float D,const FVector& Eye);
 	void Ground(FLit& L,const FVector& Feet);
