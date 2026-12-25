@@ -36,6 +36,13 @@ SHELF = [
     ('Hatch/Key', 'door-lock-sounds', ['UnlockDoor.wav', 'DoorLock.wav'], 'whole', .57, 60),
     ('Hatch/Iron', 'iron-door', ['iron_door_0.ogg'], 'one', .83, 34),
     ('Hatch/Hinge', 'creaky-door-hinge-spooky', ['creaky_door_hinge.wav'], [(.24, 1.45), (1.30, 2.55), (2.0, 3.0)], 0, 90),
+    # the ropeway and the paternoster: a struck bell, a long hanger that swings, a motor, a heavy sliding door
+    ('Rope/Bell', 'bell-dingschimes', ['bell_ding[1234].wav'], 'one', 2.3, 120),
+    ('Rope/Hang', '4-metal-dingsrings', ['ding.[123].ogg'], 'one', 2.4, 50),
+    ('Rope/Motor', 'motor-sound-effect', ['motor_looping_0.mp3'], 'whole', 1.02, 60),
+    ('Pater/Gate', 'elevatordoor', ['elevator_door.wav'], 'whole', 3.6, 45),
+    ('Pater/Slam', 'old-elevator-door', ['old_elevator_door.mp3'], [(1.55, 3.15)], 0, 45),
+    ('Pater/Wood', 'wood-wobbling-rattling', ['qubodup-wobble[12].wav'], 'one', .88, 70),
     ('Bell/Cycle', 'rotating-bicycle-bell', ['bicycle-1.wav'], 'whole', 1.0, 500),
     ('Clockwork/Real', 'ticking-clock', ['ticking clock - tick*.wav'], 'one', .15),
     ('Clockwork/Real', 'chain-winch-sounds', ['winch - Marker #7.wav'], [(.180, .285), (.580, .740), (1.100, 1.260)], 0),
