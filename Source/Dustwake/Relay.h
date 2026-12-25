@@ -120,6 +120,7 @@ public:
     bool Seat(ARunner* Courier,int32 Wish,int32& Crew,FVector& Start,FRotator& Face);
     void CallCrews(int32 Ahead);
     void Fill(float D);
+    static constexpr int32 Crowd=38;                    // so many guards at once at the most, however many lifts are called
     void Ambush(int32 Way,const FVector& Caller);       // two guards come for whoever called the lift
     void Reinforce(float D);                            // the Choir sends new ones for those that fell, more of them as the run gets later
     float SendClock=12;

@@ -259,6 +259,14 @@ void ARelayMode::Ambush(int32 Way,const FVector& Caller){
     const auto* Map=UWalkMap::Of(this);if(!Map||!Map->Ready())return;
     static int32 Beat=0;FRandomStream Dice(++Beat*7919+Way);
     const FVector Lift=DW::Exit(Way);
+    // When the building has already sent everybody it has, the two who stand nearest come, and nobody new.
+    TArray<ASentry*> Here;for(TActorIterator<ASentry> I(GetWorld());I;++I)if(I->Hull>0)Here.Add(*I);
+    if(Here.Num()>=Crowd){
+        Here.RemoveAll([](const ASentry* S){return S->Grade>2||S->Chasing||S->Dormant()||S->Dummy;});
+        Here.Sort([&](const ASentry& A,const ASentry& B){return FVector::DistSquared(A.GetActorLocation(),Lift)<FVector::DistSquared(B.GetActorLocation(),Lift);});
+        for(int32 i=0;i<FMath::Min(2,Here.Num());i++)Here[i]->Listen(Caller,60000);
+        return;
+    }
     for(int32 N=1;N<=2;N++){
         FVector Best;double Score=-1;
         for(int32 i=0;i<24;i++){

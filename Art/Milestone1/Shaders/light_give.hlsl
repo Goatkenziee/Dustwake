@@ -18,5 +18,5 @@ float l=R*4,l0=min(floor(l),3),lf=l-l0;float3 Seen=0;
 }
 // The room as the ball saw it, as bright as it is here. Smooth floors get the rest from what the engine sees on the screen.
 Seen*=clamp(Day.Lum(E)/max(M2.x,1e-3),.06,2.2)*lerp(.72,1,smoothstep(.25,.6,R));
-float way=clamp(pow(c+Occ,exp2(-16*R-1))-1+Occ,0,1);
+float way=clamp(pow(max(c+Occ,1e-4),exp2(-16*R-1))-1+Occ,0,1);
 return Glow+C*(1-Metal)*E*lerp(Dark,1,Occ)+Seen*Day.Give(F0,R,c)*way;

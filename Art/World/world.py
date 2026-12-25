@@ -187,21 +187,31 @@ STUFF = {
 
 def kit():
     fine = lambda n: detail(n) if n[0].isupper() else surf(n, 'S')
-    g = Graph('W_Kit')
+    # Stone alone can have holes: snow frays where it lies thin. Everything else stays opaque, which is cheaper.
+    whole = {cut: kit_(cut, fine) for cut in (False, True)}
+    known = means()
+    for n, (d, tone, coat, under, look, *real) in STUFF.items():
+        s = real[0] if real else None
+        variant('K_' + n, whole[n == 'Stone'], {'D_S': fine(d), **({'Q_C': surf(s[0], 'C'), 'Q_S': surf(s[0], 'S')} if s else {})},
+                {'Tone': tone, 'Coat': coat, 'Under': under, 'Look': look, 'Real': (*s[1:], 1.) if s else (1., 0., 0., 0.),
+                 'Mean': (LUM(known[s[0]]) if s else .5, known[s[0]][3] if s else .5, known['scratch'][3], known['smear'][3])})
+    panes()
+
+
+def kit_(cut, fine):
+    g = Graph('W_KitCut', blend_mode=BLEND.BLEND_MASKED, opacity_mask_clip_value=.45, dithered_lod_transition=False) if cut else Graph('W_Kit')
     c = g.code('kit.hlsl', {
         'D_S': g.image('D_S', detail('Enamel'), True), 'U_C': g.image('U_C', surf('chips', 'C'), False), 'U_S': g.image('U_S', surf('chips', 'S'), True), 'Q_C': g.image('Q_C', surf('steel', 'C'), False), 'Q_S': g.image('Q_S', surf('steel', 'S'), True),
         'Cuts': g.image('Cuts', surf('scratch', 'S'), True), 'Smears': g.image('Smears', surf('smear', 'S'), True), 'Cloud': g.image('Cloud', cloud(), True),
         'UV': (g.node('TextureCoordinate'), ''), 'V': four(g), 'N': g.facing(), 'Id': (g.node('PerInstanceRandom'), ''), 'Tone': g.vector('Tone', (1, 1, 1, 1.), True), 'Coat': g.vector('Coat', (.42, 0, .85, 1.), True),
-        'Under': g.vector('Under', (1, 1, 1, 1.), True), 'Look': g.vector('Look', (1.2, .5, 0, 1.), True), 'Real': g.vector('Real', (1., 0., 0., 0.), True), 'Mean': g.vector('Mean', (.5, .5, .5, .5), True)}, 3, [('Normal', 3), ('Rough_', 1), ('Metal', 1), ('Occ', 1)])
-    for pin, prop in (('return', 'COLOR'), ('Normal', 'NORMAL'), ('Rough_', 'ROUGH'), ('Metal', 'METAL'), ('Occ', 'OCC')):
+        'Under': g.vector('Under', (1, 1, 1, 1.), True), 'Look': g.vector('Look', (1.2, .5, 0, 1.), True), 'Real': g.vector('Real', (1., 0., 0., 0.), True), 'Mean': g.vector('Mean', (.5, .5, .5, .5), True)}, 3, [('Normal', 3), ('Rough_', 1), ('Metal', 1), ('Occ', 1), ('Hold', 1)])
+    for pin, prop in (('return', 'COLOR'), ('Normal', 'NORMAL'), ('Rough_', 'ROUGH'), ('Metal', 'METAL'), ('Occ', 'OCC')) + ((('Hold', 'MASK'),) if cut else ()):
         g.out(c, pin, prop)
     shine(g, (c, 'return'), g.world((c, 'Normal')), (c, 'Rough_'), (c, 'Metal'), (c, 'Occ'), dark=.3)
-    p, known = g.finish('INSTANCED_STATIC_MESHES'), means()
-    for n, (d, tone, coat, under, look, *real) in STUFF.items():
-        s = real[0] if real else None
-        variant('K_' + n, p, {'D_S': fine(d), **({'Q_C': surf(s[0], 'C'), 'Q_S': surf(s[0], 'S')} if s else {})},
-                {'Tone': tone, 'Coat': coat, 'Under': under, 'Look': look, 'Real': (*s[1:], 1.) if s else (1., 0., 0., 0.),
-                 'Mean': (LUM(known[s[0]]) if s else .5, known[s[0]][3] if s else .5, known['scratch'][3], known['smear'][3])})
+    return g.finish('INSTANCED_STATIC_MESHES')
+
+
+def panes():
     # window glass
     g = Graph('W_Pane', blend_mode=BLEND.BLEND_TRANSLUCENT, two_sided=True, translucency_lighting_mode=u.TranslucencyLightingMode.TLM_VOLUMETRIC_NON_DIRECTIONAL)
     c = g.code('pane.hlsl', {'Cloud': g.image('Cloud', cloud(), True), 'UV': (g.node('TextureCoordinate'), ''), 'V': (g.node('VertexColor'), ''), 'N': g.facing(), 'Eye': (g.node('CameraVectorWS'), ''), 'Id': (g.node('PerInstanceRandom'), ''),

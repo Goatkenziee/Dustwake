@@ -45,8 +45,15 @@ float dust=saturate(N.z*1.5-.55)*saturate(.30+c2.r*.9)*Look.w;
 C=lerp(C,float3(.052,.042,.031),g*.68);C=lerp(C,float3(.17,.150,.118),dust*.52);
 R=lerp(R,.86,saturate(g*.72+dust*.7));M*=1-saturate(g*.55+dust*.75);
 C*=lerp(.50,1,open);
-// White stone is snow: bright, a little blue in the hollows, soft grain, nothing else on it.
-if(Look.z>.2&&Look.z<.5&&Tone.w>.5&&abs(V.a*15-7)<.4){float g1=Texture2DSample(Cloud,CloudSampler,UV/.34).r,g2=Texture2DSample(Cloud,CloudSampler,UV.yx/.09).g;C=float3(.80,.83,.87)*lerp(.80,1.04,g1)*lerp(.94,1.04,g2)*lerp(float3(.62,.72,.86),1,saturate(open*1.1));n=(float2(g1,g2)-.5)*.7;R=.62+.2*g2;M=0;}
+// White stone is snow: runs out in single grains where it lies thin (V.g: 1 = four centimetres deep), a little blue in the hollows, and what blew in with it.
+Hold=1;
+if(Look.z>.2&&Look.z<.5&&Tone.w>.5&&abs(V.a*15-7)<.4){
+    float g0=Texture2DSample(Cloud,CloudSampler,UV/1.43+.2).g,g1=Texture2DSample(Cloud,CloudSampler,UV/.31).r,g2=Texture2DSample(Cloud,CloudSampler,UV.yx/.09).g;
+    float lie=V.g*4-.35-1.9*(g0-.42)-1.7*(g1-.42),lies=step(.5,V.b);
+    float dirt=lerp(clamp((g0-.5)*.6,0,.2),clamp(.16+(g0-.40)*.9,0,.45)+saturate(1-lie/2.6)*.42,lies);
+    C=float3(.72,.75,.79)*lerp(.82,1.04,g1)*lerp(.94,1.04,g2)*lerp(float3(.62,.72,.86),1,saturate(open*1.1));C*=lerp(1,float3(.42,.38,.33),dirt*(.55+.9*g1));
+    n=(float2(g1,g2)-.5)*.7;R=.62+.2*g2;M=0;Hold=1-lies*step(lie,1.5*(g2-.5));
+}
 Rough_=clamp(R,.05,1);Metal=saturate(M);
 Normal=normalize(float3(n,1));
 Occ=open;

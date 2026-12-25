@@ -33,7 +33,7 @@ FString Clock(float Seconds){const int32 T=FMath::Max(0,FMath::CeilToInt32(Secon
 FString Money(int32 N){FString Text=FString::FromInt(FMath::Abs(N));for(int32 i=Text.Len()-3;i>0;i-=3)Text=Text.Left(i)+TEXT(",")+Text.Mid(i);return N<0?TEXT("-")+Text:Text;}
 struct FView{float X,Y,Z,Yaw,Pitch,Side,Ahead,Up;};         // and how far the camera glides while we look
 const FView Views[]={
-    {-9260,190,176,-4,8,-150,60,0},                         // admissions, the stairs
+    {-8690,205,126,-21,5,110,24,0},                         // admissions, the saint nobody unwrapped
     {-6500,40,150,1,2.5f,0,260,0},                          // the long corridor
     {-3180,-520,150,200,10,120,0,20},                       // the courtyard in the snow
     {2700,-160,150,2,8,190,0,0},                            // the jars

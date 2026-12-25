@@ -1,63 +1,95 @@
-DUSTWAKE     /     RECLAIM     /     UNREAL ENGINE 5.8     /     WINDOWS
+DUSTWAKE
+Unreal Engine 5.8, Windows. Keep this folder together. Start Dustwake.exe.
 
-Keep this folder together. Launch Dustwake.exe and press Enter.
-Switchyard and the 0.9 backup stay separate. This build has its own saves.
 
-THE BORROWED
-The grid conquered the last cities by running on human brains. Nine minds
-remain on this line. Some are copied into more than one host. Get one
-copy of each onto the last train. Vena is inside the Bellmother.
+WHAT IT IS
+The hospital Saint Cecilia gave people without speech a voice, and took one
+from somebody else for it. The voices learned to sing. That is the Choir:
+machines built from instruments and hospital equipment. You belong to a dead
+postal service. You go in with your crew, search the place, and bring out what
+you can carry. Whoever does not come out loses what they carried in there.
 
-Walk straight ahead. When Mara closes in, tap Q within 10 metres. Face
-her, get within 2.5 metres and tap E before the jam expires. Leave with
-the memory or keep going for more. A quiet disconnect pays 135 SC.
 
-Or press 6 to draw RUSH-9. Aim high and fire short bursts. A green flare
-gives away the position. Its overhead crack means the core is ready.
-Press E on the core to recover a mind and 95 SC. Wardens and Bellmother
-require combat. Q can interrupt their attacks.
+ONE RUN
+1.  LETTERS. Somebody who signs with C. writes to you. Each letter is the job
+    for your next run in the hospital. What you have read stays read, even if
+    you do not come back.
+2.  GO IN. Your crew lines up. Press E when you are ready. Six crews go in,
+    each through its own door.
+3.  Search furniture, crates and bags (hold E). Heavy bags make you slow.
+4.  Two ways lead out. They open later in the run, hold M to see them.
+    Call the lift with E and stay close until it leaves. Everybody hears it.
+5.  At home: sell or keep what you found, build your guns in the ARMOURY,
+    try them on the SHOOTING RANGE.
 
-M shows the roster and both lifts. Reach a mint lift, tap E and hold the
-area for ten seconds. Only extraction saves a mind. First rescue of each
-name earns a coil and 60 SC in upgrade credit. Free all nine for 350 extra.
-The first contract accepts one recovered mind or three salvage items.
+Two places: the hospital and the street. The home page offers the other one.
 
-DEAD AIR     /     OPTIONAL ROOFTOP ROUTE
-Look a little left of the main street at the first rooftop loop. When
-[X] and a distance appear, tap X. On the roof, tap E. Turn right toward
-the next loop and follow the blue marks on M. Each transmitter pays once
-per courier per run. The calls award 80, 120 and 220 SC in any order,
-plus one coil each. Take any number to a mint lift, tap E and hold the
-area for ten seconds. Dying loses unbanked coils. This side job runs
-alongside the original salvage contracts. The normal campaign continues.
 
-X        C String. Tap again to release early. Uses 18 stamina.
-         Aim at clear ledges and flat landings up to 33 m away.
-         Only solid surfaces count. Decorative ledges can be too thin.
-Space    Jump. Walk toward a low edge and tap Space for ledge assist.
-         Try the strapped maintenance pallet to the right of the start.
-WASD     Move. Shift sprints. C slides during sprint. Ctrl crouches.
-Alt      Roll. Q scans. F uses a patch. E interacts. M shows the map.
-V        Change view. B swaps shoulder. I inspects in first person.
-Mouse    Left fires, right aims. R reloads. G changes the sight.
-Gamepad  D-pad left uses C String. D-pad right cycles weapon slots.
-         D-pad down changes view. The weapon bench uses keyboard keys.
+KEYS                                    PAD
+W A S D       walk                      left stick
+Shift         run                       press left stick
+C or Ctrl     crouch, slide while       press right stick
+              running
+Space         jump, climb, vault,       A / cross
+              leap out of a slide
+Alt           roll                      B / circle
+Mouse         aim (right), fire (left)  triggers
+R             reload                    X / square
+1, 2, wheel   your two guns             Y / triangle
+H             gun on your back: faster  hold Y / triangle
+E             search, open, help up     X / square
+F             tap: mend yourself        D-pad up
+              hold: choose what with
+X             chain hook                D-pad left
+L             lamp                      D-pad right
+Q             echo, stops machines      left shoulder
+Tab, M        bag, map                  M: view button
+B, V          shoulder, view            right shoulder, D-pad down
+Z             mark something
+T, Y          talk, mute
+Esc           pause and settings        menu button
 
-1    TIMMY II    J toggles Flux Spine. Hits build Animal rank.
-2    KNELL       Scattergun.
-3    VESPERS     Precision rifle.
-4    CINDER      Service rifle.
-5    WREN        Shares ammunition with TIMMY II.
-6    RUSH-9      Fast automatic. 32 to 38 rounds. About 900 to 1200 rpm.
-7    OXIDE       Heavy carbine. 12 to 18 rounds. About 254 to 309 rpm.
 
-On the title screen, press 6 or 7 to select a weapon for tuning, then U
-to spend coils. Levels 2, 3 and A cost 1, 2 and 3 coils respectively.
-Each step improves rate, magazine capacity and recoil control. Start
-with TIMMY II and press 6 or 7 in the raid to draw the upgraded gun.
+STAYING ALIVE
+Shield      Blue marks and splinters: a plate holds. Orange and a crack: it
+            broke. Red: that one hurt somebody. A diamond: down.
+Red arc     Shows where a hit came from. The thicker, the harder.
+Breath      Running, sliding, rolling, climbing and the chain cost breath.
+            Without it you can neither run nor slide until you have it back.
+Noise       Everything you do can be heard. Creeping hardly, running far.
+Falls       Up to about three and a half metres nothing happens. Roll when you
+            land and it hurts less.
+Mending     Dressings work slowly, the red needle at once, the spray for as
+            long as you hold it, also on somebody in front of you. A cell
+            fills your plate, but the next hit stops it.
+Down        You can crawl and call. A friend presses E: first the bleeding
+            stops, then you get up. A heart spike is faster. Hold G to let go.
 
-Watch the Borrowed.cmd runs the encounter in Unreal without
-saving game progress. Review/Compare.html plays the unedited captures.
-Select Field run or Hands & posture and press A or B to switch builds.
-Review/Results.txt explains the tests. CREDITS.txt lists recording and
-art sources. Use Join.cmd only with the same build on a trusted network.
+
+THE GUNS
+CINDER      three-round rifle            TIMMY II    the drum gun
+VESPERS     shotgun                      WREN        light and quick
+KNELL       long rifle, one shot         RUSH-9      tiny and fast
+OXIDE       copper rifle, green line     RIPSAW-9    very fast, near only
+TOCSIN      heavy clockwork rifle        LITANY      revolving shotgun
+PRISM       squeeze it: from a wide flash of light to one narrow line
+TIMMY II and WREN are lent to you for ever. The others you find, build or buy.
+A gun you fall with stays there.
+
+
+FRIENDS
+In the same network: one opens the door on the CREW page, the others start
+Join.cmd and type the address of that computer. Only use it in a network you
+trust, and all need the same build. Playing over the internet needs a server
+service that is not part of this build yet.
+
+
+IF SOMETHING LOOKS WRONG
+Settings are on the home page. If the hospital is too bright or too dark, make
+a text file with one line, for example
+Hospital.Exposure=.50
+and start  Dustwake.exe -Look=C:\path\to\that.txt
+One step of 1 is twice as bright, a minus sign makes it darker, .16 is normal.
+The log is in Dustwake\Saved\Logs.
+
+CREDITS.txt lists the recordings, photographs and music and who made them.
