@@ -60,7 +60,7 @@ public:
     int32 Phase() const;                                    // 0 quiet, 1 one way out, 2 the bells, 3 last call
     bool Open(int32 Way) const {return OpensIn(Way)<=0;}
     float OpensIn(int32 Way) const;
-    bool Shut() const;                                      // too late to go in
+    bool Shut() const;                                      // too late to go in. The lifts run on: Open() says when
     bool Tolling() const {return Phase()>=2;}
     void Clear();                                           // back to an empty building
 };

@@ -131,7 +131,7 @@ void FSheet::Edges(){
     Pen.Fade(0,0,W,96,Tone(Dark,.44f),Tone(Dark,0),true);Pen.Fade(0,H-150,W,150,Tone(Dark,0),Tone(Dark,.46f),true);
 }
 void FSheet::Lift(int32 i,float U,float V,float Size,float Alpha){
-    const bool Up=!State||(State->Open(i)&&!State->Shut());const FLinearColor C=Tone(Up?Amber:Muted,Alpha);
+    const bool Up=!State||State->Open(i);const FLinearColor C=Tone(Up?Amber:Muted,Alpha);
     Pen.Frame(U-Size*.5f,V-Size*.62f,Size,Size*1.24f,FMath::Max(1.2f,Size*.1f),C);
     if(Up){const FVector2D P[3]={{U,V-Size*.30},{U+Size*.24,V+Size*.10},{U-Size*.24,V+Size*.10}};Pen.Shape(P,3,C);}
     else Pen.Bar(U-Size*.22f,V-1,Size*.44f,2,C);
@@ -173,7 +173,7 @@ void FSheet::Times(){
     if(!Raid)return;
     float Y=61;
     for(int32 i:{State->First==2?2:1,State->First==2?1:2}){
-        const bool Up=State->Open(i)&&!State->Shut();const FString Word=State->Shut()?TEXT("SHUT"):Up?TEXT("OPEN"):Clock(State->OpensIn(i));
+        const bool Up=State->Open(i);const FString Word=Up?FString(TEXT("OPEN")):Clock(State->OpensIn(i));      // once a lift has power it runs until the end
         const FLinearColor C=Up?Tone(Amber):Tone(Muted,.9f);
         const float Long=Pen.Say(Word,Rx,Y,17,C,Up?Strong:Plain,1);Pen.Say(Way(i),Rx-FMath::Max(Long,34.f)-10,Y,17,Tone(Bone,Up?.95f:.62f),Plain,1);
         Y+=21;
@@ -233,8 +233,8 @@ void FSheet::World(){
     const bool Leaving=R->MetGoal()||R->Cargo>=R->Capacity-1||(State&&State->Phase()>=2);
     for(int32 i:{1,2}){
         const FVector P=DW::Exit(i)+FVector(0,0,Site::Hospital?230:700);const double L=DW::Flat(R,DW::Exit(i));if(L<700||R->Lift>0)continue;
-        const bool Up=!State||(State->Open(i)&&!State->Shut());
-        if(R->Scan>0||L<4200||(Leaving&&Up))Mark(P,i,Way(i),Up?Far(P):State&&!State->Shut()?Clock(State->OpensIn(i)):FString(),Tone(Up?Amber:Muted,.95f));
+        const bool Up=!State||State->Open(i);
+        if(R->Scan>0||L<4200||(Leaving&&Up))Mark(P,i,Way(i),Up?Far(P):Clock(State->OpensIn(i)),Tone(Up?Amber:Muted,.95f));
     }
     for(TActorIterator<ABoxCache> I(R->GetWorld());I;++I){
         if(I->Bare)continue;
@@ -562,8 +562,7 @@ void FSheet::Prompt(){
     else if(R->TaleHere()){const auto& L=Tale::Of(R->ContractId);if(R->Reading>0)Part=R->Reading;else Button=E;Verb=L.Verb;What=L.Thing;C=Amber;}
     else if(R->LiftFirst(Box)){
         const int32 i=R->LiftHere();
-        if(State&&State->Shut()){Verb=TEXT("SHUT");What=TEXT("Nobody gets out here any more");C=Red;}
-        else if(State&&!State->Open(i)){Verb=TEXT("NO POWER");What=Clock(State->OpensIn(i));C=Muted;}
+        if(State&&!State->Open(i)){Verb=TEXT("NO POWER");What=Clock(State->OpensIn(i));C=Muted;}
         else{Button=E;Verb=TEXT("CALL THE LIFT");What=TEXT("ten seconds, and loud");C=Amber;}
     }
     else if(Box&&Eye.Pitch<40&&!R->Zoom&&!R->Tending&&R->Inspect<.1f&&R->Reload<=0&&R->RecentShot<=0){
@@ -693,9 +692,9 @@ void FSheet::Plan(){
         for(TActorIterator<ASentry> I(R->GetWorld());I;++I)if(I->Hull>0&&(R->Scan>0||I->Grade==2||I->Grade==3)){const auto O=P(I->GetActorLocation());Pen.Disc(float(O.X),float(O.Y),I->Grade==3?7.f:4.f,Tone(Red));}
     }
     for(int32 i:{1,2}){
-        const auto O=P(DW::Exit(i));const bool Up=!State||(State->Open(i)&&!State->Shut());
+        const auto O=P(DW::Exit(i));const bool Up=!State||State->Open(i);
         Lift(i,float(O.X),float(O.Y),17,1);Pen.Say(Way(i),float(O.X)+16,float(O.Y)-6,17,Tone(Up?Amber:Bone,Up?1.f:.7f),Strong);
-        Pen.Say(State&&State->Shut()?FString(TEXT("shut")):Up?FString(TEXT("has power")):FString(TEXT("wakes in "))+Clock(State->OpensIn(i)),float(O.X)+16,float(O.Y)+11,15,Tone(Up?Amber:Muted),Typed);
+        Pen.Say(Up?FString(TEXT("has power")):FString(TEXT("wakes in "))+Clock(State->OpensIn(i)),float(O.X)+16,float(O.Y)+11,15,Tone(Up?Amber:Muted),Typed);
     }
     if(FVector Told;!R->Learned&&R->TaleSpot(Told)){
         const bool Same=(Told.Z>400)==Upper;const auto O=P(Told);const FString Name=FString(Tale::Of(R->ContractId).Thing).ToUpper();
