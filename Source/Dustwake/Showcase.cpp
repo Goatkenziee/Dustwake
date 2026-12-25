@@ -64,12 +64,13 @@ void FShowcase::Tick(ARelayPilot& Me,float D){
     const bool Hand=!Me.Pad&&!Me.Thumbs&&Wide>0&&High>0&&Me.GetMousePosition(X,Y);
     Lean=FMath::FInterpTo(Lean,Hand?FMath::Clamp(X/float(Wide)-.5f,-.5f,.5f):0.f,D,3.f);Tip=FMath::FInterpTo(Tip,Hand?FMath::Clamp(Y/float(High)-.5f,-.5f,.5f):0.f,D,3.f);
     const auto& G=Arsenal::Get(Gun);const float In=1-FMath::Pow(1-FMath::Clamp(Since/.5f,0.f,1.f),3.f);
-    // The middle of the gun, stock and all, lies in the middle of the picture. Long ones hang a little further back.
-    const double Front=G.Muzzle+6,Back=-31,Long=Front-Back,Far=62+Long*.98;const FVector Middle((Front+Back)*.5,0,3.5);
+    // The middle of the gun, stock and all, lies in the middle of what the list and the figures leave free, and every gun fills that. A long one is hung
+    // up smaller, not further away: that looks the same, and there is no wall in the way.
+    const double Front=G.Muzzle+6,Back=-31,Long=Front-Back,Far=150,Broad=2*Far*FMath::Tan(FMath::DegreesToRadians(Lens*.5)),Size=FMath::Min(1.,Broad*.41/Long);const FVector Middle((Front+Back)*.5,0,3.5);
     const FRotator Pose(-3+7*Tip+1.2f*FMath::Sin(Since*.43f),-90+(-16+15*FMath::Sin(Since*.31f)+64*Lean)*In+(1-In)*46,0);
     const FQuat Q=Turn.Quaternion()*Pose.Quaternion();
-    const FVector At=Eye+Turn.RotateVector(FVector(Far,-.012*Far,.055*Far-(1-In)*7));
-    Root->SetWorldLocationAndRotation(At-Q.RotateVector(Middle),Q);
-    const FVector From[]={FVector(-74,-62,96),FVector(66,84,70),FVector(-40,96,-46)};const float Power[]={8.5f,11.f,1.7f};
+    const FVector At=Eye+Turn.RotateVector(FVector(Far,-.049*Broad,.070*Broad-(1-In)*7));
+    Root->SetWorldLocationAndRotation(At-Q.RotateVector(Middle*Size),Q);Root->SetWorldScale3D(FVector(Size));
+    const FVector From[]={FVector(-74,-62,96),FVector(66,84,70),FVector(-40,96,-46)};const float Power[]={62.f,58.f,16.f};
     for(int32 i=0;i<3;i++){const FVector P=At+Turn.RotateVector(From[i]);Lamps[i]->SetWorldLocationAndRotation(P,(At-P).Rotation());Lamps[i]->SetIntensity(Power[i]*(.25f+.75f*In));}
 }

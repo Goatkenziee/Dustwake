@@ -16,6 +16,9 @@ FGunWorks::EMove MoveOf(const FString& Name){
     if(Name==TEXT("Pinion"))return FGunWorks::Train;
     if(Name==TEXT("Takeup"))return FGunWorks::Lift;
     if(Name==TEXT("Hammer"))return FGunWorks::Hammer;
+    if(Name==TEXT("Iris"))return FGunWorks::Leaf;
+    if(Name==TEXT("Focus"))return FGunWorks::Dial;
+    if(Name==TEXT("Lamp"))return FGunWorks::Lens;
     return FGunWorks::Still;
 }
 // Out and back inside one beat: 0 closed, 1 all the way open.
@@ -51,6 +54,7 @@ void FGunWorks::Dress(ARunner& R,int32 v,int32 Gun){
                 V.Column=Forged::Skin(H.Part);
                 if(V.Column)V.Column->SetVectorParameterValue(TEXT("Core"),V.Set->Flame);
             }
+            if(H.Move==Lens)if(auto* M=Forged::Skin(H.Part))M->SetVectorParameterValue(TEXT("Core"),V.Set->Flame);
         }
         V.Iron=Forged::Skin(R.Shell[v]);
         if(V.Iron)V.Iron->SetVectorParameterValue(TEXT("Core"),V.Set->Flame);
@@ -62,7 +66,7 @@ void FGunWorks::Tick(ARunner& R,float D){
     Since+=D;
     if(R.Feel.Blowback>Was+.0001f){
         Since=0;Flash=1;Shots++;SpinRate=FMath::Lerp(SpinRate,46.f/FMath::Max(.03f,R.FireGap()),.42f);      // 46 degrees with every stitch
-        Heat=FMath::Min(1.f,Heat+(R.Kit==4?.045f:R.Tool==3||R.Kit==1?.016f:R.Kit==2?.13f:R.Tool==0?.030f:.09f));
+        Heat=FMath::Min(1.f,Heat+(R.Prism()?.20f:R.Kit==4?.045f:R.Tool==3||R.Kit==1?.016f:R.Kit==2?.13f:R.Tool==0?.030f:.09f));
     }
     Was=R.Feel.Blowback;
     Spin=FMath::Fmod(Spin+SpinRate*D,360.f);SpinRate*=FMath::Exp(-D*(Since>.12f?1.55f:.3f));if(SpinRate<4)SpinRate=0;
@@ -72,7 +76,7 @@ void FGunWorks::Tick(ARunner& R,float D){
     else if(Since<.2f)Dry=R.Kit!=2&&R.Tool!=1&&R.Tool!=2;      // pump, bolt action and copper gun do not stay open
     // The finger lies along the guard and only goes to the trigger when it means it.
     auto* PC=Cast<ARelayPilot>(R.Controller);
-    const bool Squeeze=R.Active&&R.Reload<=0&&(Since<.11f||(PC&&R.Mine()&&PC->WasFiring));
+    const bool Squeeze=R.Active&&R.Reload<=0&&(Since<.11f||R.Squeezed||(PC&&R.Mine()&&PC->WasFiring&&!R.Prism()));
     Pull=FMath::Lerp(Pull,Squeeze?1.f:R.Zoom||R.Aiming?.30f:.08f,1.f-FMath::Exp(-D*(Squeeze?48.f:20.f)));
     Safe=FMath::Lerp(Safe,R.RunBlend>.5f?1.f:0.f,1.f-FMath::Exp(-D*9.f));
     // What stands in the glass sinks with every round, and swings a little when the gun is moved.
@@ -87,6 +91,7 @@ double FGunWorks::Slide(const ARunner& R) const{
     const double Load=R.Reload>0?Beat(T,.655,.705,.710,.742):0;
     if(!R.Kit&&R.Tool==2)return FMath::Max(Beat(Since,Arsenal::Bolt.Back,Arsenal::Bolt.Backed,Arsenal::Bolt.Home,Arsenal::Bolt.Homed),Load)*7.4;
     if(!R.Kit&&R.Tool==1)return FMath::Max(Beat(Since,0,.022,.030,.075)*.55,Load)*Reach;
+    if(R.Prism())return Load*Reach;                             // nothing in it goes back and forth. The knob turns the current off while the fuses are changed
     const double Gap=!R.Kit&&R.Tool==0?.058:R.FireGap(),Open=FMath::Min(.026,Gap*.40),Shut=FMath::Min(.080,Gap*.96);
     double Back=Beat(Since,0,Open,Open+.004,Shut)*.80;
     if(Dry)Back=FMath::Max(Back,.80*Carry::Ease(0,.02,Since));
@@ -161,6 +166,11 @@ void FGunWorks::Place(ARunner& R,int32 v){
             H.Part->SetRelativeRotation(P.Turn*FQuat(P.Axis,FMath::DegreesToRadians(P.Angle*Open)));
             break;}
         case Pump:H.Part->SetRelativeLocation(P.At+P.Axis*Pumped(R));break;
+        case Leaf:case Dial:H.Part->SetRelativeRotation(P.Turn*FQuat(P.Axis,FMath::DegreesToRadians(P.Angle*R.Iris)));break;
+        case Lens:if(auto* M=Forged::Skin(H.Part)){
+            // The wire never goes out as long as there is a fuse. It fills while the shutter closes, trembles when it is full, and sinks after the word to a dull red.
+            const float On=R.Reload>0?T<.17f?1-T/.17f:T<.72f?0.f:Carry::Ease(.72,.82,T):R.Magazine>0?1.f:0.f,Full=R.Iris>.99f?.16f*FMath::Sin(R.GetWorld()->GetTimeSeconds()*71):0.f;
+            M->SetScalarParameterValue(TEXT("Power"),On*(.30f*(1-FMath::Exp(-Since*2.6f))+1.5f*R.Iris*R.Iris+Full)+2.4f*Flash+.05f);}break;
         case Wheel:H.Part->SetRelativeRotation(P.Turn*FQuat(P.Axis,FMath::DegreesToRadians(Spin+(R.Reload>0?12*Slide(R):0.))));break;
         case Train:{const double T0=Since;H.Part->SetRelativeRotation(P.Turn*FQuat(P.Axis,FMath::DegreesToRadians(P.Angle*FMath::Max(0.,Shots-FMath::Exp(-T0*62)*FMath::Cos(T0*95)))));break;}      // two teeth, and it swings back a little
         case Lift:{const double Gap=R.FireGap();H.Part->SetRelativeLocation(P.At+P.Axis*P.Travel*Beat(Since,0,.22*Gap,.34*Gap,.92*Gap));break;}

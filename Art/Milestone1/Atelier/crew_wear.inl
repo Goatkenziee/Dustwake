@@ -204,12 +204,25 @@ struct Worn {
         Mesh b = P.posed(hold); Tree skin; skin.build(b.p, b.t); const int N = s.nu * s.nv; vector<std::map<int, float>> a(N), o; int fore = P.id((string("lowerarm") + SIDE[side]).c_str()); const Pose& F = hold.f[fore];
 #pragma omp parallel for schedule(dynamic, 256)
         for (int i = 0; i < N; i++) { std::map<int, float> g; P.grip(skin, s.x[i], g); for (auto& q : g) if (P.arm(q.first, side)) a[i][q.first] += q.second; if (a[i].empty()) a[i][P.id((string("upperarm") + SIDE[side]).c_str())] = 1; }
+        // Cloth that lies on cloth moves with it. So the bones are evened out in space first, not along the thread: where the sleeve is folded, two points a
+        // finger's breadth apart may be a hand apart on the cloth, and in another stance one fold would come up through the next.
+        {
+            std::map<int, int> slot; for (auto& g : a) for (auto& q : g) slot.emplace(q.first, 0); vector<int> name; for (auto& q : slot) { q.second = int(name.size()); name.push_back(q.first); } const int B = int(name.size()); vector<float> w(size_t(N) * B, 0.f), n; for (int i = 0; i < N; i++) for (auto& q : a[i]) w[size_t(i) * B + slot[q.first]] = q.second;
+            const float R = 2.6f; V lo(1e9f), hi(-1e9f); for (V& p : s.x) { lo = mn(lo, p); hi = mx(hi, p); } int d[3]; for (int k = 0; k < 3; k++) d[k] = int((hi[k] - lo[k]) / R) + 1; auto cell = [&](V p, int k) { return min(d[k] - 1, max(0, int((p[k] - lo[k]) / R))); }; vector<vector<int>> box(size_t(d[0]) * d[1] * d[2]); for (int i = 0; i < N; i++) box[(size_t(cell(s.x[i], 2)) * d[1] + cell(s.x[i], 1)) * d[0] + cell(s.x[i], 0)].push_back(i);
+            for (int r = 0; r < 3; r++) { n.assign(w.size(), 0.f);
+#pragma omp parallel for schedule(dynamic, 128)
+                for (int i = 0; i < N; i++) { V p = s.x[i]; float all = 0, *to = &n[size_t(i) * B]; for (int z = max(0, cell(p, 2) - 1); z <= min(d[2] - 1, cell(p, 2) + 1); z++) for (int y = max(0, cell(p, 1) - 1); y <= min(d[1] - 1, cell(p, 1) + 1); y++) for (int x = max(0, cell(p, 0) - 1); x <= min(d[0] - 1, cell(p, 0) + 1); x++) for (int j : box[(size_t(z) * d[1] + y) * d[0] + x]) { float g = 1 - len2(s.x[j] - p) / (R * R); if (g <= 0) continue; g *= g; all += g; const float* from = &w[size_t(j) * B]; for (int k = 0; k < B; k++) to[k] += from[k] * g; } for (int k = 0; k < B; k++) to[k] /= all; }
+                w.swap(n); }
+            for (int i = 0; i < N; i++) { a[i].clear(); for (int k = 0; k < B; k++) if (w[size_t(i) * B + k] > .002f) a[i][name[k]] = w[size_t(i) * B + k]; }
+        }
         for (int r = 0; r < 14; r++) { o = a;
 #pragma omp parallel for schedule(static)
             for (int j = 0; j < s.nv; j++) for (int i = 0; i < s.nu; i++) { std::map<int, float> g; for (int dj : {-1, 0, 1}) for (int di : {-2, 0, 2}) for (auto& q : o[s.at(i + di, Sleeve::clamp_(j + dj, s.nv))]) g[q.first] += q.second / 9; a[s.at(i, j)] = g; } }
         held.resize(N); for (int i = 0; i < N; i++) { if (side) { float x = F.in(s.x[i]).x, k = ease(1.2f, 3.4f, x) * ease(20.5f, 17.6f, x); for (auto& q : a[i]) q.second *= 1 - k; a[i][fore] += k; } held[i] = Person::four(a[i]); }
     }
-    Held on_(V p) const { At a = where(p, 6); int i = int(std::lround(a.turn * s.nu)), j = Sleeve::clamp_(int(std::lround(a.v / s.cloth(1))), s.nv); return held[s.at(i, j)]; }
+    // Between the four threads round it. The nearest one alone would move the cloth in steps, and one would see them in every bent elbow.
+    Held between(float turn, float v) const { float x = turn * s.nu, y = v / s.cloth(1); int i = int(std::floor(x)), j = int(std::floor(y)); x -= i; y -= j; std::map<int, float> g; for (int q = 0; q < 4; q++) { float k = (q & 1 ? x : 1 - x) * (q & 2 ? y : 1 - y); if (k <= 0) continue; const Held& h = held[s.at(i + (q & 1), Sleeve::clamp_(j + (q >> 1), s.nv))]; for (int n = 0; n < 4; n++) if (h.w[n] > 0) g[h.b[n]] += h.w[n] * k; } return Person::four(g); }
+    Held on_(V p) const { At a = where(p, 6); return between(a.turn, a.v); }
     // The mesh for the game: a flat pattern with its seam under the arm, the hem of the cuff turned in and closed around the glove.
     void cut(Hull& h) const {
         const int nu = s.nu, nv = s.nv; static const float IN[7][2] = {{0, 0}, {.06f, -.07f}, {.16f, -.03f}, {.20f, .35f}, {.19f, 1.4f}, {.22f, 2.4f}, {1.7f, 2.7f}}; vector<float> al(nv, 0); for (int j = 1; j < nv; j++) al[j] = al[j - 1] + s.cloth(1) * grow(s.cloth(j));

@@ -1,4 +1,4 @@
-// SHRIKE. It was a sewing machine, and it still stitches: a japanned iron arm with what is left of its gold leaf, the handwheel that turned
+// RIPSAW-9. It was a sewing machine, and it still stitches: a japanned iron arm with what is left of its gold leaf, the handwheel that turned
 // the shaft, the take-up lever that jumps with every round, the iron of the treadle against the shoulder. Nothing else in there fires this fast.
 //   forge.sh arms_shrike [mesh bake paint look size=4096 shot=hip,aim small]
 #include "forge.inl"
@@ -30,7 +30,7 @@ static Coat nickel(float worn = .5f, V dir = X) {  // plated a hundred years ago
 
 static void casting(Forge& f, const Parts& P) {
     Ink big = mark(V(9.0f, -2.02f, 4.30f), -X, Z, .070f), left = mark(V(14.1f, -2.0f, 5.2f), -X, Z, .050f), right = mark(V(3.6f, 2.02f, 6.4f), X, Z, .052f), rear = mark(V(-3.2f, -2.0f, 4.9f), -X, Z, .046f), band = mark(V(8.0f, 0, 8.86f), Y, X, .040f), sf = mark(V(-1.6f, -1.98f, 5.55f), -X, Z, .055f), scale = witness_scale(W);
-    big->text("SHRIKE", 0, -.02f, .78f, 1).press(); scrolls(*left, 0, 0, 1.02f, 1); left->press(); scrolls(*rear, .2f, -.35f, .62f, -1); rear->press(); scrolls(*right, 0, .62f, 1.35f, 1); scrolls(*right, 0, -1.30f, 1.15f, -1); scrolls(*right, 14.6f, -.2f, .95f, 1); right->press(); scrolls(*band, 0, 0, .01f, 1); band->line({{-1.05f, -6.2f}, {-1.05f, 9}}).line({{1.05f, -6.2f}, {1.05f, 9}}).line({{-.92f, -6.2f}, {-.92f, 9}}).line({{.92f, -6.2f}, {.92f, 9}}).press(); sf->text("S", 1.12f, -.70f, .40f, 1).text("F", .86f, .72f, .40f, 1).press();
+    big->text("RIPSAW 9", 0, -.02f, .66f, 1).press(); scrolls(*left, 0, 0, 1.02f, 1); left->press(); scrolls(*rear, .2f, -.35f, .62f, -1); rear->press(); scrolls(*right, 0, .62f, 1.35f, 1); scrolls(*right, 0, -1.30f, 1.15f, -1); scrolls(*right, 14.6f, -.2f, .95f, 1); right->press(); scrolls(*band, 0, 0, .01f, 1); band->line({{-1.05f, -6.2f}, {-1.05f, 9}}).line({{1.05f, -6.2f}, {1.05f, 9}}).line({{-.92f, -6.2f}, {-.92f, 9}}).line({{.92f, -6.2f}, {.92f, 9}}).press(); sf->text("S", 1.12f, -.70f, .40f, 1).text("F", .86f, .72f, .40f, 1).press();
     f.add(P.body, "arm", V(-6.8f, -5.6f, 2.8f), V(24, 2.5f, 10.5f), .03f, iron_arm).detail([=](V p) { float d = iron_arm(p); d = cut_in(d, (*scale)(p), .02f); d = cut_in(d, (*sf)(p), .02f); return d + dings(p, .010f) + .35f * cast_skin(p); }).paint([=](const Spot& s, Matter& m) {
         m = japan(s, .40f); if (s.g.y < -.35f) { leaf(m, s, (*big)(s.p), 1.0f); leaf(m, s, (*left)(s.p), .92f); leaf(m, s, (*rear)(s.p), .80f); } if (s.g.y > .35f) leaf(m, s, (*right)(s.p), .90f); if (s.g.z > .4f && s.p.x > 1.8f) leaf(m, s, (*band)(s.p), .74f);
         street(s, m, .75f); ink(m, s, (*scale)(s.p) + .006f, V(.50f, .46f, .36f), .82f); ink(m, s, (*sf)(s.p) + .006f, V(.50f, .44f, .32f), .8f); }).dense(1.25f);

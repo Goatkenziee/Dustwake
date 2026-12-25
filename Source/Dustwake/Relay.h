@@ -77,7 +77,7 @@ public:
     UPROPERTY() TArray<int32> Rack;                             // how many of each gun hang in the locker. The two that are lent are always there
     UPROPERTY() TArray<int32> Smithed;                          // for each kind of gun what the bench knows about it and what it has screwed onto it (Smith::FBuild)
     UPROPERTY() int32 GunOne=7;                                 // what goes over the shoulder, and what goes on the back
-    UPROPERTY() int32 GunTwo=9;
+    UPROPERTY() int32 GunTwo=10;
     void Unpack();                                              // a new locker, or one from before the bench: one of each to try
     bool Has(int32 Gun) const;
     int32 Level(int32 Gun) const;
@@ -153,14 +153,14 @@ public:
     TSharedPtr<FStreamableHandle> StreetLoad;
     void Tick(float Delta) override;
     void PrimeVfx(); void Emit(FVector A,FVector B,int Effect,int Surface);
-    struct FStreak {FVector From,Way;float Long,Speed,Age;uint8 Kind;};
+    struct FStreak {FVector From,Way;float Long,Speed,Age;uint8 Kind;float Stay;};
     TArray<FStreak> Streaks;                             // rounds one can see fly
-    void Streak(FVector From,FVector To,float Speed,int Kind);
+    void Streak(FVector From,FVector To,float Speed,int Kind,float Stay=0);      // Stay: not a round that flies but light that stands for so many seconds
     void Cut(FVector At);                                // one of them ends here
     TArray<FCinderParticle> Cinders;
     void Scar(FVector At,FVector Normal,int Surface);    // what a round leaves in a wall
     int32 ScarSlot[3]={};
-    UInstancedStaticMeshComponent* Shards[18]={};
+    UInstancedStaticMeshComponent* Shards[20]={};
     TArray<FSignalFlight> Flights;
     UPROPERTY() TObjectPtr<class UPointLightComponent> LightPool[6];
     float LightLife[6]={};
@@ -453,8 +453,19 @@ public:
     UFUNCTION(Server,Reliable) void Fired(FRotator Facing,FVector From,float Seen,int32 Id,uint8 Side);
     EVerdict Judge(const FRotator& Facing,double Now) const;      // may this shot leave the gun?
     int32 ShotId=0,ShotNow=0,ShotRound=0;FVector ShotOff=FVector::ZeroVector;double ShotLag=-1;      // the shot the server is busy with: its number, how far the shooter's eye is from where the server has it, how old their picture is
-    UFUNCTION(Server,Reliable) void MovementFlags(bool Fast,bool Focus);
-    UFUNCTION(NetMulticast,Unreliable) void Shot(FVector Target,int32 Index,int32 Sample,int32 Surface,bool Indoor);
+    UFUNCTION(Server,Reliable) void MovementFlags(bool Fast,bool Sights);
+    UFUNCTION(NetMulticast,Unreliable) void Shot(FVector Target,int32 Index,int32 Sample,int32 Surface,bool Indoor,uint8 Closed);
+    // Prism.cpp: the gun that speaks when the finger lets go.
+    bool Prism() const {return Kit==Arsenal::KitOf(Arsenal::Lamp);}
+    UPROPERTY(Replicated) bool Shuts=false;             // the server's word for the others: the finger is on it
+    bool Squeezed=false;                                // the finger itself, and whatever stands in for it on other computers
+    float FocusHeld=0,Focus=0,Iris=0;                   // seconds on the trigger; 0 a cone, 1 one line; and what one sees of it
+    uint32 LensId=0;                                    // the tone of the glass while it fills
+    UFUNCTION(Server,Reliable) void Squeeze(bool On);
+    void Press(bool On);
+    void FocusTick(float D);
+    bool MayFocus() const;
+    float Believed(float Claimed,int32 Id) const;
     // A pull always originates on the authoritative pawn.
     UFUNCTION(Server,Reliable) void Reel(bool Hook);
     UPROPERTY(Replicated) FVector ReelOrigin=FVector::ZeroVector;
@@ -474,6 +485,7 @@ public:
     float ChainAge=0,ChainWay=0;                        // server only, like the next two
     FVector ChainPlace=FVector::ZeroVector,ChainFrom=FVector::ZeroVector;
     TSharedPtr<struct FChainRig> Chain;                 // what it looks like
+    TSharedPtr<struct FNurse> Nurse;                    // what both hands do while they mend, and the bandages that stay
     uint64 ChainFrame=0;
     uint8 FindHold(FVector& End,AActor*& Prey,FVector& Place,bool Walls=true) const;
     void Throw();

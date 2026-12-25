@@ -12,7 +12,7 @@ UHearing* Of(const UObject* Any);
 enum EFloor:uint8{Stone,Tile,Sand,Metal,Grate,Snow,Water,Glass,Boards};
 EFloor Ground(const AActor* Who,const FVector& Feet);
 // ---- couriers
-bool Shot(ARunner* Who,int32 Index,const FVector& To,int32 Surface);
+bool Shot(ARunner* Who,int32 Index,const FVector& To,int32 Surface,float Closed=0);      // Closed: how far the shutter of the PRISM was
 void Lands(ARunner* Who,const FVector& At,const FVector& Way,int32 Surface);   // a round met somebody: 3 a shell, 4 cloth
 bool Step(ARunner* Who,int32 Beat,bool Quiet);
 bool Land(ARunner* Who,float Speed);
@@ -24,6 +24,7 @@ bool Dry(ARunner* Who);                                     // the trigger, and 
 bool Relay(ARunner* Who,int32 Event,const FVector& At);     // 0 the plate breaks, 1 down, 2 on their feet again, 3 the bleeding has stopped, 4 up with a spike
 bool Tend(ARunner* Who,int32 Gesture);                      // the satchel, Physic::EGesture
 void Keep(ARunner* Who,int32 What,uint32& Id,bool On,float Pitch=1);   // what goes on for as long as it goes on: 0 the can, 1 the cell in the plate, 2 the coil of a spike
+void Shutter(ARunner* Who,uint32& Id,bool On,float How);      // the glass of the PRISM fills
 void Hiss(AActor* Who,const FVector& At,uint32& Id,bool On);// a red flare
 enum EChain:uint8{Throw,Bite,Shock,Clang,Loose,Slack,Home,Charged};
 bool Chain(ARunner* Who,EChain What,const FVector& At);     // the live chain. Its loops, the links, the current and the winch, are in Tick

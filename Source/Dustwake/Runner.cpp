@@ -1,3 +1,4 @@
+#include "Nurse.h"
 #include "Crew.h"
 #include "Ember.h"
 #include "Chain.h"
@@ -104,6 +105,7 @@ void ARunner::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeP
     DOREPLIFETIME(ARunner,Stations);
     DOREPLIFETIME(ARunner,Carried);
     DOREPLIFETIME(ARunner,Kit);
+    DOREPLIFETIME(ARunner,Shuts);
     DOREPLIFETIME(ARunner,Calibre);
     DOREPLIFETIME(ARunner,Tumble);
     DOREPLIFETIME(ARunner,DodgeAxis);
@@ -142,7 +144,7 @@ void ARunner::BeginPlay(){
         Held=DW::Root(this,RootComponent);
         ViewGear=DW::Root(this,RootComponent);
         BuildGuns();
-        Chain=MakeShared<FChainRig>(this);
+        Chain=MakeShared<FChainRig>(this);Nurse=MakeShared<FNurse>(this);
         Appearance();
     }
 }
@@ -181,8 +183,11 @@ float ARunner::Spread() const{
     const bool Off=GetCharacterMovement()->IsFalling(),Low=bIsCrouched&&Skid<=0,Pellets=Tool==1;
     // A slide is smooth, the gun lies quieter in it than at a walk.
     const float Walk=Skid>0?.4f:FMath::Min(1.5f,float(GetVelocity().Size2D())/FMath::Lerp(414.f,249.f,A));
-    const float Hip=H.Hip+H.Step*Walk+H.Most*WrenHeat+(Off?Pellets?.8f:2.2f:0.f)+(LandingClock>0?.6f:0.f);
-    const float Eye=H.Sight+H.Sway*Walk+H.Top*WrenHeat+(Off?Pellets?.5f:1.3f:0.f)+(LandingClock>0?.3f:0.f);
+    const float Open=H.Wide(WrenHeat);
+    float Hip=H.Hip+H.Step*Walk+H.Most*Open+(Off?Pellets?.8f:2.2f:0.f)+(LandingClock>0?.6f:0.f);
+    float Eye=H.Sight+H.Sway*Walk+H.Top*Open+(Off?Pellets?.5f:1.3f:0.f)+(LandingClock>0?.3f:0.f);
+    // The shutter of the PRISM: what is left is one line, and only somebody who runs about or hangs in the air can still make it miss.
+    if(Prism()){Hip=FMath::Lerp(Hip,.45f+.55f*Walk+(Off?1.6f:0.f),Focus);Eye=FMath::Lerp(Eye,.22f*Walk+(Off?.9f:0.f),Focus);}
     return FMath::DegreesToRadians(FMath::Lerp(Hip,Eye,A)*(Low&&!Pellets?.72f:1.f)*(Timmy()&&RelayDrive?1.15f:1.f));
 }
 // The hand that pulls against a climbing gun takes the climb back. What it has taken does not come a second time when the gun settles.
@@ -348,16 +353,18 @@ void ARunner::CalcCamera(float Dt,FMinimalViewInfo& View){
         const float A=FMath::SmoothStep(0.f,1.f,Lens),Off=1.f-A;
         // The scope of the long rifle fills the whole view, so the gun around it is put away. Display.cpp draws the glass.
         const bool Scoped=GunId()==2&&Lens>.86f;
-        const float Away=FMath::SmoothStep(0.f,1.f,StowBlend);const bool Gone=StowBlend>.97f;                  // the gun on the back: it goes down out of the picture, and the hands with it
-        ViewGear->SetVisibility(Near&&!Scoped&&!Gone,true);Arms->SetVisibility(Near&&!Scoped&&(!Gone||RunBlend>.03f||ReelBlend>.03f));
+        // Mending: with both hands busy the gun goes the same way, to hang on its strap. With one hand it only moves aside.
+        const float Give=FMath::SmoothStep(0.f,1.f,FMath::Clamp(Feel.Tend-ReelBlend,0.f,1.f)),Hung=Nurse&&Nurse->Slung()?Give:0.f,Aside=Give-Hung;
+        const float Away=FMath::Max(FMath::SmoothStep(0.f,1.f,StowBlend),Hung);const bool Gone=StowBlend>.97f||Hung>.97f;                  // the gun on the back: it goes down out of the picture, and the hands with it
+        ViewGear->SetVisibility(Near&&!Scoped&&!Gone,true);Arms->SetVisibility(Near&&!Scoped&&(!Gone||(RunBlend>.03f&&Hung<.03f)||ReelBlend>.03f||Give>.03f));
         const FRotator Change=(Dir-PreviousEye).GetNormalized();PreviousEye=Dir;
         Drift=FMath::Vector2DInterpTo(Drift,FVector2D(FMath::Clamp(Change.Yaw/FMath::Max(.002f,Dt)/75.,-2.,2.),FMath::Clamp(Change.Pitch/FMath::Max(.002f,Dt)/75.,-2.,2.)),Dt,12.f/Gun.Weight);
         const FQuat Look=View.Rotation.Quaternion();
         const double T=LoadPhase(),Time=GetWorld()->GetTimeSeconds();
         const float Work=Reload>0?float(Carry::Ease(0,.12,T)*(1-Carry::Ease(.85,1,T))):0.f;
-        const float Busy=FMath::Clamp(FMath::Max(Feel.Tend,ReelBlend),0.f,1.f);
+        const float Busy=FMath::Clamp(ReelBlend,0.f,1.f);
         const float Drawing=FMath::SmoothStep(0.f,.33f,DrawPulse);
-        const float Run=RunBlend*Off*(1-Work)*(1-Busy);
+        const float Run=RunBlend*Off*(1-Work)*(1-FMath::Max(Busy,Give));
         const float Walk=FMath::Clamp(SpeedBlend/535.f,0.f,1.f)*(1-A*.93f)*(1-SlideBlend)*(1-HipDip)*(1+1.25f*Run);
         const float Check=FMath::Max(FMath::SmoothStep(0.f,1.f,Inspect)*Off*(1-Work),.53f*FMath::Sin(PI*Feel.ClipTime/.59f));
         const float Sway=StrafeLoad*(1.f-.83f*A),Arc=FMath::Sin(PI*A);
@@ -366,19 +373,17 @@ void ARunner::CalcCamera(float Dt,FMinimalViewInfo& View){
         At+=FVector(-2.1*Arc,-.5*Arc,-1.7*Arc);
         At+=FVector(-1.6*Kick-.95*Feel.Impulse,Feel.YawJolt*.62*(1-.5*A),.42*Kick*Off);
         At+=FVector(0,Walk*1.05*FMath::Cos(Step)-Off*Drift.X*.8-Sway*.85,Walk*.66*FMath::Sin(2*Step-.5)-Off*Drift.Y*.65+(Off*.17+.02)*FMath::Sin(Time*1.8)+LandOffset*(1-.55*A)-1.2*Feel.Load);
-        At+=FVector(-3.5,-3,-4.2)*Run+FVector(1,-5.5,7)*Check+FVector(-5,3,-19)*Drawing+FVector(-9,5,-33)*Away+FVector(-3,-3.8,4.6)*Work+FVector(0,0,-27)*HipDip+FVector(-1.5,-1.2,-1.4)*(SlideBlend*Off);
-        const FRotator Tip(Kick*(2.5-1.62*A)+.6*Feel.Impulse*(1-.45*A)-16*Run+4*Check-34*Drawing-46*Away-38*HipDip-Off*Drift.Y*1.1+Walk*.5*FMath::Sin(2*Step+.7)-1.1*LandOffset*Off,
+        At+=FVector(-3.5,-3,-4.2)*Run+FVector(1,-5.5,7)*Check+FVector(-5,3,-19)*Drawing+FVector(-9,5,-33)*Away+FVector(-2.5,4.5,-8.5)*Aside+FVector(-3,-3.8,4.6)*Work+FVector(0,0,-27)*HipDip+FVector(-1.5,-1.2,-1.4)*(SlideBlend*Off);
+        const FRotator Tip(Kick*(2.5-1.62*A)+.6*Feel.Impulse*(1-.45*A)-16*Run+4*Check-34*Drawing-46*Away-9*Aside-38*HipDip-Off*Drift.Y*1.1+Walk*.5*FMath::Sin(2*Step+.7)-1.1*LandOffset*Off,
             Feel.YawJolt*(1.05-.55*A)-2.2*Off-34*Run-47*Check-Sway*1.3-Off*Drift.X*1.5+Walk*.8*FMath::Cos(Step-.35)+Kick*.3*Off,
             Feel.YawJolt*1.6*(1-.6*A)-5.5*Arc+15*Run+13*Check+18*Drawing-23*SlideBlend*Off+Sway*3.4+Off*Drift.X*1.2+Walk*1.1*FMath::Cos(Step+.2)-Lean*.35*Off);
         FTransform Rig(Look*Tip.Quaternion(),P+Look.RotateVector(At));
         // The recorded magazine change turns the gun the way a person really would. Borrow three quarters of it.
         if(Work>0)Rig.SetRotation((Rig.GetRotation()*FQuat::Slerp(FQuat::Identity,Feel.ClipTurn,.74f*Work)).GetNormalized());
         if(Busy>.001f){
-            // While the left hand works, the gun hangs where the body really holds it. A patch is brought up into view.
+            // While the left arm is out with the chain, the gun hangs where the body really holds it.
             FTransform Real=Feel.Gun*GetActorTransform();
             Real.AddToTranslation(P-EyePos);
-            const FVector Palm=Real.TransformPosition(Feel.Left.GetLocation());
-            Real.AddToTranslation((P+Look.RotateVector(FVector(29,-3.5,-11.5))-Palm)*FMath::Clamp(Feel.Tend-ReelBlend,0.f,1.f));
             Rig.BlendWith(Real,Busy);
         }
         // The same weapon continues on its world-space trajectory across
@@ -406,6 +411,7 @@ void ARunner::CalcCamera(float Dt,FMinimalViewInfo& View){
             PlaceParts(true);
             if(!Scoped)PoseArms(P,Look);
         }
+        if(Nurse&&(!Near||Scoped))Nurse->Hide(true);
     }
     if(Chain&&Active&&Mine()&&ChainFrame!=GFrameCounter){ChainFrame=GFrameCounter;Chain->Tick(this,Dt);}
 }
@@ -490,7 +496,7 @@ void ARunner::Tick(float D){
         auto Toward=[D](float& X,float Goal,float Rate){X=FMath::Lerp(X,Goal,1.f-FMath::Exp(-D*Rate));};
         Toward(Feel.Raise,Up?1.f:0.f,Up?22.f/Heft:Hands?14.f:5.f);
         Toward(Feel.Rest,Low?1.f:0.f,9.f);
-        Toward(Feel.Tend,(Heal>0||(Recovery>0&&Active))&&!Fading?1.f:0.f,8.5f);
+        {const bool Mending=(Heal>0||(Recovery>0&&Active))&&!Fading;Feel.Tend=FMath::FInterpConstantTo(Feel.Tend,Mending?1.f:0.f,D,Mending?3.6f:3.7f);}          // both hands leave the gun in .28 s and are back in .27
         StowBlend=FMath::Clamp(StowBlend+(Stowed&&Active&&Fading<=0?D*2.8f:-D*2.4f),0.f,1.f);
         Feel.Loft=FMath::FInterpTo(Feel.Loft,GetCharacterMovement()->IsFalling()&&ReelTime<=0?1.f:0.f,D,7.f);
         if(Stowed!=StowWas){StowWas=Stowed;if(Active&&!Waits()){if(Stowed)Ear::Move(this,Ear::Holster);else if(Mine())Ear::Draw(this);else Ear::Move(this,Ear::Holster,.8f);}}
@@ -499,6 +505,7 @@ void ARunner::Tick(float D){
     }
     auto* Move=GetCharacterMovement();
     if(Move->IsComponentTickEnabled()!=Active)Move->SetComponentTickEnabled(Active);
+    FocusTick(D);
     if(Held){
         Appearance();
         if(Works)Works->Tick(*this,D);
@@ -510,11 +517,11 @@ void ARunner::Tick(float D){
         // Gear follows the final post-IK skeleton in Transit.cpp.
         if(Flare){
             const bool Shield=Fracture>.63f;
-            Flare->SetLightColor(DW::C(Shield?0xFFA24A:0xFFD29C));
+            Flare->SetLightColor(DW::C(Shield?0xFFA24A:Prism()?0xFFAE3A:0xFFD29C));
             const float Life=FMath::Clamp(Muzzle/.052f,0.f,1.f);
-            Flare->SetIntensity(Shield?FMath::Clamp((Fracture-.63f)/.14f,0.f,1.f)*3800.f:Life*Life*(Tool==1?11700.f:5100.f));
+            Flare->SetIntensity(Shield?FMath::Clamp((Fracture-.63f)/.14f,0.f,1.f)*3800.f:Life*Life*(Prism()?17000.f:Tool==1?11700.f:5100.f)+2600.f*Iris*Iris);      // the glass lights the hands that hold it
             if(Shield)Flare->SetRelativeLocation({25,8,54});
-            else if(Muzzle>0)Flare->SetWorldLocation(MuzzleAt());
+            else if(Muzzle>0||Iris>0)Flare->SetWorldLocation(MuzzleAt());
         }
         AnimateBody(D);
     }
@@ -643,9 +650,9 @@ void ARunner::Enter_Implementation(int32 Suit,int32 Pack,int32 Color,int32 Crew,
     Active=true;OnRep_Active();ForceNetUpdate();Arrive(GetActorLocation(),Face.Yaw);
     UE_LOG(LogTemp,Display,TEXT("DUSTWAKE entered, active couriers %d"),Occupied+1);
 }
-void ARunner::MovementFlags_Implementation(bool Fast,bool Focus){
+void ARunner::MovementFlags_Implementation(bool Fast,bool Sights){
     if(Roped()||Waits())return;
-    FastRun=Active&&!Fading&&!IsRolling()&&Skid<=0&&Jolt<=0&&Fast&&!Focus&&!Winded&&Stamina>2&&Heal<=0;Aiming=Focus&&Active&&!Fading&&!IsRolling()&&Heal<=0;if(Aiming)Stow(false);
+    FastRun=Active&&!Fading&&!IsRolling()&&Skid<=0&&Jolt<=0&&Fast&&!Sights&&!Winded&&Stamina>2&&Heal<=0;Aiming=Sights&&Active&&!Fading&&!IsRolling()&&Heal<=0;if(Aiming)Stow(false);
 }
 void ARunner::SendNoise(float Radius,bool Steps){
     for(TActorIterator<ASentry> It(GetWorld());It;++It)if(It->Stage||!Alias)It->Listen(GetActorLocation(),Radius);
@@ -917,7 +924,10 @@ void ARunner::Sling_Implementation(int32 One,int32 Two){
     Slung.Add(Smith::FBuild::Of(One).Code());if(Two>=0&&Smith::FBuild::Of(Two).Gun!=Smith::FBuild::Of(One).Gun)Slung.Add(Smith::FBuild::Of(Two).Code());
     ForceNetUpdate();
 }
-void ARunner::StartFire(){Trigger(HeldAim(),ThirdPerson,Left);}
+void ARunner::StartFire(){
+    Trigger(HeldAim(),ThirdPerson,Left);
+    if(Prism()&&!HasAuthority()){Squeezed=false;FocusHeld=Focus=0;}      // the server has it now, and opens its own when the word is out
+}
 void ARunner::Trigger(const FRotator& Facing,bool Shoulder,bool OnLeft){
     const auto* World=GetWorld();const auto* Me=Cast<ARelayPilot>(GetController());const double Now=World->GetTimeSeconds();const FVector Eye=ViewOrigin();const int32 Id=++ShotId;
     double Seen=-1;
@@ -927,7 +937,8 @@ void ARunner::Trigger(const FRotator& Facing,bool Shoulder,bool OnLeft){
         Seen=(HasAuthority()||!Table?Now:double(Table->GetServerWorldTimeSeconds()))-Late;
         UE_LOG(LogWeaponDamage,Log,TEXT("SHOT %d client FIRE %s rounds=%d eye=%.0f,%.0f,%.0f yaw=%.3f pitch=%.3f seen=%.3f now=%.3f"),Id,Arsenal::Name(GunId()),Magazine,Eye.X,Eye.Y,Eye.Z,Facing.Yaw,Facing.Pitch,Seen,Now);
     }
-    Fired(Facing,Eye,float(Seen),Id,uint8((Shoulder?1:0)|(OnLeft?2:0)));
+    // How far the shutter is closed travels in the upper six bits.
+    Fired(Facing,Eye,float(Seen),Id,uint8((Shoulder?1:0)|(OnLeft?2:0)|(Prism()?FMath::RoundToInt32(Focus*63)<<2:0)));
 }
 EVerdict ARunner::Judge(const FRotator& Facing,double Now) const{
     if(!Active)return EVerdict::NotIn;
@@ -958,6 +969,7 @@ void ARunner::Fired_Implementation(FRotator Facing,FVector From,float Seen,int32
     }
     if(V==EVerdict::Pass||V==EVerdict::GunNotUp||V==EVerdict::TooSoon)FastRun=false;
     if(V==EVerdict::Empty)Act_Implementation(4);
+    const float Closed=Believed((Side>>2)/63.f,Id);if(Prism()){Squeezed=Shuts=false;FocusHeld=Focus=0;}
     if(V!=EVerdict::Pass)return;
     // Somebody on another computer is a little ahead of what the server has heard of them. Their eye counts, as long as they can have got there.
     ShotOff=FVector::ZeroVector;
@@ -976,7 +988,7 @@ void ARunner::Fired_Implementation(FRotator Facing,FVector From,float Seen,int32
             UE_LOG(LogTemp,Display,TEXT("ANIMAL stamp=%d drive=%d hits=%d period=%.5f"),AnimalStage()+1,RelayDrive,ChargeHits,FireGap());
     }
     WeaponReady=Tool==3?0.f:(Remote?WeaponReady:0.f)+FireGap()-.012f;
-    const bool Shoulder=(Side&1)!=0,OnLeft=(Side&2)!=0;Discharge(Facing,Shoulder,OnLeft);
+    const bool Shoulder=(Side&1)!=0,OnLeft=(Side&2)!=0;Focus=Closed;Discharge(Facing,Shoulder,OnLeft);Focus=0;
     if(Tool==0&&!Kit){BurstLeft=2;BurstClock=.058f;BurstShoulder=Shoulder;BurstLefty=OnLeft;}
 }
 void ARunner::BurstTick(float D){
@@ -1012,19 +1024,21 @@ void ARunner::Discharge(FRotator Facing,bool Shoulder,bool OnLeft){
     if(FFlight::FMet On;FFlight::First(*this,Origin,Dir,20000,Seen,0,On))Point=Origin+Dir*On.Along;
     // Every round leaves inside the cone the crosshair shows, more often near its middle than at its edge. Of a shell the first pellet goes where one points.
     const FVector Way=(Point-Eye).GetSafeNormal();const float Half=FFlight::Exact?0.f:Spread(),Power=Gun.Power+(Timmy()?AnimalStage():0);FVector Across,Over;Way.FindBestAxisVectors(Across,Over);
-    FVector First=Way;const int N=Tool==1?9:1;const double Turned=FMath::FRand()*2*PI;const int32 Fresh=Flight->Air.Num();
+    // The shards of the open shutter run together into one line, which carries what all nine of them carried. Almost: the glass keeps a little for itself.
+    const bool One=Prism()&&Focus>=Arsenal::Shut;const float Each=Prism()?Power*FMath::Lerp(1.f,.96f,Focus)*(One?9:1):Power;
+    FVector First=Way;const int N=Tool==1&&!One?9:1;const double Turned=FMath::FRand()*2*PI;const int32 Fresh=Flight->Air.Num();
     for(int j=0;j<N;j++){
         const double A=N>1?j*2.39996+Turned:FMath::FRand()*2*PI,Off=N>1?j?FMath::Tan(Half)*FMath::Sqrt((j-.5+FMath::FRandRange(-.3f,.3f))/8.):0.:FMath::Tan(Half)*FMath::Pow(FMath::FRand(),.75f);
         const FVector Ray=(Way+Across*(Off*FMath::Cos(A))+Over*(Off*FMath::Sin(A))).GetSafeNormal();
-        if(!j)First=Ray;Flight->Fire(*this,Eye,Ray,Power,Seen,ShotNow,N>1?j:ShotRound);
+        if(!j)First=Ray;Flight->Fire(*this,Eye,Ray,Each,Seen,ShotNow,N>1?j:ShotRound,Focus);
     }
     // The picture: where the first of them ends if nobody steps into its way. Whoever does is found by the round itself, see Rounds.cpp.
     FHitResult Wall;const bool Hits=GetWorld()->LineTraceSingleByObjectType(Wall,Eye,Eye+First*20000,FCollisionObjectQueryParams(ECC_WorldStatic),Q);
     LastSample=LastSample<0?FMath::RandRange(0,2):(LastSample+FMath::RandRange(1,2))%3;
     const bool Room=GetWorld()->LineTraceTestByChannel(Eye,Eye+FVector(0,0,1250),ECC_Visibility,Q);
-    WrenHeat=FMath::Min(1.f,WrenHeat+1/Gear().Hand.Open);
+    WrenHeat=FMath::Min(1.f,WrenHeat+1/(Gear().Hand.Open+Gear().Hand.Calm));
     if(GetNetMode()==NM_DedicatedServer)RecentShot=.21f;
-    Shot(Hits?Wall.ImpactPoint:Eye+First*20000,Tool,LastSample,Hits?SurfaceOf(Wall):0,Room);SendNoise((Tool==1?4900:Kit==4?4300:3600)*Gear().Noise);
+    Shot(Hits?Wall.ImpactPoint:Eye+First*20000,Tool,LastSample,Hits?SurfaceOf(Wall):0,Room,uint8(FMath::RoundToInt32(Focus*63)));SendNoise((Prism()?6200:Tool==1?4900:Kit==4?4300:3600)*Gear().Noise);
     // The first metres are over within the picture in which one pulls the trigger.
     Flight->Newest=First;Flight->Shots++;
     Flight->Fly(*this,FMath::Max(1/60.f,900/(Gear().Hand.Speed*100)),Fresh);
@@ -1034,16 +1048,17 @@ void ARunner::Grown(){
     Message(AnimalStage()==3?TEXT("TIMMY II: ANIMAL"):FString::Printf(TEXT("TIMMY II: %d of 4"),AnimalStage()+1),-1);
     ForceNetUpdate();
 }
-void ARunner::Shot_Implementation(FVector Target,int32 Index,int32 Sample,int32 Surface,bool Indoor){
+void ARunner::Shot_Implementation(FVector Target,int32 Index,int32 Sample,int32 Surface,bool Indoor,uint8 Closed){
     if(GetNetMode()==NM_DedicatedServer)return;
+    const float Shutter=Closed/63.f;const bool Light=Prism(),One=Light&&Shutter>=Arsenal::Shut;
     RunIndex=(Index==3||Index==0)&&RecentShot>(FireGap()>.14f&&Index==3?.0f:.067f)?RunIndex+1:0;      // a slow gun is still in its burst when the last shot is almost forgotten
     const auto& Gun=Gear().Gun;
     Feel.Hold=1.1f;if(!Flight)Flight=MakeShared<FFlight>();
-    if(!HasAuthority())WrenHeat=FMath::Min(1.f,WrenHeat+1/Gear().Hand.Open);
+    if(!HasAuthority())WrenHeat=FMath::Min(1.f,WrenHeat+1/(Gear().Hand.Open+Gear().Hand.Calm));
     {
         // The gun climbs its own way, always the same, and stays up until the finger is off the trigger. A hand that knows it pulls against it.
         const float Hold=(Aiming?1.f:1.2f)*(bIsCrouched&&Skid<=0?.82f:1.f)*(GetCharacterMovement()->IsFalling()?1.25f:1.f)*(Timmy()&&RelayDrive?1.14f:Kit==1?.92f-.056f*Tune():Kit==2?1.f-.07f*Tune():1.f);
-        const auto Up=Arsenal::Climb(Gear().Hand,GunId(),Index==3||Index==0?RunIndex:Magazine,Gear().First);
+        auto Up=Arsenal::Climb(Gear().Hand,GunId(),Index==3||Index==0?RunIndex:Magazine,Gear().First);if(Light)Up.Up*=1-.45f*Shutter;      // one line pushes, the whole cone kicks
         Feel.Climb+=FMath::Clamp(14.f-Rise-Feel.Climb,0.f,Up.Up*Hold);Feel.Swerve+=Up.Side*Hold;RollImpulse=Up.Side*Hold*3.2f;
         if(Index==3){Recess=.053f;Kick+=RunIndex?.077f:.154f;KickSpeed+=Hold*(RunIndex==0?1.58f*Gun.Punch:Gun.Punch+WrenHeat*4.f);}
         else{Kick+=.012f*Gun.Punch*Hold;KickSpeed+=Gun.Punch*Hold;}
@@ -1054,25 +1069,29 @@ void ARunner::Shot_Implementation(FVector Target,int32 Index,int32 Sample,int32 
     Feel.YawRate+=54.f*Force*Torque[(RunIndex+Sample)%9];
     Feel.Blowback=.087f;
     Muzzle=Index==3?.057f:.073f;RecentShot=.21f;
-    const bool Heard=Ear::Shot(this,Index,Target,Surface);
+    const bool Heard=Ear::Shot(this,Index,Target,Surface,Shutter);
     if(!Heard)ChoirMix::Play(Cast<ARelayPilot>(UGameplayStatics::GetPlayerController(this,0)),this,Index,Sample,Indoor);
     const FVector Start=MuzzleAt();const double Fast=Gear().Hand.Speed*100.;const bool Copper=Kit==2;
     // Keep the emitter at the visible muzzle, even on the first frame after V.
-    if(Flare&&Fracture<.63f){Flare->SetWorldLocation(Start);Flare->SetLightColor(DW::C(0xFFD29C));Flare->SetIntensity(Index==1?11400:5100);}
+    if(Flare&&Fracture<.63f){Flare->SetWorldLocation(Start);Flare->SetLightColor(DW::C(Light?0xFFAE3A:0xFFD29C));Flare->SetIntensity(Light?17000:Index==1?11400:5100);}
     for(TActorIterator<ADistrict> I(GetWorld());I;++I){
-        I->Emit(Start,Target,Index==1?1:0,0);I->Streak(Start,Target,Fast,Copper?9:4);
-        if(Index==1){
+        // Light has no smoke and no bullet: it stands in the air for a moment, from the glass to where it ends, and throws splinters of itself.
+        if(Light){I->Emit(Start,Target,16,One?1:0);I->Streak(Start,One?Target:Start+(Target-Start).GetClampedToMaxSize(2600),1,19,One?.24f:.11f);}
+        else{I->Emit(Start,Target,Index==1?1:0,0);I->Streak(Start,Target,Fast,Copper?9:4);}
+        if(Index==1&&!One){
             // The other pellets, for the eye: they arrive around the first one.
-            const FVector Way=(Target-Start).GetSafeNormal();FVector Across,Over;Way.FindBestAxisVectors(Across,Over);const double Wide=FMath::Tan(Spread());
+            const FVector Way=(Target-Start).GetSafeNormal();FVector Across,Over;Way.FindBestAxisVectors(Across,Over);
+            const float Now_=Focus;Focus=Shutter;const double Wide=FMath::Tan(Spread());Focus=Now_;
             for(int k=1;k<9;k++){
                 const double A=k*2.39996+Sample*2.1,Off=Wide*FMath::Sqrt((k-.5)/8.);const FVector Ray=(Way+Across*(Off*FMath::Cos(A))+Over*(Off*FMath::Sin(A))).GetSafeNormal();FHitResult H;
-                if(!GetWorld()->LineTraceSingleByObjectType(H,Start,Start+Ray*4200,FCollisionObjectQueryParams(ECC_WorldStatic),FCollisionQueryParams(NAME_None,false,this)))continue;
-                const float Late=float(FVector::Dist(Start,H.ImpactPoint)/Fast);if(k%2)Flight->Marks.Add({Start,H.ImpactPoint,Late,Late,uint8(SurfaceOf(H)),false});if(k%3==0)I->Streak(Start,H.ImpactPoint,Fast,4);
+                const bool Met=GetWorld()->LineTraceSingleByObjectType(H,Start,Start+Ray*(Light?2600:4200),FCollisionObjectQueryParams(ECC_WorldStatic),FCollisionQueryParams(NAME_None,false,this));
+                if(Light)I->Streak(Start,Met?H.ImpactPoint:Start+Ray*2600,1,19,.07f+.01f*(k%4));if(!Met)continue;
+                const float Late=float(FVector::Dist(Start,H.ImpactPoint)/Fast);if(k%2)Flight->Marks.Add({Start,H.ImpactPoint,Late,Late,uint8(SurfaceOf(H)),uint8(Light?2:0)});if(k%3==0&&!Light)I->Streak(Start,H.ImpactPoint,Fast,4);
             }
         }
         break;
     }
-    if(Surface){const float Late=float(FVector::Dist(Start,Target)/Fast);Flight->Marks.Add({Start,Target,Late,Late,uint8(Surface),Copper});}
+    if(Surface){const float Late=float(FVector::Dist(Start,Target)/Fast);Flight->Marks.Add({Start,Target,Late,Late,uint8(Surface),uint8(Light?2:Copper?1:0)});}
     if(FParse::Param(FCommandLine::Get(),TEXT("DistrictLine")))UE_LOG(LogTemp,Display,TEXT("CONTACT shot tool=%d surface=%d range=%.1f"),Index,Surface,FVector::Dist(Start,Target));
     if(Heard)return;
     const int Strike=(Sample+RunIndex)%4;

@@ -29,8 +29,11 @@ constexpr int32 Weak=30,Awake=50;                                   // the healt
 // What the hands do, as shares of the time it takes. The hands, the things in them and what one hears of it all read this one clock.
 enum EGesture:uint8{Open,Tear,Turn,Pull,Cap,Jab,Ball,Push};
 struct FWind{float From,To;int32 Turns;};                           // cloth goes round the arm
-inline FWind Wind(int32 K){return K==Strip?FWind{.26f,.78f,2}:K==Dressing?FWind{.23f,.80f,3}:FWind{.19f,.78f,4};}
-constexpr float Mist=.55f;                                          // the can has to be shaken first
+inline FWind Wind(int32 K){return K==Strip?FWind{.31f,.79f,2}:K==Dressing?FWind{.25f,.81f,3}:FWind{.195f,.79f,4};}
+constexpr float Grab=.19f;                                          // seconds until the left hand has come from the gun into the satchel
+inline float Torn(int32 K){return .345f/Of(K).Takes;}               // the paper comes off with the teeth
+constexpr float Uncapped=.40f,Stuck=.667f;                          // the needle: its cap, and where it goes in
+constexpr float Mist=.66f;                                          // the can has to be shaken first
 void Beats(int32 K,float From,float To,TFunctionRef<void(EGesture)> Do);
 // What lies in a piece of furniture. A cabinet in a ward holds better things than a carton, and the warehouse has the glass.
 uint8 Draw(FRandomStream& Dice,int32 Furniture,int32 Tier);

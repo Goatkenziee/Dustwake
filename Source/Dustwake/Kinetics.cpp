@@ -1,3 +1,4 @@
+#include "Nurse.h"
 #include "Foundry.h"
 #include "ChoirMix.h"
 #include "Earshot.h"
@@ -51,7 +52,7 @@ void ARunner::Kinetics(float D)
     RunBlend=Follow(RunBlend,Ground&&FastRun&&!Rolling&&!Slide?FMath::SmoothStep(338.f,618.f,Speed):0.f,10.4f);
     Lean=Follow(Lean,FMath::Clamp(float(Local.Y*.011),-5.5f,5.5f),11.f);
     // Somebody whose legs still have current in them does not run anywhere.
-    const float TargetSpeed=Fading>0?84.f:(Jolt>0?205.f:FastRun?636.f:Aiming||Heal>0?249.f:414.f)*Nimble();
+    const float TargetSpeed=Fading>0?84.f:(Jolt>0?205.f:FastRun?636.f:Aiming||Heal>0?249.f:Squeezed?330.f:414.f)*Nimble();
     Move->MaxWalkSpeed=Follow(Move->MaxWalkSpeed,TargetSpeed,19.f);
     const float RollSpeed=(384.f+249.f*FMath::Sin(PI*RollPhase())-148.f*FMath::SmoothStep(.64f,1.f,RollPhase()))*(RollSpan>1?.7f:1.f)*(1-.12f*Burden());
     Move->MaxWalkSpeedCrouched=Fading>0?84.f:Rolling?RollSpeed:Slide?FMath::Max(Glide,140.f):163.f;
@@ -179,4 +180,5 @@ void ARunner::FitLoadout(){
     if(Fading>0)return;
     Held->SetRelativeTransform(Feel.Gun);
     PlaceParts(false);
+    if(Nurse){const auto* B=GetMesh();Nurse->Place(*this,false,B->GetSocketTransform(TEXT("hand_l")),B->GetSocketTransform(TEXT("lowerarm_r")),B->GetSocketTransform(TEXT("hand_r")));}
 }

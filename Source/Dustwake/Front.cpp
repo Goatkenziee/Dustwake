@@ -194,7 +194,7 @@ void FFront::Home(){
     const bool Street=Solo&&!Front::Elsewhere().IsEmpty(),Hunt=Solo&&!Site::Hospital;const int32 Lines=6+int32(Solo)+int32(Street)+int32(Hunt)+int32(!Front::InPage());
     float Y=H*.52f;const float Step=FMath::Min(FMath::Clamp(H*.072f,46.f,58.f),(H-74-Y)/(float(Lines)-.78f+.5f)),Small=FMath::Min(Tall?33.f:29.f,Step*.66f);int32 i=2;
     Word(0,TEXT("GO IN"),M,Y,Tall?52:44,Late?FString::Printf(TEXT("The doors are shut. The next run starts in %s."),*Clock(State->Left())):Site::Hospital?FString(TEXT("Saint Cecilia. Twenty minutes, six crews, two lifts.")):FString(TEXT("The Choir District. The street, and whatever still walks on it.")),i++,true);Y+=Step*1.22f;
-    Word(220,TEXT("ARMOURY"),M,Y,Small,TEXT("Ten guns, twelve pieces, and what the bench makes of them."),i++);Y+=Step;
+    Word(220,TEXT("ARMOURY"),M,Y,Small,TEXT("Eleven guns, twelve pieces, and what the bench makes of them."),i++);Y+=Step;
     if(Solo){Word(221,TEXT("SHOOTING RANGE"),M,Y,Small,TEXT("All ten guns, and nobody who shoots back."),i++);Y+=Step;}
     Word(2,TEXT("LOCKER"),M,Y,Small,TEXT("What you carried home, and what it buys."),i++);Y+=Step;
     Word(20,TEXT("CREW"),M,Y,Small,TEXT("Who you go in with. Open your door to friends."),i++);Y+=Step;
@@ -226,13 +226,13 @@ void FFront::Home(){
         Plate(200+G,FString::Printf(TEXT("%d  %s"),k+1,Arsenal::Name(G)),On?FString::Printf(TEXT("%s +%d"),Smith::Stage(B_.Level),On):FString(Smith::Stage(B_.Level)),X,Y,Rw,Smith::Tale(G),7+k,true,false,42);Y+=50;
     }
 }
-// Ten guns on the left, the one in question in the middle, what it can do on the right.
+// The guns on the left, the one in question in the middle, what it can do on the right.
 void FFront::Armoury(){
     const int32 G=FMath::Clamp(Me->Looked,0,Arsenal::Count-1);const auto Now=Smith::FBuild::Of(P->Build(G));const bool Mine=P->Has(G),Lent=Smith::Lent(G);
     const float Lw=FMath::Clamp(W*.205f,214.f,330.f),Rw=FMath::Clamp(W*.30f,340.f,470.f),X=W-M-Rw;int32 n=1;
     Pen.Say(TEXT("ARMOURY"),M,Tall?86:58,Tall?46:32,Tone(Bone,Ease(Face.Age/.4f)),Heavy,-1,.01f);
     // ---- the rack
-    const float Top=Tall?150:96,St=FMath::Min(Tall?56.f:42.f,(H-(Tall?92:66)-Top)/Arsenal::Count),Rh=St-(Tall?7:4);static constexpr int32 Order[]={3,4,0,7,8,5,6,1,9,2};
+    const float Top=Tall?150:96,St=FMath::Min(Tall?56.f:42.f,(H-(Tall?92:66)-Top)/Arsenal::Count),Rh=St-(Tall?7:4);static constexpr int32 Order[]={3,4,0,7,8,5,6,1,9,10,2};
     for(int32 i=0;i<Arsenal::Count;i++){
         const int32 g=Order[i];const float V=Top+i*St+Rh*.5f,A=In(1+i/2);const bool On=g==G,Have=P->Has(g);const int32 Which=P->GunOne==g?1:P->GunTwo==g?2:0;
         const float Gl=Glow(200+g,Over(200+g,M,V-Rh*.5f,Lw,Rh,Smith::Tale(g))||On);
@@ -248,7 +248,7 @@ void FFront::Armoury(){
     float Y=Tall?96:64;const float B=In(2);
     Pen.Say(Arsenal::Name(G),X,Y,Tall?48:34,Tone(Bone,B),Heavy,-1,.02f);
     Pen.Say(!Mine?TEXT("LOST IN THERE"):Lent?TEXT("LENT TO YOU"):TEXT("ON YOUR RACK"),X+Rw,Y-(Tall?9:6),15,Tone(!Mine?Red:Muted,B),Strong,1,.10f);
-    Pen.Say(FString::Printf(TEXT("STAGE %s"),Smith::Stage(Now.Level)),X+Rw,Y+(Tall?13:11),17,Tone(Amber,B),Strong,1,.08f);
+    const bool Single=G==Arsenal::Lamp;Pen.Say(Single?FString(TEXT("ONE OF ITS KIND")):FString::Printf(TEXT("STAGE %s"),Smith::Stage(Now.Level)),X+Rw,Y+(Tall?13:11),17,Tone(Amber,B),Strong,1,.08f);
     Y+=Tall?42:27;
     // What the thing under the hand would change. The page is laid out from top to bottom, so it is what was under the hand a moment ago.
     auto Next=Now;const int32 Over_=Face.Hot;bool Maybe=false;
@@ -264,7 +264,9 @@ void FFront::Armoury(){
     }
     // ---- five places, and what fits there
     Y+=Tall?9:4;const float Ps=Tall?41:29,Ph=Ps-(Tall?6:4),Name=Tall?92:76,Cg=6,Cw=(Rw-Name-2*Cg)/3;
+    if(Single)Pen.Wrap(TEXT("Nobody has found out how to take it apart. It needs nothing, and it learns nothing. Tap: fifty in a room. Hold: one line, as strong at a hundred metres as at one."),X,Y+(Tall?14:10),Tall?17:14,Tall?24:19,Rw,Tone(Bone,.85f*In(3)),Typed);
     for(int32 p=0;p<Smith::Places;p++){
+        if(Single){Y+=Ps;continue;}
         const bool Open=Smith::Open(Now.Level,p);const float A=In(3+p),V=Y+Ph*.5f;static constexpr int32 From[]={0,0,1,2,3};
         Pen.Say(Smith::PlaceName(p),X,V,Tall?16:13.5f,Tone(Open?Bone:Muted,(Open?.9f:.6f)*A),Strong,-1,.05f);int32 c=0;
         for(int32 k=0;k<Smith::Pieces;k++){
@@ -289,7 +291,7 @@ void FFront::Armoury(){
     if(Mine&&!Lent){} Y+=Hs;
     Plate(218,TEXT("FIRST GUN"),P->GunOne==G?TEXT("CHOSEN"):TEXT(""),X,Y,Half,TEXT("Over the shoulder."),n++,Mine,P->GunOne==G,Hh);Plate(219,TEXT("SECOND GUN"),P->GunTwo==G?TEXT("CHOSEN"):TEXT(""),X+Half+10,Y,Half,TEXT("On the back."),n++,Mine,P->GunTwo==G,Hh);Y+=Hs;
     const bool Solo=U->GetNetMode()==NM_Standalone;
-    if(Solo)Plate(221,TEXT("TRY IT"),TEXT(""),X,Y,Half,TEXT("The warehouse without anybody in it, all ten guns, and rounds without end."),n++,true,false,Hh);
+    if(Solo)Plate(221,TEXT("TRY IT"),TEXT(""),X,Y,Half,TEXT("The warehouse without anybody in it, the whole rack, and rounds without end."),n++,true,false,Hh);
     Plate(1,TEXT("BACK"),TEXT(""),Solo?X+Half+10:X,Y,Solo?Half:Rw,TEXT(""),n++,true,false,Hh);
     // Where it comes from, below the gun.
     const float Cx=M+Lw+46,Cr=X-46-Cx;if(Cr>220)Pen.Wrap(FString(Smith::Tale(G)).Left(int32(Face.Age*70)),Cx,H-(Tall?128:92),Tall?20:17,Tall?27:23,Cr,Tone(Bone,.92f),Typed);
@@ -326,7 +328,7 @@ void FFront::Locker(){
     Buy(10,Arsenal::Plate(P->Armor).Name,P->Armor,155,*FString::Printf(TEXT("Next: %s. %s"),Arsenal::Plate(P->Armor+1).Name,Arsenal::Plate(P->Armor+1).Says));
     Buy(11,TEXT("PACK"),P->Pockets,100,TEXT("Room for more."));
     const int32 Tier=FMath::Clamp(int32(Me->Deck.Rank),0,3);Buy(51,TEXT("TIMMY II"),Tier,75*(Tier+1),TEXT("Starts one step further. Eight hits add another one in there."));
-    Plate(220,TEXT("ARMOURY"),FString::Printf(TEXT("%s, %s"),Arsenal::Name(P->GunOne),Arsenal::Name(P->GunTwo)),X,Y,Rw,TEXT("Ten guns, twelve pieces, and what the bench makes of them."),n++,true,false,Tall?44:40);Y+=St;
+    Plate(220,TEXT("ARMOURY"),FString::Printf(TEXT("%s, %s"),Arsenal::Name(P->GunOne),Arsenal::Name(P->GunTwo)),X,Y,Rw,TEXT("Eleven guns, twelve pieces, and what the bench makes of them."),n++,true,false,Tall?44:40);Y+=St;
     Plate(8,TEXT("SIGHT"),DW::Optic(P->Optic),X,Y,Rw,TEXT("Halo, split or needle. All three are the same glass."),n++,true,false,Tall?44:40);Y+=St;
     Plate(12,TEXT("VIEW"),P->First?TEXT("FIRST PERSON"):TEXT("OVER THE SHOULDER"),X,Y,Rw,TEXT("V changes it in there as well."),n++,true,false,Tall?44:40);Y+=St;
     Plate(52,TEXT("COAT AND COLOURS"),TEXT(""),X,Y,Rw,TEXT("Turn around in front of the mirror."),n++,true,false,Tall?44:40);Y+=St;
@@ -384,7 +386,7 @@ void FFront::Sounds(){
     }
     Y+=Tall?56:42;
     const float Foot_=H-(Tall?126:96),Meter=Tall?54:0;                    // where the last line of buttons lies
-    const float Top=Y+(Tall?30:25),St=FMath::Min(Tall?44.f:33.f,(Foot_-(Tall?40:26)-Meter-Top)/10),Ph=St-(Tall?6:4);      // ten guns: the longest of the five lists
+    const float Top=Y+(Tall?30:25),St=FMath::Min(Tall?44.f:33.f,(Foot_-(Tall?40:26)-Meter-Top)/Arsenal::Count),Ph=St-(Tall?6:4);      // the guns are the longest of the five lists
     const double Now=U->GetWorld()->GetRealTimeSeconds();int32 Line[Ear::Rows]={};
     for(int32 k=0;k<Ear::Rows;k++){const float X=M+k*(C+Gap);Head(Ear::Row(k),X,Y,In(2+k));Rule(X,Y+(Tall?14:12),C,In(2+k));}
     for(int32 i=0;i<List.Num();i++){

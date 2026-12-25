@@ -1,3 +1,4 @@
+#include "Nurse.h"
 #include "Foundry.h"
 #include "Crew.h"
 #include "Carry.h"
@@ -168,32 +169,38 @@ void ARunner::PoseArms(const FVector& Eye,const FQuat& View){
     const FTransform Space(Turn,Eye-Turn.RotateVector(FVector(0,8,163)));
     const FTransform Gun=ViewGear->GetComponentTransform().GetRelativeTransform(Space);
     const double Bare=FMath::SmoothStep(.46f,.94f,StowBlend);
+    // The eye looks ahead along x; the bones look ahead along y and have their left at x.
+    auto To=[](const FVector& E){return FVector(-E.Y,E.X,E.Z);};const FTransform Mine_(FQuat(FVector::UpVector,HALF_PI),FVector(0,8,163));
+    const bool Mending=Nurse&&Nurse->Works()&&Feel.Tend>.001f;const int32 Bone[3]={Sk.FindBoneIndex(TEXT("lowerarm_r")),Sk.FindBoneIndex(TEXT("hand_r")),Sk.FindBoneIndex(TEXT("hand_l"))};
     for(int k=0;k<2;k++){
         const Carry::FArm A{Sk.FindBoneIndex(k?TEXT("upperarm_l"):TEXT("upperarm_r")),Sk.FindBoneIndex(k?TEXT("lowerarm_l"):TEXT("lowerarm_r")),Sk.FindBoneIndex(k?TEXT("hand_l"):TEXT("hand_r"))};
         if(!A.Good())return;
-        FTransform Goal=(k?Feel.Left:Works?Works->Palm(*this):Carry::OnGrip().Wrist())*Gun;
+        FTransform Goal=(k?Mending?Carry::OnFore(GunId()).Wrist():Feel.Left:Works?Works->Palm(*this):Carry::OnGrip().Wrist())*Gun;
         if(Bare>.001){
             // Nothing in the hands. On a run they come up into the picture one after the other, otherwise they hang where nobody sees them. An edge gets both of them.
-            const double Q=k?-1:1,Fore=FMath::Cos(Step)*Q,Up=FMath::Max(0.,Fore),Fast=RunBlend;auto To=[](const FVector& E){return FVector(-E.Y,E.X,E.Z);};
+            const double Q=k?-1:1,Fore=FMath::Cos(Step)*Q,Up=FMath::Max(0.,Fore),Fast=RunBlend;
             const FVector At=FMath::Lerp(FVector(8+6*Fore,Q*25,-47),FVector(20+22*Fore,Q*(21-4.5*Up),-31+13.5*Fore+1.6*FMath::Sin(2*Step-.5)+LandOffset),Fast);
             const FVector Way=FMath::Lerp(FVector(.5,-.1*Q,-.8),FVector(.80,-.24*Q,.10+.56*Fore),Fast).GetSafeNormal(),Back=FVector(-.10,Q,.22).GetSafeNormal();
             FTransform Swing(Carry::Open(k!=0,To(Way),To(Back)),FVector(0,8,163)+To(At));
             if(ReelBlend>.001)Swing.BlendWith((k?Feel.Left:Feel.Right)*Gun,FMath::Min(1.f,ReelBlend));
             Goal.BlendWith(Swing,Bare);
         }
+        const float Nursed=Mending&&(k||Nurse->Slung())?FMath::SmoothStep(0.f,1.f,Feel.Tend):0.f;
+        if(Nursed>0)Goal.BlendWith((k?Nurse->Left(true,Mine_.InverseTransformPosition(P[Bone[0]].GetLocation()),Mine_.InverseTransformPosition(P[Bone[1]].GetLocation())):Nurse->Right(true))*Mine_,Nursed);
         // The shoulder rides behind the lens and leans in when the hand is far out. Nobody sees it.
-        FVector Seat(k?19.:-19.,-2.6,143.6);
+        FVector Seat(k?19.:-19.,-2.6,143.6);if(!k)Seat+=To(FNurse::Lean())*Nursed;
         const FVector Span=Goal.GetLocation()-Seat;
         Seat+=Span.GetSafeNormal()*FMath::Max(0.,Span.Length()-Carry::Reach(P,A)+1.6);
         const int Root=Sk.GetParentIndex(A.Top);
         const FVector Shift=Seat-P[A.Top].GetLocation();
         for(int i=Root;i<P.Num();i++)if(Carry::Under(Sk,i,Root))P[i].AddToTranslation(Shift);
-        const FVector Pole=k?FVector(.6,-.1,-1):FVector(-.55,-.15,-1);
+        const FVector Pole=k?FVector(.6,-.1,-1):FMath::Lerp(FVector(-.55,-.15,-1),To(FNurse::Pole(true)),double(Nursed));
         Carry::Limb(P,Sk,A,Goal,&Pole);
     }
     if(const int Fore=Sk.FindBoneIndex(TEXT("lowerarm_l"));Fore>=0)Feel.Forearm=P[Fore]*Space;
     for(int i=0;i<P.Num();i++){const int Up=Sk.GetParentIndex(i);Arms->BoneSpaceTransforms[i]=Up<0?P[i]:P[i].GetRelativeTransform(P[Up]);}
     Arms->SetWorldTransform(Space);Arms->RefreshBoneTransforms(nullptr);
+    if(Nurse&&Bone[0]>=0&&Bone[1]>=0&&Bone[2]>=0)Nurse->Place(*this,true,P[Bone[2]]*Space,P[Bone[0]]*Space,P[Bone[1]]*Space);
 }
 // The hands and gun are drawn with a longer lens than the street. This is where a point on them seems to be in the world.
 FVector ARunner::Seen(FVector P) const{

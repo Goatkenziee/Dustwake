@@ -1,6 +1,7 @@
 // Dressings, needles, cells, and getting somebody up. The server counts, everybody is told.
 #include "Physic.h"
 #include "Relay.h"
+#include "Nurse.h"
 #include "Arsenal.h"
 #include "Haul.h"
 #include "Earshot.h"
@@ -49,12 +50,12 @@ int32 ARunner::Remedy() const{
 void Physic::Beats(int32 K,float From,float To,TFunctionRef<void(EGesture)> Do){
     auto At=[&](float T,EGesture G){if(From<T&&To>=T)Do(G);};
     if(K<=Field){
-        At(.03f,Open);At(K==Field?.115f:.14f,Tear);
+        At(.10f/Of(K).Takes,Open);At(Torn(K),Tear);
         const FWind W=Wind(K);for(int32 k=0;k<W.Turns;k++)At(W.From+(W.To-W.From)*(k+.06f)/W.Turns,Turn);
         At(W.To+.055f,Pull);
-    }else if(K==Stim){At(.02f,Open);At(.22f,Cap);At(.56f,Jab);}
-    else if(K==Spray)At(.04f,Ball);
-    else if(K==Cell){At(.03f,Open);At(.60f,Push);}
+    }else if(K==Stim){At(.10f,Open);At(Uncapped,Cap);At(Stuck,Jab);}
+    else if(K==Spray)At(.32f,Ball);
+    else if(K==Cell){At(.07f,Open);At(.60f,Push);}
 }
 float ARunner::TendPhase() const{return Tending?FMath::Clamp(TendAge/Physic::Of(Tending-1).Takes,0.f,1.f):0.f;}
 void ARunner::Mends(float Points){
@@ -145,6 +146,7 @@ void ARunner::PhysicLook(float D){
     const int32 K=int32(Tending)-1;const bool Works_=Tending&&Active;
     if(Works_){const float Span=K==Spray?1.f:Of(K).Takes,Was=TendAge/Span;TendAge+=D;Beats(K,Was,TendAge/Span,[this](EGesture G){Ear::Tend(this,G);});}
     Ear::Keep(this,0,MistId,Works_&&K==Spray&&TendAge>Mist);
+    if(Nurse)Nurse->Tick(*this,D);
     // The cell hums under the coat, higher and higher until the plate is whole.
     Ear::Keep(this,1,HumId,Active&&PlateDue>0&&Fading<=0,.84f+.34f*Buffer/FMath::Max(1,Arsenal::Plate(Coat).Charge));
     // The coil of a spike fills over whoever lies there. It is timed so that it is full when the needle goes in.

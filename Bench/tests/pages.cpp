@@ -76,7 +76,7 @@ TEST(pages_do_what_they_say){
     EXPECT(Click("TO STAGE IV"));EXPECT(P->Profile->OxideLevel==3);EXPECT(P->Profile->Coils==Coils-3);
     const int32 Had2=P->Profile->Scrip;EXPECT(Click("SELL ONE"));EXPECT(P->Profile->Rack[6]==0);EXPECT(P->Profile->Scrip==Had2+Smith::Price(6)/2);
     EXPECT(Click("BUILD ONE"));EXPECT(P->Profile->Rack[6]==1);EXPECT(P->Profile->Scrip==Had2-Smith::Price(6)/2);
-    EXPECT(Click("SECOND GUN"));EXPECT(P->Profile->GunTwo==6);EXPECT(Click("SHRIKE"));EXPECT(P->Looked==7);EXPECT(Click("FIRST GUN"));EXPECT(P->Profile->GunOne==7);EXPECT(P->Profile->GunTwo==6);
+    EXPECT(Click("SECOND GUN"));EXPECT(P->Profile->GunTwo==6);EXPECT(Click("RIPSAW-9"));EXPECT(P->Looked==7);EXPECT(Click("FIRST GUN"));EXPECT(P->Profile->GunOne==7);EXPECT(P->Profile->GunTwo==6);
     EXPECT(Click("BACK"));EXPECT(P->Screen==1);
     EXPECT(Click("CREW"));EXPECT(P->Screen==8);
     EXPECT(Click("SALT ROAD"));EXPECT(P->Crew==2);EXPECT(Click("ALONE"));EXPECT(P->Crew==0);EXPECT(Click("NINTH BELL"));EXPECT(P->Crew==3);

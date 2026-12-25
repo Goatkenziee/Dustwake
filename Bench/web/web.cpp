@@ -74,7 +74,16 @@ WEB void dw_key(const char* Name,int Down){if(!Me)return;const std::wstring n(Na
 WEB void dw_axis(const char* Name,float v){if(!Me)return;const std::wstring n(Name,Name+std::strlen(Name));Me->Axes_[FKey(n.c_str()).N.Key_()]=v;}
 WEB void dw_mouse(float x,float y){if(Me){Me->MX_+=x;Me->MY_+=y;}}
 WEB void dw_cursor(float x,float y){if(Me){Me->Cursor_[0]=x;Me->Cursor_[1]=y;}}
-WEB int dw_tick(float D){if(!Game)return 0;try{Game->W->Tick_(D);return 1;}catch(const std::exception& e){std::printf("tick: %s\n",e.what());return 0;}}
+// The preview is there to try things out: a gun that falls in a raid hangs on its rack again afterwards, with everything that was screwed onto it, and the same two are ready.
+namespace {
+struct FKept{TArray<int32> Rack,Fitted;int32 One=-1,Two=-1;}Kept;
+void Refill(){
+    auto* L=Me?Me->Profile.Get():nullptr;if(!L)return;const auto* R=Cast<ARunner>(Me->GetPawn());const bool In=R&&R->Active;
+    if(In&&Kept.One<0){Kept.Rack=L->Rack;Kept.Fitted=L->Smithed;Kept.One=L->GunOne;Kept.Two=L->GunTwo;}
+    if(!In&&Kept.One>=0){if(Me->Gone.Num()){L->Rack=Kept.Rack;L->Smithed=Kept.Fitted;L->GunOne=Kept.One;L->GunTwo=Kept.Two;Me->Commit();}Kept=FKept();}
+}
+}
+WEB int dw_tick(float D){if(!Game)return 0;try{Game->W->Tick_(D);Refill();return 1;}catch(const std::exception& e){std::printf("tick: %s\n",e.what());return 0;}}
 // The walk map is measured once when the page is built and read by everybody who opens it.
 WEB int dw_walk_save(){auto* W=UWalkMap::Of(Game->Mode);W->Finish();return WalkFile::Save(W,"Saved/walk.bin");}
 WEB int dw_walk_load(){return WalkFile::Load(UWalkMap::Of(Game->Mode),"Saved/walk.bin");}
@@ -91,7 +100,7 @@ WEB int dw_draw(){
         for(int k=0;k<A->Parts_.Num();k++){auto* C=A->Parts_[k];if(C->Dead_||!C->Live_)continue;
             if(auto* L=Cast<UPointLightComponent>(C)){if(Fixed.count(L)||L->Intensity<=1||!L->IsVisible())continue;const FVector p=L->GetComponentLocation();if(FVector::Dist(p,From)>5200)continue;const FLinearColor c=FLinearColor(L->LightColor);const auto* Cone=Cast<USpotLightComponent>(L);const FVector d=L->GetForwardVector();const double Per=L->IntensityUnits==ELightUnits::Candelas?625:1;
                 // 16 numbers: place, reach, colour, strength, direction, edge of the cone (-2: all round), strength that needs a shadow (1: the lamp of whoever looks)
-                for(double v:{p.X,p.Y,p.Z,double(L->AttenuationRadius),double(c.R),double(c.G),double(c.B),double(L->Intensity)*Per,d.X,d.Y,d.Z,Cone?std::cos(Cone->OuterConeAngle*PI/180):-2.,Cone&&Cone->CastShadows&&A==static_cast<AActor*>(Me->GetPawn())?1.:0.,0.,0.,0.})Lamps.push_back(float(v));continue;}
+                for(double v:{p.X,p.Y,p.Z,double(L->AttenuationRadius),double(c.R),double(c.G),double(c.B),double(L->Intensity)*Per,d.X,d.Y,d.Z,Cone?std::cos(Cone->OuterConeAngle*PI/180):-2.,Cone&&Cone->CastShadows&&A==static_cast<AActor*>(Me->GetPawn())?1.:0.,std::min(1.,double(L->VolumetricScatteringIntensity)/.35),0.,0.})Lamps.push_back(float(v));continue;}
             if(Off)continue;auto* P=Cast<UMeshComponent>(C);if(!P||Level.count(P)||!Shown(P))continue;
             const bool Hand=P->FirstPersonPrimitiveType==EFirstPersonPrimitiveType::FirstPerson;const float Flag=(Hand?1:0)+(P->CastShadow?0:2);
             auto Add=[&](int Name,int Look,float F,int B0,int Bn,const FTransform& T){Draws.push_back(float(Name));Draws.push_back(float(Look));Draws.push_back(F);Draws.push_back(float(B0));Draws.push_back(float(Bn));for(int i=0;i<3;i++)Draws.push_back(0);Put(Draws,T);};
@@ -135,6 +144,8 @@ WEB void dw_thumbs(int On){if(Me)Me->Thumbs=On!=0;}
 // For pictures: a blow from that side (degrees to the right of where I look), and what a hit of my own is answered with.
 WEB void dw_hurt(float Turn,float Points){auto* R=Me?Cast<ARunner>(Me->GetPawn()):nullptr;if(!R)return;R->Invulnerable=0;R->TakeHit(Points,nullptr);R->Struck(R->GetActorLocation()+FRotator(0,Me->GetControlRotation().Yaw+Turn,0).Vector()*1500,uint8(FMath::Clamp(Points,6.f,255.f)));}
 WEB void dw_cue(int n){if(auto* R=Me?Cast<ARunner>(Me->GetPawn()):nullptr)R->Message(TEXT(""),n);}
+WEB void dw_act(int n){auto* R=Me?Cast<ARunner>(Me->GetPawn()):nullptr;if(R)R->Act(n);}
+WEB void dw_give(int k,int n){auto* R=Me?Cast<ARunner>(Me->GetPawn()):nullptr;if(R&&R->Satchel.IsValidIndex(k))R->Satchel[k]=uint8(n);}
 WEB void dw_pick(int n){if(Me){Me->WaitInput=0;Me->Pick(n);}}
 WEB void dw_page(int n){if(Me)Me->Page(n);}
 // For pictures: a courier who has been in there before, and a run that went one way or the other.

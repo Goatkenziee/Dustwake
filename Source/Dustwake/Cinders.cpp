@@ -67,15 +67,15 @@ void ADistrict::Emit(FVector A,FVector B,int Effect,int Surface)
 {
     if(GetNetMode()==NM_DedicatedServer||!FApp::CanEverRender())return;
     if(!Shards[0]){
-        static const int Tint[]={0xD99A54,0xB4B9B0,0xE57F45,0xAA9988,0xFFF8BE,0x25FF76,0xFF9D22,0xFF3404,0x443F3A,0x23FF7F,0xFFB456,0xFFAF32,0x3E0605,0x191613,0x9C9488,0x8F8C86,0x7FE6FF,0xFF7E22};
+        static const int Tint[]={0xD99A54,0xB4B9B0,0xE57F45,0xAA9988,0xFFF8BE,0x25FF76,0xFF9D22,0xFF3404,0x443F3A,0x23FF7F,0xFFB456,0xFFAF32,0x3E0605,0x191613,0x9C9488,0x8F8C86,0x7FE6FF,0xFF7E22,0xB9CFC8,0xFFB53C};
         const TCHAR* Cards[]={TEXT("Plume"),TEXT("Plume"),TEXT("Soot"),TEXT("Sunburst"),TEXT("Sunburst"),TEXT("Flake")};
-        // 12 dark drops, 13 to 15 what a round leaves in a wall: the hole, the plaster around it, bare metal. 16 and 17 splinters of a plate that holds and of one that breaks.
-        for(int k=0;k<18;k++){
+        // 12 dark drops, 13 to 15 what a round leaves in a wall: the hole, the plaster around it, bare metal. 16 and 17 splinters of a plate that holds and of one that breaks. 18 the mist of a healing can. 19 light that stands in the air, and its splinters.
+        for(int k=0;k<20;k++){
             auto* M=Shards[k]=NewObject<UInstancedStaticMeshComponent>(this);
             M->SetupAttachment(RootComponent);
-            M->SetStaticMesh(DW::Shape(k>=16?0:k>=12?2:k>=6?4:k==3?0:2));
-            if(k>=6&&k<12){
-                auto* Mat=Foundry::Film(M,Cards[k-6],Tint[k],1,k==8?1.f:k==7?1.32f:k==6?2.6f:6.5f);
+            M->SetStaticMesh(DW::Shape(k==18?4:k>=16?0:k>=12?2:k>=6?4:k==3?0:2));
+            if((k>=6&&k<12)||k==18){
+                auto* Mat=Foundry::Film(M,Cards[k==18?2:k-6],Tint[k],1,k==18?1.5f:k==8?1.f:k==7?1.32f:k==6?2.6f:6.5f);
                 M->SetMaterial(0,Mat);
             }else M->SetMaterial(0,DW::Surface(M,Tint[k],k==3||k==12||k==15?0:k>12&&k<16?2:1));
             M->SetCastShadow(false);M->SetCollisionEnabled(ECollisionEnabled::NoCollision);
@@ -135,6 +135,28 @@ void ADistrict::Emit(FVector A,FVector B,int Effect,int Surface)
         Add(A+FVector(0,0,5*L),FMath::VRand()*14+FVector(0,0,FMath::FRandRange(55.f,95.f)*L),.42f,9.f*L,7);
         if(FMath::RandBool())Add(A+FVector(0,0,12*L),FMath::VRand()*18+FVector(8,0,FMath::FRandRange(60.f,105.f)),FMath::FRandRange(1.3f,2.1f),17.f*L,8);
         for(int k=0;k<2;k++)Add(A,(FMath::VRand()+FVector(0,0,.9))*FMath::FRandRange(60.f,240.f),FMath::FRandRange(.25f,.8f),FMath::FRandRange(.3f,.75f),k?4:2);
+        return;
+    }
+    if(Effect==15){
+        // Cold mist out of a healing can. It comes out thin and fast, and hangs for a moment where it went.
+        if(Cinders.Num()>420)return;const FVector Way=Ray.GetSafeNormal();
+        for(int k=0;k<3;k++)Add(A+Way*(2+5*k),Way*FMath::FRandRange(70.f,170.f)+FMath::VRand()*18,FMath::FRandRange(.28f,.62f),FMath::FRandRange(4.f,8.f)+3*k,18);
+        return;
+    }
+    if(Effect==16){
+        // The PRISM. 0 and 1: out of the glass, amber splinters in every direction the shutter leaves open, no smoke. 2: where the light meets a wall it breaks a second time.
+        const FVector Way=Ray.GetSafeNormal();const bool Out=Surface<2;const double Close=Surface==1?.18:.62;
+        for(int k=0;k<(Surface==0?16:Surface==1?9:3);k++)Add(Out?A+Way*2:B-Way*3,(FMath::VRand()*(Out?Close:.9)+Way*(Out?1.:-.55)+FVector(0,0,Out?.05:.3))*FMath::FRandRange(Out?380.f:140.f,Out?1150.f:560.f),FMath::FRandRange(.14f,Out?.42f:.5f),FMath::FRandRange(.5f,Out?1.7f:1.3f),19);
+        if(Out){
+            Add(A+Way*3,Way*40,.05f,Surface?34.f:52.f,10);LightAt(A+Way*60,DW::C(0xFFAE3A),Surface?90000.f:130000.f,Surface?700.f:1050.f,.10f);
+            // The line lights the room it goes through, and what it meets bursts.
+            if(Surface==1){
+                const double Long=Ray.Size();if(Long>900)LightAt(A+Ray*.45,DW::C(0xFFAE3A),70000.f,900.f,.16f);
+                LightAt(B-Way*30,DW::C(0xFFC060),95000.f,760.f,.18f);Add(B-Way*6,Way*-30,.09f,float(FMath::Clamp(26+Long*.006,26.,70.)),10);
+                for(int k=0;k<12;k++)Add(B-Way*4,(FMath::VRand()-Way*.7+FVector(0,0,.35))*FMath::FRandRange(160.f,620.f),FMath::FRandRange(.22f,.7f),FMath::FRandRange(.6f,1.6f)*float(1+Long*.0003),19);
+            }
+        }
+        else if(FMath::RandBool())LightAt(B-Way*20,DW::C(0xFFAE3A),26000.f,320.f,.08f);
         return;
     }
     if(Effect==13){
@@ -253,11 +275,11 @@ void ADistrict::Emit(FVector A,FVector B,int Effect,int Surface)
 }
 
 // The rounds themselves: a short bright line that really travels from the muzzle to where it lands.
-void ADistrict::Streak(FVector From,FVector To,float Speed,int Kind){
+void ADistrict::Streak(FVector From,FVector To,float Speed,int Kind,float Stay){
     if(GetNetMode()==NM_DedicatedServer||!FApp::CanEverRender()||Speed<=0)return;
-    const FVector Ray=To-From;const float Long=float(Ray.Size());if(Long<260||Streaks.Num()>90)return;
+    const FVector Ray=To-From;const float Long=float(Ray.Size());if(Long<(Stay>0?60:260)||Streaks.Num()>90)return;
     if(!Shards[0])Emit(FVector::ZeroVector,FVector::ZeroVector,0,0);
-    Streaks.Add({From,Ray/Long,Long,Speed,0.f,uint8(Kind)});SetActorTickEnabled(true);
+    Streaks.Add({From,Ray/Long,Long,Speed,0.f,uint8(Kind),Stay});SetActorTickEnabled(true);
 }
 // What a round leaves in a wall. The oldest marks go when there are too many.
 void ADistrict::Scar(FVector At,FVector Normal,int Surface){
@@ -287,7 +309,7 @@ void ADistrict::Tick(float Delta)
         ActiveLight=true;
     }
     if(!Shards[0])return;
-    int Used[18]={};
+    int Used[20]={};
     auto* Cam=UGameplayStatics::GetPlayerCameraManager(this,0);
     FVector Eye=Cam?Cam->GetCameraLocation():FVector::ZeroVector;
     if(Gale)Gale->Update(Delta,GetWorld()->GetTimeSeconds(),Eye);
@@ -298,8 +320,8 @@ void ADistrict::Tick(float Delta)
         else M->UpdateInstanceTransform(i,Pose,true,false,true);
     };
     auto Card=[&](int Kind,FVector P,float Size,float Angle){
-        // Smoke that drifts into the eye thins out instead of blinding it.
-        const float Off=float(FVector::Dist(Eye,P)),Room=FMath::Clamp((Off-24.f)/(40.f+Size*.55f),0.f,1.f);
+        // Smoke that drifts into the eye thins out instead of blinding it. The mist of a healing can is made at arm's length and may come closer.
+        const bool Own=Kind==18;const float Off=float(FVector::Dist(Eye,P)),Room=FMath::Clamp((Off-(Own?13.f:24.f))/(Own?12.f:40.f+Size*.55f),0.f,1.f);
         if(Room<=.02f)return;
         Size*=Room;
         FQuat Facing=FQuat::FindBetweenNormals(FVector::UpVector,(Eye-P).GetSafeNormal());
@@ -343,7 +365,21 @@ void ADistrict::Tick(float Delta)
     }
     for(int n=Streaks.Num()-1;n>=0;n--){
         // As long as the shutter was open: what one sees of a round is the way it went in a hundredth of a second.
-        auto& S=Streaks[n];const double Head=double(S.Speed)*(S.Age+.004),Tail=FMath::Max(50.,Head-S.Speed*.0085);
+        auto& S=Streaks[n];
+        if(S.Stay>0){
+            // Light that stands: at once from end to end, white in the middle, and it dies thinner and thinner.
+            const double Left=1-S.Age/S.Stay;
+            if(Left<=0){
+                // The long line does not fade, it breaks: along its whole length splinters of light stand in the air for a blink, and fall like glass.
+                if(S.Stay>.2f)for(double d=FMath::FRandRange(50.,90.);d<S.Long&&Cinders.Num()<400;d+=FMath::Clamp(d*.05,26.,240.)*FMath::FRandRange(.7,1.3))
+                    Cinders.Add({S.From+S.Way*d+FMath::VRand()*2.5,FMath::VRand()*FMath::FRandRange(15.f,85.f)+S.Way*55,0,FMath::FRandRange(.42f,1.05f),FMath::FRandRange(.55f,1.5f)*float(1+d*.0006),19});
+                Streaks.RemoveAtSwap(n,1,EAllowShrinking::No);continue;
+            }
+            S.Age+=Delta;
+            const FVector P=S.From+S.Way*(S.Long*.5);const double Off=FMath::Max(60.,((Eye-S.From)-S.Way*((Eye-S.From)|S.Way)).Size()),Wide=FMath::Clamp(S.Long*.0011,.9,4.5)*FMath::Pow(Left,1.6)*FMath::Min(1.,Off/14);
+            Draw(19,P,S.Way.Rotation(),FVector(S.Long,Wide,Wide));Draw(4,P,S.Way.Rotation(),FVector(S.Long,Wide*.42,Wide*.42));continue;
+        }
+        const double Head=double(S.Speed)*(S.Age+.004),Tail=FMath::Max(50.,Head-S.Speed*.0085);
         if(Tail>=S.Long){Streaks.RemoveAtSwap(n,1,EAllowShrinking::No);continue;}
         const double End=FMath::Min(double(S.Long),Head),Span=End-Tail;S.Age+=Delta;if(Span<4)continue;
         const FVector P=S.From+S.Way*(Tail+Span*.5);const double Off=FVector::Dist(P,Eye),Wide=FMath::Clamp(Off*.0011,.55,5.);
@@ -355,7 +391,9 @@ void ADistrict::Tick(float Delta)
         if(T>=C.Duration){Cinders.RemoveAtSwap(n,1,EAllowShrinking::No);continue;}
         double Fade=1.-T/C.Duration;
         FVector P=C.Origin+C.Speed*T,V=C.Speed;
-        if(C.Kind>=6&&C.Kind<12){
+        if(C.Kind==18){                                        // mist: it loses its speed at once and sinks
+            P=C.Origin+C.Speed*((1.-FMath::Exp(-5.*T))*.2);P.Z-=T*T*60;Card(18,P,C.Size*float(FMath::Sqrt(Fade)*(.7+2.4*(1.-Fade))),T*1.6f+C.Speed.Y*.05f);
+        }else if(C.Kind>=6&&C.Kind<12){
             float S=C.Size*FMath::Pow(float(Fade),.47f);
             if(C.Kind==10&&C.Speed.SizeSquared()>10000){
                 P.Z-=T*T*799.;
@@ -381,7 +419,7 @@ void ADistrict::Tick(float Delta)
         }
         C.Age+=Delta;
     }
-    for(int k=0;k<18;k++){
+    for(int k=0;k<20;k++){
         if(k>=13&&k<16)continue;                                 // the marks in the walls stay
         auto* M=Shards[k];int Old=M->GetInstanceCount();
         if(Old>Used[k]){TArray<int32> Drop;for(int j=Old-1;j>=Used[k];j--)Drop.Add(j);M->RemoveInstances(Drop,true);}

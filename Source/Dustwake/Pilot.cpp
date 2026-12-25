@@ -168,11 +168,11 @@ void ARelayPilot::Upgrade(int32 Which){
     Profile->Coils-=Level+1;++Level;Commit();if(!Ear::Ui(this,Ear::Stamp))PlayLocal(TEXT("Seat0"),.44f);
     UE_LOG(LogTemp,Display,TEXT("WIRE bench=%d tier=%d bank=%d"),Which,Level,Profile->Coils);
 }
-// The bench: 200 to 209 a gun, 215 a lesson, 216 one more, 217 one less, 218 and 219 which two go in, 220 the page itself, 221 the range, 230 to 241 the twelve pieces.
+// The bench: 200 to 210 a gun, 215 a lesson, 216 one more, 217 one less, 218 and 219 which two go in, 220 the page itself, 221 the range, 230 to 241 the twelve pieces.
 void ARelayPilot::Smithy(int32 Item){
     WaitInput=.07f;auto* P=Profile.Get();const int32 G=FMath::Clamp(Looked,0,Arsenal::Count-1);
     auto Say=[&](bool Done,Ear::EUi Sound){Ear::Ui(this,Done?Sound:Ear::Deny);if(Done)Commit();};
-    if(Item<210){Ear::Ui(this,Ear::Press);Looked=Item-200;if(Screen!=11)Page(11);}
+    if(Item<200+Arsenal::Count){Ear::Ui(this,Ear::Press);Looked=Item-200;if(Screen!=11)Page(11);}
     else if(Item==215){const bool Done=P->Raise(G);if(Done&&G==3)Deck.Rank=uint8(P->TimmyRank);Say(Done,Ear::Stamp);}
     else if(Item==216)Say(P->Make(G),Ear::Money);
     else if(Item==217)Say(P->Trade(G),Ear::Money);
@@ -369,7 +369,7 @@ void ARelayPilot::PostProcessInput(float D,bool Paused){
             return;
         }
         // The whole rack is open.
-        static constexpr int32 Order[]={3,1,2,0,4,5,6,7,8,9};const FKey Keys[]={EKeys::One,EKeys::Two,EKeys::Three,EKeys::Four,EKeys::Five,EKeys::Six,EKeys::Seven,EKeys::Eight,EKeys::Nine,EKeys::Zero};
+        static constexpr int32 Order[]={3,1,2,0,4,5,6,7,8,9,10};const FKey Keys[]={EKeys::One,EKeys::Two,EKeys::Three,EKeys::Four,EKeys::Five,EKeys::Six,EKeys::Seven,EKeys::Eight,EKeys::Nine,EKeys::Zero,EKeys::Hyphen};
         for(int32 k=0;k<Arsenal::Count;k++)if(Tap(Keys[k]))R->Act(40+Order[k]);
         if(Wheel){int32 i=0;while(i<Arsenal::Count-1&&Order[i]!=R->GunId())++i;R->Act(40+Order[(i+(Other||Tap(EKeys::MouseScrollDown)?1:Arsenal::Count-1))%Arsenal::Count]);}
     };
@@ -498,7 +498,8 @@ void ARelayPilot::PostProcessInput(float D,bool Paused){
         if(Move.X>.17&&R->FindEdge(Edge)){R->JumpQueue=0;R->Reel(false);return;}
         if(R->JumpQueue>0&&R->GetCharacterMovement()->IsMovingOnGround()){R->JumpQueue=0;if(Slide)R->Act(22);else R->Jump();}
     }else if(!Hop)R->StopJumping();
-    if((Crouching&&!QueuedSlide)||Slide)R->Crouch();else R->UnCrouch();
+    // Down on a knee beside whoever lies there.
+    if((Crouching&&!QueuedSlide)||Slide||(Aid&&R->Recovery>0))R->Crouch();else R->UnCrouch();
     if(Tap(EKeys::G))Pick(8);
     if((Tap(EKeys::Z)||Tap(EKeys::MiddleMouseButton))&&PlayerCameraManager){
         FHitResult Aim;
@@ -521,6 +522,17 @@ void ARelayPilot::PostProcessInput(float D,bool Paused){
     if(Tap(EKeys::T)&&GetNetMode()!=NM_Standalone)PushToTalk(true);
     if(Talk&&!Down(EKeys::T))PushToTalk(false);
     if(Tap(EKeys::Y))Muted=!Muted;
+    if(R->Prism()){
+        // This one speaks when the finger lets go. Until then the shutter closes, and whatever takes the gun away takes the word back.
+        const bool May=WaitInput<=0&&!ShowMap&&!Wheel&&R->MayFocus()&&R->StowBlend<.3f&&R->Feel.Tend<.35f&&R->RunBlend<.16f;
+        if(R->Magazine<=0&&R->Reload<=0&&!R->Tending&&FireTimer<=0&&PressFire&&!WasFiring){Ear::Dry(R);R->StartFire();FireTimer=.3f;PullBuffer=0;}
+        else if(!May){if(R->Squeezed)R->Press(false);}
+        else if(FireTimer<=0){
+            if(PressFire)R->Press(true);
+            else if(R->Squeezed||PullBuffer>0){R->StartFire();PullBuffer=0;FireTimer=R->FireGap();Intensity=14;}
+        }
+        WasFiring=PressFire;return;
+    }
     const bool Firing=WaitInput<=0&&!ShowMap&&(PressFire||PullBuffer>0)&&!R->Stowed&&R->StowBlend<.3f&&R->Feel.Tend<.35f;
     if(Firing&&!WasFiring&&R->Magazine<=0&&R->Reload<=0&&R->Heal<=0&&(Tap(EKeys::LeftMouseButton)||FirePad))Ear::Dry(R);
     if(Firing&&FireTimer<=0&&R->Reload<=0&&R->Heal<=0&&R->RunBlend<.16f){
@@ -785,7 +797,7 @@ void ARelayPilot::PlayerTick(float D){
                 if(DemoStep==20||DemoStep==24){
                     FVector P=DemoStep==20?FVector(-5530,0,116):FVector(-8200,-754,116);
                     auto* Actor=GetWorld()->SpawnActor<ARunner>(P,FRotator::ZeroRotator);
-                    if(Actor){Actor->Shot(P+FVector(720,0,0),0,1,0,false);Actor->SetLifeSpan(1.8f);}
+                    if(Actor){Actor->Shot(P+FVector(720,0,0),0,1,0,false,0);Actor->SetLifeSpan(1.8f);}
                 }
                 if(DemoStep==29)FPlatformMisc::RequestExit(false);
             }

@@ -123,8 +123,8 @@ int32 SurfaceOf(const FHitResult& Hit){
     const auto* Room=Site::RoomAt(Hit.ImpactPoint);
     return Room&&(Room->Style==16||Room->Style==17||Room->Style==19)&&FMath::Abs(Hit.ImpactNormal.Z)<.5&&Hit.ImpactPoint.Z-Room->Z0>240?2:1;
 }
-void FFlight::Fire(ARunner& Who,const FVector& From,const FVector& Way,float Power,double Seen,int32 Shot,int32 Pellet){
-    auto& R=Air.AddDefaulted_GetRef();R.At=From;R.Way=Way;R.Power=Power;R.Slot=Who.GunId();R.Speed=Who.Gear().Hand.Speed;R.End=Arsenal::Fall(R.Slot).End;R.Seen=Seen;R.Shot=Shot;R.Pellet=Pellet;
+void FFlight::Fire(ARunner& Who,const FVector& From,const FVector& Way,float Power,double Seen,int32 Shot,int32 Pellet,float Focus){
+    auto& R=Air.AddDefaulted_GetRef();R.At=From;R.Way=Way;R.Power=Power;R.Slot=Who.GunId();R.Speed=Who.Gear().Hand.Speed;R.Focus=Focus;R.End=Arsenal::Fall(R.Slot,Focus).End;R.Seen=Seen;R.Shot=Shot;R.Pellet=Pellet;
 }
 void FFlight::Stopped(const FVector& At){
     int32 Best=-1;double Least=60;
@@ -137,7 +137,7 @@ void FFlight::Settle(ARunner& Who,float D){
         const FMark Now=M;Marks.RemoveAt(i);
         const FVector Way=(Now.To-Now.From).GetSafeNormal();FHitResult H;
         const bool Wall=Who.GetWorld()->LineTraceSingleByObjectType(H,Now.To-Way*30,Now.To+Way*14,FCollisionObjectQueryParams(ECC_WorldStatic),FCollisionQueryParams(NAME_None,false,&Who));
-        for(TActorIterator<ADistrict> I(Who.GetWorld());I;++I){I->Emit(Now.From,Now.To,12,Now.Surface);if(Wall)I->Scar(H.ImpactPoint,H.ImpactNormal,Now.Surface);break;}
+        for(TActorIterator<ADistrict> I(Who.GetWorld());I;++I){I->Emit(Now.From,Now.To,12,Now.Surface);if(Now.Of==2)I->Emit(Now.From,Now.To,16,2);if(Wall)I->Scar(H.ImpactPoint,H.ImpactNormal,Now.Surface);break;}
     }
 }
 bool FFlight::First(const ARunner& Who,const FVector& From,const FVector& Way,double Length,double When,double Gone,FMet& Out,float Power){
@@ -189,7 +189,7 @@ void FFlight::Fly(ARunner& Who,float D,int32 First_){
             SHOT_LOG(TEXT("SHOT %d.%d server END %s at=%.0fcm=%.1fm flew=%.3fs"),R.Shot,R.Pellet,M.Wall?TEXT("WALL"):TEXT("BODY"),Went,Went/100,Flew);
             if(!M.Wall){
                 const auto& Gun=Arsenal::Get(R.Slot);AActor* Body=M.Host?static_cast<AActor*>(M.Host):M.Other;const bool Hard=M.Host&&M.Host->Hard(),Keen=Hard?M.Weak>1.3f:M.Part==Flesh::Head;
-                const float Fall=Arsenal::Share(R.Slot,float(Went)),Place=Hard?M.Weak:Arsenal::Part(R.Slot,M.Part),Coat=M.Other?Gun.Flesh:Hard?Arsenal::Steel(R.Slot):1.f,Raw=R.Power*Fall*Place*Coat;
+                const float Fall=Arsenal::Share(R.Slot,float(Went),R.Focus),Place=Hard?M.Weak:Arsenal::Part(R.Slot,M.Part),Coat=M.Other?Gun.Flesh:Hard?Arsenal::Steel(R.Slot):1.f,Raw=R.Power*Fall*Place*Coat;
                 SHOT_LOG(TEXT("SHOT %d.%d server DAMAGE base=%.2f in=%.0fcm=%.2fm falloff=%.4f part=%s x%.2f %s x%.3f raw=%.4f"),R.Shot,R.Pellet,R.Power,Went,Went/100,Fall,Flesh::Name(M.Part),Place,M.Other?TEXT("person"):Hard?TEXT("machine"):TEXT("host"),Coat,Raw);
                 auto& B=Bills.FindOrAdd(Body);B.Sum+=Raw;B.Keen|=Keen;B.Slot=R.Slot;B.Shot=R.Shot;if(!B.Rounds++){B.At=M.Where;B.Way=R.Way;B.Kind=M.Other?5:Hard||Keen?3:4;}
             }

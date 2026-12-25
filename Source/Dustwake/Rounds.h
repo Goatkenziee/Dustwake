@@ -53,13 +53,13 @@ const TCHAR* Name(EPart P);
 struct FFlight{
     static constexpr double Fair=.30,Old=.35;                    // so long the picture counts and not the place somebody has reached meanwhile; an older picture nobody is believed
     // Seen: the moment of the picture somebody aimed at. A computer has none: it aims ahead like a marksman, and one can step out of the way of its rounds.
-    struct FRound{FVector At,Way;double Gone=0,Age=0,Seen=-1;float Power=0,Speed=600,End=20000;int32 Slot=0,Shot=0,Pellet=0;};
-    struct FMark{FVector From,To;float Left=0,Whole=0;uint8 Surface=0;bool Copper=false;};
+    struct FRound{FVector At,Way;double Gone=0,Age=0,Seen=-1;float Power=0,Speed=600,End=20000,Focus=0;int32 Slot=0,Shot=0,Pellet=0;};
+    struct FMark{FVector From,To;float Left=0,Whole=0;uint8 Surface=0,Of=0;};       // Of: 0 lead, 1 copper, 2 light
     struct FMet{ASentry* Host=nullptr;ARunner* Other=nullptr;Flesh::EPart Part=Flesh::Miss;double Along=0;FVector Where=FVector::ZeroVector;float Weak=1;bool Wall=false;};
     static bool Exact;                                           // for measuring: every round goes down the middle of its cone
     TArray<FRound> Air;FVector Newest=FVector::ZeroVector;int32 Shots=0;      // which way the last shot went, and how many there were
     TArray<FMark> Marks;
-    void Fire(ARunner& Who,const FVector& From,const FVector& Way,float Power,double Seen,int32 Shot,int32 Pellet);
+    void Fire(ARunner& Who,const FVector& From,const FVector& Way,float Power,double Seen,int32 Shot,int32 Pellet,float Focus=0);
     void Fly(ARunner& Who,float D,int32 First=0);   // server: move them on, and hurt whatever they meet
     void Settle(ARunner& Who,float D);              // everybody: dust and sparks where they arrive
     void Stopped(const FVector& At);                // a body was in the way: that one never reaches the wall

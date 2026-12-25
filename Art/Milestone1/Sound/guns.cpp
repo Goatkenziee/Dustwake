@@ -31,6 +31,8 @@ const Load Oxide  {"Oxide",   .92,1.05,{ 3,   1,   0, 2, 2}, .70,.55, .42, 3.0, 
 const Load Shrike {"Shrike", 1.12, .56,{ .5,  1.5, 1, 1, 0}, .40,.72, .26, 2.8, .22};
 const Load Tocsin {"Tocsin",  .93,1.00,{ 3,   2,   0, 1, 0}, .72,.58, .40, 3.0, .42};
 const Load Litany {"Litany",  .98,1.00,{ 2.5, 2.5, 0, 0, 0}, .62,.60, .30, 3.0, .46};
+const Load Prism  {"Prism",   .95,1.15,{ 3.5, 2.5, 0, 0, 1}, .80,.52, .46, 3.2, .52};
+const Load Lance  {"Lance",   .99,1.25,{ 2.5, 1,   0, 2, 3}, .62,.58, .64, 2.9, .55};
 const Load Reed   {"Reed",    .97, .86,{ 0,   1,   1,-2,-4}, .45,.66, .18, 2.8, .34};
 const Course Fall{{{0,0},{40,-2},{150,-10},{300,-22},{600,-44},{1500,-72}},{{0,0},{60,-3},{200,-10},{500,-24},{900,-42},{1500,-72}},{{0,0},{40,-6},{200,-14},{500,-28},{900,-46},{1500,-72}},
     {{0,0},{20,-8},{150,-18},{400,-32},{800,-54},{1500,-80}},{{0,0},{10,-8},{100,-22},{300,-40},{600,-64},{1500,-84}}};
@@ -108,6 +110,27 @@ void guns(Bank& B){
     // LITANY. Twelve gauge again, shorter and harder than the VESPERS. The drum that turns on is a sound of its own, because it comes after the shot.
     family(B,Litany,1.45,-11.8,nullptr);
     B.loud("LitanyDrum",4,-6,-20,[](Rng& C,int i){Ste O(.46);steel(C,O,"BoltBack/Real",i,.004,.55,.72,.82);steel(C,O,"Clockwork/Real",i,.036,.60,.62,.74);steel(C,O,"Ratchet/Real",i,.05,.50,.9,1.05);steel(C,O,"BoltHome/Real",i,.128,.95,.70,.80);return O;});
+    // PRISM. The biggest shell there is, with a fuse behind it that bursts: the report, the glass that goes with it, shards that rain, and current that has nowhere to go.
+    auto Burst=[](Rng& C,Ste& O,int i,double Much,double High){
+        if(real::have("HitGlass/Real")){Ste G=real::one(C,"HitGlass/Real",i,.86*High,1.04*High,.8,500);G.eq({Bq::hp(900),Bq::hp(900)});O.add(level(G,1),.003,.24*Much,C.u(-.25,.25));}
+        if(real::have("HitGlass/Rain"))O.add(level(real::one(C,"HitGlass/Rain",i+1,.95,1.15,.8,900),1),.080,.11*Much,C.u(-.4,.4));
+        if(real::have("Arc/Real")){Ste A=real::one(C,"Arc/Real",i,.9,1.1,.6,400);O.add(level(A,1),.005,.22*Much,C.u(-.2,.2));}
+        Buf Z=arcs(C,.7,[](double T){return 520*std::exp(-T/.13)+10;},.6,2.1,.02);shape(Z,[](double T){return std::exp(-T/.20);});O.add(level(through(Z,{Bq::hp(1500)}),1),.010,.13*Much,.15);};
+    family(B,Prism,1.7,-11,[=](Rng& C,Ste& O,int i){Burst(C,O,i,1,1);});
+    // The shutter is closed: a rifle's crack, a seam of air ripped open from here to there, and the glass rings after it.
+    B.loud("LanceShot",4,-1,-11,[=](Rng& C,int i){Load P=vary(C,Lance);Ste O=report(C,P,i,2.0);Ste R=fizz(C,.9,[](double T){return hump(T-.004,.002,.10)+.28*hump(T-.06,.05,.30);},900,9000,.7);O.add(level(R,1),.002,.30);Burst(C,O,i+2,.75,1.25);
+        Buf F(N(.05));discharge(C,F,.002,1);O.add(level(tube(C,Glass,58,3.4,150,.9,-.35).ring(F,1.6),1),.004,.085,-.15);return level(O,1);});
+    // It fills: a transformer behind a door, sparks that look for a way out, and a glass that begins to sing. The game turns it up while the shutter closes.
+    B.loop("PrismHum",1,-19,[](Rng& C,int){const double S=1.9,L=S+.35;Ste A(L);if(real::have("Arc/Run")){Ste X=real::one(C,"Arc/Run",0,1,1.02,L,180);X.size(N(L));A.add(level(X,1),0,.55);Ste Y=real::one(C,"Arc/Run",2,1,1.02,L,60);Y.size(N(L));A.add(level(Y,1),0,.42);}
+        Buf H=hum(C,L,2.8,.5,100);run(H,Bq::bell(410,1.2,6));run(H,Bq::bell(1230,1.6,5));run(H,Bq::lp(4200));A.add(level(H,1),0,.50);
+        Buf N_=hiss(C,L),W=wander(C,L,16);Body G=tube(C,Glass,46,3.6,150,.5,-.2);Ste Sing=G.ring(N_,.4);Sing.size(N(L));Sing.draw([&](double T){return std::exp(.4*W[std::min(int(T*SR),int(W.size())-1)]);});A.add(level(Sing,1),0,.34);
+        Buf Q=arcs(C,L,[](double){return 38.;},.55);run(Q,Bq::hp(1500));A.add(level(Q,1),0,.26);return level(loopOf(A,S,.35),1);});
+    // Three copper flaps on each side let the heat out, and the glass ticks while it cools.
+    B.set("PrismVent",3,-13,-11.5,[](Rng& C,int i){Ste O(1.5);double T=.001;for(int k=0;k<3;k++){Buf F(N(.03));clack(C,F,.0003,1,.00014,2);Body V=plate(C,Copper,C.about(52,.1),24,1.2,.05,-.25,26,11000);O.add(level(V.ring(F,.22),1),T,C.u(.6,1)*.60,(k%2?1:-1)*.25);O.add(bump(C,210,700,.006,.0006),T,.20);T+=C.about(.034,.2);}
+        if(real::have("Med/Gas")){Ste G=real::one(C,"Med/Gas",i,.8,.95,.8,900);G.draw([](double t){return ease(t,0,.02)*std::exp(-t/.22);});O.add(level(G,1),.02,.42);}
+        for(double t:{.16,.30,.52,.71,1.02,1.27})O.add(jar(C,.02,22),t*C.about(1,.08),.16*std::exp(-t*.8),C.u(-.3,.3));return O;});
+    // Eight fuses in a frame go home: brass, bakelite, and glass that touches glass.
+    B.set("PrismCell",2,-9,-7.5,[](Rng& C,int i){Ste O(.6);O.add(real::one(C,"MagIn/Real",i+1,.95,1.08,.3,200),0,.75);for(int k=0;k<3;k++)O.add(level(jar(C,.05,28+4*k),1),.010+.017*k,.20*std::pow(.7,k),C.u(-.2,.2));Buf F(N(.05));discharge(C,F,.004,.6);O.add(level(through(F,{Bq::hp(900)}),1),.09,.22);return O;});
     // REED. The Choir's rifle: an old long gun with a tired barrel, duller than ours.
     family(B,Reed,1.25,-13,[](Rng& C,Ste& O,int i){steel(C,O,"BoltBack/Real",i+3,.020,.09,.8,.9);});
     // Fights that are not yours. A player should be able to tell the gun, the number of rounds and roughly the way.

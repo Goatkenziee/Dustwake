@@ -13,7 +13,7 @@ using Smith::FBuild;
 // Every combination that the bench allows survives the way over the wire, and nothing else does.
 TEST(smith_a_build_is_one_number){
     int All=0;for(int g=0;g<Arsenal::Count;g++)for(int l=0;l<4;l++)for(int k=0;k<Smith::Pieces;k++){
-        FBuild B;B.Gun=g;B.Level=l;B.Part[Smith::Piece(k).Place]=uint8(k+1);const auto C=FBuild::Of(B.Code());EXPECT(C.Gun==g);EXPECT(C.Level==l);
+        FBuild B;B.Gun=g;B.Level=l;B.Part[Smith::Piece(k).Place]=uint8(k+1);const auto C=FBuild::Of(B.Code());EXPECT(C.Gun==g);EXPECT(C.Level==(g==Arsenal::Lamp?0:l));       // the PRISM is one of its kind
         const bool May=Smith::Takes(g,k)&&Smith::Open(l,Smith::Piece(k).Place);EXPECT((C.Part[Smith::Piece(k).Place]==k+1)==May);All+=May;
     }
     EXPECT(FBuild::Of(-1).Gun==Arsenal::Animal);EXPECT(FBuild::Of(14).Gun==Arsenal::Animal);EXPECT(FBuild::Of(0x7FFFFFF7).Gun==7);
@@ -35,7 +35,7 @@ struct FKit{Raid R;ARelayPilot* P;ARunner* M;FKit(int A=7,int B=9,const TCHAR* M
     void Tap(const FKey& K){R.Press(P,K);R.Run(.1);R.Release(P,K);R.Run(.5);}};
 TEST(smith_two_guns_go_in){
     FKit K;auto* L=K.P->Profile.Get();EXPECT(L->Rack.Num()==Arsenal::Count);for(int g=0;g<Arsenal::Count;g++)EXPECT(L->Has(g));
-    EXPECT(K.M->Slung.Num()==2);EXPECT(K.M->GunId()==7);EXPECT(K.M->Magazine==36);K.Tap(EKeys::Two);EXPECT(K.M->GunId()==9);EXPECT(K.M->Magazine==6);K.Tap(EKeys::Three);EXPECT(K.M->GunId()==9);
+    EXPECT(K.M->Slung.Num()==2);EXPECT(K.M->GunId()==7);EXPECT(K.M->Magazine==20);K.Tap(EKeys::Two);EXPECT(K.M->GunId()==9);EXPECT(K.M->Magazine==6);K.Tap(EKeys::Three);EXPECT(K.M->GunId()==9);
     K.Tap(EKeys::MouseScrollDown);EXPECT(K.M->GunId()==7);K.Tap(EKeys::MouseScrollUp);EXPECT(K.M->GunId()==9);K.Tap(EKeys::One);EXPECT(K.M->GunId()==7);K.M->Act(12);EXPECT(K.M->GunId()==7);
     // What was fired is still missing when it comes back into the hand.
     K.M->Magazine=11;K.Tap(EKeys::Two);K.Tap(EKeys::One);EXPECT(K.M->Magazine==11);
@@ -43,9 +43,9 @@ TEST(smith_two_guns_go_in){
 TEST(smith_a_fitted_gun_shoots_like_one){
     FKit K(3,4);auto* L=K.P->Profile.Get();K.M->Finish(false);K.R.Run(.5);
     FBuild B;B.Gun=7;B.Level=3;B.Part[Smith::Muzzle]=2;B.Part[Smith::Feed]=4;B.Part[Smith::Works]=8;L->Smithed[7]=B.Code();L->GunOne=7;L->GunTwo=9;K.P->Page(1);K.R.Run(.4);K.P->Pick(0);K.R.Run(.8);
-    EXPECT(K.M->Active);EXPECT(K.M->GunId()==7);EXPECT(K.M->MagSize()==50);EXPECT(K.M->Magazine==50);EXPECT_NEAR(K.M->FireGap(),.052/1.15,1e-4);EXPECT(K.M->LoadSpan()>1.5);
+    EXPECT(K.M->Active);EXPECT(K.M->GunId()==7);EXPECT(K.M->MagSize()==35);EXPECT(K.M->Magazine==35);EXPECT_NEAR(K.M->FireGap(),.0612/1.15,1e-4);EXPECT(K.M->LoadSpan()>2.0);
     // And it is that much faster at the trigger as well.
-    K.M->SetActorLocation(FVector(-6300,0,96));K.P->SetControlRotation(FRotator(0,0,0));K.R.Run(.6);K.R.Press(K.P,EKeys::LeftMouseButton);K.R.Run(1.,1/120.);K.R.Release(K.P,EKeys::LeftMouseButton);const int Gone=50-K.M->Magazine;EXPECT(Gone>=20);EXPECT(Gone<=23);Note=Text("%d rounds in a second",Gone);
+    K.M->SetActorLocation(FVector(-6300,0,96));K.P->SetControlRotation(FRotator(0,0,0));K.R.Run(.6);K.R.Press(K.P,EKeys::LeftMouseButton);K.R.Run(1.,1/120.);K.R.Release(K.P,EKeys::LeftMouseButton);const int Gone=35-K.M->Magazine;EXPECT(Gone>=17);EXPECT(Gone<=20);Note=Text("%d rounds in a second",Gone);
 }
 TEST(smith_what_falls_stays_there){
     FKit K(7,3);auto* L=K.P->Profile.Get();FBuild B;B.Gun=7;B.Level=2;B.Part[Smith::Muzzle]=1;B.Part[Smith::Works]=8;L->Smithed[7]=B.Code();K.M->Active=false;K.M->Sling(L->Build(7),L->Build(3));K.M->Active=true;

@@ -121,6 +121,11 @@ SHELF = [
     ('Med/Heart', 'heartbeat-single-sound', ['heartbeat.mp3_.flac'], 'one', .5, 30),
     ('Flare/Strike', 'flare-ignition', ['ignition.flac'], 'whole', 1.17, 60),
     ('Flare/Burn', 'fire-crackling', ['fire-1.wav'], 'whole', 2.8, 90),
+    # current that has nowhere to go, and the glass it lives in: the PRISM
+    ('Arc/Real', 'electricity-game-sound-pack', ['hit.wav', 'shieldhit.wav', 'groundhit.wav'], 'one', .6, 300),
+    ('Arc/Real', 'electricity-sound-effects-0', ['spark.wav'], 'one', .5, 300),
+    ('Arc/Run', 'electricity-game-sound-pack', ['snaploop.wav'], [(.2, 2.6), (2.3, 4.8)], 0, 180),
+    ('Arc/Run', 'electric-buzz', ['buzz_0.ogg'], 'whole', 2.5, 60),
     # what goes on and on
     ('Wind/Real', 'windy-ambient-noise', ['windy_ambiance_0.ogg'], [(6, 17.5), (44, 55.5), (97, 108.5)], 0, 45),
     ('Radio/Burst', 'radio-noise-1', ['radio_noise_loop.wav'], [(k * 3.1 + 1, k * 3.1 + 1.22) for k in range(7)], 0),

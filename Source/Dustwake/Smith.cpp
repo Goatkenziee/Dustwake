@@ -2,6 +2,7 @@
 #include "Airwave.h"
 
 namespace Smith {
+// All: every gun the bench has ever had in pieces. Nobody has found out how to open the PRISM, so nothing fits onto it and there is nothing to learn.
 constexpr int32 Ci=1,Ve=2,Kn=4,Ti=8,Wr=16,Ru=32,Ox=64,Sh=128,To=256,Li=512,All=1023;
 const FPiece& Piece(int32 i){
     static const FPiece List[Pieces]={
@@ -24,13 +25,13 @@ const TCHAR* PlaceName(int32 P){static const TCHAR* const N[]={TEXT("MUZZLE"),TE
 const TCHAR* Stage(int32 L){static const TCHAR* const N[]={TEXT("I"),TEXT("II"),TEXT("III"),TEXT("IV")};return N[FMath::Clamp(L,0,3)];}
 bool Takes(int32 Gun,int32 i){return i>=0&&i<Pieces&&(Piece(i).Fits>>Gun&1);}
 bool Lent(int32 Gun){return Gun==3||Gun==4;}
-int32 Price(int32 Gun){static constexpr int32 P[]={300,260,420,0,0,360,520,340,400,380};return P[FMath::Clamp(Gun,0,Arsenal::Count-1)];}
-int32 Lesson(int32 Gun,int32 Level){if(Level<0||Level>2)return 0;static constexpr int32 Step[]={120,220,360};return Step[Level]+(Lent(Gun)?0:Price(Gun)/8);}
+int32 Price(int32 Gun){static constexpr int32 P[]={300,260,420,0,0,360,520,340,400,380,640};return P[FMath::Clamp(Gun,0,Arsenal::Count-1)];}
+int32 Lesson(int32 Gun,int32 Level){if(Level<0||Level>2||Gun==Arsenal::Lamp)return 0;static constexpr int32 Step[]={120,220,360};return Step[Level]+(Lent(Gun)?0:Price(Gun)/8);}
 // Four bits for the gun, two for the level, four for each of the five places.
 int32 FBuild::Code() const{int32 C=(Gun&15)|(Level&3)<<4;for(int32 p=0;p<Places;p++)C|=int32(Part[p]&15)<<(6+4*p);return C;}
 FBuild FBuild::Of(int32 C){
     FBuild B;B.Gun=C&15;if(C<0||B.Gun>=Arsenal::Count){B.Gun=Arsenal::Animal;return B;}
-    B.Level=C>>4&3;
+    B.Level=B.Gun==Arsenal::Lamp?0:C>>4&3;
     // Whatever does not belong there is left at home.
     for(int32 p=0;p<Places;p++){const int32 k=C>>(6+4*p)&15;if(k&&k<=Pieces&&Piece(k-1).Place==p&&Takes(B.Gun,k-1)&&Open(B.Level,p))B.Part[p]=uint8(k);}
     return B;
@@ -38,11 +39,13 @@ FBuild FBuild::Of(int32 C){
 FTuned Tune(const FBuild& B){
     FTuned T;T.Gun=Arsenal::Get(B.Gun);T.Hand=Arsenal::Handle(B.Gun);auto& H=T.Hand;
     // Every lesson makes the gun a little calmer and the hand a little quicker. TIMMY II and the two copper guns learn their own way (Airwave.h, AnimalStage).
-    const float L=float(B.Level);H.Most*=1-.09f*L;H.Top*=1-.09f*L;H.Side*=1-.12f*L;H.Up*=1-.05f*L;T.Gun.Load*=1-.045f*L;
+    const float L=float(B.Level);H.Most*=1-.09f*L;H.Top*=1-.09f*L;H.Side*=1-.12f*L;H.Up*=1-.05f*L;
+    // The RIPSAW-9 has the slowest magazine of them all to begin with, and the most to learn about it: 3.4, 2.9, 2.5 and 2.1 seconds.
+    static constexpr float Quick[]={1.f,.86f,.74f,.62f};T.Gun.Load*=B.Gun==7?Quick[FMath::Clamp(B.Level,0,3)]:1-.045f*L;
     for(int32 p=0;p<Places;p++)if(B.Part[p]){
         const auto& P=Piece(B.Part[p]-1);const bool Shell=B.Gun==1||B.Gun==9;
         H.Up*=P.Climb;H.Side*=P.Side;H.Hip*=Shell?P.Cone:FMath::Lerp(1.f,P.Cone,.5f);if(Shell)H.Sight*=P.Cone;H.Most*=P.Grow;H.Top*=P.Grow;H.Step*=P.Sway;H.Sway*=P.Sway;H.Speed*=P.Fast;
-        T.Gun.Weight/=P.Aim;T.Gun.Load*=P.Load;T.Rounds*=P.Rounds;T.Rate*=P.Rate;T.Noise*=P.Noise;T.First=FMath::Max(1.f,T.First*P.First);
+        T.Gun.Weight/=P.Aim;T.Gun.Load*=P.Load;T.Rounds*=B.Gun==7&&P.Rounds>1?1.75f:P.Rounds;T.Rate*=P.Rate;T.Noise*=P.Noise;T.First=FMath::Max(1.f,T.First*P.First);
     }
     return T;
 }
@@ -55,9 +58,10 @@ const TCHAR* Tale(int32 Gun){
         TEXT("Folded out of railing and roof sheet. The bench lends it to everybody."),
         TEXT("Copper coils in the shell of a telephone. It hurries."),
         TEXT("Nobody knows who built the first one. The glass is green for a reason."),
-        TEXT("It was a sewing machine in the linen store. Now it sews through doors."),
+        TEXT("It was a sewing machine in the linen store. Now it takes seams apart."),
         TEXT("The works of the tower clock, with a barrel on them. One stroke, one round."),
-        TEXT("Six chambers and the end of a church pew. It says the same thing six times.")};
+        TEXT("Six chambers and the end of a church pew. It says the same thing six times."),
+        TEXT("The signal lamp from the coal quay. Tap, and the whole room hears it. Hold, and it speaks to one.")};
     return T[FMath::Clamp(Gun,0,Arsenal::Count-1)];
 }
 const TCHAR* BarName(int32 i){
@@ -82,13 +86,13 @@ void Measure(const FBuild& B,float* F){
     // Somebody with the light plate, which nobody goes in without: 116 points in all. Every round hits, the first one at once.
     const int32 Need=FMath::Max(1,FMath::CeilToInt32(116/(T.Gun.Power*T.Gun.Flesh*(Shell?9:1))));
     F[Stops]=Threes?float((Need-1)/3)*Beat+float((Need-1)%3)*.058f:float(Need-1)*Beat;
-    F[Reach]=Arsenal::Fall(B.Gun).Near/100;F[Flies]=T.Hand.Speed;
+    F[Reach]=Arsenal::Fall(B.Gun,B.Gun==Arsenal::Lamp?1.f:0.f).Near/100;F[Flies]=T.Hand.Speed;
     F[Holds]=float(FMath::RoundToInt32((B.Gun==5?Airwave::Capacity(1,B.Level):B.Gun==6?Airwave::Capacity(2,B.Level):Arsenal::Rounds(B.Gun))*T.Rounds));F[Loads]=T.Gun.Load;
     // Up and to the sides, everything one second of shooting does to the view if no hand holds it.
     float All=0;const int32 Many=FMath::Max(1,FMath::RoundToInt32(Threes?3/Beat:1/Beat));for(int32 n=0;n<Many;n++){const auto K=Arsenal::Climb(T.Hand,B.Gun,Threes?n%3:n,T.First);All+=K.Up+FMath::Abs(K.Side);}
     F[Kicks]=All*FMath::Min(1.f,(Threes?3/Beat:1/Beat)/float(Many));
     F[Hip]=2000*FMath::Tan(FMath::DegreesToRadians(T.Hand.Hip+.5f*T.Hand.Most));F[Eye]=.19f*T.Gun.Weight;
-    F[Heard]=(Shell?49.f:B.Gun==8?43.f:36.f)*T.Noise;
+    F[Heard]=(B.Gun==Arsenal::Lamp?62.f:Shell?49.f:B.Gun==8?43.f:36.f)*T.Noise;
 }
 }
 FRead Read(const FBuild& B){

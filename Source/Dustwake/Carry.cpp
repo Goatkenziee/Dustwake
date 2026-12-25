@@ -1,3 +1,4 @@
+#include "Nurse.h"
 #include "Carry.h"
 #include "Works.h"
 #include "Foundry.h"
@@ -9,7 +10,7 @@ namespace Carry {
 const FGrasp& OnGrip(){return RightGrip;}
 const FGrasp& OnFore(int32 Gun){return LeftFore[FMath::Clamp(Gun,0,Arsenal::Count-1)];}
 const FGrasp& OnMagazine(int32 Gun){return LeftMagazine[FMath::Clamp(Gun,0,Arsenal::Count-1)];}
-const FGrasp& OnThing(int32 Thing){return LeftThing[FMath::Clamp(Thing,0,4)];}
+const FGrasp& OnThing(int32 Thing){return LeftThing[FMath::Clamp(Thing,0,5)];}
 void Close(TArray<FTransform>& P,const FReferenceSkeleton& Sk,const TArray<int32>& Digits,bool Left,const FGrasp& Grasp,double Hold,double Slack,double Pull){
     if(Digits.Num()<30)return;
     const auto& Rest=Sk.GetRefBonePose();
@@ -158,7 +159,9 @@ void UTransitMesh::HoldGun(ARunner* R,TArray<FTransform>& P,const FReferenceSkel
         const double S=FMath::Sin(R->Step),C=FMath::Sin(2*R->Step-.9);
         Gun=FTransform(FRotator(2.4*C*Run,4.2*S*Run,5.5*S*Run),FVector(0,1.8*S*Run,1.3*C*Run))*Gun;
     }
-    if(F.Tend>.001)Gun.BlendWith(OnChest(FRotator(-44,-26,-14),FVector(19,15,-15)),F.Tend);
+    // Mending. With both hands busy the gun hangs across the belly on its strap; with one the other keeps it, low and out of the way.
+    auto* Nurse=R->Nurse.Get();const double Nursed=Nurse&&Nurse->Works()?FMath::SmoothStep(0.,1.,double(F.Tend)):0.;const bool Slung=Nursed>.001&&Nurse->Slung();
+    if(Nursed>.001)Gun.BlendWith(Slung?OnChest(FRotator(-62,-34,-12),FVector(15,10,-22)):OnChest(FRotator(-44,-26,-14),FVector(19,15,-15)),Nursed);
     if(R->ReelBlend>.001)Gun.BlendWith(OnChest(FRotator(-40,-12,-24),FVector(21,22,-23)),FMath::Min(1.f,R->ReelBlend));
     if(Roll>.001){
         FTransform Hug=OnChest(FRotator(-31,-48,6),FVector(13,9,3));
@@ -190,9 +193,10 @@ void UTransitMesh::HoldGun(ARunner* R,TArray<FTransform>& P,const FReferenceSkel
         Grip.BlendWith(FTransform(Grip.GetRotation(),Arsenal::Coil+FVector(-9,-11,-21)*Away+FVector(-7,-6.5,-3.5)),Touch);
     }
     // Pull the gun into the reach of both shoulders before either wrist is solved. The easing band keeps a little bend in the elbows.
-    const double Free=FMath::Max(double(F.Tend),FMath::Min(1.,double(R->ReelBlend)));
+    const double Free=FMath::Min(1.,double(R->ReelBlend));
     for(int Pass=0;Pass<2;Pass++)for(int k=0;k<2;k++){
         if(k&&(Firm<.5||Free>.5))continue;
+        if(Nursed>.35&&(k||Slung))continue;
         const FArm& A=k?Lt:Rt;
         const FVector Delta=Gun.TransformPosition(k?Grip.GetLocation():Hold.GetLocation())-P[A.Top].GetLocation();
         const double Dist=Delta.Length(),Excess=Dist-(Reach(P,A)-.56),Soft=Pass?0.:2.7;
@@ -220,7 +224,9 @@ void UTransitMesh::HoldGun(ARunner* R,TArray<FTransform>& P,const FReferenceSkel
     const double Bare=Let*(R->ArmOut?0.:FMath::Min(1.,double(R->ReelBlend)));
     FTransform Main=Hold*Gun;
     if(Let>.001){Main.BlendWith(Loose(0),Let);if(Bare>.001)Main.BlendWith(OnLip(0),Bare);}
-    {const FVector Pole=Elbow(0);Limb(P,Sk,Rt,Main,Let>.001?&Pole:nullptr);}
+    const FTransform Eyes(Trunk,P[Neck].GetLocation()+Trunk.RotateVector(FVector(8,0,13)));          // where the hands of somebody who mends take their bearings
+    if(Slung)Main.BlendWith(Nurse->Right(false)*Eyes,Nursed);
+    {const FVector Pole=Slung?FMath::Lerp(Elbow(0),Trunk.RotateVector(FNurse::Pole(false)),Nursed):Elbow(0);Limb(P,Sk,Rt,Main,Let>.001||Slung?&Pole:nullptr);}
     FTransform Hand=Grip*Gun;
     if(Let>.001)Hand.BlendWith(Loose(1),Let);
     if(R->ReelBlend>.001&&!R->ArmOut)Hand.BlendWith(OnLip(1),FMath::Min(1.f,R->ReelBlend));
@@ -232,14 +238,16 @@ void UTransitMesh::HoldGun(ARunner* R,TArray<FTransform>& P,const FReferenceSkel
         const double Far=FMath::Min(Reach(P,Lt)-1.2,FVector::Dist(Goal,P[Lt.Top].GetLocation()));
         Hand.BlendWith(FTransform(FRotationMatrix::MakeFromXY(Along,World.InverseTransformVectorNoScale(FVector::UpVector)).ToQuat(),P[Lt.Top].GetLocation()+Along*Far),FMath::Min(1.f,R->ReelBlend));
     }
-    if(F.Tend>.001)Hand.BlendWith(FTransform(FRotationMatrix::MakeFromXY(Trunk.RotateVector(FVector(.1,.95,.3)),Trunk.RotateVector(FVector(1,0,.1))).ToQuat(),
-        P[Chest].GetLocation()+Trunk.RotateVector(FVector(16+1.6*FMath::Sin(Time*9),-9,1))),F.Tend);
+    if(Nursed>.001)Hand.BlendWith(Nurse->Left(false,Eyes.InverseTransformPosition(P[Rt.Mid].GetLocation()),Eyes.InverseTransformPosition(P[Rt.End].GetLocation()))*Eyes,Nursed);
     {const FVector Pole=Elbow(1);Limb(P,Sk,Lt,Hand,Let>.001?&Pole:nullptr);}
     // A hand that lets go opens first. After that it hangs half closed, is a fist on a run and flat on an edge.
     const double Slip=Ease(0,.5,Let),Loosely=FMath::Lerp(1.,FMath::Lerp(FMath::Lerp(.62,.08,Fast),1.,FMath::Max(Bare,double(Loft)*.8)),Ease(.5,1,Let));
-    if(Let<.5)Close(P,Sk,Digits,false,OnGrip(),1,FMath::Max(Slip,R->Works?.55*R->Works->Bolting(*R):0.),R->Works?R->Works->Pull*(1-Let):0.);
+    const double Halfway=FMath::Min(1.,Nursed*2);                      // open first, then round the other thing
+    if(Slung&&Nursed>.5)Close(P,Sk,Digits,false,OnThing(0),1,FMath::Lerp(1.,double(Nurse->Slack(false)),Nursed*2-1));
+    else if(Let<.5)Close(P,Sk,Digits,false,OnGrip(),1,FMath::Max3(Slip,R->Works?.55*R->Works->Bolting(*R):0.,Slung?Halfway:0.),R->Works?R->Works->Pull*(1-Let):0.);
     else Close(P,Sk,Digits,false,OnThing(0),1,Loosely);
-    if(Let<.5)Close(P,Sk,Digits,true,Shut>Firm?OnMagazine(R->GunId()):OnFore(R->GunId()),FMath::Max(Shut,Firm)*(1-Free),FMath::Max(Free*.8,Slip));
+    if(Nursed>.5)Close(P,Sk,Digits,true,OnThing(Nurse->Thing()),1,FMath::Lerp(1.,double(Nurse->Slack(true)),Nursed*2-1));
+    else if(Let<.5)Close(P,Sk,Digits,true,Shut>Firm?OnMagazine(R->GunId()):OnFore(R->GunId()),FMath::Max(Shut,Firm)*(1-Free),FMath::Max3(Free*.8,Slip,Halfway));
     else Close(P,Sk,Digits,true,OnThing(0),1,FMath::Lerp(Loosely,.8,Free));
     F.Gun=Gun*Body;F.Left=P[Lt.End].GetRelativeTransform(Gun);F.Right=P[Rt.End].GetRelativeTransform(Gun);F.Firm=Firm;
     static const bool Track=FParse::Param(FCommandLine::Get(),TEXT("TrackGrips"));

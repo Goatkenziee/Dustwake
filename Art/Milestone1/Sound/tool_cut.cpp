@@ -20,12 +20,14 @@ static const Job Jobs[]={
     {"Timmy","Body","1911/A_42P"},{"Timmy","Body","Carl Gustav M45/G_35P"},{"Timmy","Tail","1911/A_34P"},{"Timmy","Tail","Carl Gustav M45/G_24P"},
     {"Shrike","Tail","Bersa/F_41P"},{"Shrike","Tail","PPSh/P_18P"},{"Shrike","Tail","Carl Gustav M45/G_20P"},{"Tocsin","Tail","SKS/U_19P"},{"Tocsin","Tail","Mosin Nagant/M_26P"},{"Tocsin","Tail","Arisaka/E_18P"},
     {"Litany","Tail","Mossberg/N_26P"},{"Litany","Tail","Model 12/K_17P"},{"Litany","Tail","CD/H_16P"},
+    {"Prism","Tail","CD/H_16P"},{"Prism","Tail","Nova/O_17P"},{"Prism","Tail","Tikka/W_24P"},
     {"Chain","Body","1911/A_42P"},{"Chain","Body","Smith & Wesson 642/V_27P"},
     // The same guns near by, every shot with all of its tail: what the player's own guns are made of (roar.h).
     {"Cinder","Whole","AK-47/C_28P"},{"Cinder","Whole","SKS/U_14P"},{"Vespers","Whole","Model 12/K_22P"},{"Vespers","Whole","Nova/O_21P",1},{"Vespers","Whole","CD/H_21P",1},{"Vespers","Whole","Mossberg/N_30P"},
     {"Knell","Whole","Mosin Nagant/M_21P"},{"Knell","Whole","Tikka/W_29P"},{"Knell","Whole","1917/B_24P"},{"Wren","Whole","Carl Gustav M45/G_31P"},{"Wren","Whole","Bersa/F_47P"},{"Rush","Whole","PPSh/P_30P"},{"Rush","Whole","AR-15/D_32P"},
     {"Oxide","Whole","SKS/U_14P"},{"Oxide","Whole","Marlin 336/I_22P"},{"Reed","Whole","Model 1894/L_23P"},{"Reed","Whole","Arisaka/E_25P"},{"Timmy","Whole","1911/A_42P"},{"Timmy","Whole","Carl Gustav M45/G_31P"},{"Snap","Whole","AR-15/D_32P"},{"Snap","Whole","Tikka/W_29P"},
-    {"Shrike","Whole","Bersa/F_47P"},{"Shrike","Whole","PPSh/P_30P"},{"Shrike","Whole","Smith & Wesson 642/V_27P"},{"Tocsin","Whole","SKS/U_14P"},{"Tocsin","Whole","Mosin Nagant/M_21P"},{"Litany","Whole","Mossberg/N_30P"},{"Litany","Whole","Nova/O_21P",1},{"Litany","Whole","Model 12/K_22P"}};
+    {"Shrike","Whole","Bersa/F_47P"},{"Shrike","Whole","PPSh/P_30P"},{"Shrike","Whole","Smith & Wesson 642/V_27P"},{"Tocsin","Whole","SKS/U_14P"},{"Tocsin","Whole","Mosin Nagant/M_21P"},{"Litany","Whole","Mossberg/N_30P"},{"Litany","Whole","Nova/O_21P",1},{"Litany","Whole","Model 12/K_22P"},
+    {"Prism","Whole","CD/H_21P",1},{"Prism","Whole","Nova/O_21P",1},{"Prism","Whole","Mossberg/N_30P"},{"Lance","Whole","Tikka/W_29P"},{"Lance","Whole","Mosin Nagant/M_21P"}};
 struct Walk{const char* Place;int First,Last;};
 static const Walk Walks[]={{"Step/Boot",145,168},{"StepSand/Boot",169,174},{"StepMetal/Boot",175,180},{"StepTile/Boot",181,186}}; // numbers in Art/Field/Masters
 struct Piece{const char *Place,*File;std::vector<std::array<double,2>> Cuts;}; // seconds from, seconds to

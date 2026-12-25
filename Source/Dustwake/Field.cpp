@@ -272,6 +272,8 @@ void FSheet::Aim(){
             for(int32 s:{-1,1})Hair(X+s*Open,Y,X+s*(Open+7),Y,1.3f,Tone(Amber,Clear));Hair(X,Y+Open,X,Y+Open+5,1.3f,Tone(Amber,Clear));
         }else{
             Dot(1.5f,C);
+            // The shutter of the PRISM is closed: a small diamond says that one line leaves the glass now.
+            if(R->Prism()&&R->Focus>0){const float F=R->Focus;FLinearColor K=Tone(Amber,Busy*F);Pen.Diamond(X,Y,FMath::Lerp(26.f,9.f,F),F>=Arsenal::Shut?2.6f:1.5f,K);}
             if(Sight==0||Sight==2)for(int32 i=0;i<4;i++){
                 const float U=i%2?0:1-i,V=i%2?i-2:0,Long=Sight==2?19:8;
                 Hair(X+U*Gap,Y+V*Gap,X+U*(Gap+Long),Y+V*(Gap+Long),1.7f,C);
@@ -475,10 +477,10 @@ void FSheet::Drill(){
         Pen.Say(FString::Printf(TEXT("%d %s    %.0f damage    %.2f s    %.0f m"),L.Hits,L.Hits==1?TEXT("hit"):TEXT("hits"),L.Dealt,float(L.Last-L.First),L.Far),X,Y+(L.Down?27:4),18,Tone(Bone,A),Strong,0,.03f);
     }
     // The rack, the way the keys have it.
-    static constexpr int32 Order[]={3,1,2,0,4,5,6,7,8,9};const float X=Thumbs?W*.5f-5*92:44;
+    static constexpr int32 Order[]={3,1,2,0,4,5,6,7,8,9,10};const float X=Thumbs?W*.5f-5*92:44;
     if(!Thumbs)for(int32 i=0;i<Arsenal::Count;i++){
         const int32 g=Order[i];const bool On=R->GunId()==g;const float Y=By-(Arsenal::Count-1-i)*24-24;
-        if(On)Pen.Fade(X-8,Y-11,170,22,Tone(Amber,.40f),Tone(Amber,0));Pen.Say(FString::FromInt((i+1)%10),X+6,Y,15,Tone(On?Amber:Muted),Strong,0);Pen.Say(Arsenal::Name(g),X+24,Y,17,Tone(Bone,On?1.f:.62f),Strong,-1,.03f);
+        if(On)Pen.Fade(X-8,Y-11,170,22,Tone(Amber,.40f),Tone(Amber,0));Pen.Say(i>9?FString(TEXT("-")):FString::FromInt((i+1)%10),X+6,Y,15,Tone(On?Amber:Muted),Strong,0);Pen.Say(Arsenal::Name(g),X+24,Y,17,Tone(Bone,On?1.f:.62f),Strong,-1,.03f);
     }
     Pen.Say(TEXT("SHOOTING RANGE"),W*.5f,Thumbs?26:40,17,Tone(Amber),Strong,0,.14f);Pen.Say(Thumbs?TEXT("Nobody here shoots back."):TEXT("Nobody here shoots back. ESC takes you to the bench."),W*.5f,(Thumbs?26:40)+23,16,Tone(Bone,.8f),Typed,0);
 }

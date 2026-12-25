@@ -28,6 +28,6 @@ TEST(duel_timmy){Gun("TIMMY II",13,900,true,Note);}
 TEST(duel_wren){Gun("WREN",15,900,true,Note);}
 TEST(duel_rush){Gun("RUSH-9",17,900,true,Note);}
 TEST(duel_oxide){Gun("OXIDE",18,900,true,Note);}
-TEST(duel_shrike){Gun("SHRIKE",47,700,true,Note);}
+TEST(duel_ripsaw){Gun("RIPSAW-9",47,700,true,Note);}
 TEST(duel_tocsin){Gun("TOCSIN",48,900,true,Note);}
 TEST(duel_litany){Gun("LITANY",49,300,false,Note);}

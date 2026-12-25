@@ -14,8 +14,8 @@
 #include <fstream>
 using namespace Stage;
 namespace {
-const FKey Keys_[10]={EKeys::Four,EKeys::Two,EKeys::Three,EKeys::One,EKeys::Five,EKeys::Six,EKeys::Seven,EKeys::Eight,EKeys::Nine,EKeys::Zero};
-const char* Names_[10]={"CINDER","VESPERS","KNELL","TIMMY II","WREN","RUSH-9","OXIDE","SHRIKE","TOCSIN","LITANY"};
+const FKey Keys_[11]={EKeys::Four,EKeys::Two,EKeys::Three,EKeys::One,EKeys::Five,EKeys::Six,EKeys::Seven,EKeys::Eight,EKeys::Nine,EKeys::Zero,EKeys::Hyphen};
+const char* Names_[11]={"CINDER","VESPERS","KNELL","TIMMY II","WREN","RUSH-9","OXIDE","RIPSAW-9","TOCSIN","LITANY","PRISM"};
 constexpr double High=50000,West=-10000;
 void Floor(Raid& R){auto* F=R.W->SpawnActor<AStaticMeshActor>(FVector(0,0,High-100),FRotator::ZeroRotator);F->GetStaticMeshComponent()->SetStaticMesh(DW::Shape(0));F->GetStaticMeshComponent()->SetRelativeScale3D(FVector(700,100,2));}
 struct Flat{
