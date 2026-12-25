@@ -8,8 +8,8 @@ The branch `claude/hospital-chain-crews` holds four days of work that **no Unrea
 
 ## Newest
 
-- The hospital and its warehouse are furnished, lit (by our own calculation, no Lightmass), and playable in code: six gates, two lifts, searchable furniture, guards, the Vielle asleep in the nursery.
-- Six crews of three with computer couriers, a calm line-up before the start, the whole raid clock.
+- The hospital and its warehouse are furnished, lit (by our own calculation, no Lightmass), and playable in code: six gates, four loud ways out that wake in two pairs, two quiet hatches, 164 places to search, guards, a sniper made of an organ pipe, a roller made of a kettledrum, the Vielle asleep in the nursery.
+- Six crews of three with computer couriers that search, share, fight, run away and ring for peace, a calm line-up before the start, a raid of 26 minutes.
 - Thirteen guns with flying rounds, honest accuracy, own sounds and own weight. The live chain bites everything, tears furniture loose, and holds its owner under the ceiling.
 - Health, plate, breath; medicine with visible hands; going down and getting up.
 - Twelve letters tell a story. Armoury, shooting range, sound room, settings.
@@ -26,8 +26,8 @@ The branch `claude/hospital-chain-crews` holds four days of work that **no Unrea
 | Open microphone | Only the old push-to-talk. Opus, muffling and crew radio are not built |
 | Online play for strangers | Nothing. See `Docs/SERVICES.md` for what it needs and costs |
 | Joining players | Their hits count by their own picture. Slides, climbs and chain pulls of a remote player begin only after the round trip; prediction is missing |
-| Balance | No long raid has been played since damage, healing and movement were rebuilt |
-| Numbers of the owner's plan | Extract rate and the like must be measured again |
+| Balance | Eight whole raids of computer couriers: 47 % get out, half of the losses before 8:21. No people have played one yet |
+| Numbers of the owner's plan | Extract rate, spawn deaths, waiting near ways out: measured with computer couriers (`TEST_RESULTS.md`, "Greybox"). Second-raid rate, queue time, frames, ping, crashes: need people and a PC |
 
 ## Decisions
 

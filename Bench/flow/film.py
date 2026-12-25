@@ -60,7 +60,7 @@ def frame(t,base,s,sub):
             q=t.p[i][1][n];pts.append(at(q[0],q[1],q[2]-90))
         for j in range(len(pts)-1):d.line((pts[j],pts[j+1]),fill=c+(int(170*(1-j/40)),),width=3)
     for n,v in Q.items():
-        u,w=at(*v[:3]);g=t.guards[n]['grade'];r=(5,6,9,13,12)[g];c=(235,58,34) if v[3] else (122,40,32);d.polygon(((u,w-r-3),(u+r,w-3),(u,w+r-3),(u-r,w-3)),fill=c+(255,),outline=(18,10,8,255))
+        u,w=at(*v[:3]);g=t.guards[n]['grade'];r=(5,6,9,13,12,8,8)[g];c=(235,58,34) if v[3] else (122,40,32);d.polygon(((u,w-r-3),(u+r,w-3),(u,w+r-3),(u-r,w-3)),fill=c+(255,),outline=(18,10,8,255))
     for a,n,p,q in t.shots:
         k=s-a
         if 0<=k<.55:d.line((at(*p),at(*q)),fill=CREW[t.men[n]['crew']]+(int(235*(1-k/.55)),),width=2)

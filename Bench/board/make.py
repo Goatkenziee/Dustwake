@@ -16,7 +16,7 @@ k=lambda n,who:n['killed_by'].get(who,0)
 D=dict(words)
 D['nums']=[num('extract_rate',pct,'of all couriers get out alive. Wanted: 45 to 60 %',lambda v:.45<=v<=.6),
     num('first_shot_between_crews',clock,'first shots between two crews, minutes into the raid',lambda v:v and v>=140),
-    num('died_at',clock,'when half of the losses have happened, of 20 minutes',lambda v:v and v>=480),
+    num('died_at',clock,'when half of the losses have happened, of 26 minutes',lambda v:v and v>=480),
     [f"{k(now,'a courier')} / {k(now,'a machine')}",'lost to other crews / lost to machines','',f"{k(before,'a courier')} / {k(before,'a machine')}" if before else ''],
     num('spawn_deaths',pct,'die within 90 seconds near their own gate. Wanted: below 2 %',lambda v:v<.02),
     [str(len(now['never'])),f'of {len(ROOMS)} rooms nobody ever entered','good' if len(now['never'])<4 else 'bad',str(len(before['never'])) if before else ''],

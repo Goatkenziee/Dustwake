@@ -5,8 +5,10 @@
 Written and tested on our own bench (`Bench/`), **not yet compiled or played in Unreal**.
 
 **The run**
-- Hospital and warehouse as a playable map: 60 furnished rooms, light calculated by our own tool, six gates, two lifts, a winter graveyard outside.
-- Six crews of three. The computer's couriers walk, loot, fight, heal each other and leave. A calm start: the crew lines up in front of its gate, everybody says ready, then it begins.
+- Hospital and warehouse as a playable map: 60 furnished rooms, light calculated by our own tool, six gates, four loud ways out that wake in two pairs (coal hoist, ropeway, paternoster, goods lift), a winter graveyard outside.
+- A raid lasts 26 minutes: own corner first, two ways out after seven minutes, the other two after thirteen, bells after eighteen.
+- Six crews of three. The computer's couriers walk, loot, share, fight, heal each other, run when they are losing, and leave.
+- Two new machines: the KETTLE, a drum in a cage of hoops that rolls over people, and the DIAPASON, an organ pipe on three legs that shoots one note at where somebody is going to be. A calm start: the crew lines up in front of its gate, everybody says ready, then it begins.
 - Twelve typed letters tell the story of Cecilia, each one is the task of a raid. Contracts of the street stay.
 - Things have names, worth and weight; furniture is searched; the fallen leave their bag.
 - Health, plate and breath are three separate things. Seven kinds of medicine with visible hands, going down, stopping the blood, getting up.

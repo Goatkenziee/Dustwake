@@ -30,11 +30,15 @@ Benchmarks for quality, not to copy: the grimy, tiled, badly lit state hospital 
 | Sorting Hall | Warm brass, dusty |
 | The Stacks | Amber from the jars, cold beams from the ridge light |
 
-The light is calculated once by our own tool (`Art/World/Cecilia/bake.inl`) and lies inside the materials, so walls bounce colour the way real walls do, and nothing has to be baked in Unreal. 360 lamps and windows, 66 of the lamps dead, 14 flicker. Moving things and people take their light from the same calculation, room by room. Twenty rooms are marked dark: there one needs the lamp, and whoever switches it off is hard to see.
+The light is calculated once by our own tool (`Art/World/Cecilia/bake.inl`) and lies inside the materials, so walls bounce colour the way real walls do, and nothing has to be baked in Unreal. 365 lamps, windows and glowing jars, 66 of the lamps dead, 14 flicker. Moving things and people take their light from the same calculation, room by room. Twenty rooms are marked dark: there one needs the lamp, and whoever switches it off is hard to see.
 
 ## Plan
 
-Metres. x runs east, y runs south, z up. The numbers come from the game's own table, `Source/Dustwake/CeciliaMarks.inl`; the floor plan itself is `Art/World/Cecilia/plan.inl`. 60 rooms, 207 doors, windows and gaps, 3,884 pieces of 208 kinds, 365 lamps and windows, 139 places to search.
+Metres. x runs east, y runs south, z up. The numbers come from the game's own table, `Source/Dustwake/CeciliaMarks.inl`; the floor plan itself is `Art/World/Cecilia/plan.inl`. 60 rooms, 207 doors, windows and gaps, 3,903 pieces of 209 kinds, 365 lamps and windows, 164 places to search.
+
+![Both floors with gates, ways out, loot, posts and rounds](Docs/plan.jpg)
+
+The sheet is drawn from the tables of the game: `python3 Bench/flow/plan.py`. After a change of the building, draw it again.
 
 ### Ground floor
 
@@ -82,7 +86,7 @@ Metres. x runs east, y runs south, z up. The numbers come from the game's own ta
 | LinkS | -82.59 to -78.59 | 12.4 to 21.6 | 4.8 | 3.2 |  |
 | NorthUp | -93 to -5.6 | -26 to -22 | 4.8 | 4 |  |
 | SouthUp | -93 to -5.6 | 22 to 26 | 4.8 | 4 |  |
-| Cell 1 to 12 | -92.6 to -52.2 | -31 to -26.4 | 4.8 | 3.2 | Twelve padded cells, each 3 wide. **Gate 2** in Cell 7 |
+| Cell 1 to 12 | -92.6 to -52.2 | -31 to -26.4 | 4.8 | 3.2 | Twelve padded cells, each 3 wide |
 | Nursery | -51.6 to -28 | -37.4 to -26.4 | 4.8 | 4 | Small beds, one window. The Vielle sleeps here |
 | QuietRoom | -92.6 to -80 | 26.4 to 38 | 4.8 | 5.6 | Foam wedges on every side. Sound dies here |
 | Labs | -79.6 to -65 | 26.4 to 36 | 4.8 | 4 |  |
@@ -96,7 +100,7 @@ Metres. x runs east, y runs south, z up. The numbers come from the game's own ta
 | Room | x | y | Floor | Height | Notes |
 |---|---|---|---|---|---|
 | Sorting | -5 to 25 | -28 to 28 | 0 | 13 | The tubes meet in a brass manifold. Balcony at 4.8 on the west side |
-| Stacks | 25.6 to 105 | -38 to 38 | 0 | 12.5 | The warehouse. 21 at the ridge, trusses at 16. Central aisle 16 wide, racks 12 high on both sides. **Paternoster, way out 3**, at 98.5, 34.2. **Goods lift, way out 4**, at 97, -31 |
+| Stacks | 25.6 to 105 | -38 to 38 | 0 | 12.5 | The warehouse. 21 at the ridge, trusses at 16. Central aisle 16 wide, racks 12 high on both sides. **Gate 2**, the ramp: a roller door in the south wall at 61.6, with goods inwards beside it. **Paternoster, way out 3**, at 98.5, 34.2. **Goods lift, way out 4**, at 97, -31 |
 | Dock | 40 to 90 | -47 to -38.6 | 0 | 6 | Rail dock with boxcars, open to the graveyard on the north. **Gate 5** |
 | CoalYard | -4 to 14 | 28.6 to 42 | 0 | 9 | Open air. **Gate 6**, a covered car |
 
@@ -108,12 +112,12 @@ Walks run at 5.4 along both long walls of the Stacks, with a stair at every end 
 - Each route has its own light and its own sound, so a player knows where they are with their eyes closed.
 - The live chain matters: gallery edges, broken floors, rack tops, truss nodes and the crane are all in reach.
 - Long views (Throat, Nave) are dangerous on purpose. There is always a side door.
-- Six crews start at six edges. No gate sees another one, and every crew is at least 75 metres on foot from the next.
-- No way out lies closer than 45 metres on foot to a gate.
+- Six crews start at six edges. Three lie in the west and three in the east, like the ways out. No gate sees another one, and every crew is at least 73 metres on foot from the next.
+- No loud way out lies closer than 40 metres on foot to a gate. The hatch in the Stacks is 29 metres from the ramp, but it wants a key.
 
 ## Lanes, sight and height
 
-Measured on the walk map of the game: 62,176 squares of half a metre, 72 looks from every fifth of them at the height of the eyes (`Saved/Bench/dustwake -only greybox_shape`).
+Measured on the walk map of the game: 62,172 squares of half a metre, 72 looks from every fifth of them at the height of the eyes (`Saved/Bench/dustwake -only greybox_shape`).
 
 | Lane | From gate to gate | What it asks for |
 |---|---|---|
@@ -129,7 +133,7 @@ Measured on the walk map of the game: 62,176 squares of half a metre, 72 looks f
 | 20 to 40 m | Wards, Court, Theatre, Dispensary, Laundry, Admissions, Chapel | CINDER, TOCSIN, TIMMY II, WREN, RUSH-9, HARROW |
 | 50 to 96 m | Throat, the three long corridors, Dock, Sorting, Stacks | VIGIL, KNELL, OXIDE, PRISM lance |
 
-One place sees 58 m on average, half of all places more than 61 m, one in ten more than 99 m.
+One place sees 58 m on average, half of all places more than 60 m, one in ten more than 99 m.
 
 ## Gates and ways out
 
@@ -140,16 +144,16 @@ Metres on foot:
 | Gate | 1 Coal hoist | 2 Ropeway | 3 Paternoster | 4 Goods lift | Lodge hatch | Stacks hatch |
 |---|---|---|---|---|---|---|
 | 1 Bay | 85 | 68 | 215 | 211 | 40 | 156 |
-| 2 Cell 7 | 107 | 80 | 203 | 190 | 68 | 146 |
+| 2 Ramp | 110 | 140 | 41 | 98 | 148 | 29 |
 | 3 Ward 3 | 91 | 46 | 169 | 152 | 95 | 112 |
 | 4 Chapel | 136 | 131 | 215 | 221 | 117 | 154 |
 | 5 Dock | 128 | 131 | 118 | 57 | 163 | 86 |
 | 6 Coal yard | 58 | 93 | 113 | 126 | 97 | 52 |
 
-| From gate to gate | Cell 7 | Ward 3 | Chapel | Dock | Coal yard |
+| From gate to gate | Ramp | Ward 3 | Chapel | Dock | Coal yard |
 |---|---|---|---|---|---|
-| Bay | 75 | 96 | 125 | 173 | 131 |
-| Cell 7 | | 117 | 132 | 152 | 138 |
+| Bay | 180 | 96 | 125 | 173 | 131 |
+| Ramp | | 135 | 178 | 105 | 75 |
 | Ward 3 | | | 168 | 113 | 96 |
 | Chapel | | | | 186 | 136 |
 | Dock | | | | | 102 |
@@ -158,16 +162,41 @@ The two ways of a pair lie 147 m (hoist and paternoster) and 169 m (ropeway and 
 
 ## Loot heat
 
-139 places to search. The better the place, the farther it lies from the gates.
+164 places to search. The better the place, the farther it lies from the gates: within sixteen metres of a gate there is only what nobody wanted. Every cell that is not locked holds one case, so nobody walks along that corridor for nothing.
 
 | Heat | Rooms and places | Why one hesitates |
 |---|---|---|
 | Red (rank 4 and 5) | Nursery 1, archive in Records 1 | She sleeps in the Nursery. The archive has the raid's best papers and one door |
-| Orange (rank 3) | Stacks 11 of 22, Labs 6, Dispensary 3, Matron 3, Theatre 2, Autopsy 1, Quiet Room 1 | Long views, single doors, brutes |
-| Yellow (rank 2) | Sorting 12, Stacks 11, Records 9, Ward 2 6, Ward 3 4, Dock 4, Boiler 3, Mortuary 3 | In the middle of everybody's way |
-| Pale (rank 1) | Corridors, Registry 5, Ward 1 4, Admissions 3, Laundry 3 and the rest | Next to the gates: the quiet first minutes |
+| Orange (rank 3) | Stacks 11 of 31, Labs 6, Matron 3, Dispensary 3, Theatre 2, Cells 2, Autopsy 1, Quiet Room 1 | Long views, single doors, brutes |
+| Yellow (rank 2) | Sorting 12, Stacks 12, Records 9, Ward 2 6, Chapel 4, Dock 4, Ward 3, Mortuary, Boiler, Terrace, the upper corridors and the Cells 3 each | In the middle of everybody's way |
+| Pale (rank 1) | Stacks 8, all of them at the ramp, NorthWay 6, Registry 5, Cells 5, Ward 1 4, Admissions 3, SouthWay 3, Laundry 3 and the rest | Next to the gates: the quiet first minutes |
+
+What a crew finds near its own entrance in the first five minutes, all three together:
+
+| Gate | Places within 15 m on foot | 28 m | 42 m | 56 m |
+|---|---|---|---|---|
+| 1 Bay | 1 | 7 | 20 | 32 |
+| 2 Ramp | 8 | 9 | 10 | 13 |
+| 3 Ward 3 | 2 | 6 | 15 | 22 |
+| 4 Chapel | 2 | 6 | 8 | 10 |
+| 5 Dock | 2 | 5 | 8 | 11 |
+| 6 Coal yard | 2 | 4 | 11 | 23 |
 
 A computer crew keeps to its own corner for the first five minutes, and careful ones walk around the place where others shoot.
+
+## What the raids say
+
+Eight raids with eighteen couriers of the computer each, 25 December 2026. The table with goals and all steps is in `TEST_RESULTS.md`, "Greybox".
+
+| | |
+|---|---|
+| Get out | 47 %. By gate, of 24 each: Ward 3 13, Bay 12, Coal yard 12, Dock 11, Ramp 10, Chapel 10 |
+| Ways out | Ropeway 39, goods lift 12, coal hoist 11, the two hatches 6, paternoster 0 (its pair opened first in one raid of eight) |
+| Where people spend their time | Stacks 22 %, Sorting Hall 9, Admissions 6, Throat 6, the two long corridors 5 each, Chapel, Records, Court, Ward 3, Bay 4 each |
+| Where they fall | Court 17, Admissions 9, Throat 9, Boiler House 7, Stacks 6, South corridor 6, Sorting Hall 5 |
+| Never entered | Cells 3, 4, 5, 8 and 10 |
+
+The Court is the deadliest place on purpose: it is the short way between the two halves, open to the sky, with the ropeway beside it.
 
 ## Where things are
 
@@ -177,6 +206,9 @@ A computer crew keeps to its own corner for the first five minutes, and careful 
 | Radio posts | Throat wall (-50.7, 10.9), upstairs (-84.6, 10.9), the Stacks (35, 0) |
 | The Vielle | Asleep in the Nursery (-39.9, -32.4), upstairs |
 | Places of the story | Chart in Ward 2, X-ray plates, routing card in Sorting, film in the Theatre, open book in Matron's office, blackboard in the Nursery, tape in the Quiet Room, organ in the Chapel |
+| DIAPASON, the sniper | One in the hospital, one in the Stacks, thrown at the start of a raid. Hospital: the end of the south corridor (-9.8, 23.8) or of the north one (-9.5, -24). Stacks: between the racks at the organ (103.4, 21.8) or at the western end (36.3, 5.8). It sees 76 to 90 m, and never a gate |
+| KETTLE, the roller | Two from minute 5, two more with the bells at 18. Eight straight rounds: SouthWay, NorthWay, Throat, five aisles of the Stacks |
+| BELLMOTHER, the giant | North of the central aisle (68, -13), between the dock and the nave |
 | Quiet way out | Two porters' hatches in the floor, each with a post, a sign and a red lamp: Porters' Lodge (-69, 17) and Stacks (30, 35). They need a key |
 | Wireless sets | At the three radio posts, with a handset and a frame aerial: Records (-50.7, 11.7), the room above the Lodge (-84.6, 11.7), Stacks (35, 2.5) |
 | Shooting range | The Stacks, stand at (27.6, 0). Opened from the armoury, no raid |

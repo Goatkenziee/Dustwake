@@ -22,7 +22,14 @@ OLD = re.compile(r'^(Content/Relay/Foundry/(SK_Transit|SM_Gauntlet|SK_Line|SK_Sp
 NOTICES = {'Art/Milestone1/Atelier/xatlas.h', 'Art/Milestone1/Atelier/xatlas.cpp'}
 HOME = re.compile(rb'(?i)((?:[a-z]:[\\/]+|/[a-z]/)users[\\/]+)(?!public\b|x+\b)([\w.-]+)')
 RULES['home folder'] = HOME
+# Unreal also writes where a picture was imported from, seen from the asset: ../../Users/<name>/
+AWAY = re.compile(rb'(?i)((?:\.\.[\\/]+)+users[\\/]+)(?!public\b|x+\b)([\w.-]+)')
+RULES['way into a home folder'] = AWAY
 FIX = '--fix' in sys.argv
+# What has been on GitHub before cannot be called back by refusing it now. It is counted and named, and --fix blanks it when the file is changed anyway.
+NEW = subprocess.run(['git', 'diff', '--name-only', '-z', 'origin/main'], cwd=ROOT, capture_output=True)
+NEW = set(NEW.stdout.decode('utf-8').split('\0')) if NEW.returncode == 0 else None
+KNOWN = []
 
 
 def look(name):
@@ -46,6 +53,14 @@ def look(name):
             # Same length, so every offset in the file stays valid.
             path.write_bytes(HOME.sub(lambda m: m[1] + b'x' * len(m[2]), data))
             return None
+        if AWAY.search(data):
+            if FIX:
+                path.write_bytes(AWAY.sub(lambda m: m[1] + b'x' * len(m[2]), data))
+            elif NEW is None or name in NEW:
+                return f'{name}: way into a home folder inside a binary file, use --fix'
+            else:
+                KNOWN.append(name)
+            return None
     return None
 
 
@@ -53,4 +68,6 @@ files = [n for n in subprocess.run(['git', 'ls-files', '-z'], cwd=ROOT, capture_
 with ThreadPoolExecutor(6) as pool:
     found = [line for line in pool.map(look, files) if line]
 print('\n'.join(found) or f'clean: {len(files)} files')
+if KNOWN:
+    print(f'{len(KNOWN)} files that were public before name a home folder, for example {sorted(KNOWN)[0]}. --fix blanks them; each one is then stored again')
 sys.exit(bool(found))

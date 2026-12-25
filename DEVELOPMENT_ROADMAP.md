@@ -10,7 +10,7 @@ One map, one complete experience, before anything grows. A step is finished when
 | 4 | The Vielle | Fast hunter with her own body, brain and horror sound | Bench. To do: judge her close up, set her loudness |
 | 5 | Sound | Real recordings, floors, rooms, walls, doors | Bench. To do: a person has to listen |
 | 6 | Movement and shooting feel | Slide, vault, climb, breath, weight, recoil, hit feedback | Bench. To do: turning on the spot, prediction for joining players |
-| 7 | Six crews | Three per crew, computer couriers fill the gaps, 20 minutes, calm start | Bench. To do: balance, 25 to 30 minutes |
+| 7 | Six crews | Three per crew, computer couriers fill the gaps, 26 minutes, calm start | Bench. Balance: `TEST_RESULTS.md`, "Greybox" |
 | 8 | Story | Twelve letters, places in the building, an ending that begins again | Bench. To do: voices |
 | 9 | Quiet way out | A hatch that needs a key, radio posts, sewn pocket, courier's bell as a sign of peace | Bench |
 | 10 | Communities and badges | A founder issues badges, badges show on shoulder and name, fallen badges can be returned | Designed |

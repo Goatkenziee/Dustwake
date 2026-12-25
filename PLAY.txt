@@ -17,10 +17,12 @@ ONE RUN
 2.  GO IN. Your crew lines up. Press E when you are ready. Six crews go in,
     each through its own door.
 3.  Search furniture, crates and bags (hold E). Heavy bags make you slow.
-4.  Two ways lead out. They open later in the run, hold M to see them.
-    Call the lift with E and stay close until it leaves. Everybody hears it.
-    And there is a third way: a PORTER'S KEY opens one of two hatches in the
+4.  Four ways lead out of the hospital, and they wake in pairs: two after 7
+    minutes, the other two after 13. Hold M to see them. Call one with E and
+    stay close until it leaves. Everybody hears it.
+    There is a quiet way too: a PORTER'S KEY opens one of two hatches in the
     floor. Four seconds on your knees, no noise, and nobody comes.
+    After 18 minutes the bells toll, after 26 the house is shut.
 5.  At home: sell or keep what you found, build your guns in the ARMOURY,
     try them on the SHOOTING RANGE.
 
@@ -75,6 +77,19 @@ Down        You can crawl and call. A friend presses E: first the bleeding
             stops, then you get up. A heart spike is faster. Hold G to let go.
 
 
+WHAT WALKS ABOUT IN THERE
+Host        A robe with a gun. It has to see or hear you first.
+Stoker      The same, with fire. It draws breath before: step aside.
+Carillon    Bells on legs. Slow, thick, soft at the back.
+Bellmother  The big one in the warehouse. Go round her.
+Kettle      A drum in a cage of hoops. It drums, then it comes in a straight
+            line: step aside. When the beater goes up: jump. Then it lies open.
+Diapason    An organ pipe on three legs, with one light. Get out of the light.
+            When it has drawn breath it plays one note at where you are going
+            to be: stop, turn, duck or roll. Shoot out the glass: it is blind.
+Vielle      She sleeps upstairs. If the music stops, do not move.
+
+
 THE GUNS
 CINDER      three-round rifle            TIMMY II    the drum gun
 VESPERS     shotgun                      WREN        light and quick
@@ -82,6 +97,7 @@ KNELL       long rifle, one shot         RUSH-9      tiny and fast
 OXIDE       copper rifle, green line     RIPSAW-9    very fast, near only
 TOCSIN      heavy clockwork rifle        LITANY      revolving shotgun
 PRISM       squeeze it: from a wide flash of light to one narrow line
+VIGIL       lever rifle, green           HARROW      steam gun, green, heavy
 TIMMY II and WREN are lent to you for ever. The others you find, build or buy.
 A gun you fall with stays there.
 

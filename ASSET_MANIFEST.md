@@ -1,13 +1,13 @@
 # Asset manifest
 
-Where everything comes from and what may be done with it. `CREDITS.txt` holds the full credit texts and must ship with every build.
+Where everything comes from and what may be done with it. `CREDITS.txt` holds the full credit texts and must ship with every build; `python3 Docs/credits.py` writes it out of the ledgers. One line for every single file, with scale, triangles and textures, stands in `Docs/ASSET_LEDGER.tsv` (`python3 Docs/ledger.py`).
 
-Three ledgers list every single downloaded file with its page, licence, size and SHA-256. The scripts beside them download exactly these files and refuse anything whose fingerprint differs:
+Three ledgers say what was downloaded. The scripts beside them fetch exactly these files and refuse anything whose SHA-256 differs. For sounds and the body the fingerprints stand in our own ledger, for the scans they come from the mirror's list:
 
 | Ledger | Script | Content |
 |---|---|---|
 | `Art/World/supply.json`, `supply_extra.json` | `Art/World/supply.py mirror [extra]` | 240 photo scans, scanned models and skies |
-| `Art/Milestone1/Sound/takes.json` | `Art/Milestone1/Sound/takes.py [pack]` | 128 packs of sound recordings |
+| `Art/Milestone1/Sound/takes.json` | `Art/Milestone1/Sound/takes.py [pack]` | 129 packs of sound recordings |
 | `Art/Milestone1/person.json` | `Art/Milestone1/person.py` | The six files of the human body |
 
 ## Must be credited (CC BY 4.0)
@@ -27,7 +27,7 @@ Three ledgers list every single downloaded file with its page, licence, size and
 | Models, surfaces and skies from Poly Haven | Listed per asset on polyhaven.com (`polyhaven.com/a/NAME`) | Walls, floors, 63 kinds of scanned furniture in the hospital, street props, the winter graveyard outside every window (`snowy_cemetery`), the covered cars (`covered_car`) |
 | Surfaces from ambientCG | Lennart Demes, ambientcg.com | Metal, leather, cloth and wear in the paint of guns, couriers and furniture |
 | The Free Firearm Sound Library | Ben Jaszczak, Brian Nelson, Kevin Heras, Matthew Nanney | All gun recordings. Released as CC0 on opengameart.org; one mirror shows CC BY 4.0, so we credit it anyway. Archive `Supply/firearms`, sha256 `cc1ab5a99a0a365105c7c5dd783f4b0b1fe90938114d3ceec53856bfe005f7d6` |
-| 128 packs of field recordings | OpenGameArt authors, each with page and licence in `takes.json` | 76 of them are in the bank: steps, doors, chains, typewriter, paper, breaking wood and glass, sewing-machine and clock works, steam, zips and bandages. The rest are in stock. Snow steps by Corsica_S and Iwan Gabovitch with permission for CC0 |
+| 129 packs of field recordings | OpenGameArt authors, each with page and licence in `takes.json` | 84 of them are in the bank: steps, doors, chains, typewriter, paper, breaking wood and glass, sewing-machine and clock works, steam, zips and bandages. The rest are in stock. Snow steps by Corsica_S and Iwan Gabovitch with permission for CC0 |
 | Human body of MakeHuman (data files only) | The MakeHuman team | Base of the courier, the arms and the guards. The data is CC0; **the program's own code is AGPL and is not used** |
 | Impact Sounds, Particle Pack | Kenney | Impacts, smoke, sparks |
 | Universal Animation Library | Quaternius | Roll and crouch poses (`CrownClips.inl`) |
@@ -55,7 +55,7 @@ The files come from `github.com/zuujis-cc0`, which mirrors Poly Haven, ambientCG
 | Street buildings and older guns | Blender | `Art/Foundry`, `Art/Works`, `Art/Switchyard`, `Art/Reclaim` |
 | Materials and shaders | Our own | `Art/Milestone1/Shaders`, `Art/World/Shaders` |
 | Letters, notes and names of the story | Written for this game | `Source/Dustwake/Story.cpp` |
-| `Art/cement.png`, `road.png`, `sky.png`, `courier.png` | Generated with ChatGPT for this project (the files carry OpenAI's origin mark) | `Content/Relay` |
+| `Art/cement.png`, `road.png`, `sky.png`, `courier.png` | Generated with ChatGPT for this project (the files carry OpenAI's origin mark). `T_Form_*` and `T_Road_*` are made from two of them | `Content/Relay`, `Content/World/Maps` |
 
 ## Third-party code
 

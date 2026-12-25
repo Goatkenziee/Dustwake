@@ -101,12 +101,12 @@ Centimetres, x forward, y right, z up. Characters face +y in their mesh. Guns: o
 
 | Gate | What has to be true | State |
 |---|---|---|
-| G1 | Bible, greybox raids, team fight. 45 to 60 % get out, no deaths at the start, every way out used | see `TEST_RESULTS.md`, "Greybox" |
+| G1 | Bible, greybox raids, team fight. 45 to 60 % get out, no deaths at the start, every way out used | 47 % get out in 8 raids of computer couriers, nobody dies at the start, the paternoster was not used in the last 8. No people yet. `TEST_RESULTS.md`, "Greybox" |
 | G2 | T1 to T7: 10 of 10 at 10, 50, 100 and 200 metres inside a gun's reach | Bench: 40 of 40. Two PCs: not done |
 | G3 | Movement course, noise table, breath on the server, prediction for guests | Bench, without prediction |
 | G4 | Courier in parts, gear changes what one sees, readable at 50 m | One soft body made of 100 named pieces; changing them in the game: not done |
 | G5 | Role and time-to-kill table for every gun | Table done. A pistol is missing |
-| G6 | Patrol, roller, sniper, brute, giant | Roller and sniper missing |
+| G6 | Patrol, roller, sniper, brute, giant | All five and the Vielle: model, voice, code, bench tests. Not seen in Unreal |
 | G7 | Free kit, stash, bench, trader, requests; nothing lost or doubled | Trader and server checks missing |
 | G8 | Dedicated server, voice, reconnect, checks | Listen server only |
 | G9 | Everything in its final look and sound | Guards still wear their old bodies |

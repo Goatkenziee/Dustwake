@@ -88,7 +88,53 @@ Down: 30 seconds to bleed, then 20, then 12. Stopping the blood 1.6 s, raising b
 | Lifts | Open until the end; the screen says what is true at every minute |
 | Armoury, 2,000 random clicks | Nothing lost, nothing doubled |
 | Story | All twelve letters can be played from the first to the last |
-| Long raid with 17 couriers, 24 December, before the new damage, healing and movement | 9 of 17 got out (53 %), nobody dead before minute 4:42. **Not repeated since** |
+
+### Greybox: whole raids with computer couriers
+
+Eighteen couriers of the computer play for eighteen people, six crews of three, on the bare building, with no protection for anybody. Eight raids with fixed seeds for every step. **They are not people**: they show where the map is broken, not whether it is fun. How to repeat it: `CLAUDE.md`, "Commands".
+
+| | The first map | Now | Goal |
+|---|---|---|---|
+| Get out alive | 21 % | 47 % | 45 to 60 % |
+| Dead within 90 seconds at their own gate | 0 | 0 | under 2 % |
+| Typical death | 7:15 | 8:21 | 8:00 or later |
+| Typical way out | not noted | 8:53 | |
+| First shots between two crews | 2:58 | 3:01 | 2:30 to 5:00 |
+| Killed by couriers / by machines | 24 / 33 | 42 / 34 (45 % machines) | machines 30 to 45 % |
+| Fights a raid, how long, how far | 5, 60 s, 11 m | 8, 30 s, 12 m | |
+| A third crew joins a fight | 35 % | 50 % | |
+| Waiting beside a way out | 3 % of the time | 2.8 % of the time | under 5 % |
+| Inside at minute 5, 7, 10, 14 | not noted | 17.4, 14.6, 6.4, 2.8 | 9 or more at minute 10 |
+| Worth of what one brings home | not noted | 938 scrip | |
+
+(The first map: four raids. Now: eight.) Two results closer than about ten points can be the same: crews live and die together, and eight raids are only 48 crews.
+
+**Not reached:** nine people inside at minute 10 (6.4), no way out with more than half of all exits (ropeway 57 %).
+
+By gate: Ward 3 13 of 24, Bay 12, Coal yard 12, Dock 11, Ramp 10, Chapel 10.
+
+By way out: ropeway 39, goods lift 12, coal hoist 11, hatches 6, paternoster 0. In seven of the eight raids the dice opened the ropeway and the goods lift first; where the other pair opened first (steps 7 and 8, ten raids) the paternoster was used 22 times.
+
+Machines: stoker 13, Vielle 9, host 7, carillon 5, the two new ones nobody.
+
+Never entered by anybody: Cells 3, 4, 5, 8 and 10, five of 60 rooms.
+
+What each step changed, eight raids each (the first two: four and six):
+
+| Step | What was changed | Get out | Typical death |
+|---|---|---|---|
+| 0 | Two lifts, one of them asleep until minute 11 | 21 % | 7:15 |
+| 1 | Four loud ways out that wake in pairs, slower reinforcements, bigger packs | 29 % | 5:50 |
+| 2 | Crews that are losing run away | 54 % | 7:27 |
+| 3 | 26 minutes instead of 20, bells warn before the end | 50 % | 6:39 |
+| 4 | Crews share what they find, stay in their own corner for five minutes, search slowly and loudly | 51 % | 7:55 |
+| 5 | Crews stay for more than the first full pack | 33 % | 8:20 |
+| 6 | The two most careful crews of six may go home when they are full | 39 % | 8:02 |
+| 7 | KETTLE and DIAPASON | 41 % | 8:07 |
+| 8 | A case in every open cell, two cells that could not be reached opened up | 39 % | 8:41 |
+| 9 | The sixth entrance moved from the cells to the south side of the warehouse | 47 % | 8:21 |
+
+The entrance in Cell 7 was unfair: over 32 raids 18 % of its crews came out, against 34 to 52 % from the other five. From the ramp that replaced it 10 of 24 came out.
 
 ### Hospital for Unreal, rehearsed
 

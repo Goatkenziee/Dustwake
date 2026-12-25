@@ -31,7 +31,7 @@ def flood(s):
                             e=d+math.hypot(math.hypot(N[j][0]-x,N[j][1]-y),N[j][2]-z)
                             if e<D[j]:D[j]=e;heapq.heappush(q,(e,j))
     return D
-names=['Bay','Cell 7','Ward 3','Chapel','Dock','CoalYard'];cand=dict(X)
+names=['Bay','Ramp','Ward 3','Chapel','Dock','CoalYard'];cand=dict(X)
 if __name__=='__main__':
     for a in sys.argv[1:]:
         n,p=a.split('=');v=list(map(float,p.split(',')));cand[n]=tuple(v+[0]*(3-len(v)))

@@ -17,7 +17,7 @@ First-person extraction shooter. Six crews of three go into the abandoned hospit
 
 | Minute | What happens |
 |---|---|
-| before | Your crew stands together at one of six entrances, 75 metres or more on foot from the next crew. Everybody says READY, then the chain falls |
+| before | Your crew stands together at one of six entrances, 73 metres or more on foot from the next crew. Everybody says READY, then the chain falls |
 | 0 to 5 | Quiet. Everybody searches around their own entrance. Few machines, all ways out asleep |
 | 5 to 7 | The crews spread through the building and meet |
 | 7 | Two ways out have power, one at each end of the building. Whoever wants to be home early can be |
@@ -30,7 +30,7 @@ First-person extraction shooter. Six crews of three go into the abandoned hospit
 
 **Waking her early.** Whoever fires next to the nursery wakes the Vielle before her time. The bells toll for 75 seconds over the whole house, everybody knows, and she stays up. The ways out keep their time: nobody gets away faster for it.
 
-**The others.** Empty places in crews are filled by couriers of the computer who want the same things you do. They loot, listen, ring for peace, and run when a fight is lost: a careful crew at the first sign of it, a bold one much later. After that they lie low for a minute or two. All three of them search, the one with the full pack leads the others on and keeps watch, and with three full packs they go where the better things lie and change the poorest for the best. They go home when it was worth the walk, when somebody is gone for good, or when their time is up.
+**The others.** Empty places in crews are filled by couriers of the computer who want the same things you do. They loot, listen, ring for peace, and run when a fight is lost: a careful crew at the first sign of it, a bold one much later. Where they ran to they turn round and meet whoever still follows with fire, and after that they lie low for a minute or two. They run out of the Diapason's light and step out of the Kettle's way, the practised ones better than the clumsy ones. All three of them search, the one with the full pack leads the others on and keeps watch, and with three full packs they go where the better things lie and change the poorest for the best. They go home when it was worth the walk, when somebody is gone for good, or when their time is up.
 
 **Searching takes time.** One to three seconds until it is open, then one thing after the other: the rarer it is, the longer the hand needs. It takes standing still and both hands, people hear it, and a hit ends it.
 
@@ -102,6 +102,8 @@ Each has one job, one sound and one shape: see `ART_DIRECTION.md` for the thirte
 | Stoker | Fire, slow, armoured | Bellows, furnace draught |
 | Carillon | Walking bell, holds an area | A toll you feel from far away. Weak at the mouth and the lamp |
 | Queen Carillon | The boss, in the warehouse | The whole building rings |
+| Kettle | A laundry copper in a cage of cart hoops. Rolls a round along a corridor or an aisle, from minute five on. Sees somebody: drums for a second, comes in a straight line, beats the floor. The blow reaches five metres, 38 points at the most | Hoops on stone. The drum gets faster and faster, then it comes. Step aside and it hits the wall and lies open. **Jump** when the arm falls. Weak where the fire is, and the skin tears |
+| Diapason | The longest pipe of the chapel organ on three legs, one in the hospital, one in the warehouse, from the start. A lamp in front, bellows below. One note, 58 points, as far as it sees | Its lamp moves along the walls. It finds you: it draws breath for 1.7 seconds and the light gets thin, then the line is white for half a second and **does not move any more**. That is the moment to stop, turn or roll. Shoot out the glass and it is blind, tear the bellows and it needs twice as long. A chain takes its breath away. It never looks at a place where a crew comes in |
 | Vielle | One fast hunter, asleep in the nursery until the bells ring or somebody is loud there | A nursery tune. Worse: when it stops |
 
 They do not know at once what they see. A guard notices, turns, comes closer, and only then is sure. One can step back.
@@ -109,6 +111,6 @@ They do not know at once what they see. A guard notices, turns, comes closer, an
 ## Planned next
 
 - **Open microphone:** whoever is near hears you, muffled by walls; the crew has a radio.
-- A machine that rolls, a machine that shoots from far, mail that drops in the middle of the raid, three small requests a day.
+- Mail that drops in the middle of the raid, three small requests a day.
 
 Needs decisions from the owner: online play for strangers (servers, accounts, a store account), and what a Post costs to run. See `Docs/SERVICES.md`. Money only ever buys looks, never strength.

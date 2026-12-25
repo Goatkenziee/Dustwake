@@ -40,7 +40,7 @@ def main():
     for w,o in ways.items():
         x,y,z=o['at'];u,v=pt(x,y,0);q=o['quiet'];r=9 if q else 20;d.ellipse((u-r*1.18,v-r,u+r*1.18,v+r),outline=(150,235,190,255),width=3)
         n=sum(1 for t in T_ for s,a in t.of('out') if int(a[1])==w);txt=o['name'].upper()+('' if lanes else f'  {n}');f=font(B,17);l=d.textlength(txt,font=f);d.rectangle((u-l/2-5,v+r+2,u+l/2+5,v+r+23),fill=(20,22,23,215));d.text((u-l/2,v+r+2),txt,font=f,fill=(150,235,190))
-    S=[('Bay',-10150,0),('Cell 7',-7070,-2860),('Ward 3',-2060,-3190),('Chapel',-3240,4650),('Dock',4340,-4140),('Coal yard',595,3940)]
+    S=[('Bay',-10150,0),('Ramp',5820,3600),('Ward 3',-2060,-3190),('Chapel',-3240,4650),('Dock',4340,-4140),('Coal yard',595,3940)]
     for n,x,y in S:
         u,v=pt(x,y,0);d.polygon(((u,v-11),(u+10,v+7),(u-10,v+7)),fill=(240,240,232,255),outline=(16,16,16,255));f=font(M,16);d.text((u+13,v-10),n,font=f,fill=(16,16,16),stroke_width=3,stroke_fill=(235,235,228))
     out.save(sys.argv[1]);print(sys.argv[1],out.size)
