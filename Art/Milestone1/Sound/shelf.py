@@ -80,6 +80,9 @@ SHELF = [
     ('Loose/Gas', 'compressed-gas-leak-sfx', ['Compressed Gas Leak.ogg'], 'whole', 2),
     ('Loose/Swish', 'swishes-sound-pack', ['swish-[1-9].wav'], 'one', .6),
     ('Loose/Roll', 'bowling-ball-rolling', ['qubodup-bowling_roll.ogg'], 'whole', 4.1),
+    # the Kettle: single strokes out of a loop of war drums, where one stands alone for a fifth of a second, and a long stretch of it
+    ('Kettle/Stroke', 'horde-war-drums-loop', ['*.wav'], [(.005, .225), (2.475, 2.715), (3.115, 3.325), (3.435, 3.625), (4.365, 4.565), (5.105, 5.285), (5.975, 6.185), (7.715, 7.945), (11.025, 11.275), (11.595, 11.855), (12.505, 12.695), (14.305, 14.585)], 0, 40),
+    ('Kettle/Horde', 'horde-war-drums-loop', ['*.wav'], 'whole', 14.7, 40),
     # what the hands do, one gesture per file, cut by eye in the spectrogram
     ('MagOut/Real', 'gun-reload-sounds', ['assaultriflereload1_0.wav'], [(.105, .40)], 0, 260),
     ('MagOut/Real', 'gun-reload-sounds', ['gunreload1.wav'], [(.03, .34), (.64, .84)], 0, 260),

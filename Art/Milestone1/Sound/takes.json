@@ -9897,6 +9897,19 @@
      "source": "https://opengameart.org/sites/default/files/qubodup-bowling-roll.7z \u2192 qubodup-bowling-roll/qubodup-bowling_roll.ogg"
     }
    ]
+  },
+  "horde-war-drums-loop": {
+   "repo": "opengameart-sound-effect-3",
+   "license": "CC0-1.0",
+   "page": "https://opengameart.org/content/horde-war-drums-loop",
+   "files": [
+    {
+     "path": "horde-war-drums-loop/horde_war_drums_by_william_hector.wav",
+     "bytes": 3908120,
+     "sha256": "a4d95514029dd928e5637c3b9edd659b8eaf14fa78d8afb2ab7ec4da064e4417",
+     "source": "https://opengameart.org/sites/default/files/horde_war_drums_by_william_hector.wav"
+    }
+   ]
   }
  }
 }

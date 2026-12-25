@@ -249,7 +249,29 @@ constexpr FSet RopeStop{767,2};
 constexpr FSet PaterCall{769,2};
 constexpr FSet PaterRun{771,1}; // loop
 constexpr FSet PaterStop{772,2};
-constexpr int Total=774;
+constexpr FSet KettleRoll{774,1}; // loop
+constexpr FSet KettleTap{775,6};
+constexpr FSet KettleWind{781,2};
+constexpr FSet KettleRush{783,1}; // loop
+constexpr FSet KettleBlow{784,3};
+constexpr FSet KettleTip{787,2};
+constexpr FSet KettleCrash{789,2};
+constexpr FSet KettleRam{791,2};
+constexpr FSet KettleRip{793,2};
+constexpr FSet KettleClonk{795,2};
+constexpr FSet KettleCold{797,1};
+constexpr FSet PipeHum{798,1}; // loop
+constexpr FSet PipeFind{799,2};
+constexpr FSet PipeBreath{801,2};
+constexpr FSet PipeNote{803,3};
+constexpr FSet PipeNoteHall{806,2};
+constexpr FSet PipeNoteFar{808,2};
+constexpr FSet PipeSag{810,2};
+constexpr FSet PipeStep{812,4};
+constexpr FSet PipeBlind{816,1};
+constexpr FSet PipeTorn{817,1};
+constexpr FSet PipeFall{818,1};
+constexpr int Total=819;
 // The ms after its beginning in which a take hits hardest.
 constexpr unsigned char Lands[Total]={
     2,2,2,2,2,2,100,72,78,17,99,115,255,255,9,3,10,3,4,3,76,185,37,75,236,255,2,2,2,2,2,3,
@@ -276,5 +298,6 @@ constexpr unsigned char Lands[Total]={
     1,1,1,2,46,113,3,1,215,191,206,105,255,114,228,180,32,255,32,2,255,2,9,5,2,181,189,0,9,16,0,255,
     7,7,255,0,42,63,156,53,30,22,2,147,28,174,255,255,6,2,2,5,2,9,5,2,6,2,6,58,24,14,22,14,
     2,6,255,2,4,6,5,31,2,106,86,43,63,36,0,41,46,4,18,18,0,255,255,255,255,124,99,202,140,118,0,255,
-    255,255,255,0,255,255};
+    255,255,255,0,255,255,0,12,8,13,6,14,11,14,255,0,72,52,85,255,255,28,35,5,5,7,9,3,42,6,0,123,
+    119,255,255,6,16,26,255,103,24,11,255,255,2,10,11,5,4,243,255};
 }
