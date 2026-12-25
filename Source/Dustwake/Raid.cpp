@@ -1,3 +1,4 @@
+#include "Loose.h"
 #include "Raid.h"
 #include "Vielle.h"
 #include "Relay.h"
@@ -130,7 +131,7 @@ void ARelayMode::Fill(float D){
     ACourierMind::Send(GetWorld(),Crew,In);
 }
 void ARelayMode::Tick(float D){
-    Super::Tick(D);
+    Super::Tick(D);::Loose::Trample(GetWorld(),D);
     auto* S=ARaidState::Of(this);
     int32 All=0,Persons=0;uint8 In[ARaidState::Crews]={},Humans[ARaidState::Crews]={};
     for(TActorIterator<ARunner> I(GetWorld());I;++I){
@@ -166,6 +167,7 @@ void ARelayMode::Tick(float D){
         for(TActorIterator<ARunner> I(GetWorld());I;++I)if(!I->Person()&&Cast<ACourierMind>(I->GetController())){auto* C=I->GetController();I->Destroy();C->Destroy();}
         for(TActorIterator<ASentry> It(GetWorld());It;++It)It->Destroy();
         for(TActorIterator<ABoxCache> It(GetWorld());It;++It)It->Destroy();
+        ::Loose::Restore(GetWorld());
         if(S){S->Clear();S->ForceNetUpdate();}
         Came=false;
         UE_LOG(LogTemp,Display,TEXT("RAID over"));

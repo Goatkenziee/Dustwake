@@ -9,6 +9,7 @@ static const FExhibit Things[]={
     {TEXT("CINDER"),TEXT("Four rounds and a fresh magazine."),0},{TEXT("VESPERS"),TEXT("Nine balls at once, and the pump."),0},{TEXT("KNELL"),TEXT("The long rifle. One round, one bolt."),0},
     {TEXT("TIMMY II"),TEXT("The guards carry its older brother."),0},{TEXT("WREN"),TEXT("Small, fast, and never far from you."),0},{TEXT("RUSH-9"),TEXT("Copper in the chamber: it hurries."),0},{TEXT("OXIDE"),TEXT("The green one. The line hangs in the air, then six vents open."),0},
     {TEXT("RIPSAW-9"),TEXT("It was a sewing machine. The wheel runs on when you stop."),0},{TEXT("TOCSIN"),TEXT("Every round lets the tower clock fall on by two teeth."),0},{TEXT("LITANY"),TEXT("Six chambers. The drum counts them for you."),0},{TEXT("PRISM"),TEXT("A signal lamp. One word for the room, then one down the street."),0},
+    {TEXT("VIGIL"),TEXT("A lever out of a signal box. The bell says: line clear."),0},{TEXT("HARROW"),TEXT("A pile hammer. At the end it has boiled, and screams."),0},
     {TEXT("THROW"),TEXT("Three claws, and forty links behind them."),1},{TEXT("LIVE"),TEXT("The red current that runs along it."),1},{TEXT("HAUL"),TEXT("The winch on your arm pulls you there."),1},
     {TEXT("HOST"),TEXT("It hums to itself until it hears you."),2},{TEXT("STOKER"),TEXT("Bellows, and what comes out of them."),2},{TEXT("CARILLON"),TEXT("Bells that walk."),2},{TEXT("BELLMOTHER"),TEXT("You feel her before you hear her."),2},{TEXT("VIELLE"),TEXT("If the music stops, do not move."),2},
     {TEXT("STONE"),TEXT("The court."),3},{TEXT("TILE"),TEXT("Clinics, laundry, the dead house."),3},{TEXT("METAL"),TEXT("Lifts and catwalks."),3},{TEXT("GRATE"),TEXT("The walks above the jars."),3},{TEXT("GLASS"),TEXT("Everybody hears you on this one."),3},{TEXT("WATER"),TEXT("Where the pipes gave up."),3},{TEXT("SNOW"),TEXT("Where the roof did."),3},{TEXT("SAND"),TEXT("Dust and plaster."),3},
@@ -39,8 +40,9 @@ float Show(ARelayPilot* Me,int32 Which){
     if(Things[Which].Row==0){
         struct FAct{const FSet &Shot,&Air,&Hall,&Nave;float Loud,Tail,Gap;int32 Many;};
         static const FAct Guns[]={{CinderShot,CinderAir,CinderHall,CinderNave,.80f,.74f,.128f,4},{VespersShot,VespersAir,VespersHall,VespersNave,.97f,1.f,.74f,2},{KnellShot,KnellAir,KnellHall,KnellNave,1.f,1.f,1.2f,1},
-            {TimmyShot,TimmyAir,TimmyHall,TimmyNave,.76f,.66f,.064f,9},{WrenShot,WrenAir,WrenHall,WrenNave,.76f,.62f,.064f,10},{RushShot,RushAir,RushHall,RushNave,.74f,.60f,.05f,12},{OxideShot,OxideAir,OxideHall,OxideNave,.96f,.95f,.62f,2},
-            {ShrikeShot,ShrikeAir,ShrikeHall,ShrikeNave,.75f,.60f,.0612f,14},{TocsinShot,TocsinAir,TocsinHall,TocsinNave,.92f,.92f,.182f,4},{LitanyShot,LitanyAir,LitanyHall,LitanyNave,.96f,.95f,.42f,3},{PrismShot,PrismAir,PrismHall,PrismNave,1.05f,1.1f,1.09f,2}};
+            {TimmyShot,TimmyAir,TimmyHall,TimmyNave,.76f,.66f,.097f,8},{WrenShot,WrenAir,WrenHall,WrenNave,.76f,.62f,.072f,10},{RushShot,RushAir,RushHall,RushNave,.74f,.60f,.052f,15},{OxideShot,OxideAir,OxideHall,OxideNave,.96f,.95f,.62f,2},
+            {ShrikeShot,ShrikeAir,ShrikeHall,ShrikeNave,.75f,.60f,.0612f,14},{TocsinShot,TocsinAir,TocsinHall,TocsinNave,.92f,.92f,.182f,4},{LitanyShot,LitanyAir,LitanyHall,LitanyNave,.96f,.95f,.42f,3},{PrismShot,PrismAir,PrismHall,PrismNave,1.05f,1.1f,1.09f,2},
+            {VigilShot,VigilAir,VigilHall,VigilNave,.96f,1.f,.66f,3},{HarrowShot,HarrowAir,HarrowHall,HarrowNave,.86f,.82f,.112f,14}};
         const auto& G=Guns[Which];
         for(int32 i=0;i<G.Many;i++){
             FTone T(G.Loud*Vary(.03f),900,Vary(.012f),.05f+i*G.Gap,FTone::Guns);T.Wet=.1f;H->Any(G.Shot,nullptr,T);
@@ -51,8 +53,10 @@ float Show(ARelayPilot* Me,int32 Which){
             else if(Which==Arsenal::Lamp)Hand(PrismVent,.16f+i*G.Gap,.60f);
             else Out(CaseStone,Drop,.45f+i*G.Gap+FMath::FRandRange(0.f,.12f),.5f,480,Which==2||Which==8?.8f:1.f);
             if(Which==8)Hand(TocsinTrain,.07f+i*G.Gap,.55f);
+            if(Which==Arsenal::Box){Hand(VigilLever,.05f+Arsenal::Lever.Down+i*G.Gap,.56f);Hand(VigilGreen,.07f+Arsenal::Lever.Upped+i*G.Gap,.50f);}
         }
         float Last=.05f+(G.Many-1)*G.Gap;
+        if(Which==Arsenal::Hammer){Loop(HarrowRun.First,nullptr,.10f,Last+1.6f,.42f,1.05f,.5f);Hand(HarrowVent,Last+.12f,.80f);Last+=1.3f;}
         // Twice the wide cone. Then the shutter closes, and what comes out is a line.
         if(Which==Arsenal::Lamp){
             for(int32 k=0;k<6;k++)Loop(PrismHum.First,nullptr,Last+1.09f+k*.063f,k<5?.063f:.17f,.62f*(.12f+.88f*FMath::Square((k+1)/6.f)),.52f+.08f*(k+1),.012f);
@@ -60,7 +64,7 @@ float Show(ARelayPilot* Me,int32 Which){
         }
         FTone Tail(G.Tail*.58f,900,1,Last+.006f,FTone::Guns);Tail.Wet=.1f;H->Any(Open?G.Air:Great?G.Nave:G.Hall,nullptr,Tail);
         if(Which==2){Hand(RifleUp,Last+.26f,.32f);Hand(RifleBack,Last+.36f,.40f);Hand(RifleHome,Last+.54f,.43f);Hand(RifleDown,Last+.72f,.32f);}
-        const float R=Last+1.6f;Hand(MagOut,R,.95f);Hand(Rattle,R+.05f,.35f);Hand(Which==Arsenal::Lamp?PrismCell:MagIn,R+.62f,1.f);Hand(MagTap,R+.80f,.9f);Hand(BoltBack,R+1.12f,.9f);Hand(BoltHome,R+1.21f,1.f);
+        const float R=Last+1.6f;Hand(MagOut,R,.95f);Hand(Rattle,R+.05f,.35f);Hand(Which==Arsenal::Lamp?PrismCell:MagIn,R+.62f,1.f);Hand(MagTap,R+.80f,.9f);if(Which==Arsenal::Box){Hand(VigilLever,R+1.12f,.9f);Hand(VigilGreen,R+1.50f,.6f);}else{Hand(BoltBack,R+1.12f,.9f);Hand(BoltHome,R+1.21f,1.f);}
         if(Which==6)Hand(OxideCharge,R+1.24f,.42f,1.25f);
         if(Which==7)Hand(ShrikeRun,Last+.10f,.55f);if(Which==9)Hand(LitanyDrum,R+1.26f,.6f);
         return R+2.f;
@@ -101,7 +105,7 @@ float Show(ARelayPilot* Me,int32 Which){
         case 21:{const FVector P=At(120,-20,-30);Out(RadioOpen,P,.05f,1.2f,700);Loop(RadioBed.First,&P,.3f,3.8f,1.1f,1,.2f,700);Out(RadioClose,P,4.2f,1.2f,700);return 5.f;}
         case 22:{Out(Creak,At(800,-700,200),.2f,.95f,1150);Out(Drip,At(360,280,-140),1.4f,1.7f,560);Out(Wheelchair,At(900,300,-120),2.3f,1.2f,1100);Out(Drip,At(360,280,-140),3.5f,1.6f,560,1.05f);Out(Whisper,At(-70,40),4.9f,1.f,420);Out(Creak,At(-500,400,200),6.6f,.8f,1150,.9f);return 8.5f;}
         default:{                                             // eight steps, the last ones at a run
-            static const FSet* Soles[]={&StepStone,&StepTile,&StepMetal,&StepGrate,&StepGlass,&StepWater,&StepSnow,&StepSand};const FSet& S=*Soles[FMath::Clamp(Which-18,0,7)];
+            static const FSet* Soles[]={&StepStone,&StepTile,&StepMetal,&StepGrate,&StepGlass,&StepWater,&StepSnow,&StepSand};const FSet& S=*Soles[FMath::Clamp(Which-Arsenal::Count-8,0,7)];
             float T=.05f;for(int i=0;i<9;i++){const FVector P=At(12,i%2?14:-14,-155);const bool Run=i>4;FTone N(Run?1.6f:1.1f,500,Vary(.035f),T);N.Wet=.8f;H->Any(S,&P,N);if(i%3==2)Hand(Gear,T+.02f,.35f,Vary(.05f));T+=Run?.31f:.5f;}
             return T+.6f;}
     }

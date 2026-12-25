@@ -125,7 +125,7 @@ void URoomLight::Census()
 {
 	Lit.RemoveAll([](const FLit& L){return !L.Who.IsValid();});
 	for(TActorIterator<AActor> I(GetWorld());I;++I){
-		const USceneComponent* Root=I->GetRootComponent();if(!Root||Root->Mobility!=EComponentMobility::Movable)continue;
+		const USceneComponent* Root=I->GetRootComponent();if(!Root||Root->Mobility!=EComponentMobility::Movable||I->ActorHasTag(TEXT("Loose")))continue;   // a chair keeps the numbers of its room
 		TArray<UMeshComponent*> Mesh;I->GetComponents(Mesh);if(!Mesh.Num())continue;
 		FLit* L=Lit.FindByPredicate([&](const FLit& X){return X.Who.Get()==*I;});if(!L){L=&Lit.AddDefaulted_GetRef();L->Who=*I;}
 		for(UMeshComponent* M:Mesh)if(M!=L->Blob.Get()&&!L->Parts.ContainsByPredicate([&](const TWeakObjectPtr<UPrimitiveComponent>& P){return P.Get()==M;})){L->Parts.Add(M);L->Fresh=true;}

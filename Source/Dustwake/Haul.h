@@ -91,14 +91,15 @@ inline constexpr FThing Things[]={
 inline constexpr int32 Count=UE_ARRAY_COUNT(Things),Reel=8,Archive=41,Tooth=46,Roll=47,Face=48;
 static_assert(Count==61,"saved games count by this order, and the shelf has 63 bits");
 inline constexpr uint8 RoundsFound=250;                            // not a thing: it goes straight into the pouches. 240 to 246 is medicine, Physic.h
-inline constexpr int32 Guns=200;                                   // 200 to 210: a whole gun. What was screwed onto it lies beside it
+inline constexpr int32 Guns=200;                                   // 200 to 212: a whole gun. What was screwed onto it lies beside it
 inline bool IsGun(int32 Id){return Id>=Guns&&Id<Guns+Arsenal::Count;}
 inline bool Real(int32 Id){return (Id>=0&&Id<Count)||IsGun(Id);}
 inline const FThing& Thing(int32 Id){
     static const FThing Whole[Arsenal::Count]={
         {TEXT("CINDER"),TEXT("Three at a time. It never learned to count further."),180,3,0},{TEXT("VESPERS"),TEXT("Five shells in the loops. It prays loudly."),156,3,0},{TEXT("KNELL"),TEXT("One round. One name."),252,3,0},
         {TEXT("TIMMY II"),TEXT("Everybody gets one. Nobody gives it back."),40,1,0},{TEXT("WREN"),TEXT("A small bird. It sings all night."),44,1,0},{TEXT("RUSH-9"),TEXT("It hums before it bites."),216,3,0},{TEXT("OXIDE"),TEXT("The green does not wash off."),312,3,0},
-        {TEXT("RIPSAW-9"),TEXT("It hems, it stitches, it goes through a coat."),204,3,0},{TEXT("TOCSIN"),TEXT("When it strikes, everybody knows the hour."),240,3,0},{TEXT("LITANY"),TEXT("The same thing, six times."),228,3,0},{TEXT("PRISM"),TEXT("It used to talk to ships. Nobody answered."),384,4,0}};
+        {TEXT("RIPSAW-9"),TEXT("It hems, it stitches, it goes through a coat."),204,3,0},{TEXT("TOCSIN"),TEXT("When it strikes, everybody knows the hour."),240,3,0},{TEXT("LITANY"),TEXT("The same thing, six times."),228,3,0},{TEXT("PRISM"),TEXT("It used to talk to ships. Nobody answered."),384,4,0},
+        {TEXT("VIGIL"),TEXT("The last train is still out there."),288,3,0},{TEXT("HARROW"),TEXT("It breaks ground. It does not ask whose."),336,3,0}};
     return IsGun(Id)?Whole[Id-Guns]:Things[FMath::Clamp(Id,0,Count-1)];
 }
 inline int32 Worth(int32 Id){return Real(Id)?Thing(Id).Worth:0;}

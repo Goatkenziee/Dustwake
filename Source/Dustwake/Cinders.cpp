@@ -159,6 +159,65 @@ void ADistrict::Emit(FVector A,FVector B,int Effect,int Surface)
         else if(FMath::RandBool())LightAt(B-Way*20,DW::C(0xFFAE3A),26000.f,320.f,.08f);
         return;
     }
+    if(Effect==17){
+        // Copper that burns. Surface as Arsenal::Burns: a small flame, one that lights a room, one that leaves a line in the air. A star at the muzzle, a tongue
+        // ahead of it, drops of burning metal that fall and bounce no more, and green light on everything around.
+        const FVector Way=Ray.GetSafeNormal();const float L=Surface>=3?1.f:Surface==2?.70f:.40f;
+        Add(A+Way*6,Way*50,.030f+.030f*L,FMath::FRandRange(46.f,62.f)*L,9);
+        Add(A+Way*(8+15*L),Way*520*L,.036f+.032f*L,FMath::FRandRange(24.f,34.f)*L,9);
+        for(int k=0,N=int(3+15*L);k<N;k++)Add(A+Way*4,(FMath::VRand()*FMath::FRandRange(.12f,.62f)+Way*FMath::FRandRange(.5f,1.5f)+FVector(0,0,.10))*FMath::FRandRange(260.f,1150.f)*(.55f+.45f*L),FMath::FRandRange(.09f,.18f+.34f*L),FMath::FRandRange(.30f,.62f+.6f*L),k%4?5:4);
+        if(Surface>1){Add(A+Way*14,Way*120+FVector(0,0,44),.30f+.22f*L,8+13*L,8);for(int k=0;k<2;k++)Add(A+Way*10,FMath::VRand()*60+Way*70+FVector(0,0,52),.5f+.3f*L,6+8*L,8);}
+        LightAt(A+Way*(30+30*L),DW::C(0x3CFF88),(Surface>=3?150000.f:Surface==2?88000.f:30000.f),(Surface>=3?1150.f:Surface==2?860.f:460.f),.045f+.055f*L);
+        return;
+    }
+    if(Effect==18){
+        // A thing strikes something, or ends. 0 dust, 1 wood, 2 glass, 3 iron on something hard; 4 boards burst, 5 glass bursts; 6 a gas bottle goes up, 7 a cloud of powder.
+        const FVector Way=Ray.GetSafeNormal();const double Size=Ray.Size();
+        if(Surface==8){
+            // The winch fires: cold air out of the bottle, a few red sparks, and the light of them on the arm.
+            for(int k=0;k<8;k++)Add(A+Way*FMath::FRandRange(1.f,8.f),(Way+FMath::VRand()*.34)*FMath::FRandRange(70.f,430.f),FMath::FRandRange(.13f,.34f),FMath::FRandRange(3.f,8.f),18);
+            for(int k=0;k<9;k++)Add(A,(Way+FMath::VRand()*.42)*FMath::FRandRange(240.f,900.f),FMath::FRandRange(.08f,.24f),FMath::FRandRange(.25f,.6f),k%4?2:4);
+            LightAt(A+Way*12,DW::C(0xFF4A22),52000.f,300.f,.06f);
+            return;
+        }
+        if(Surface==10){
+            // The boiler lets go: white and loud, and the fire behind it makes it green.
+            for(int k=0;k<4&&Cinders.Num()<440;k++)Add(A+FMath::VRand()*2,(Way+FMath::VRand()*.22)*FMath::FRandRange(260.f,900.f),FMath::FRandRange(.35f,.95f),FMath::FRandRange(6.f,13.f),18);
+            if(Cinders.Num()<430&&FMath::FRandRange(0.f,1.f)<.3f)Add(A+Way*12,(Way+FMath::VRand()*.5)*FMath::FRandRange(60.f,170.f),FMath::FRandRange(.14f,.34f),FMath::FRandRange(.10f,.22f),5);      // small and slow: it is an arm's length from the eye
+            LightAt(A+Way*20,DW::C(0x6CFFAE),24000.f,340.f,.07f);
+            return;
+        }
+        if(Surface==9){
+            // A hot muzzle smokes on for a while: one thin thread, wisp behind wisp.
+            if(Cinders.Num()<430)Add(A+FMath::VRand()*.5,Ray+FMath::VRand()*3.5,FMath::FRandRange(.55f,1.05f),FMath::FRandRange(.7f,1.35f),18);
+            return;
+        }
+        if(Surface==6||Surface==7){
+            const bool Fire=Surface==6;
+            if(Fire){
+                Add(A,FVector(0,0,20),.07f,420.f,10);Add(A,FVector(0,0,60),.16f,300.f,7);
+                for(int k=0;k<9;k++)Add(A+FMath::VRand()*20,(FMath::VRand()+FVector(0,0,.25))*FMath::FRandRange(240.f,760.f),FMath::FRandRange(.18f,.44f),FMath::FRandRange(80.f,170.f),k%3?6:7);
+                for(int k=0;k<26;k++)Add(A,(FMath::VRand()+FVector(0,0,.3))*FMath::FRandRange(500.f,1900.f),FMath::FRandRange(.25f,1.1f),FMath::FRandRange(.8f,2.4f),k%3?2:4);
+                for(int k=0;k<8;k++)Add(A,(FMath::VRand()+FVector(0,0,.5))*FMath::FRandRange(260.f,900.f),FMath::FRandRange(.7f,1.5f),FMath::FRandRange(2.f,5.f),3);
+                LightAt(A+FVector(0,0,40),DW::C(0xFF9A3C),900000.f,2300.f,.34f);
+            }else LightAt(A,DW::C(0xE8F0FF),60000.f,600.f,.08f);
+            // The ring over the floor, and what hangs in the air afterwards. The powder is white and stays longer.
+            for(int k=0;k<(Fire?14:22)&&Cinders.Num()<460;k++){const float T0=2*PI*k/(Fire?14:22);const FVector Out(FMath::Cos(T0),FMath::Sin(T0),FMath::FRandRange(0.f,.5f));Add(A+Out*20,Out*FMath::FRandRange(Fire?420.f:160.f,Fire?900.f:420.f),FMath::FRandRange(Fire?.6f:.9f,Fire?1.3f:2.f),FMath::FRandRange(Fire?70.f:60.f,Fire?130.f:120.f),Fire?8:18);}
+            return;
+        }
+        if(Surface==4||Surface==5){
+            const bool Glass=Surface==5;for(int k=0;k<(Glass?26:22);k++)Add(A+FMath::VRand()*FMath::Min(Size*.6,34.),(FMath::VRand()+FVector(0,0,.45))*FMath::FRandRange(120.f,620.f),FMath::FRandRange(.45f,1.2f),FMath::FRandRange(Glass?.6f:1.2f,Glass?2.2f:5.4f),Glass?16:k%3?3:0);
+            for(int k=0;k<4;k++)Add(A+FMath::VRand()*16,FMath::VRand()*70+FVector(0,0,50),FMath::FRandRange(.4f,.8f),FMath::FRandRange(24.f,44.f),8);
+            if(Glass)LightAt(A,DW::C(0x9FD8FF),26000.f,260.f,.05f);
+            return;
+        }
+        // Size of the ray: how hard it was.
+        const int N=FMath::Clamp(int(Size*.32),2,13);
+        for(int k=0;k<N;k++)Add(A+Way*2,(FMath::VRand()*.9+Way*.8+FVector(0,0,.25))*FMath::FRandRange(90.f,Surface==3?760.f:380.f),FMath::FRandRange(.16f,Surface==3?.5f:.9f),FMath::FRandRange(.5f,Surface==1?2.6f:Surface==3?1.1f:1.5f),Surface==1?(k%3?3:0):Surface==2?16:Surface==3?(k%2?4:2):0);
+        for(int k=0;k<(Surface==0?4:2);k++)Add(A+Way*4,Way*FMath::FRandRange(20.f,90.f)+FMath::VRand()*40+FVector(0,0,22),FMath::FRandRange(.35f,.7f),FMath::FRandRange(16.f,30.f)+float(Size)*.4f,8);
+        if(Surface==3)LightAt(A+Way*8,DW::C(0xFFB060),float(Size)*1100,260.f,.05f);
+        return;
+    }
     if(Effect==13){
         // Behind the heel of somebody who slides: dust, chips, on iron a few sparks, snow in snow. The surface is Ear::EFloor.
         const bool Iron=Surface==3||Surface==4,Snow=Surface==5;const FVector Back=Ray*.35;
@@ -372,10 +431,21 @@ void ADistrict::Tick(float Delta)
             if(Left<=0){
                 // The long line does not fade, it breaks: along its whole length splinters of light stand in the air for a blink, and fall like glass.
                 if(S.Stay>.2f)for(double d=FMath::FRandRange(50.,90.);d<S.Long&&Cinders.Num()<400;d+=FMath::Clamp(d*.05,26.,240.)*FMath::FRandRange(.7,1.3))
-                    Cinders.Add({S.From+S.Way*d+FMath::VRand()*2.5,FMath::VRand()*FMath::FRandRange(15.f,85.f)+S.Way*55,0,FMath::FRandRange(.42f,1.05f),FMath::FRandRange(.55f,1.5f)*float(1+d*.0006),19});
+                    Cinders.Add({S.From+S.Way*d+FMath::VRand()*2.5,FMath::VRand()*FMath::FRandRange(15.f,85.f)+S.Way*55,0,FMath::FRandRange(.42f,1.05f),FMath::FRandRange(.55f,1.5f)*float(1+d*.0006)*(S.Kind==5?.62f:1.f),uint8(S.Kind==5?5:19)});
                 Streaks.RemoveAtSwap(n,1,EAllowShrinking::No);continue;
             }
             S.Age+=Delta;
+            if(S.Kind==5){
+                // Burning copper is no ray: a crooked thread that frays and wanders apart while it dies.
+                FVector Across,Over;S.Way.FindBestAxisVectors(Across,Over);const int N=FMath::Clamp(int(S.Long/170),3,22);FVector Was=S.From;
+                for(int j=1;j<=N;j++){
+                    const double T=double(j)/N,Loose=j==N?0.:(1.1+11*(1-Left))*FMath::Min(1.,3.5*T);
+                    const FVector Now=S.From+S.Way*(S.Long*T)+Across*(Loose*FMath::Sin(j*12.9898+S.From.X))+Over*(Loose*FMath::Sin(j*7.233+S.From.Y)+7*(1-Left)*(1-Left)*T);
+                    const FVector Piece=Now-Was,Mid=(Now+Was)*.5;const double Away=FVector::Dist(Eye,Mid),Wide=FMath::Clamp(Away*.0016,.42,3.6)*FMath::Pow(Left,1.3)*FMath::Min(1.,Away/60);
+                    Draw(5,Mid,Piece.Rotation(),FVector(Piece.Size()*1.02,Wide,Wide));if(Left>.45)Draw(4,Mid,Piece.Rotation(),FVector(Piece.Size()*.9,Wide*.34,Wide*.34));Was=Now;
+                }
+                continue;
+            }
             const FVector P=S.From+S.Way*(S.Long*.5);const double Off=FMath::Max(60.,((Eye-S.From)-S.Way*((Eye-S.From)|S.Way)).Size()),Wide=FMath::Clamp(S.Long*.0011,.9,4.5)*FMath::Pow(Left,1.6)*FMath::Min(1.,Off/14);
             Draw(19,P,S.Way.Rotation(),FVector(S.Long,Wide,Wide));Draw(4,P,S.Way.Rotation(),FVector(S.Long,Wide*.42,Wide*.42));continue;
         }
@@ -392,7 +462,9 @@ void ADistrict::Tick(float Delta)
         double Fade=1.-T/C.Duration;
         FVector P=C.Origin+C.Speed*T,V=C.Speed;
         if(C.Kind==18){                                        // mist: it loses its speed at once and sinks
-            P=C.Origin+C.Speed*((1.-FMath::Exp(-5.*T))*.2);P.Z-=T*T*60;Card(18,P,C.Size*float(FMath::Sqrt(Fade)*(.7+2.4*(1.-Fade))),T*1.6f+C.Speed.Y*.05f);
+            // Only the thread from a hot muzzle goes up, and curls.
+            const bool Wisp=C.Size<1.4f;
+            P=C.Origin+C.Speed*((1.-FMath::Exp(-5.*T))*.2);if(Wisp){P.Z+=T*34;P.Y+=1.3*T*FMath::Sin(T*7+C.Origin.X);P.X+=1.1*T*FMath::Cos(T*5+C.Origin.Y);}else P.Z-=T*T*60;Card(18,P,C.Size*float(FMath::Sqrt(Fade)*(.7+2.4*(1.-Fade))),T*1.6f+C.Speed.Y*.05f);
         }else if(C.Kind>=6&&C.Kind<12){
             float S=C.Size*FMath::Pow(float(Fade),.47f);
             if(C.Kind==10&&C.Speed.SizeSquared()>10000){

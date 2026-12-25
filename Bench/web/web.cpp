@@ -10,6 +10,7 @@
 #include "../walkfile.inl"
 #include "../tests/stage.h"
 #include "Haul.h"
+#include "Loose.h"
 #include "Hearing.h"
 #include <unordered_map>
 #include <unordered_set>
@@ -26,7 +27,7 @@ namespace {TArray<uint8> Wanted;float Loudness[2]={1,1};int Want=0;}   // the me
 #endif
 namespace {
 Stage::Raid* Game=nullptr;ARelayPilot* Me=nullptr;
-std::vector<float> Draws,Bones,Lamps,Looks,Hud,Eye(40),Sound,Mix;std::vector<int32> Names;std::string Words,Table;
+std::vector<float> Draws,Bones,Lamps,Looks,Hud,Eye(40),Sound,Mix,Holes;std::vector<int32> Names;std::string Words,Table;
 std::map<std::string,int> Known;std::unordered_set<const UPrimitiveComponent*> Level;std::unordered_set<const UPointLightComponent*> Fixed;
 int Id(const std::string& s){auto it=Known.find(s);if(it!=Known.end())return it->second;const int n=int(Known.size());Known[s]=n;Table+=s;Table+='\n';return n;}
 // An asset keeps its name, so it is asked for it once.
@@ -62,7 +63,7 @@ WEB int dw_start(int Hospital,const char* Options,const char* Line){
         Bench::Audible=true;                                    // without this the game thinks there is nobody to listen and mixes nothing
         Bench::Watched=true;                                    // and this says that what was not drawn lately need not be posed, as in the engine
         Game=new Stage::Raid(NM_ListenServer,Hospital!=0,o.c_str(),l.c_str());
-        for(auto* A:Game->W->All_){TArray<UPrimitiveComponent*> P;A->GetComponents(P);if(Hospital)for(auto* c:P)if(!c->IsA<UStaticMeshComponent>()&&!c->IsA<USkinnedMeshComponent>())Level.insert(c);TArray<UPointLightComponent*> G;A->GetComponents(G);for(auto* g:G)Fixed.insert(g);}
+        for(auto* A:Game->W->All_){TArray<UPrimitiveComponent*> P;A->GetComponents(P);if(Hospital)for(auto* c:P)if(c->ComponentHasTag(TEXT("House"))||(!c->IsA<UStaticMeshComponent>()&&!c->IsA<USkinnedMeshComponent>()))Level.insert(c);TArray<UPointLightComponent*> G;A->GetComponents(G);for(auto* g:G)Fixed.insert(g);}
         Me=Game->Join(true);return 1;
     }catch(const std::exception& e){std::printf("start: %s\n",e.what());return 0;}
 }
@@ -93,7 +94,8 @@ WEB int dw_walk_load(){return WalkFile::Load(UWalkMap::Of(Game->Mode),"Saved/wal
 WEB int dw_room(const char* Name){int n=0;for(const auto& r:Site::Rooms){if(Bench::Narrow(r.Name)==Name)return n;n++;}return -1;}
 WEB uint8* dw_sees(int n){Wide=n;Sees.assign(size_t(n)*size_t(n),0);return Sees.data();}
 WEB int dw_draw(){
-    Draws.clear();Bones.clear();Looks.clear();Lamps.clear();if(!Game)return 0;
+    Draws.clear();Bones.clear();Looks.clear();Lamps.clear();Holes.clear();if(!Game)return 0;
+    for(TActorIterator<ALoose> I(Game->W);I;++I)for(double v:{I->HomeAt.X,I->HomeAt.Y,I->HomeAt.Z})Holes.push_back(float(v));   // where furniture is missing, because the chain took it
     if(Me)Me->Picture();Bench::Lines_=4000;                      // this is the picture whoever plays sees when they pull the trigger
     const FVector From=Me&&Me->PlayerCameraManager?Me->PlayerCameraManager->View_.Location:FVector(0,0,0);Look(From);const double Now=Game->W->Time_;
     for(size_t a=0;a<Game->W->All_.size();a++){auto* A=Game->W->All_[a];if(A->Dead_||A->IsHidden())continue;const bool Mine=Me&&A==static_cast<AActor*>(Me->GetPawn());const auto* Man=Cast<ARunner>(A);const bool Off=!Mine&&!(Man&&Man->ChainKind)&&(Man||Cast<ASentry>(A)||Cast<ABoxCache>(A))&&Dark(A->GetActorLocation());
@@ -120,8 +122,8 @@ WEB int dw_hud(){
     for(auto& i:C->Ink_){auto p=[&](double v){Hud.push_back(float(v));};p(i.K);for(auto* v:{&i.A,&i.B,&i.C}){p(v->X);p(v->Y);}for(auto* c:{&i.Tint,&i.Tint2,&i.Tint3}){p(c->R);p(c->G);p(c->B);p(c->A);}p(i.Size);p((i.Mid?1:0)+(i.MidY?2:0)+(i.Shadow?4:0)+(i.Add?8:0)+16*(i.Own?Cut(i.Face)+1:0));p(i.Turn);const std::string t=Bench::Narrow(i.Text);p(double(Words.size()));p(double(t.size()));Words+=t;}
     return int(Hud.size()/24);
 }
-WEB const float* dw_floats(int k){switch(k){case 0:return Draws.data();case 1:return Bones.data();case 2:return Looks.data();case 3:return Lamps.data();case 4:return Eye.data();case 5:return Hud.data();case 7:return Loudness;default:return Mix.data();}}
-WEB int dw_count(int k){switch(k){case 0:return int(Draws.size());case 1:return int(Bones.size());case 2:return int(Looks.size());case 3:return int(Lamps.size());case 4:return int(Eye.size());case 5:return int(Hud.size());default:return int(Mix.size());}}
+WEB const float* dw_floats(int k){switch(k){case 0:return Draws.data();case 1:return Bones.data();case 2:return Looks.data();case 3:return Lamps.data();case 4:return Eye.data();case 5:return Hud.data();case 7:return Loudness;case 8:return Holes.data();default:return Mix.data();}}
+WEB int dw_count(int k){switch(k){case 0:return int(Draws.size());case 1:return int(Bones.size());case 2:return int(Looks.size());case 3:return int(Lamps.size());case 4:return int(Eye.size());case 5:return int(Hud.size());case 8:return int(Holes.size());default:return int(Mix.size());}}
 WEB const char* dw_words(int k){return k?Table.c_str():Words.c_str();}
 WEB int dw_words_size(int k){return int(k?Table.size():Words.size());}
 // What the game wants to be heard since the last question: plain messages for the mixer in the other thread (thread/mixer.cpp), and the two loudness controls.

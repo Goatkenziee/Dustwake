@@ -25,13 +25,22 @@ bool Relay(ARunner* Who,int32 Event,const FVector& At);     // 0 the plate break
 bool Tend(ARunner* Who,int32 Gesture);                      // the satchel, Physic::EGesture
 void Keep(ARunner* Who,int32 What,uint32& Id,bool On,float Pitch=1);   // what goes on for as long as it goes on: 0 the can, 1 the cell in the plate, 2 the coil of a spike
 void Shutter(ARunner* Who,uint32& Id,bool On,float How);      // the glass of the PRISM fills
+void Runs(ARunner* Who,uint32& Id,bool On,float Fast,bool Heavy=false);        // the bobbins of RUSH-9 while the finger stays on it
+void Steam(ARunner* Who);                                  // the HARROW has boiled: five flaps, and then it screams
 void Hiss(AActor* Who,const FVector& At,uint32& Id,bool On);// a red flare
 // ---- the letters: a sheet that is unfolded, and the machine she writes on
 bool Unfold(const UObject* Any,float Gain=1);
 void Types(const UObject* Any,const FString& Text,int32 Was,int32 Now,float Gain=1);    // a text that appears letter by letter: so many stood there a frame ago, so many stand there now
 bool Sings(ARunner* Who,bool On,const FVector& At);          // the organ in the chapel: everybody on the hill hears it
-enum EChain:uint8{Throw,Bite,Shock,Clang,Loose,Slack,Home,Charged};
+enum EChain:uint8{Throw,Bite,Shock,Clang,Loose,Slack,Home,Charged,Skip};
 bool Chain(ARunner* Who,EChain What,const FVector& At);     // the live chain. Its loops, the links, the current and the winch, are in Tick
+// ---- loose things. Of: Loose::EStuff
+bool Crash(AActor* Who,int32 Of,const FVector& At,float Hard,float Kilos);     // it strikes something at so many cm/s
+bool Breaks(AActor* Who,int32 Of,const FVector& At);
+bool Blast(AActor* Who,const FVector& At,bool Big);
+bool Torn(AActor* Who,const FVector& At,float Kilos);
+bool Heaves(ARunner* Who,float Kilos);                       // it leaves the chain
+void Moves(AActor* Who,int32 Of,const FVector& At,uint32& Id,float Fast,bool Gas);      // a drum on its side, a bottle with a hole in it
 bool Flare(AActor* Who,const FVector& At,bool Sky,bool Distress,bool Boss);
 bool Note(ARunner* Who,int32 Cue,float Later=0);                          // what the server tells one courier: the cues of ARunner::Message
 bool Found(const UObject* Any,int32 Rank,int32 How);        // How: 0 seen, 1 taken, 2 no room, 3 put back. Rank below zero: cartridges, a dressing

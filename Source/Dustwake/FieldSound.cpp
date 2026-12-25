@@ -1,4 +1,5 @@
 #include "Yard.h"
+#include "Weight.h"
 #include "ChoirMix.h"
 #include "Earshot.h"
 #include "WrenTrack.h"
@@ -74,6 +75,7 @@ bool FieldCue(AActor* Source,FVector At,int Slot,float Range,float Gain){
 }
 void Step(ARunner* R,int32 Beat,bool Quiet){
     if(!R||R->IsRolling()||R->Skid>0||R->GetNetMode()==NM_DedicatedServer)return;
+    if(R->Swings&&R->Mine())R->Swings->Step(Beat%2==0,R->RunBlend,R->bIsCrouched);
     if(::Ear::Step(R,Beat,Quiet)){R->FootCycle++;return;}
     const FVector Mid=R->GetActorLocation();
     const FName Joint=Beat%2?FName(TEXT("foot_r")):FName(TEXT("foot_l"));

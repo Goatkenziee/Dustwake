@@ -174,6 +174,6 @@ TEST(prism_computers_know_how){
 // Whoever played before it was built finds one on the rack, and takes it along. It cannot be improved, and nothing can be screwed onto it.
 TEST(prism_old_lockers_get_one){
     Raid R(NM_Standalone,true,TEXT("?Bots=0?Guns=0"));auto* P=R.Join(true);R.Run(.6);auto* L=P->Profile.Get();L->Rack.SetNum(10);L->Smithed.SetNum(10);L->GunOne=6;L->GunTwo=1;L->Unpack();
-    EXPECT(L->Rack.Num()==Arsenal::Count);EXPECT(L->Has(10));EXPECT(L->GunOne==6);EXPECT(L->GunTwo==10);L->Scrip=9000;EXPECT(!L->Raise(10));for(int i=0;i<12;i++)EXPECT(!L->Fit(10,i));EXPECT(L->Level(10)==0);
+    EXPECT(L->Rack.Num()==Arsenal::Count);EXPECT(L->Has(10));EXPECT(L->GunTwo==Arsenal::Count-1);L->GunOne=6;L->GunTwo=10;L->Settle();L->Scrip=9000;EXPECT(!L->Raise(10));for(int i=0;i<12;i++)EXPECT(!L->Fit(10,i));EXPECT(L->Level(10)==0);
     P->Pick(0);R.Run(1.);auto* M=R.Man(0);EXPECT(M->GunId()==6);R.Press(P,EKeys::Two);R.Run(.1);R.Release(P,EKeys::Two);R.Run(.6);EXPECT(M->Prism());EXPECT(M->Magazine==8);
 }

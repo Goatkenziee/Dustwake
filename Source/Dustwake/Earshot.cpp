@@ -1,5 +1,6 @@
 #include "Earshot.h"
 #include "Lineup.h"
+#include "Loose.h"
 #include "Chain.h"
 #include "Relay.h"
 #include "Arsenal.h"
@@ -40,6 +41,7 @@ UHearing* Of(const UObject* Any){
     if(!PC||!PC->Hearing||!PC->Hearing->Works()||(PC->Profile&&PC->Profile->OldSound))return nullptr;
     return PC->Hearing->Shut&&Any!=PC?nullptr:PC->Hearing.Get();
 }
+static UHearing* Ears(const UObject* Any){return Of(Any);}                  // for whoever has an Of of their own
 static float Vary(float Much){return FMath::FRandRange(1-Much,1+Much);}
 static bool Mine(const ARunner* R){return R&&R->Mine();}
 // Of the listener's own crew?
@@ -77,7 +79,8 @@ static const FReport& Gun(int32 Id){
     static const FReport All[]={
         {CinderShot,CinderAir,CinderHall,CinderNave,CinderFar,.80f,.74f},{VespersShot,VespersAir,VespersHall,VespersNave,VespersFar,.97f,1.f},{KnellShot,KnellAir,KnellHall,KnellNave,KnellFar,1.f,1.f},
         {TimmyShot,TimmyAir,TimmyHall,TimmyNave,TimmyFar,.76f,.66f},{WrenShot,WrenAir,WrenHall,WrenNave,WrenFar,.76f,.62f},{RushShot,RushAir,RushHall,RushNave,RushFar,.74f,.60f},{OxideShot,OxideAir,OxideHall,OxideNave,OxideFar,.96f,.95f},
-        {ShrikeShot,ShrikeAir,ShrikeHall,ShrikeNave,ShrikeFar,.75f,.60f},{TocsinShot,TocsinAir,TocsinHall,TocsinNave,TocsinFar,.92f,.92f},{LitanyShot,LitanyAir,LitanyHall,LitanyNave,LitanyFar,.96f,.95f},{PrismShot,PrismAir,PrismHall,PrismNave,PrismFar,1.05f,1.1f}};
+        {ShrikeShot,ShrikeAir,ShrikeHall,ShrikeNave,ShrikeFar,.75f,.60f},{TocsinShot,TocsinAir,TocsinHall,TocsinNave,TocsinFar,.92f,.92f},{LitanyShot,LitanyAir,LitanyHall,LitanyNave,LitanyFar,.96f,.95f},{PrismShot,PrismAir,PrismHall,PrismNave,PrismFar,1.05f,1.1f},
+        {VigilShot,VigilAir,VigilHall,VigilNave,VigilFar,.96f,1.f},{HarrowShot,HarrowAir,HarrowHall,HarrowNave,HarrowFar,.86f,.82f}};
     return All[FMath::Clamp(Id,0,Arsenal::Count-1)];
 }
 static const FSet& Answer(const FReport& G,const Site::FRoom* Room,bool Roof){return !Roof?G.Air:Room&&(Room->Kind==2||Room->Style==17||Room->Volume()>1.6e9)?G.Nave:G.Hall;}
@@ -100,7 +103,7 @@ static void Hit(UHearing* H,const AActor* Who,const FVector& At,const FVector& W
 bool Shot(ARunner* Who,int32 Index,const FVector& To,int32 Surface,float Closed){
     auto* H=Of(Who);if(!H||!Who)return false;
     const int32 Id=Who->GunId();const auto& G=Gun(Id);const FSet& Report=Id==Arsenal::Lamp&&Closed>=.6f?LanceShot:G.Shot;
-    const bool Own=Mine(Who),Fast=Index==3||Index==0,Again=Fast&&Who->RunIndex>0,Copper=Who->Kit==1||Who->Kit==2;
+    const bool Own=Mine(Who),Fast=Index==3||Index==0,Again=Fast&&Who->RunIndex>0,Copper=Arsenal::Burns(Id)>0&&(Id!=Arsenal::Hammer||Who->RunIndex%3==0);
     // A felt sleeve swallows the blast and lets the works be heard.
     const float Felt=Who->Gear().Noise,Open=.34f+.66f*FMath::Clamp((Felt-.45f)/.55f,0.f,1.f);
     const FVector From=Own?Who->MuzzleAt():Who->ViewOrigin()+(To-Who->ViewOrigin()).GetSafeNormal()*60;const FVector Way=(To-From).GetSafeNormal();
@@ -123,19 +126,23 @@ bool Shot(ARunner* Who,int32 Index,const FVector& To,int32 Surface,float Closed)
             H->Any(PumpBack,nullptr,FTone(.42f,900,Vary(.02f),Arsenal::Pump.Backed).Land());H->Any(PumpHome,nullptr,FTone(.45f,900,Vary(.02f),Arsenal::Pump.Homed).Land());H->Any(ShellStone,&Drop,FTone(.62f,500,Vary(.05f),Arsenal::Pump.Backed+.38f));
         }else if(Id==9){
             // Nothing is thrown out: the shells stay in the drum, and the drum moves on by one.
-            H->Any(LitanyDrum,nullptr,FTone(.62f,900,Vary(.03f),.030f));
+            H->Any(LitanyDrum,nullptr,FTone(.48f,900,Vary(.03f),.075f));
         }else if(Id==Arsenal::Lamp){
             // Nothing falls out of it either. The flaps open, and the glass ticks.
             H->Any(PrismVent,nullptr,FTone(.60f,900,Vary(.03f),.11f));
         }else{
             if(Id==7)if(auto* PC=Cast<ARelayPilot>(Who->GetController());PC&&PC->Sounds.IsValid())PC->Sounds->Wheel=true;
             if(Id==8)H->Any(TocsinTrain,nullptr,FTone(.55f,900,Vary(.03f),.040f).Land());
+            if(Id==Arsenal::Box){
+                // Lever down, lever home. Then a small bell that has said the same thing for forty years: line clear.
+                constexpr auto L=Arsenal::Lever;H->Any(VigilLever,nullptr,FTone(.56f,900,Vary(.02f),L.Down-.004f));if(Who->Magazine>0)H->Any(VigilGreen,nullptr,FTone(.50f,900,Vary(.006f),L.Upped+.02f));
+            }
             if(Id==2){
                 constexpr auto B=Arsenal::Bolt;
                 H->Any(RifleUp,nullptr,FTone(.32f,900,Vary(.02f),B.Up+.02f).Land());H->Any(RifleBack,nullptr,FTone(.40f,900,Vary(.02f),B.Backed).Land());
                 H->Any(RifleHome,nullptr,FTone(.43f,900,Vary(.02f),B.Homed).Land());H->Any(RifleDown,nullptr,FTone(.32f,900,Vary(.02f),B.Downed).Land());
             }
-            if(!Again||FMath::FRand()<.6f)H->Any(Iron?CaseMetal:CaseStone,&Drop,FTone(.55f*Vary(.2f),480,Id==2||Id==8?.8f:Id==5||Id==7?1.12f:Vary(.05f),FMath::FRandRange(.36f,.55f)+(Id==2?Arsenal::Bolt.Backed-.05f:0.f)));
+            if(!Again||FMath::FRand()<.6f)H->Any(Iron?CaseMetal:CaseStone,&Drop,FTone(.55f*Vary(.2f),480,Id==2||Id==8||Id>=Arsenal::Box?.8f:Id==5||Id==7?1.12f:Vary(.05f),FMath::FRandRange(.36f,.55f)+(Id==2?Arsenal::Bolt.Backed-.05f:Id==Arsenal::Box?Arsenal::Lever.Downed-.06f:0.f)));
         }
         // The last few rounds sound thinner, before a look at the magazine would tell.
         if(Who->Magazine<=4&&Id!=1&&Id!=9&&Id!=Arsenal::Lamp)H->Any(Foundry::Tick,nullptr,FTone(1.5f-.2f*Who->Magazine,900,.86f+.05f*Who->Magazine,.012f));
@@ -154,18 +161,19 @@ bool Shot(ARunner* Who,int32 Index,const FVector& To,int32 Surface,float Closed)
     Hit(H,Who,To,Way,Surface,Copper,Travel);
     return true;
 }
-void Lands(ARunner* Who,const FVector& At,const FVector& Way,int32 Surface){if(auto* H=Of(Who))Hit(H,Who,At,Way,Surface,Who&&Who->Kit==2,0);}
+void Lands(ARunner* Who,const FVector& At,const FVector& Way,int32 Surface){if(auto* H=Of(Who))Hit(H,Who,At,Way,Surface,Who&&(Who->GunId()==6||Who->GunId()==Arsenal::Box),0);}
 bool Load(ARunner* Who,int32 Stage){
     auto* H=Of(Who);if(!H)return false;
     const bool Own=Mine(Who);const int32 Id=Who->GunId();const FVector P=Who->GetActorLocation()+FVector(0,0,34);const FVector* At=Own?nullptr:&P;
-    const float Heavy=Id==2||Id==6||Id==8?.88f:Id==5||Id==7?1.10f:Id==1||Id==9?.92f:1.f;auto T=[&](float Gain,float Later=0){FTone N(Own?Gain:Gain*1.6f*Beside(H,Who,.5f,.9f),520,Heavy*Vary(.025f),Later);N.Who=Who;return N;};
+    const float Heavy=Id==Arsenal::Hammer?.80f:Id==2||Id==6||Id==8||Id==Arsenal::Box?.88f:Id==5||Id==7?1.10f:Id==1||Id==9?.92f:1.f;auto T=[&](float Gain,float Later=0){FTone N(Own?Gain:Gain*1.6f*Beside(H,Who,.5f,.9f),520,Heavy*Vary(.025f),Later);N.Who=Who;return N;};
     auto When=[&](float Phase){return FMath::Max(0.f,(Phase-Who->LoadPhase())*Who->LoadSpan());};
     switch(Stage){
         case 0:H->Any(MagTap,At,T(.55f));H->Any(Gear,At,T(.5f));H->Any(MagOut,At,T(.95f,When(Arsenal::Reload.Out)).Land());if(Id==9)H->Any(LitanyDrum,At,T(.6f,.05f));break;
         case 1:H->Any(Rattle,At,T(.35f));break;
         case 2:H->Any(Id==Arsenal::Lamp?PrismCell:MagIn,At,T(1.f,When(Arsenal::Reload.Home)).Land());break;
         case 3:H->Any(MagTap,At,T(1.f,When(Arsenal::Reload.Palm)).Land());H->Any(Gear,At,T(.6f));break;
-        case 4:H->Any(BoltBack,At,T(.9f,When(Arsenal::Reload.Back)).Land());H->Any(BoltHome,At,T(1.f,When(Arsenal::Reload.Shut)).Land());if(Id==6)H->Any(OxideCharge,At,FTone(.42f,520,1.25f,.10f).From(Who));if(Id==8)H->Any(TocsinTrain,At,T(.5f,When(Arsenal::Reload.Shut)+.05f));if(Id==9)H->Any(LitanyDrum,At,T(.6f,When(Arsenal::Reload.Shut)+.03f));break;
+        case 4:if(Id==Arsenal::Box){H->Any(VigilLever,At,T(.9f,When(.678f)));H->Any(VigilGreen,At,T(.6f,When(.832f)));break;}
+            H->Any(BoltBack,At,T(.9f,When(Arsenal::Reload.Back)).Land());H->Any(BoltHome,At,T(1.f,When(Arsenal::Reload.Shut)).Land());if(Id==6)H->Any(OxideCharge,At,FTone(.42f,520,1.25f,.10f).From(Who));if(Id==8)H->Any(TocsinTrain,At,T(.5f,When(Arsenal::Reload.Shut)+.05f));if(Id==9)H->Any(LitanyDrum,At,T(.6f,When(Arsenal::Reload.Shut)+.03f));break;
     }
     return true;
 }
@@ -173,7 +181,7 @@ bool Draw(ARunner* Who){
     auto* H=Of(Who);if(!H)return false;
     const int32 Id=Who->GunId();const float W=1.08f-.14f*(Arsenal::Get(Id).Weight-.8f)/.6f;auto T=[&](float Gain,float Pitch=1,float Later=0){return FTone(Gain,900,Pitch*W*Vary(.02f),Later);};
     H->Any(Raise,nullptr,T(.8f));H->Any(Gear,nullptr,T(.7f,1,.05f));H->Any(Rattle,nullptr,T(.4f,1,.12f));
-    if(Id==2)H->Any(RifleDown,nullptr,T(.6f,1,.26f));else if(Id==1)H->Any(PumpHome,nullptr,T(.45f,1,.26f));else if(Id==6)H->Any(OxideCharge,nullptr,T(.5f,1,.18f));else if(Id==9)H->Any(LitanyDrum,nullptr,T(.55f,1,.24f));else if(Id==Arsenal::Lamp)H->Any(PrismCell,nullptr,T(.45f,1.05f,.24f));else H->Any(BoltHome,nullptr,T(.5f,1,.26f));
+    if(Id==2)H->Any(RifleDown,nullptr,T(.6f,1,.26f));else if(Id==1)H->Any(PumpHome,nullptr,T(.45f,1,.26f));else if(Id==6)H->Any(OxideCharge,nullptr,T(.5f,1,.18f));else if(Id==9)H->Any(LitanyDrum,nullptr,T(.55f,1,.24f));else if(Id==Arsenal::Box)H->Any(VigilGreen,nullptr,T(.55f,1,.30f));else if(Id==Arsenal::Lamp)H->Any(PrismCell,nullptr,T(.45f,1.05f,.24f));else H->Any(BoltHome,nullptr,T(.5f,1,.26f));
     if(Id==8)H->Any(TocsinTrain,nullptr,T(.45f,1,.34f));
     return true;
 }
@@ -276,6 +284,17 @@ void Shutter(ARunner* Who,uint32& Id,bool On,float How){
     if(!Id||!H->Runs(Id)){FTone T(G,1900,Pitch);T.Loop=true;T.In=.03f;Id=H->Play(PrismHum.First,Own?nullptr:&At,T.From(Who));return;}
     if(!Own)H->Move(Id,At);H->Set(Id,G,Pitch);
 }
+void Steam(ARunner* Who){
+    auto* H=Of(Who);if(!H)return;
+    const bool Own=Mine(Who);const FVector At=Who->MuzzleAt();FTone T(Own?.80f:1.5f,3600,Vary(.02f),.004f);T.Who=Who;H->Any(HarrowVent,Own?nullptr:&At,T);
+}
+void Runs(ARunner* Who,uint32& Id,bool On,float Fast,bool Heavy){
+    auto* H=On||Id?Of(Who):nullptr;if(!H){Id=0;return;}
+    if(!On){if(Id)H->End(Id,.06f);Id=0;return;}
+    const bool Own=Mine(Who);const FVector At=Who->MuzzleAt();const float G=(Own?Heavy?.42f:.34f:1.1f)*(.25f+.75f*Fast)*Who->Gear().Noise,Pitch=Heavy?.62f+.52f*Fast:.78f+.60f*Fast;
+    if(!Id||!H->Runs(Id)){FTone T(G,1500,Pitch);T.Loop=true;T.In=.02f;Id=H->Play((Heavy?HarrowRun:RushWhine).First,Own?nullptr:&At,T.From(Who));return;}
+    if(!Own)H->Move(Id,At);H->Set(Id,G,Pitch);
+}
 void Hiss(AActor* Who,const FVector& At,uint32& Id,bool On){
     auto* H=On||Id?Of(Who):nullptr;if(!H){Id=0;return;}
     if(!On){if(Id)H->End(Id,.5f);Id=0;return;}
@@ -312,8 +331,46 @@ bool Chain(ARunner* Who,EChain What,const FVector& At){
         case Slack:H->Any(ChainSlack,P,T(Own?.7f:1.f,1400));break;
         case Home:H->Any(ChainDrop,P,T(Own?.75f:1.f,1100));H->Any(BoltHome,P,T(Own?.5f:.8f,900,.9f,.02f));break;
         case Charged:H->Any(ChainReady,P,T(.6f,700));break;
+        case Skip:H->Any(ChainDrop,&At,T(.42f,1200,1.38f));H->Any(HitMetal,&At,T(.22f,1000,1.5f,.006f));break;    // the claw hops over the floor on its way home
     }
     return true;
+}
+// Heavy things are low, light ones high, and the harder the blow the brighter.
+bool Crash(AActor* Who,int32 Of,const FVector& At,float Hard,float Kilos){
+    auto* H=Ears(Who);if(!H)return false;
+    const float Force=FMath::Clamp((Hard-90)/1500,.04f,1.f),Size=FMath::Clamp(FMath::Pow(Kilos/18.f,-.13f),.80f,1.42f),Pitch=Size*(.93f+.12f*Force)*Vary(.05f),Loud=FMath::Pow(Force,.62f)*FMath::Clamp(.55f+.13f*FMath::Sqrt(Kilos),.6f,1.5f);
+    static const FSet* const Sets[]={&CrashWood,&CrashSteel,&CrashDrum,&CrashSoft,&CrashFrail,&CrashDrum};const bool Drum=Of==Loose::Drum||Of==Loose::Gas;
+    FTone T(1.9f*Loud,900+3300*FMath::Sqrt(Force),Pitch*(Of==Loose::Gas?1.45f:1.f));T.Wet=1.2f;H->Any(*Sets[FMath::Clamp(Of,0,5)],&At,T.From(Who));
+    if(Hard>620&&!Drum)H->Any(HitStone,&At,FTone(.55f*Force,1500,.62f*Vary(.05f),.004f).From(Who));
+    return true;
+}
+bool Breaks(AActor* Who,int32 Of,const FVector& At){
+    auto* H=Ears(Who);if(!H)return false;
+    H->Any(Of==Loose::Frail?CrashFrail:Splinter,&At,FTone(2.f,3200,Vary(.05f)).From(Who));if(Of!=Loose::Frail)H->Any(CrashWood,&At,FTone(1.2f,2400,.9f*Vary(.05f)).From(Who));
+    return true;
+}
+bool Blast(AActor* Who,const FVector& At,bool Big){
+    auto* H=Ears(Who);if(!H)return false;
+    const float Away=Far(H,At),Close=1-FMath::SmoothStep(1500.f,5200.f,Away);FTone T(Big?3.f:1.7f,7800,(Big?1.f:1.28f)*Vary(.03f));T.Wet=1.25f;
+    if(Close>.02f){T.Gain*=Close;H->Any(Foundry::Blast,&At,T.From(Who));}
+    if(Close<.98f)H->Any(BlastFar,&At,FTone((Big?2.6f:1.4f)*(1-.6f*Close),15000,Vary(.03f)).From(Who));
+    return true;
+}
+bool Torn(AActor* Who,const FVector& At,float Kilos){
+    auto* H=Ears(Who);if(!H)return false;
+    H->Any(Tear,&At,FTone(1.1f+.018f*Kilos,2200,FMath::Clamp(1.22f-.0085f*Kilos,.84f,1.25f)*Vary(.04f)).From(Who));return true;
+}
+bool Heaves(ARunner* Who,float Kilos){
+    auto* H=Of(Who);if(!H)return false;
+    const bool Own=Mine(Who);const FVector P=Who->GetActorLocation()+FVector(0,0,40);H->Any(Heave,Own?nullptr:&P,FTone((Own?.75f:1.1f)*FMath::Clamp(.6f+.016f*Kilos,.6f,1.2f),1700,FMath::Clamp(1.32f-.0105f*Kilos,.82f,1.32f)*Vary(.04f)).From(Who));
+    H->Any(ChainSlack,Own?nullptr:&P,FTone(Own?.5f:.7f,1400,1.1f,.03f).From(Who));return true;
+}
+void Moves(AActor* Who,int32 Of,const FVector& At,uint32& Id,float Fast,bool Gas){
+    const bool On=Gas||(Of==Loose::Drum&&Fast>70);auto* H=On||Id?Ears(Who):nullptr;if(!H){Id=0;return;}
+    if(!On){if(Id)H->End(Id,.12f);Id=0;return;}
+    const float G=Gas?1.7f:1.5f*FMath::Clamp((Fast-60)/420,.05f,1.f),Pitch=Gas?1.f:FMath::Clamp(.72f+Fast*.0009f,.72f,1.5f);
+    if(!Id||!H->Runs(Id)){FTone T(G,Gas?2600:2200,Pitch);T.Loop=true;T.In=.03f;Id=H->Play((Gas?GasHiss:RollDrum).First,&At,T.From(Who));return;}
+    H->Move(Id,At);H->Set(Id,G,Pitch);
 }
 bool Flare(AActor* Who,const FVector& At,bool Sky,bool Distress,bool Boss){
     auto* H=Of(Who);if(!H)return false;
@@ -558,7 +615,7 @@ void Tick(ARelayPilot* Me,float D){
         Hold(Rope.Run,ChainRun,Out&&(C->Act==FChainRig::Fly||C->Act==FChainRig::Back),Nose,(Own?.66f:.52f)*(C&&C->Act==FChainRig::Back?.72f:1.f),1800,C&&C->Act==FChainRig::Back?.86f+C->Age*.5f:1.06f,.05f);
         Hold(Rope.Volt,ChainVolt,Out&&C->Live>.03f,Own?Mid:Out?C->Tip:Feet,(Own?.62f:.6f)*(C?C->Live:0),1500,1+(C?.08f*(C->Live-1):0),.09f);
         // The ratchet climbs while it has something to pull.
-        const bool Pulls=Out&&C->Act==FChainRig::Grip&&(I->ReelTime>0||C->Kind==Claw::Friend||(C->Kind==Claw::Machine&&C->Age<.45f));
+        const bool Pulls=Out&&C->Act==FChainRig::Grip&&(I->ReelTime>0||C->Kind==Claw::Friend||(C->Kind==Claw::Machine&&C->Age<.45f)||(I->Carries()&&I->Carries()->State==ALoose::Pulled));
         Hold(Rope.Winch,ChainWinch,Pulls,Nose,Own?.76f:.6f,1700,.92f+(C?.55f*FMath::Min(1.f,C->Age/1.1f):0),.06f);
         if(Out&&I->CableOut&&I->ReelTime>0)Rope.Hung=true;
         else if(Rope.Hung){Rope.Hung=false;const FVector P=I->GetActorLocation()-FVector(0,0,80);H->Any(ChainLand,Own?nullptr:&P,FTone(Own?.8f:1.1f,1500,Vary(.02f)).From(*I));}

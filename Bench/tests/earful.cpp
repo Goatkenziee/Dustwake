@@ -104,6 +104,8 @@ TEST(earful_gun_oxide){Range(EKeys::Seven,"oxide",Note);}
 TEST(earful_gun_shrike){Range(EKeys::Eight,"shrike",Note);}
 TEST(earful_gun_tocsin){Range(EKeys::Nine,"tocsin",Note);}
 TEST(earful_gun_litany){Range(EKeys::Zero,"litany",Note);}
+TEST(earful_gun_vigil){Range(EKeys::Equals,"vigil",Note);}
+TEST(earful_gun_harrow){Range(EKeys::BackSpace,"harrow",Note);}
 TEST(earful_warehouse){
     if(!Here()){Note="no bank here";return;}
     Scene S;S.M->Enter(0,0,0,1,0,false);S.P->Page(0);S.Alone();S.Go(1);S.At(FVector(3200,0,96),0,4);S.Go(5);

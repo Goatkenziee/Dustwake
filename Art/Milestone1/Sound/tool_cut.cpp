@@ -27,6 +27,8 @@ static const Job Jobs[]={
     {"Knell","Whole","Mosin Nagant/M_21P"},{"Knell","Whole","Tikka/W_29P"},{"Knell","Whole","1917/B_24P"},{"Wren","Whole","Carl Gustav M45/G_31P"},{"Wren","Whole","Bersa/F_47P"},{"Rush","Whole","PPSh/P_30P"},{"Rush","Whole","AR-15/D_32P"},
     {"Oxide","Whole","SKS/U_14P"},{"Oxide","Whole","Marlin 336/I_22P"},{"Reed","Whole","Model 1894/L_23P"},{"Reed","Whole","Arisaka/E_25P"},{"Timmy","Whole","1911/A_42P"},{"Timmy","Whole","Carl Gustav M45/G_31P"},{"Snap","Whole","AR-15/D_32P"},{"Snap","Whole","Tikka/W_29P"},
     {"Shrike","Whole","Bersa/F_47P"},{"Shrike","Whole","PPSh/P_30P"},{"Shrike","Whole","Smith & Wesson 642/V_27P"},{"Tocsin","Whole","SKS/U_14P"},{"Tocsin","Whole","Mosin Nagant/M_21P"},{"Litany","Whole","Mossberg/N_30P"},{"Litany","Whole","Nova/O_21P",1},{"Litany","Whole","Model 12/K_22P"},
+    {"Vigil","Whole","Marlin 336/I_22P"},{"Vigil","Whole","Model 1894/L_23P"},{"Vigil","Tail","Marlin 336/I_17P"},{"Vigil","Tail","Model 1894/L_17P"},
+    {"Harrow","Whole","AK-47/C_28P"},{"Harrow","Whole","Mosin Nagant/M_21P"},{"Harrow","Whole","1917/B_24P"},{"Harrow","Tail","AK-47/C_34P"},{"Harrow","Tail","1917/B_16P"},
     {"Prism","Whole","CD/H_21P",1},{"Prism","Whole","Nova/O_21P",1},{"Prism","Whole","Mossberg/N_30P"},{"Lance","Whole","Tikka/W_29P"},{"Lance","Whole","Mosin Nagant/M_21P"}};
 struct Walk{const char* Place;int First,Last;};
 static const Walk Walks[]={{"Step/Boot",145,168},{"StepSand/Boot",169,174},{"StepMetal/Boot",175,180},{"StepTile/Boot",181,186}}; // numbers in Art/Field/Masters

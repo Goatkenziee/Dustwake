@@ -18,5 +18,14 @@ inline Ste roar(const Ste& X,const Course& C,double Long=1,std::array<double,5> 
         for(int i=0;i<n;i++){double Ms=(i-At)*1000./SR,G=clamp(along(*Way[b],Ms/Long)+Top-E[i],-24,Lift);E[i]=float(Ms<-1.5?std::min(0.,G):G);}E=smooth(E,N(.0007));
         for(int i=0;i<n;i++){float G=float(dB(E[i]+Tone[b]));O.L[i]+=L[b][i]*G;O.R[i]+=R[b][i]*G;}}
     return O;}
+// The same, but the gun says how loud each of its bands is and how each of them goes. The recording gives the grain and nothing else: pressed into one
+// shape, eleven guns are one gun (scratchpad figure: two of them differed by 6 dB, two shots of the same one already by 4).
+inline Ste mould(const Ste& X,const Course& C,const std::array<double,5>& Top,double Long,double Lift=40){
+    constexpr double Loose=.3;                                       // so much of its own fall the recording keeps: what is quite even is no shot any more
+    const int At=N(shelf::Lead),n=X.n();auto L=split(X.L),R=split(X.R);Ste O(n);const Line* Way[5]={&C.Low,&C.Body,&C.Mid,&C.High,&C.Air};const double Win[5]={16,8,4,2.4,1.6};
+    for(int b=0;b<5;b++){Buf E=decibels(L[b],R[b],Win[b]);float Most=-200;for(int i=At;i<At+N(.03)&&i<n;i++)Most=std::max(Most,E[i]);
+        for(int i=0;i<n;i++){const double Ms=(i-At)*1000./SR,Want=Top[b]+mix(along(*Way[b],std::max(0.,Ms/Long)),double(E[i]-Most),Loose),G=clamp(Want-E[i],Top[b]-Most-26,Top[b]-Most+Lift);E[i]=float(Ms<-1.2?std::min(Top[b]-Most,G):G);}E=smooth(E,N(.0006));
+        for(int i=0;i<n;i++){float G=float(dB(E[i]));O.L[i]+=L[b][i]*G;O.R[i]+=R[b][i]*G;}}
+    return O;}
 inline void drive(Ste& X,double Hard){double T=X.peak(),K=1/std::tanh(Hard);if(T<=0)return;for(auto* B:{&X.L,&X.R})for(float& S:*B)S=float(std::tanh(S/T*Hard)*K);} // pressed against the ceiling: loud without being tall
 inline void closer(Ste& X,double Width){for(int i=0;i<X.n();i++){float M=.5f*(X.L[i]+X.R[i]),S=.5f*(X.L[i]-X.R[i])*float(Width);X.L[i]=M+S;X.R[i]=M-S;}}

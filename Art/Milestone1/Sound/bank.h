@@ -12,4 +12,4 @@ struct Bank{
     void bed(std::string Name,int Count,double Lufs,Make M){G.push_back({std::move(Name),Count,Level::Bed,Lufs,-3,false,std::move(M)});}
     void loop(std::string Name,int Count,double Lufs,Make M){G.push_back({std::move(Name),Count,Level::Bed,Lufs,-1.5,true,std::move(M)});}
 };
-void guns(Bank&);void chain(Bank&);void vielle(Bank&);void hands(Bank&);void hits(Bank&);void player(Bank&);void choir(Bank&);void world(Bank&);void counter(Bank&);void mend(Bank&);void mail(Bank&);
+void guns(Bank&);void chain(Bank&);void vielle(Bank&);void hands(Bank&);void hits(Bank&);void player(Bank&);void choir(Bank&);void world(Bank&);void counter(Bank&);void mend(Bank&);void mail(Bank&);void loose(Bank&);void doors(Bank&);

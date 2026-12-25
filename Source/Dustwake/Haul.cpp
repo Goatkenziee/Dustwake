@@ -5,6 +5,7 @@
 #include "Foundry.h"
 #include "Haul.h"
 #include "Physic.h"
+#include "Loose.h"
 #include "Earshot.h"
 #include "Reclaim.h"
 #include "Mind.h"
@@ -130,13 +131,7 @@ void ARunner::DigTick(float D){
     if(DigAct==0){
         if(!C->Touched)SendNoise(Haul::Kind(C->Kind).Loud);
         C->Touched=true;
-        // Ammunition and patches go straight into the pouches, for every gun they carry.
-        if(C->Rounds){
-            C->Rounds=0;Reserve+=MagSize();
-            for(int32 i=0;i<Arsenal::Count;i++)if(i!=Chamber())Stock[i]+=Arsenal::Rounds(i);
-            Found(Haul::RoundsFound,1);
-        }
-        for(int32 i=C->Meds.Num()-1;i>=0;i--)if(const uint8 K=C->Meds[i];Stows(K)){C->Meds.RemoveAt(i);Found(uint8(Physic::Found+K),1);}
+        Pouch(C);
     }else if(DigAct==1&&C->Hidden.Num()){
         const uint8 Id=C->Hidden[0];C->Hidden.RemoveAt(0);C->Open.Add(Id);Found(Id,Room()||Id==Haul::Archive?0:2);SendNoise(430);
     }else if(DigAct==2){
@@ -155,6 +150,26 @@ void ARunner::DigTick(float D){
         else if(C->Meds.Num())Message(TEXT("You cannot carry more of those."),1);
         StopDigging();
     }
+}
+// Ammunition and patches go straight into the pouches, for every gun they carry.
+void ARunner::Pouch(ABoxCache* C){
+    if(C->Rounds){
+        C->Rounds=0;Reserve+=MagSize();
+        for(int32 i=0;i<Arsenal::Count;i++)if(i!=Chamber())Stock[i]+=Arsenal::Rounds(i);
+        Found(Haul::RoundsFound,1);
+    }
+    for(int32 i=C->Meds.Num()-1;i>=0;i--)if(const uint8 K=C->Meds[i];Stows(K)){C->Meds.RemoveAt(i);Found(uint8(Physic::Found+K),1);}
+}
+// The claw goes through the lid. That is quick, and nobody in the building misses it. Everything lies open afterwards, and the best of it comes back with the chain.
+void ARunner::Snatch(ABoxCache* C){
+    C->FlushNetDormancy();C->Touched=true;Loose::Quake(GetWorld(),C->Hand(),FMath::Min(Haul::Kind(C->Kind).Loud*1.5f+500,3200.f),this);
+    Pouch(C);C->Open.Append(C->Hidden);C->Hidden.Reset();
+    int32 A=C->Open.Find(uint8(Haul::Archive));if(A<0&&Room())A=Best(C->Open);
+    if(A>=0){
+        const uint8 Id=C->Open[A];C->Open.RemoveAt(A);Things.Add(Id);Value+=Haul::Worth(Id);if(Id==Haul::Archive)Archive=true;else Cargo++;
+        if(Parcel>=0)Found(uint8(Parcel),1);Parcel=Id;ParcelIn=.42f+float(FVector::Dist(C->Hand(),GetActorLocation()))*.00013f;
+    }else if(C->Open.Num())Message(TEXT("The pack is full."),1);
+    C->Changed();ForceNetUpdate();
 }
 // Whoever falls leaves everything where it happened. The nine they carried roll out of it.
 // The guns stay with whoever fell, and with them whatever the bench had screwed onto them. The two that are lent to everybody nobody picks up.

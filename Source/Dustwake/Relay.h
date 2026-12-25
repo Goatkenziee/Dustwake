@@ -76,8 +76,8 @@ public:
     UPROPERTY() float Voices=1;
     UPROPERTY() TArray<int32> Rack;                             // how many of each gun hang in the locker. The two that are lent are always there
     UPROPERTY() TArray<int32> Smithed;                          // for each kind of gun what the bench knows about it and what it has screwed onto it (Smith::FBuild)
-    UPROPERTY() int32 GunOne=7;                                 // what goes over the shoulder, and what goes on the back
-    UPROPERTY() int32 GunTwo=10;
+    UPROPERTY() int32 GunOne=11;                                // what goes over the shoulder, and what goes on the back
+    UPROPERTY() int32 GunTwo=12;
     UPROPERTY() int32 Chapter=0;                                // how many letters of the story are answered (Story.h)
     UPROPERTY() int32 Opened=0;                                 // and how many were read at home
     UPROPERTY() int32 Nines=0;                                  // how often nine of them were let go
@@ -466,6 +466,10 @@ public:
     bool Squeezed=false;                                // the finger itself, and whatever stands in for it on other computers
     float FocusHeld=0,Focus=0,Iris=0;                   // seconds on the trigger; 0 a cone, 1 one line; and what one sees of it
     uint32 LensId=0;                                    // the tone of the glass while it fills
+    uint32 CoilId=0;float Spun=0;                        // Dynamo.cpp: the current in a copper gun, and how far it has climbed
+    void HumTick(float D);
+    float Boil=0,Shriek=0,Puff=0;bool SpunHeavy=false;   // Dynamo.cpp: how full the boiler of the HARROW is, 0 to 1, and how long it still stands there and screams
+    void Boiled(),BoilTick(float D);
     UFUNCTION(Server,Reliable) void Squeeze(bool On);
     void Press(bool On);
     void FocusTick(float D);
@@ -476,6 +480,7 @@ public:
     UPROPERTY(Replicated) FVector ReelOrigin=FVector::ZeroVector;
     UPROPERTY(Replicated) FVector ReelGoal=FVector::ZeroVector;
     UPROPERTY(Replicated) float ReelSpan=0;
+    UPROPERTY(Replicated) float ReelHop=0;
     UPROPERTY(Replicated) float ReelTime=0;
     UPROPERTY(Replicated) float ReelCooldown=0;
     UPROPERTY(Replicated) bool CableOut=false;
@@ -492,7 +497,12 @@ public:
     TSharedPtr<struct FChainRig> Chain;                 // what it looks like
     TSharedPtr<struct FNurse> Nurse;                    // what both hands do while they mend, and the bandages that stay
     uint64 ChainFrame=0;
-    uint8 FindHold(FVector& End,AActor*& Prey,FVector& Place,bool Walls=true) const;
+    uint8 FindHold(FVector& End,AActor*& Prey,FVector& Place,bool Walls=true,int32* Thing=nullptr) const;
+    class ALoose* Carries() const;                      // what hangs on the chain in front of this one
+    void Hurl();                                        // and away with it
+    void Snatch(ABoxCache* From);                       // the lid is torn off, one thing comes back with the claw
+    void Pouch(ABoxCache* From);                        // rounds and medicine go in by themselves
+    int32 Parcel=-1,HookThing=-1;float ParcelIn=0;      // server: what is on its way here. Its owner: which kind of thing the chain would take
     void Throw();
     void Bite();
     void LetGo();
@@ -501,6 +511,10 @@ public:
     void Untow();
     FVector ChainSpot(const FVector& From) const;
     bool Roped() const {return ReelTime>0||ChainKind!=0;}
+    bool Clings() const;                                // hangs on the wall or under the ceiling, one hand on the chain, the other one on the gun
+    bool Dangles() const;                               // nothing under the feet
+    void SpringOff();                                   // and away from there
+    bool Grips=false;float Cling=0,HangClock=0;         // keeps the button down. The server and the one who hangs know it
     UPROPERTY(Replicated) int32 Stations=0;
     UPROPERTY(Replicated) int32 Carried=0;
     ASentry* Disconnectable() const;
@@ -511,8 +525,9 @@ public:
     uint8 HookKind=0;                                   // what it would bite now, for the mark on the screen
     FVector Fling=FVector::ZeroVector;                  // how fast the chain pulls just now
     FVector HookSpot=FVector::ZeroVector,ArmAim=FVector::ZeroVector;
-    bool WireFree(const FVector& End,uint8 Kind) const;
-    bool Toward(const FVector& Far,FVector& Out) const;                      // how far the chain can pull its owner there
+    bool WireFree(const FVector& End,uint8 Kind,double Hop=0) const;
+    bool WireWay(const FVector& End,uint8 Kind,double Hop,FVector& Last) const;     // how far the body gets on the way there
+    bool Toward(const FVector& Far,FVector& Out,float& Hop) const;                      // how far the chain can pull its owner there
     bool PickPoint(bool Hook,FVector& Out,FVector* Lip=nullptr) const;
     void ReelTick(float Delta);
     int32 PostHere() const;
@@ -603,6 +618,7 @@ public:
     UPROPERTY() TObjectPtr<UStaticMeshComponent> KnobPart[2];
     UPROPERTY() TObjectPtr<UStaticMeshComponent> CoilPart[2];
     UPROPERTY() TObjectPtr<UStaticMeshComponent> Gems[8];
+    TSharedPtr<struct FWeight> Swings;                          // the gun in one's own hands as something heavy, Weight.cpp
     TSharedPtr<struct FGunWorks> Works;                         // the parts that move on a gun from the new workshop, Works.cpp
     UPROPERTY() TObjectPtr<UPoseableMeshComponent> Arms;
     UPROPERTY() TObjectPtr<UMaterialInterface> Glass;
@@ -723,7 +739,7 @@ public:
     bool Pad=false,Thumbs=false;                         // a gamepad in the hands, or fingers on glass
     int32 ItemFocus=0,NavIndex=0;
     float HoldF=0,LetGo=0;bool Wheel=false;int32 WheelPick=-1;FVector2D WheelAt=FVector2D::ZeroVector;     // F held: the satchel is open, and the hand picks
-    float RollBuffer=0,HoldY=0,StowAsk=0,SlideBuffer=0,UseBuffer=0,PullBuffer=0;bool WasPull=false;
+    float RollBuffer=0,HoldY=0,StowAsk=0,SlideBuffer=0,UseBuffer=0,PullBuffer=0;bool WasPull=false,Hurled=false;      // the trigger that hurled something fires nothing until it was let go of
     void CrownTest(ARunner* R,float Delta);
     bool Hunt=false;
     TWeakObjectPtr<ASentry> TestBoss;

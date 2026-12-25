@@ -11,6 +11,7 @@
 #include "Earshot.h"
 #include "Walk.h"
 #include "Airwave.h"
+#include "Loose.h"
 #include "Chain.h"
 #include "Reclaim.h"
 #include "Physic.h"
@@ -26,7 +27,7 @@ struct FFieldFace
 {
     double Last=-1;
     TWeakObjectPtr<ARunner> Who;
-    float Job=14,Life=1,Gun=5,Tools=6,Hints=50,Dug=99,Place=9,Stay=0,Banner=99,Full=0,Claws=0;
+    float Job=14,Life=1,Gun=5,Tools=6,Hints=50,Dug=99,Place=9,Stay=0,Banner=99,Full=0,Claws=0,Over=0;
     uint8 Prey=0;
     float Loud=0,SoleAge=0;uint8 Sole=0;
     float Sheet=99,Shy=0,Word=0,Hush=12;int32 Says=-1;bool Knew=false;      // the paper one has just read, and what C. says about a room
@@ -290,7 +291,7 @@ void FSheet::Aim(){
         }
     }
     // Something the chain could take hold of: the three talons of the claw close around the middle.
-    const bool Reachable=R->HookReady&&Claw::Alive(R->HookKind)&&!R->Roped()&&R->ReelCooldown<=0&&!R->Digging&&!R->Zoom&&R->Fading<=0;
+    const bool Reachable=R->HookReady&&Claw::Catches(R->HookKind)&&!R->Roped()&&R->ReelCooldown<=0&&!R->Digging&&!R->Zoom&&R->Fading<=0;
     Face.Claws=FMath::Clamp(Face.Claws+(Reachable?D*7:-D*9),0.f,1.f);if(Reachable)Face.Prey=R->HookKind;
     if(Face.Claws>.02f&&!Scoped){
         const FLinearColor K=Tone(Face.Prey==Claw::Friend?Amber:Red,Face.Claws*.95f);const float In=30+16*(1-Face.Claws)+R->Spread()*W*.2f/Lens;
@@ -459,6 +460,11 @@ void FSheet::Gun(){
     const float Long=150,Cell=Long/Size;
     for(int32 i=0;i<Size;i++)Pen.Bar(Rx-Long+i*Cell,By+8,FMath::Max(1.f,Cell-1.6f),3.4f,i<R->Magazine?Tone(Low?Amber:Bone,.95f):Tone(Dark,.62f));
     const float Y=By-58;
+    if(R->GunId()==Arsenal::Hammer){
+        // The five glasses on its barrel, for whoever has no time to look down.
+        for(int32 k=0;k<5;k++){const float U=Rx-Long+k*Long/5,Wide_=Long/5-3,Part=FMath::Clamp(R->Boil*5-k,0.f,1.f);Pen.Bar(U,By+15,Wide_,3.4f,Tone(Dark,.62f));Pen.Bar(U,By+15,Wide_*Part,3.4f,Tone(R->Shriek>0?Red:0x52FF9C));}
+        if(R->Shriek>0)Pen.Say(TEXT("IT BOILS"),Rx-Long-12,By+16,15,Tone(Red),Strong,1,.08f);
+    }
     if(R->Timmy()){
         const int32 Tier=R->AnimalStage();
         for(int32 k=0;k<4;k++){const float U=Rx-78+k*21,Part=FMath::Clamp((R->ChargeHits-k*8)/8.f+(k==3&&Tier==3?1.f:0.f),0.f,1.f);Pen.Bar(U,Y+12,18,3,Tone(Dark,.6f));Pen.Bar(U,Y+12,18*Part,3,Tone(Red));}
@@ -470,8 +476,10 @@ void FSheet::Gun(){
         if(Named>0&&(R->Kit==1||R->Kit==2))for(int32 k=0;k<3;k++)Pen.Diamond(Rx-Name-14-k*12,Y,4.4f,2-k<R->Tune()?0:1.3f,Tone(Amber,Named));
     }
     // The one on the back, and what is left in it.
+    Face.Over=0;
     if(R->Slung.Num()==2){
-        const int32 Other=Smith::FBuild::Of(R->Slung[Smith::FBuild::Of(R->Slung[0]).Gun==R->GunId()?1:0]).Gun;const float Yo=Y-(R->Timmy()?27:Named>0?24:2);
+        const int32 Other=Smith::FBuild::Of(R->Slung[Smith::FBuild::Of(R->Slung[0]).Gun==R->GunId()?1:0]).Gun;const float Yo=Y-(R->Timmy()?27:2+22*FMath::SmoothStep(-.4f,0.f,Face.Gun));      // it moves up when the other name has gone, not through it
+        Face.Over=By-Yo+24;
         const float Left=Pen.Say(FString::FromInt(R->Rounds[Other]),Rx,Yo,15,Tone(R->Rounds[Other]?Muted:Red,.9f),Plain,1);Pen.Say(Arsenal::Name(Other),Rx-Left-8,Yo,15,Tone(Muted,.9f),Strong,1,.05f);
     }
 }
@@ -484,16 +492,16 @@ void FSheet::Drill(){
         Pen.Say(FString::Printf(TEXT("%d %s    %.0f damage    %.2f s    %.0f m"),L.Hits,L.Hits==1?TEXT("hit"):TEXT("hits"),L.Dealt,float(L.Last-L.First),L.Far),X,Y+(L.Down?27:4),18,Tone(Bone,A),Strong,0,.03f);
     }
     // The rack, the way the keys have it.
-    static constexpr int32 Order[]={3,1,2,0,4,5,6,7,8,9,10};const float X=Thumbs?W*.5f-5*92:44;
+    static constexpr int32 Order[]={3,1,2,0,4,5,6,7,8,9,10,11,12};const float X=Thumbs?W*.5f-5*92:44;
     if(!Thumbs)for(int32 i=0;i<Arsenal::Count;i++){
         const int32 g=Order[i];const bool On=R->GunId()==g;const float Y=By-(Arsenal::Count-1-i)*24-24;
-        if(On)Pen.Fade(X-8,Y-11,170,22,Tone(Amber,.40f),Tone(Amber,0));Pen.Say(i>9?FString(TEXT("-")):FString::FromInt((i+1)%10),X+6,Y,15,Tone(On?Amber:Muted),Strong,0);Pen.Say(Arsenal::Name(g),X+24,Y,17,Tone(Bone,On?1.f:.62f),Strong,-1,.03f);
+        if(On)Pen.Fade(X-8,Y-11,170,22,Tone(Amber,.40f),Tone(Amber,0));Pen.Say(i>9?FString(i==10?TEXT("-"):i==11?TEXT("="):TEXT("<")):FString::FromInt((i+1)%10),X+6,Y,15,Tone(On?Amber:Muted),Strong,0);Pen.Say(Arsenal::Name(g),X+24,Y,17,Tone(Bone,On?1.f:.62f),Strong,-1,.03f);
     }
     Pen.Say(TEXT("SHOOTING RANGE"),W*.5f,Thumbs?26:40,17,Tone(Amber),Strong,0,.14f);Pen.Say(Thumbs?TEXT("Nobody here shoots back."):TEXT("Nobody here shoots back. ESC takes you to the bench."),W*.5f,(Thumbs?26:40)+23,16,Tone(Bone,.8f),Typed,0);
 }
 void FSheet::Found(){
     // The pack, and what just went into it.
-    const bool Packed=R->Cargo>=R->Capacity;const float Y=By-88;Face.Full=Packed?Face.Full+D:0;
+    const bool Packed=R->Cargo>=R->Capacity;const float Y=By-FMath::Max(88.f,Face.Over);Face.Full=Packed?Face.Full+D:0;
     const FLinearColor C=Tone(Packed?Amber:Bone,.92f);
     const float Worth=Pen.Say(FString::FromInt(R->Value),Rx,Y,18,Tone(Amber,.95f),Strong,1);
     const float Many=Pen.Say(FString::Printf(TEXT("%d / %d"),R->Cargo,R->Capacity),Rx-Worth-14,Y,18,C,Plain,1);
@@ -555,6 +563,11 @@ void FSheet::Prompt(){
         const bool Own=R->CrewId&&Low->CrewId==R->CrewId;Button=E;Verb=Own?TEXT("HOLD TO HELP THEM UP"):TEXT("HOLD TO HELP A STRANGER UP");What=R->Has(Physic::Spike)?TEXT("heart spike"):TEXT("by hand, five seconds");C=Amber;
     }
     else if(R->HookReady&&R->HookKind==Claw::Friend&&!R->Roped()&&R->ReelCooldown<=0){Button=Key(TEXT("X"),TEXT("LEFT"));Verb=TEXT("PULL THEM TO YOU");C=Amber;}
+    else if(const auto* Load=R->Carries();Load&&Load->State==ALoose::Held){Button=Key(TEXT("LMB"),TEXT("R2"));Verb=TEXT("HURL IT");What=Room(Load->Sort().Name);C=Red;}
+    else if(R->Clings()){
+        Button=Key(TEXT("SPACE"),TEXT("A"));Verb=TEXT("LEAP OFF");What=R->Magazine>0?TEXT("open the hand and you drop"):TEXT("no hand free to load");Part=R->Stamina/100;C=R->Stamina<30?Red:Amber;
+    }
+    else if(R->ChainKind==Claw::Wall){Button=Key(TEXT("X"),TEXT("LEFT"));Verb=TEXT("KEEP HOLDING IT AND YOU HANG THERE");C=Amber;}
     else if(R->Lift>0){Verb=TEXT("HOLD THE LIFT");What=FString::Printf(TEXT("%.1f"),R->Lift);Part=1-R->Lift/10;C=Amber;}
     else if(R->Digging)return;
     else if(auto* Host=R->Disconnectable()){Button=E;Verb=TEXT("CUT THE WIRE");What=Room(Reclaim::Identity(Host->Mind));C=Verdigris;}
@@ -570,6 +583,11 @@ void FSheet::Prompt(){
         if(Box->Person()){Button=E;Verb=TEXT("TAKE THEM WITH YOU");What=Room(Reclaim::Identity(Box->Tier-6));C=Verdigris;}
         else if(!R->Fits(Box)){Verb=TEXT("PACK FULL");What=Name;C=Muted;}
         else{Button=E;Verb=!Box->Left&&!R->Room()?TEXT("SWAP"):TEXT("SEARCH");What=Name;}
+    }
+    // Nothing within reach of the hand. But the chain has longer arms.
+    if(Verb.IsEmpty()&&R->HookReady&&R->HookKind>=Claw::Goods&&!R->Roped()&&R->ReelCooldown<=0&&!R->Zoom&&!R->Tending&&R->RecentShot<=0){
+        Button=Key(TEXT("X"),TEXT("LEFT"));C=Red;
+        if(R->HookKind==Claw::Goods)Verb=TEXT("TEAR IT OPEN");else if(R->HookThing>=0){Verb=TEXT("PULL");What=Room(Loose::Kind(R->HookThing).Name);}
     }
     const float X=W*.5f,Y=H*.5f+(Thumbs?92:126);
     if(!Verb.IsEmpty()){
@@ -623,10 +641,15 @@ void FSheet::Hints(){
     if(Thumbs||Me->Profile->Runs>3||(Face.Hints-=D)<=0||R->Digging||R->Zoom||R->RecentShot>0||R->Fading>0||Face.Banner<5)return;
     static const TCHAR* Board[][2]={{TEXT("SHIFT"),TEXT("sprint")},{TEXT("C"),TEXT("slide")},{TEXT("ALT"),TEXT("roll")},{TEXT("E"),TEXT("search")},{TEXT("F"),TEXT("mend, held: pick")},{TEXT("L"),TEXT("lamp")},{TEXT("H"),TEXT("gun away")},{TEXT("X"),TEXT("chain")},{TEXT("M"),TEXT("plan")},{TEXT("TAB"),TEXT("pack")}};
     static const TCHAR* Stick[][2]={{TEXT("L3"),TEXT("sprint")},{TEXT("R3"),TEXT("slide")},{TEXT("CIRCLE"),TEXT("roll")},{TEXT("SQUARE"),TEXT("search")},{TEXT("UP"),TEXT("mend, held: pick")},{TEXT("RIGHT"),TEXT("lamp")},{TEXT("TRIANGLE"),TEXT("held: gun away")},{TEXT("LEFT"),TEXT("chain")},{TEXT("SELECT"),TEXT("plan")},{TEXT("DOWN"),TEXT("view")}};
-    const auto& List=Me->Pad?Stick:Board;const float A=FMath::Min(1.f,Face.Hints/2);float Long=0;
-    for(const auto& K:List)Long+=FMath::Max(21.f,Wide(K[0],14,Strong)+10.5f)+7+Wide(K[1],16,Plain)+20;
-    float U=(Lx+508+Rx-170)*.5f-Long*.5f+10;
-    for(const auto& K:List){U+=Cap(K[0],U,H-26,.85f*A,14)+7;U+=Pen.Say(K[1],U,H-26,16,Tone(Bone,.75f*A),Plain)+20;}
+    constexpr int32 Num=int32(UE_ARRAY_COUNT(Board));
+    const auto& List=Me->Pad?Stick:Board;const float A=FMath::Min(1.f,Face.Hints/2);
+    auto Long=[&](int32 From,int32 To){float All=0;for(int32 i=From;i<To;i++)All+=FMath::Max(21.f,Wide(List[i][0],14,Strong)+10.5f)+7+Wide(List[i][1],16,Plain)+20;return All;};
+    // One line between the health and the gun, two where the screen is too narrow for that.
+    const int32 Each=Long(0,Num)>Rx-Lx-678?(Num+1)/2:Num;
+    for(int32 From=0;From<Num;From+=Each){
+        const int32 To=FMath::Min(Num,From+Each);const float V=H-26-(To<Num?25:0);float U=(Lx+508+Rx-170-Long(From,To))*.5f+10;
+        for(int32 i=From;i<To;i++){U+=Cap(List[i][0],U,V,.85f*A,14)+7;U+=Pen.Say(List[i][1],U,V,16,Tone(Bone,.75f*A),Plain)+20;}
+    }
 }
 void FSheet::Bag(){
     const int32 n=R->Things.Num(),Rows=FMath::Max(R->Capacity,n);const float Row=FMath::Min(44.f,(H-372)/FMath::Max(1,Rows)),Long=600,X=W*.5f-Long*.5f,Tall=Row*Rows+228;float Y=FMath::Max(96.f,(H-Tall)*.5f);

@@ -55,7 +55,7 @@ struct FFlight{
     // Seen: the moment of the picture somebody aimed at. A computer has none: it aims ahead like a marksman, and one can step out of the way of its rounds.
     struct FRound{FVector At,Way;double Gone=0,Age=0,Seen=-1;float Power=0,Speed=600,End=20000,Focus=0;int32 Slot=0,Shot=0,Pellet=0;};
     struct FMark{FVector From,To;float Left=0,Whole=0;uint8 Surface=0,Of=0;};       // Of: 0 lead, 1 copper, 2 light
-    struct FMet{ASentry* Host=nullptr;ARunner* Other=nullptr;Flesh::EPart Part=Flesh::Miss;double Along=0;FVector Where=FVector::ZeroVector;float Weak=1;bool Wall=false;};
+    struct FMet{ASentry* Host=nullptr;ARunner* Other=nullptr;Flesh::EPart Part=Flesh::Miss;double Along=0;FVector Where=FVector::ZeroVector;float Weak=1;bool Wall=false;FHitResult Thing;};
     static bool Exact;                                           // for measuring: every round goes down the middle of its cone
     TArray<FRound> Air;FVector Newest=FVector::ZeroVector;int32 Shots=0;      // which way the last shot went, and how many there were
     TArray<FMark> Marks;

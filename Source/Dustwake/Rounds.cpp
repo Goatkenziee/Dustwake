@@ -1,4 +1,5 @@
 #include "Rounds.h"
+#include "Loose.h"
 #include "Arsenal.h"
 #include "Earshot.h"
 #include "Foundry.h"
@@ -146,7 +147,7 @@ bool FFlight::First(const ARunner& Who,const FVector& From,const FVector& Way,do
     FCollisionQueryParams Q(NAME_None,false,&Who);
     for(TActorIterator<ASentry> I(World);I;++I)if(I->Hull>0)Q.AddIgnoredActor(*I);
     for(TActorIterator<ARunner> I(World);I;++I)if(*I!=&Who&&I->Active)Q.AddIgnoredActor(*I);
-    FHitResult H;if(World->LineTraceSingleByChannel(H,From,From+Way*Length,ECC_Visibility,Q)){Out.Wall=true;Out.Along=FVector::Dist(From,H.ImpactPoint);Out.Where=H.ImpactPoint;}
+    FHitResult H;if(World->LineTraceSingleByChannel(H,From,From+Way*Length,ECC_Visibility,Q)){Out.Wall=true;Out.Along=FVector::Dist(From,H.ImpactPoint);Out.Where=H.ImpactPoint;Out.Thing=H;}
     // The dot in the middle of the screen covers about a thousandth of the distance. Whoever it touches is hit.
     const double Thick=FMath::Min(16.,.0011*Gone);
     auto Close=[&](const FVector& Middle,double Reach){const double T=FMath::Clamp((Middle-From)|Way,0.,Length);return FVector::DistSquared(From+Way*T,Middle)<Reach*Reach;};
@@ -187,7 +188,8 @@ void FFlight::Fly(ARunner& Who,float D,int32 First_){
         }else{
             const double Went=R.Gone+M.Along,Flew=R.Age+M.Along/FMath::Max(1.,R.Speed*100.);
             SHOT_LOG(TEXT("SHOT %d.%d server END %s at=%.0fcm=%.1fm flew=%.3fs"),R.Shot,R.Pellet,M.Wall?TEXT("WALL"):TEXT("BODY"),Went,Went/100,Flew);
-            if(!M.Wall){
+            if(M.Wall)Loose::Hit(M.Thing,R.Way,R.Power/28*Arsenal::Share(R.Slot,float(Went),R.Focus),&Who);
+            else{
                 const auto& Gun=Arsenal::Get(R.Slot);AActor* Body=M.Host?static_cast<AActor*>(M.Host):M.Other;const bool Hard=M.Host&&M.Host->Hard(),Keen=Hard?M.Weak>1.3f:M.Part==Flesh::Head;
                 const float Fall=Arsenal::Share(R.Slot,float(Went),R.Focus),Place=Hard?M.Weak:Arsenal::Part(R.Slot,M.Part),Coat=M.Other?Gun.Flesh:Hard?Arsenal::Steel(R.Slot):1.f,Raw=R.Power*Fall*Place*Coat;
                 SHOT_LOG(TEXT("SHOT %d.%d server DAMAGE base=%.2f in=%.0fcm=%.2fm falloff=%.4f part=%s x%.2f %s x%.3f raw=%.4f"),R.Shot,R.Pellet,R.Power,Went,Went/100,Fall,Flesh::Name(M.Part),Place,M.Other?TEXT("person"):Hard?TEXT("machine"):TEXT("host"),Coat,Raw);

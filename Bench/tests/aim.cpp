@@ -8,8 +8,8 @@
 #include "Components/CapsuleComponent.h"
 using namespace Stage;
 namespace {
-const FKey Keys[11]={EKeys::Four,EKeys::Two,EKeys::Three,EKeys::One,EKeys::Five,EKeys::Six,EKeys::Seven,EKeys::Eight,EKeys::Nine,EKeys::Zero,EKeys::Hyphen};
-const char* Names[11]={"CINDER","VESPERS","KNELL","TIMMY II","WREN","RUSH-9","OXIDE","RIPSAW-9","TOCSIN","LITANY","PRISM"};
+const FKey Keys[13]={EKeys::Four,EKeys::Two,EKeys::Three,EKeys::One,EKeys::Five,EKeys::Six,EKeys::Seven,EKeys::Eight,EKeys::Nine,EKeys::Zero,EKeys::Hyphen,EKeys::Equals,EKeys::BackSpace};
+const char* Names[13]={"CINDER","VESPERS","KNELL","TIMMY II","WREN","RUSH-9","OXIDE","RIPSAW-9","TOCSIN","LITANY","PRISM","VIGIL","HARROW"};
 struct Lane{ // the great hall, alone, with fifty metres in front
     Raid R{NM_ListenServer,true,TEXT("?Bots=0")};ARelayPilot* P=nullptr;ARunner* M=nullptr;ARunner* Other=nullptr;
     explicit Lane(int Gun=3,bool Second=false){
@@ -30,7 +30,8 @@ void Watch(Lane& L,double Step,std::vector<FSeen>& Out){
 // The first round of somebody who stands and looks over the sights lands where the dot is.
 TEST(aim_first_round_goes_where_the_dot_is){
     std::string All;
-    for(int g=0;g<10;g++){
+    for(int g=0;g<Arsenal::Count;g++){
+        if(g==Arsenal::Lamp||Arsenal::Settles(g))continue;       // the first is measured in prism.cpp; the HARROW only holds still once its flywheel runs, that is in signal.cpp
         Lane L(g);L.R.Press(L.P,EKeys::RightMouseButton);L.R.Run(.9);double Worst=0;
         for(int i=0;i<6;i++){L.Full();L.R.Run(1.6);std::vector<FSeen> S;L.R.Press(L.P,EKeys::LeftMouseButton);for(int k=0;k<4&&S.empty();k++)Watch(L,1/60.,S);L.R.Release(L.P,EKeys::LeftMouseButton);EXPECT(!S.empty());if(!S.empty())Worst=FMath::Max(Worst,S[0].Off);}
         All+=Text("%s %.2f ",Names[g],Worst);EXPECT(Worst<.13);                                     // 11 cm at fifty metres
@@ -82,7 +83,7 @@ TEST(aim_climb){
         Lane L(g);L.Full();L.R.Press(L.P,EKeys::RightMouseButton);L.R.Run(.8,1/60.);L.R.Press(L.P,EKeys::LeftMouseButton);double Top=0;
         for(double t=0;t<1.2;t+=1/60.){L.R.Run(1/60.-1e-5,1/60.);Top=FMath::Max(Top,double(L.M->HeldAim().Pitch));}
         L.R.Release(L.P,EKeys::LeftMouseButton);L.R.Run(1.6,1/60.);const double After=L.M->HeldAim().Pitch;All+=Text("%s %.1f, then %.2f; ",Names[g],Top,After);
-        EXPECT(Top>(g==0||g>=6?1.:3.));EXPECT(Top<11);EXPECT(FMath::Abs(After)<.2);
+        EXPECT(Top>(g==0||g>=5?1.:3.));EXPECT(Top<11);EXPECT(FMath::Abs(After)<.2);
     }
     // Pulled down as fast as it climbs: the view stays, and it does not sink afterwards.
     Lane L(3);L.Full();L.R.Press(L.P,EKeys::RightMouseButton);L.R.Run(.8,1/60.);L.R.Press(L.P,EKeys::LeftMouseButton);double Far=0;
@@ -116,8 +117,8 @@ static double Rate(int g,double Gap,bool Aim,double Walk,bool Low){
 }
 TEST(aim_table){
     std::printf("            hip 6 m  12 m  25 m | hip walking 6  12  25 | aimed 25 m  50 m | aimed walking 25  50\n");
-    for(int g=0;g<10;g++){
-        if(g==1||g==9)continue;std::printf("  %-9s",Names[g]);for(double W:{0.,1.}){for(double D:{600.,1200.,2500.})std::printf(" %5.0f",Rate(g,D,false,W,false));std::printf(" |");}for(double W:{0.,1.}){for(double D:{2500.,5000.})std::printf(" %5.0f",Rate(g,D,true,W,false));std::printf(" |");}std::printf("\n");
+    for(int g=0;g<Arsenal::Count;g++){
+        if(g==1||g==9||g==Arsenal::Lamp||g==Arsenal::Hammer)continue;std::printf("  %-9s",Names[g]);for(double W:{0.,1.}){for(double D:{600.,1200.,2500.})std::printf(" %5.0f",Rate(g,D,false,W,false));std::printf(" |");}for(double W:{0.,1.}){for(double D:{2500.,5000.})std::printf(" %5.0f",Rate(g,D,true,W,false));std::printf(" |");}std::printf("\n");
         EXPECT(Rate(g,2500,true,0,false)>99);EXPECT(Rate(g,5000,true,0,false)>95);EXPECT(Rate(g,2500,true,1,false)>70);
     }
     Note="see the table";

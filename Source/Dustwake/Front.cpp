@@ -205,8 +205,8 @@ void FFront::Home(){
         if(News())Pen.Diamond(M-20,Y,5.5f,0,Tone(Amber,(.62f+.38f*FMath::Sin(float(Face.Last)*3.4f))*A));
         Word(300,TEXT("LETTERS"),M,Y,Small,News()?FString(TEXT("A new one has come.")):FString(TEXT("What C. wrote, and what you found.")),i++);Y+=Step;
     }
-    Word(220,TEXT("ARMOURY"),M,Y,Small,TEXT("Eleven guns, twelve pieces, and what the bench makes of them."),i++);Y+=Step;
-    if(Solo){Word(221,TEXT("SHOOTING RANGE"),M,Y,Small,TEXT("All eleven guns, and nobody who shoots back."),i++);Y+=Step;}
+    Word(220,TEXT("ARMOURY"),M,Y,Small,TEXT("Thirteen guns, twelve pieces, and what the bench makes of them."),i++);Y+=Step;
+    if(Solo){Word(221,TEXT("SHOOTING RANGE"),M,Y,Small,TEXT("All thirteen guns, and nobody who shoots back."),i++);Y+=Step;}
     Word(2,TEXT("LOCKER"),M,Y,Small,TEXT("What you carried home, and what it buys."),i++);Y+=Step;
     Word(20,TEXT("CREW"),M,Y,Small,TEXT("Who you go in with. Open your door to friends."),i++);Y+=Step;
     if(Hunt){Word(36,TEXT("HUNT"),M,Y,Small,TEXT("Straight to the Bellmother, alone."),i++);Y+=Step;}
@@ -243,7 +243,7 @@ void FFront::Armoury(){
     const float Lw=FMath::Clamp(W*.205f,214.f,330.f),Rw=FMath::Clamp(W*.30f,340.f,470.f),X=W-M-Rw;int32 n=1;
     Pen.Say(TEXT("ARMOURY"),M,Tall?86:58,Tall?46:32,Tone(Bone,Ease(Face.Age/.4f)),Heavy,-1,.01f);
     // ---- the rack
-    const float Top=Tall?150:96,St=FMath::Min(Tall?56.f:42.f,(H-(Tall?92:66)-Top)/Arsenal::Count),Rh=St-(Tall?7:4);static constexpr int32 Order[]={3,4,0,7,8,5,6,1,9,10,2};
+    const float Top=Tall?150:96,St=FMath::Min(Tall?56.f:42.f,(H-(Tall?92:66)-Top)/Arsenal::Count),Rh=St-(Tall?7:4);static constexpr int32 Order[]={3,4,0,7,8,12,5,6,11,1,9,10,2};
     for(int32 i=0;i<Arsenal::Count;i++){
         const int32 g=Order[i];const float V=Top+i*St+Rh*.5f,A=In(1+i/2);const bool On=g==G,Have=P->Has(g);const int32 Which=P->GunOne==g?1:P->GunTwo==g?2:0;
         const float Gl=Glow(200+g,Over(200+g,M,V-Rh*.5f,Lw,Rh,Smith::Tale(g))||On);
@@ -339,7 +339,7 @@ void FFront::Locker(){
     Buy(10,Arsenal::Plate(P->Armor).Name,P->Armor,155,*FString::Printf(TEXT("Next: %s. %s"),Arsenal::Plate(P->Armor+1).Name,Arsenal::Plate(P->Armor+1).Says));
     Buy(11,TEXT("PACK"),P->Pockets,100,TEXT("Room for more."));
     const int32 Tier=FMath::Clamp(int32(Me->Deck.Rank),0,3);Buy(51,TEXT("TIMMY II"),Tier,75*(Tier+1),TEXT("Starts one step further. Eight hits add another one in there."));
-    Plate(220,TEXT("ARMOURY"),FString::Printf(TEXT("%s, %s"),Arsenal::Name(P->GunOne),Arsenal::Name(P->GunTwo)),X,Y,Rw,TEXT("Eleven guns, twelve pieces, and what the bench makes of them."),n++,true,false,Tall?44:40);Y+=St;
+    Plate(220,TEXT("ARMOURY"),FString::Printf(TEXT("%s, %s"),Arsenal::Name(P->GunOne),Arsenal::Name(P->GunTwo)),X,Y,Rw,TEXT("Thirteen guns, twelve pieces, and what the bench makes of them."),n++,true,false,Tall?44:40);Y+=St;
     Plate(8,TEXT("SIGHT"),DW::Optic(P->Optic),X,Y,Rw,TEXT("Halo, split or needle. All three are the same glass."),n++,true,false,Tall?44:40);Y+=St;
     Plate(12,TEXT("VIEW"),P->First?TEXT("FIRST PERSON"):TEXT("OVER THE SHOULDER"),X,Y,Rw,TEXT("V changes it in there as well."),n++,true,false,Tall?44:40);Y+=St;
     Plate(52,TEXT("COAT AND COLOURS"),TEXT(""),X,Y,Rw,TEXT("Turn around in front of the mirror."),n++,true,false,Tall?44:40);Y+=St;

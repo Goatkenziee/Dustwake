@@ -11,7 +11,7 @@ static void Play(const TCHAR* Line,const char* Want,double Longest,double Step){
     Raid R(NM_Standalone,false,TEXT(""),Line);R.Join(true);
     double t=0;for(;t<Longest&&!Bench::Set.Quit;t+=Step)R.W->Tick_(float(Step));
     std::string Last;const bool Hit=Says(Want,&Last);
-    if(!Hit)for(const auto& L:Bench::Logs){const std::string s=Bench::Narrow(L);if(s.find("RECLAIM")!=std::string::npos||s.find("PROOF")!=std::string::npos||s.find("result")!=std::string::npos||s.find("WIRE")!=std::string::npos||s.find("route")!=std::string::npos)Last+="\n        "+s;}
+    if(!Hit)for(const auto& L:Bench::Logs){const std::string s=Bench::Narrow(L);if(s.find("RECLAIM")!=std::string::npos||s.find("PROOF")!=std::string::npos||s.find("result")!=std::string::npos||s.find("WIRE")!=std::string::npos||s.find("route")!=std::string::npos||s.find("DUSTWAKE")!=std::string::npos)std::printf("        %s\n",s.substr(0,200).c_str());}
     Note=Text("%.1f s, %s",t,Last.substr(0,560).c_str());
     EXPECT(Hit);EXPECT(Bench::Set.Quit);
 }

@@ -22,6 +22,7 @@ struct FDWStride {
     FVector2D Weave=FVector2D::ZeroVector; // how far breath and steps move the sights just now, in degrees
     FRotator LensTurn=FRotator::ZeroRotator;
     float Drop=0,Slump=0,SlumpRate=0;                                            // the way down that has just ended, and how far the knees still give
+    float Shove=0,ShoveRate=0;                                                   // the arm with the winch, in cm along its chain: thrown back by the shot, torn ahead when the claw bites
     float LensGain=1;
     FTransform Forearm=FTransform::Identity; // the left one, as its owner sees it
 };

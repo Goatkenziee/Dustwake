@@ -2,9 +2,9 @@
 #include "Haul.h"
 // The locker between two raids: which guns hang in it, what the bench made of them, and which two one takes along.
 void URelayProfile::Unpack(){
-    // Whoever was here before a gun was built gets one of it, and finds it on the back.
+    // Whoever was here before a gun was built gets one of it, and finds it on the back. If there are two of them, the older one is over the shoulder.
     const int32 Known=Rack.Num();const bool New=!Known;if(Known<Arsenal::Count)Rack.SetNumZeroed(Arsenal::Count);
-    for(int32 i=Known;i<Arsenal::Count;i++){Rack[i]=Smith::Lent(i)?0:1;if(!New&&GunOne!=i)GunTwo=i;}
+    for(int32 i=Known;i<Arsenal::Count;i++){Rack[i]=Smith::Lent(i)?0:1;if(!New){if(GunTwo>=Known)GunOne=GunTwo;GunTwo=i;}}
     if(Smithed.Num()<Arsenal::Count)Smithed.SetNumZeroed(Arsenal::Count);
     for(int32 i=0;i<Arsenal::Count;i++){Rack[i]=FMath::Clamp(Rack[i],0,99);if((Smithed[i]&15)!=i)Smithed[i]=(Smithed[i]&~15)|i;}
     Settle();

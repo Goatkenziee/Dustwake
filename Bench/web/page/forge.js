@@ -22,7 +22,7 @@ void main(){vec3 n0=normalize(N),v=normalize(eye-P);vec4 c=texture(fc,U),s=textu
   vec3 f0=mix(vec3(.04),col,metal),d=col*(1.-metal),E=from(q0,n)+lift;E+=held(n,E);float way=clamp(pow(w+open,exp2(-16.*R-1.))-1.+open,0.,1.);
   vec3 o=d*E*mix(.28,1.,open)+(plain>.5?f0*E*open:mirror(P,n,v,R,E)*give(f0,R,w)*way)+lamps(P,n,v,d,f0,R)*mix(.35,1.,open)+gleam(n,v,f0,R)*mix(.2,1.,open);
   float X=lid(texelFetch(meter0,ivec2(0),0).rg);   // what glows looks the same in the dark cellar and in the snow: the eye has set itself to the room
-  o+=core.rgb*max(core.a,0.)*e.r*1.15*mix(.14,1.,w*w)*pow(X,-.6);float h=clamp(heat,0.,1.)*e.g;o+=vec3(1.,.14+.42*h,.02+.20*h*h)*h*h*6.;O=vec4(o,1.);}`;
+  o+=core.rgb*max(core.a,0.)*e.r*1.15*mix(.14,1.,w*w)*pow(X,-.6);float h=clamp(heat,0.,1.)*e.g;o+=vec3(1.,.035+.21*h*h,.004+.04*h*h*h)*h*h*h*2.1*mix(.35,1.,s.z)*mix(.5,1.,open)*clamp(1.2-1.1*dot(col,vec3(.33)),0.,1.);O=vec4(o,1.);}`;
 // Two files become three pictures. The grey sheet: normal right, normal down, roughness, then metal | openness over glow | heat.
 GLSL.forgeCopy=GLSL.head+`layout(location=0)out vec4 A;layout(location=1)out vec4 B;uniform sampler2D a,b;uniform float side,part;
 float g(float x,float y){return texelFetch(b,ivec2(gl_FragCoord.xy)+ivec2(x*side,y*side),0).r;}

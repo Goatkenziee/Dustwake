@@ -1,5 +1,6 @@
 // Breath, weight and falling. The server counts, everybody else is told.
 #include "Strain.h"
+#include "Weight.h"
 #include "Relay.h"
 #include "Haul.h"
 #include "Reclaim.h"
@@ -86,7 +87,7 @@ void ARunner::FallTick(float D){
     Airborne=true;Peak=FMath::Max(Peak,Feet);
 }
 void ARunner::OnJumped_Implementation(){
-    Super::OnJumped_Implementation();
+    Super::OnJumped_Implementation();if(Swings&&Mine())Swings->Leave();
     if(HasAuthority()&&Active){Spend(Strain::Jump);SendNoise(Strain::Of(Strain::Jump).Heard);}
 }
 // The gun goes onto the back, or comes down from it.

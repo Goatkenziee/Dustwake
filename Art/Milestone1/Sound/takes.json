@@ -8787,6 +8787,1116 @@
      "source": "https://opengameart.org/sites/default/files/3pops.zip \u2192 3pops/pop3.ogg"
     }
    ]
+  },
+  "rain-long-thunder": {
+   "repo": "opengameart-sound-effect-9",
+   "license": "CC0-1.0",
+   "page": "https://opengameart.org/content/rain-long-thunder",
+   "files": [
+    {
+     "path": "rain-long-thunder/rain-thunder.ogg",
+     "bytes": 875624,
+     "sha256": "9499fd1aefa3b5d8ba3764ea46d15c00ab449be7e19c029290a1f52228f1434c",
+     "source": "https://opengameart.org/sites/default/files/rain-thunder.ogg"
+    }
+   ]
+  },
+  "hammer-on-anvil": {
+   "repo": "opengameart-sound-effect-9",
+   "license": "CC0-1.0",
+   "page": "https://opengameart.org/content/hammer-on-anvil",
+   "files": [
+    {
+     "path": "hammer-on-anvil/forger_0.ogg",
+     "bytes": 22909,
+     "sha256": "c62556be3d4148586100b657c97e5a30499fdc80a917bd1a2e2d1cddf5098f39",
+     "source": "https://opengameart.org/sites/default/files/forger_0.ogg"
+    }
+   ]
+  },
+  "blacksmiths-hammer": {
+   "repo": "opengameart-sound-effect-9",
+   "license": "CC0-1.0",
+   "page": "https://opengameart.org/content/blacksmiths-hammer",
+   "files": [
+    {
+     "path": "blacksmiths-hammer/blacksmithhammer.wav",
+     "bytes": 88588,
+     "sha256": "a26c2e964e468fb7e68c8adf2b1c1d6e6778fe6e5ef4842463ae211e55ec7ae2",
+     "source": "https://opengameart.org/sites/default/files/blacksmithhammer.wav"
+    },
+    {
+     "path": "blacksmiths-hammer/blacksmithhammer_0.mp3",
+     "bytes": 23210,
+     "sha256": "d1b17b06965faed05a6d7ae237b93cd476b5eccf3b99137d0b73594378d6a3b5",
+     "source": "https://opengameart.org/sites/default/files/blacksmithhammer_0.mp3"
+    }
+   ]
+  },
+  "bell-dingschimes": {
+   "repo": "opengameart-sound-effect-11",
+   "license": "CC0-1.0",
+   "page": "https://opengameart.org/content/bell-dingschimes",
+   "files": [
+    {
+     "path": "bell-dingschimes/bell_ding1.wav",
+     "bytes": 366660,
+     "sha256": "8ce40f49cd211125303df59db0da4fe911e8b2f34d3847011b15137c6b5850de",
+     "source": "https://opengameart.org/sites/default/files/bell_ding1.wav"
+    },
+    {
+     "path": "bell-dingschimes/bell_ding2.wav",
+     "bytes": 254020,
+     "sha256": "e4a764a1e0a6284f5a5ec80caf3d44c76d3ff8db17ddab8b42abb6b143e83529",
+     "source": "https://opengameart.org/sites/default/files/bell_ding2.wav"
+    },
+    {
+     "path": "bell-dingschimes/bell_ding3.wav",
+     "bytes": 327748,
+     "sha256": "99b9cdb7b9536c97c6738f1e0762cc40a3e7ef81bc774b0b6e0322aa70c96434",
+     "source": "https://opengameart.org/sites/default/files/bell_ding3.wav"
+    },
+    {
+     "path": "bell-dingschimes/bell_ding4.wav",
+     "bytes": 408644,
+     "sha256": "b06e837aa5e5b626eba32ad87264b577164e2eab3b9180a955345d06197b6876",
+     "source": "https://opengameart.org/sites/default/files/bell_ding4.wav"
+    }
+   ]
+  },
+  "4-metal-dingsrings": {
+   "repo": "opengameart-sound-effect-9",
+   "license": "CC0-1.0",
+   "page": "https://opengameart.org/content/4-metal-dingsrings",
+   "files": [
+    {
+     "path": "4-metal-dingsrings/ding_-_starninjas/ding.1.ogg",
+     "bytes": 27529,
+     "sha256": "a865b07cd027ca894a4340c53d47706e3d09040d42fb86725e8a085da1226c46",
+     "source": "https://opengameart.org/sites/default/files/ding_-_starninjas.zip \u2192 ding.1.ogg"
+    },
+    {
+     "path": "4-metal-dingsrings/ding_-_starninjas/ding.2.ogg",
+     "bytes": 21492,
+     "sha256": "4438e488a40f5827cadbd2538b390cb4f0cf1506e70e810ddade679dee253ac0",
+     "source": "https://opengameart.org/sites/default/files/ding_-_starninjas.zip \u2192 ding.2.ogg"
+    },
+    {
+     "path": "4-metal-dingsrings/ding_-_starninjas/ding.3.ogg",
+     "bytes": 19494,
+     "sha256": "f1ad032bdeba2e9b358ce72c3b47aee727030a30b96afbdea8f7fc0c5d4a93b3",
+     "source": "https://opengameart.org/sites/default/files/ding_-_starninjas.zip \u2192 ding.3.ogg"
+    },
+    {
+     "path": "4-metal-dingsrings/ding_-_starninjas/ding.4.ogg",
+     "bytes": 9273,
+     "sha256": "8cd7b35ceb7da89dc6a35b407529c5f6c3834a61e69213d04e55edb4fd40d3bf",
+     "source": "https://opengameart.org/sites/default/files/ding_-_starninjas.zip \u2192 ding.4.ogg"
+    }
+   ]
+  },
+  "cannon-fire": {
+   "repo": "opengameart-sound-effect-9",
+   "license": "CC0-1.0",
+   "page": "https://opengameart.org/content/cannon-fire",
+   "files": [
+    {
+     "path": "cannon-fire/cannon_fire_0.ogg",
+     "bytes": 179939,
+     "sha256": "2b21ffa41e5c3be4eecdfbd3490544f5aa8b6d1581787265863e13de1a8e599d",
+     "source": "https://opengameart.org/sites/default/files/cannon_fire_0.ogg"
+    }
+   ]
+  },
+  "cannon-hit": {
+   "repo": "opengameart-sound-effect-9",
+   "license": "CC0-1.0",
+   "page": "https://opengameart.org/content/cannon-hit",
+   "files": [
+    {
+     "path": "cannon-hit/cannon_hit_0.ogg",
+     "bytes": 327787,
+     "sha256": "fd116464dda58e5c94436d17f0e76437b475b5f773603d4aaf8fa21c5f2d3b9e",
+     "source": "https://opengameart.org/sites/default/files/cannon_hit_0.ogg"
+    }
+   ]
+  },
+  "doomsday-laser-cannon-sound-effect": {
+   "repo": "opengameart-sound-effect-9",
+   "license": "CC0-1.0",
+   "page": "https://opengameart.org/content/doomsday-laser-cannon-sound-effect",
+   "files": [
+    {
+     "path": "doomsday-laser-cannon-sound-effect/doomsday_laser_cannon_long.wav",
+     "bytes": 3712418,
+     "sha256": "a8bec22b2ab2af66cb5b49d87f90c6348f5851a9902bf9ebfe2ac727f902d0a4",
+     "source": "https://opengameart.org/sites/default/files/doomsday_laser_cannon_long.wav"
+    },
+    {
+     "path": "doomsday-laser-cannon-sound-effect/doomsday_laser_cannon_midium_.wav",
+     "bytes": 2029366,
+     "sha256": "8544a679616061a29885ddb23eeb8d605c0b83b0ab190df99d3190b33503a8a8",
+     "source": "https://opengameart.org/sites/default/files/doomsday_laser_cannon_midium_.wav"
+    },
+    {
+     "path": "doomsday-laser-cannon-sound-effect/doomsday_laser_cannon_short.wav",
+     "bytes": 619388,
+     "sha256": "434b3a06d91260e61452b5cde8ff71ab8306cf0ad4551af6fd2a11b674937ba6",
+     "source": "https://opengameart.org/sites/default/files/doomsday_laser_cannon_short.wav"
+    }
+   ]
+  },
+  "laser-beam": {
+   "repo": "opengameart-sound-effect-8",
+   "license": "CC0-1.0",
+   "page": "https://opengameart.org/content/laser-beam",
+   "files": [
+    {
+     "path": "laser-beam/laserbeam.flac",
+     "bytes": 327795,
+     "sha256": "53e1fa650639ec9feb1e560db2b81584765565d098cfa04a731d12d699ad4928",
+     "source": "https://opengameart.org/sites/default/files/laserbeam.flac"
+    },
+    {
+     "path": "laser-beam/laserbeam.mid",
+     "bytes": 474,
+     "sha256": "e71d806b87343adbd5c59991f7bb86f7ceebb8b47c2a0d8b96d858f8b0a934ec",
+     "source": "https://opengameart.org/sites/default/files/laserbeam.mid"
+    },
+    {
+     "path": "laser-beam/laserbeam.wav",
+     "bytes": 614188,
+     "sha256": "359fc2ff61248163cd17e0867d10c4b333921cd648af8ff6a0ba293361c1172e",
+     "source": "https://opengameart.org/sites/default/files/laserbeam.wav"
+    }
+   ]
+  },
+  "space-laser": {
+   "repo": "opengameart-sound-effect-12",
+   "license": "CC0-1.0",
+   "page": "https://opengameart.org/content/space-laser",
+   "files": [
+    {
+     "path": "space-laser/space laser.wav",
+     "bytes": 1234188,
+     "sha256": "3a26ecab8f36dca14a91519657e60351566a268d28a2ec4f933b0f9718a7258d",
+     "source": "https://opengameart.org/sites/default/files/space%20laser.wav"
+    }
+   ]
+  },
+  "sfx-circuit-breaker": {
+   "repo": "opengameart-sound-effect-10",
+   "license": "CC0-1.0",
+   "page": "https://opengameart.org/content/sfx-circuit-breaker",
+   "files": [
+    {
+     "path": "sfx-circuit-breaker/Circuit Breaker/switch off.wav",
+     "bytes": 163010,
+     "sha256": "42c6be41a0082d602b0af647bac7c2009b4ff2b6228d6a1ed3c21d76290bd1a8",
+     "source": "https://opengameart.org/sites/default/files/Circuit%20Breaker.zip \u2192 switch off.wav"
+    },
+    {
+     "path": "sfx-circuit-breaker/Circuit Breaker/switch on.wav",
+     "bytes": 165554,
+     "sha256": "023585f7cc913a746e8aa59dbc6a14e56bf1658d2a3c3f9b8438794c4c9757e8",
+     "source": "https://opengameart.org/sites/default/files/Circuit%20Breaker.zip \u2192 switch on.wav"
+    }
+   ]
+  },
+  "spring-sounds": {
+   "repo": "opengameart-sound-effect-12",
+   "license": "CC0-1.0",
+   "page": "https://opengameart.org/content/spring-sounds",
+   "files": [
+    {
+     "path": "spring-sounds/door_springs/door springs/door spring - Region #1.wav",
+     "bytes": 705856,
+     "sha256": "4f5ed7c317fe5ae3bb0a12a277dfbc70766f9c0b94a917d069d41978bb4837c1",
+     "source": "https://opengameart.org/sites/default/files/door_springs.7z \u2192 door springs/door spring - Region #1.wav"
+    },
+    {
+     "path": "spring-sounds/door_springs/door springs/door spring - Region #2.wav",
+     "bytes": 806648,
+     "sha256": "09da762d312b673ff55c7e89c8f96329bb6a6d331b805688487d7847dc1aabbd",
+     "source": "https://opengameart.org/sites/default/files/door_springs.7z \u2192 door springs/door spring - Region #2.wav"
+    },
+    {
+     "path": "spring-sounds/door_springs/door springs/door spring - Region #3.wav",
+     "bytes": 705864,
+     "sha256": "cc22690067055dc88a0811c15608539cccfc8020248194125ae81285d613c841",
+     "source": "https://opengameart.org/sites/default/files/door_springs.7z \u2192 door springs/door spring - Region #3.wav"
+    },
+    {
+     "path": "spring-sounds/door_springs/door springs/door spring - Region #4.wav",
+     "bytes": 586744,
+     "sha256": "a7f95ee0cb5794258a74e096c0cc22fdd05b47ff5931ce9cc499d3327fdfd300",
+     "source": "https://opengameart.org/sites/default/files/door_springs.7z \u2192 door springs/door spring - Region #4.wav"
+    },
+    {
+     "path": "spring-sounds/door_springs/door springs/door spring - Region #5.wav",
+     "bytes": 104432,
+     "sha256": "416db6ac643751083277b180f24534e79abdcaf05ef140513f7c7a6e5995bc4f",
+     "source": "https://opengameart.org/sites/default/files/door_springs.7z \u2192 door springs/door spring - Region #5.wav"
+    },
+    {
+     "path": "spring-sounds/door_springs/door springs/door spring - Region #6.wav",
+     "bytes": 824584,
+     "sha256": "2db03ed194c295668f31013d116c6c3c84db3f2ad00b65e37a30d1dac2c34e0f",
+     "source": "https://opengameart.org/sites/default/files/door_springs.7z \u2192 door springs/door spring - Region #6.wav"
+    }
+   ]
+  },
+  "scissors": {
+   "repo": "opengameart-sound-effect-9",
+   "license": "CC0-1.0",
+   "page": "https://opengameart.org/content/scissors",
+   "files": [
+    {
+     "path": "scissors/scissors_0.ogg",
+     "bytes": 28669,
+     "sha256": "a2c282496540c6cd876d2313ef4e2cdb1e2312d0d542e2349b6125207a97ef28",
+     "source": "https://opengameart.org/sites/default/files/scissors_0.ogg"
+    }
+   ]
+  },
+  "various-scissors": {
+   "repo": "opengameart-sound-effect-3",
+   "license": "CC0-1.0",
+   "page": "https://opengameart.org/content/various-scissors",
+   "files": [
+    {
+     "path": "various-scissors/garden_shears_01.mp3",
+     "bytes": 16423,
+     "sha256": "b5063170a96f85145687df6744abd95f1aacee7ceeb6452b866a26944abc2ec2",
+     "source": "https://opengameart.org/sites/default/files/garden_shears_01.mp3"
+    },
+    {
+     "path": "various-scissors/garden_shears_02.mp3",
+     "bytes": 16424,
+     "sha256": "a716e47e2ed7f8d071e8427f878969037ebc8f898b26e17e155a53ff7ed08557",
+     "source": "https://opengameart.org/sites/default/files/garden_shears_02.mp3"
+    },
+    {
+     "path": "various-scissors/hair_scissors_01.mp3",
+     "bytes": 13291,
+     "sha256": "06e12da7298f0c12204325a6526c2b90d2b15bccbff5b4ead1a65d7c39085db3",
+     "source": "https://opengameart.org/sites/default/files/hair_scissors_01.mp3"
+    },
+    {
+     "path": "various-scissors/hair_scissors_02.mp3",
+     "bytes": 14127,
+     "sha256": "6dabea293cf6b0b758700e1e26427f3305158bd7b92ecc307b77db90055d20d0",
+     "source": "https://opengameart.org/sites/default/files/hair_scissors_02.mp3"
+    },
+    {
+     "path": "various-scissors/hair_scissors_03.mp3",
+     "bytes": 12353,
+     "sha256": "826e2a629cdac78a590b32b4382baabe489ee4f3a8e882a01e64f3256f769e06",
+     "source": "https://opengameart.org/sites/default/files/hair_scissors_03.mp3"
+    }
+   ]
+  },
+  "quick-drill-fix": {
+   "repo": "opengameart-sound-effect-11",
+   "license": "CC0-1.0",
+   "page": "https://opengameart.org/content/quick-drill-fix",
+   "files": [
+    {
+     "path": "quick-drill-fix/roboticsqueeze.flac",
+     "bytes": 256627,
+     "sha256": "a7b78d2ac9f2169e912f0f2efc635f42370b2abebee7569a56faaca932766480",
+     "source": "https://opengameart.org/sites/default/files/roboticsqueeze.flac"
+    }
+   ]
+  },
+  "25-cc0-bang-firework-sfx": {
+   "repo": "opengameart-sound-effect-9",
+   "license": "CC0-1.0",
+   "page": "https://opengameart.org/content/25-cc0-bang-firework-sfx",
+   "files": [
+    {
+     "path": "25-cc0-bang-firework-sfx/25-CC0-bang-sfx/bang_01.ogg",
+     "bytes": 37156,
+     "sha256": "5f4c32527a74b73c1ba9f5914bb7881f96068f29435be241c4de7c9020e3e638",
+     "source": "https://opengameart.org/sites/default/files/25-CC0-bang-sfx.zip \u2192 bang_01.ogg"
+    },
+    {
+     "path": "25-cc0-bang-firework-sfx/25-CC0-bang-sfx/bang_02.ogg",
+     "bytes": 36302,
+     "sha256": "0f0c960888e6ebcb1bc68fa77fa0e52a26b8693b7a420a95ed0d669c486bc4f5",
+     "source": "https://opengameart.org/sites/default/files/25-CC0-bang-sfx.zip \u2192 bang_02.ogg"
+    },
+    {
+     "path": "25-cc0-bang-firework-sfx/25-CC0-bang-sfx/bang_03.ogg",
+     "bytes": 25714,
+     "sha256": "b823f53557ca9702f57b3f9e997fc92d5b87da99d464309d14199aabf2d620c4",
+     "source": "https://opengameart.org/sites/default/files/25-CC0-bang-sfx.zip \u2192 bang_03.ogg"
+    },
+    {
+     "path": "25-cc0-bang-firework-sfx/25-CC0-bang-sfx/bang_04.ogg",
+     "bytes": 43454,
+     "sha256": "fb3b76187c36e185a331d2250268132dbf2eb490a6c0414d69e3570c72b4f2e6",
+     "source": "https://opengameart.org/sites/default/files/25-CC0-bang-sfx.zip \u2192 bang_04.ogg"
+    },
+    {
+     "path": "25-cc0-bang-firework-sfx/25-CC0-bang-sfx/bang_05.ogg",
+     "bytes": 45926,
+     "sha256": "6881ae4a9ca936916322162cbc13dfcf180a35b99e9b84048988161234bfa83c",
+     "source": "https://opengameart.org/sites/default/files/25-CC0-bang-sfx.zip \u2192 bang_05.ogg"
+    },
+    {
+     "path": "25-cc0-bang-firework-sfx/25-CC0-bang-sfx/bang_06.ogg",
+     "bytes": 22734,
+     "sha256": "1209d7d44cd333abe089bb0ed8ac684381abfde8e4baad20bd5a0005168fd9ea",
+     "source": "https://opengameart.org/sites/default/files/25-CC0-bang-sfx.zip \u2192 bang_06.ogg"
+    },
+    {
+     "path": "25-cc0-bang-firework-sfx/25-CC0-bang-sfx/bang_07.ogg",
+     "bytes": 26825,
+     "sha256": "a16c416e8715aa937d9009c7337a35a21d85bb087ba866e9eed89c1c7862b4f3",
+     "source": "https://opengameart.org/sites/default/files/25-CC0-bang-sfx.zip \u2192 bang_07.ogg"
+    },
+    {
+     "path": "25-cc0-bang-firework-sfx/25-CC0-bang-sfx/bang_08.ogg",
+     "bytes": 19546,
+     "sha256": "aaaba1cdaeb9e5e61abf3ebdff09c967b5d451c42b45259e3b00f62575baafea",
+     "source": "https://opengameart.org/sites/default/files/25-CC0-bang-sfx.zip \u2192 bang_08.ogg"
+    },
+    {
+     "path": "25-cc0-bang-firework-sfx/25-CC0-bang-sfx/bang_09.ogg",
+     "bytes": 19195,
+     "sha256": "ca0c121adbcbf3d0af366d03ace49a4e018e7157c7f35348c63918fa34afbc46",
+     "source": "https://opengameart.org/sites/default/files/25-CC0-bang-sfx.zip \u2192 bang_09.ogg"
+    },
+    {
+     "path": "25-cc0-bang-firework-sfx/25-CC0-bang-sfx/bang_10.ogg",
+     "bytes": 37353,
+     "sha256": "c012d643e9cac159729a1026f6a8f70a6f84be7bdddc18fc8051243f814a17ec",
+     "source": "https://opengameart.org/sites/default/files/25-CC0-bang-sfx.zip \u2192 bang_10.ogg"
+    },
+    {
+     "path": "25-cc0-bang-firework-sfx/25-CC0-bang-sfx/cannon_01.ogg",
+     "bytes": 54484,
+     "sha256": "e87ca0ee6b53da1f21cd9086cb75f456495871618fdfed63388bd2208a872596",
+     "source": "https://opengameart.org/sites/default/files/25-CC0-bang-sfx.zip \u2192 cannon_01.ogg"
+    },
+    {
+     "path": "25-cc0-bang-firework-sfx/25-CC0-bang-sfx/cannon_02.ogg",
+     "bytes": 69097,
+     "sha256": "716392af61b29dabe637c2616091207f390d25357aae3d4c625df5dfea7e961d",
+     "source": "https://opengameart.org/sites/default/files/25-CC0-bang-sfx.zip \u2192 cannon_02.ogg"
+    },
+    {
+     "path": "25-cc0-bang-firework-sfx/25-CC0-bang-sfx/cannon_03.ogg",
+     "bytes": 38818,
+     "sha256": "c3690a013befc16be1432e6fe62422db71c7b606980ddfe62429e864c5caf1d2",
+     "source": "https://opengameart.org/sites/default/files/25-CC0-bang-sfx.zip \u2192 cannon_03.ogg"
+    },
+    {
+     "path": "25-cc0-bang-firework-sfx/25-CC0-bang-sfx/cannon_04.ogg",
+     "bytes": 39071,
+     "sha256": "58714ef1d8c73a52cd9358c783de4b961ee96259de112c6493a1028bc60410e8",
+     "source": "https://opengameart.org/sites/default/files/25-CC0-bang-sfx.zip \u2192 cannon_04.ogg"
+    },
+    {
+     "path": "25-cc0-bang-firework-sfx/25-CC0-bang-sfx/cannon_05.ogg",
+     "bytes": 40160,
+     "sha256": "d0ab7de664533fa115a65dcc877c443fe02e8e6cc96e8051c34fe9ec66474c7b",
+     "source": "https://opengameart.org/sites/default/files/25-CC0-bang-sfx.zip \u2192 cannon_05.ogg"
+    },
+    {
+     "path": "25-cc0-bang-firework-sfx/25-CC0-bang-sfx/fw_01.ogg",
+     "bytes": 49313,
+     "sha256": "1c8a6053433cd682a65665780ead9dfadc14c9442337e6d54469100bcb743694",
+     "source": "https://opengameart.org/sites/default/files/25-CC0-bang-sfx.zip \u2192 fw_01.ogg"
+    },
+    {
+     "path": "25-cc0-bang-firework-sfx/25-CC0-bang-sfx/fw_02.ogg",
+     "bytes": 55648,
+     "sha256": "3f0e772c7608937de3e0d39167e1c7037c047f1891bbcf7f7ab6af21fe87177c",
+     "source": "https://opengameart.org/sites/default/files/25-CC0-bang-sfx.zip \u2192 fw_02.ogg"
+    },
+    {
+     "path": "25-cc0-bang-firework-sfx/25-CC0-bang-sfx/fw_03.ogg",
+     "bytes": 51269,
+     "sha256": "2f2c7e9d44d61a5ddcdf7982383229e9b3fa6e0d37651c07030ab7d21baca49c",
+     "source": "https://opengameart.org/sites/default/files/25-CC0-bang-sfx.zip \u2192 fw_03.ogg"
+    },
+    {
+     "path": "25-cc0-bang-firework-sfx/25-CC0-bang-sfx/fw_04.ogg",
+     "bytes": 74460,
+     "sha256": "48c5f564ebba962c3f54cd6bc6d4d958c47e9a795aabe8a91643afaa9fdf4c11",
+     "source": "https://opengameart.org/sites/default/files/25-CC0-bang-sfx.zip \u2192 fw_04.ogg"
+    },
+    {
+     "path": "25-cc0-bang-firework-sfx/25-CC0-bang-sfx/fw_05.ogg",
+     "bytes": 32455,
+     "sha256": "d513015c404049f5332ea4c3b0d19a764e7c26639949c7d18894635b691f4787",
+     "source": "https://opengameart.org/sites/default/files/25-CC0-bang-sfx.zip \u2192 fw_05.ogg"
+    },
+    {
+     "path": "25-cc0-bang-firework-sfx/25-CC0-bang-sfx/fw_06.ogg",
+     "bytes": 39089,
+     "sha256": "3957eaa6bb83b63ee73de9a5d3a17df201dfddedf705eb29cd25a9548a8f02c2",
+     "source": "https://opengameart.org/sites/default/files/25-CC0-bang-sfx.zip \u2192 fw_06.ogg"
+    },
+    {
+     "path": "25-cc0-bang-firework-sfx/25-CC0-bang-sfx/fw_loop.ogg",
+     "bytes": 600425,
+     "sha256": "f584e533bbbf236efe49506ab1caaad9269375ce260ee773bbd8f1448c05ea34",
+     "source": "https://opengameart.org/sites/default/files/25-CC0-bang-sfx.zip \u2192 fw_loop.ogg"
+    },
+    {
+     "path": "25-cc0-bang-firework-sfx/25-CC0-bang-sfx/shot_01.ogg",
+     "bytes": 21380,
+     "sha256": "a846eefebbb08b6f6d31a7728318b8de349ea2971cea148d7afdb41d797fdcfc",
+     "source": "https://opengameart.org/sites/default/files/25-CC0-bang-sfx.zip \u2192 shot_01.ogg"
+    },
+    {
+     "path": "25-cc0-bang-firework-sfx/25-CC0-bang-sfx/shot_02.ogg",
+     "bytes": 19919,
+     "sha256": "4b9b62ff7f430d9d257a07efc54be8192c2e01668fe5e2461f217b2f8fe33a77",
+     "source": "https://opengameart.org/sites/default/files/25-CC0-bang-sfx.zip \u2192 shot_02.ogg"
+    },
+    {
+     "path": "25-cc0-bang-firework-sfx/25-CC0-bang-sfx/shot_03.ogg",
+     "bytes": 17081,
+     "sha256": "f3cfbf0af36a717ff9c8f58640f181db7b73266e8263591014d453c4e77c6418",
+     "source": "https://opengameart.org/sites/default/files/25-CC0-bang-sfx.zip \u2192 shot_03.ogg"
+    }
+   ]
+  },
+  "ice-breakingshattering": {
+   "repo": "opengameart-sound-effect-11",
+   "license": "CC0-1.0",
+   "page": "https://opengameart.org/content/ice-breakingshattering",
+   "files": [
+    {
+     "path": "ice-breakingshattering/IceShatters_0/IceShatters/LedasLuzta.ogg",
+     "bytes": 11955,
+     "sha256": "4c7304ac47f84e41b62edb71082d00fe01823a2a54ec4e4268a040c973e3510f",
+     "source": "https://opengameart.org/sites/default/files/IceShatters_0.zip \u2192 IceShatters/LedasLuzta.ogg"
+    },
+    {
+     "path": "ice-breakingshattering/IceShatters_0/IceShatters/LedasLuzta2.ogg",
+     "bytes": 10448,
+     "sha256": "92a20369f866c852f841ffaef31676cb70f542592504b040327c60f5101f9c47",
+     "source": "https://opengameart.org/sites/default/files/IceShatters_0.zip \u2192 IceShatters/LedasLuzta2.ogg"
+    },
+    {
+     "path": "ice-breakingshattering/IceShatters_0/IceShatters/LedasLuzta33.ogg",
+     "bytes": 20079,
+     "sha256": "fedcd280ffaea38c365647f131eaae71cf2b9e1721c2fce1b539884c9199074a",
+     "source": "https://opengameart.org/sites/default/files/IceShatters_0.zip \u2192 IceShatters/LedasLuzta33.ogg"
+    },
+    {
+     "path": "ice-breakingshattering/IceShatters_0/IceShatters/LedasLuzta4.ogg",
+     "bytes": 18326,
+     "sha256": "81558c035953d4e595640be7ba1a645c47c6f4b72f38de43a44d36fa70d52b8c",
+     "source": "https://opengameart.org/sites/default/files/IceShatters_0.zip \u2192 IceShatters/LedasLuzta4.ogg"
+    },
+    {
+     "path": "ice-breakingshattering/IceShatters_0/IceShatters/LedasLuzta5.ogg",
+     "bytes": 17437,
+     "sha256": "34adbcb652d578b870d5317ec974e9773266ddfd6b4bfc8499ec775e1712b603",
+     "source": "https://opengameart.org/sites/default/files/IceShatters_0.zip \u2192 IceShatters/LedasLuzta5.ogg"
+    }
+   ]
+  },
+  "steam-whistle": {
+   "repo": "opengameart-sound-effect-12",
+   "license": "CC0-1.0",
+   "page": "https://opengameart.org/content/steam-whistle",
+   "files": [
+    {
+     "path": "steam-whistle/steam_whistle.wav",
+     "bytes": 409436,
+     "sha256": "0c8c1115767140baa19adee9ce131b7b00555cc62907049d1ee918a5aa4ab5d4",
+     "source": "https://opengameart.org/sites/default/files/steam_whistle.wav"
+    },
+    {
+     "path": "steam-whistle/steamwhistle_0.wav",
+     "bytes": 372482,
+     "sha256": "7325f18c0c43193f3c1a27b7d8f67173bbb0cff8bd49041e865c71195c27800c",
+     "source": "https://opengameart.org/sites/default/files/steamwhistle_0.wav"
+    }
+   ]
+  },
+  "steamboat-engine-sound": {
+   "repo": "opengameart-sound-effect-8",
+   "license": "CC0-1.0",
+   "page": "https://opengameart.org/content/steamboat-engine-sound",
+   "files": [
+    {
+     "path": "steamboat-engine-sound/steamboat_engine.wav",
+     "bytes": 2742502,
+     "sha256": "6f96a92170ec7bccffde3236b7ce020b9e692bd607c398441dcbdbaf2db90677",
+     "source": "https://opengameart.org/sites/default/files/steamboat_engine.wav"
+    }
+   ]
+  },
+  "rocket-engine": {
+   "repo": "opengameart-sound-effect-4",
+   "license": "CC0-1.0",
+   "page": "https://opengameart.org/content/rocket-engine",
+   "files": [
+    {
+     "path": "rocket-engine/rocket_engine.001.wav",
+     "bytes": 1169268,
+     "sha256": "dc82ef86d6af2278d6592d20372737c32620f1c1957290c79f6643af5381f277",
+     "source": "https://opengameart.org/sites/default/files/rocket_engine.001.wav"
+    }
+   ]
+  },
+  "motor-sound-effect": {
+   "repo": "opengameart-sound-effect-3",
+   "license": "CC0-1.0",
+   "page": "https://opengameart.org/content/motor-sound-effect",
+   "files": [
+    {
+     "path": "motor-sound-effect/motor_looping_0.mp3",
+     "bytes": 21184,
+     "sha256": "2723d016a09a3fcc29dfe164fb925f094709a25d9ed5fcb9d895a319f04cff7a",
+     "source": "https://opengameart.org/sites/default/files/motor_looping_0.mp3"
+    }
+   ]
+  },
+  "spaceship-shoting": {
+   "repo": "opengameart-sound-effect-11",
+   "license": "CC0-1.0",
+   "page": "https://opengameart.org/content/spaceship-shoting",
+   "files": [
+    {
+     "path": "spaceship-shoting/SpaceShipShooting/SpaceShipShooting/Longshot.mp3",
+     "bytes": 45836,
+     "sha256": "e1fd8a57804a35764b01faf87c865fa624335ff97b203e3fd5e168a61d3055c2",
+     "source": "https://opengameart.org/sites/default/files/SpaceShipShooting.zip \u2192 SpaceShipShooting/Longshot.mp3"
+    },
+    {
+     "path": "spaceship-shoting/SpaceShipShooting/SpaceShipShooting/Longshot.ogg",
+     "bytes": 21411,
+     "sha256": "4cc9ca21508c8eacac38a7240f10bc7a5b9179bad5fcad1501673fbb4a761e81",
+     "source": "https://opengameart.org/sites/default/files/SpaceShipShooting.zip \u2192 SpaceShipShooting/Longshot.ogg"
+    },
+    {
+     "path": "spaceship-shoting/SpaceShipShooting/SpaceShipShooting/Longshot.wav",
+     "bytes": 326686,
+     "sha256": "c3f0abe1ce8a175ece2a44de172bb91440732980cee9a031649544dd4c5ef609",
+     "source": "https://opengameart.org/sites/default/files/SpaceShipShooting.zip \u2192 SpaceShipShooting/Longshot.wav"
+    },
+    {
+     "path": "spaceship-shoting/SpaceShipShooting/SpaceShipShooting/Multishot+.mp3",
+     "bytes": 97872,
+     "sha256": "5bec8b8ec14728899c38a9b30f92261cd017a599fdef04e503f5d28130260c41",
+     "source": "https://opengameart.org/sites/default/files/SpaceShipShooting.zip \u2192 SpaceShipShooting/Multishot+.mp3"
+    },
+    {
+     "path": "spaceship-shoting/SpaceShipShooting/SpaceShipShooting/Multishot+.ogg",
+     "bytes": 89220,
+     "sha256": "a74b46b58572c5e025e2b52d4d8543e8382f22d602855ee6421bba6d664b1a2d",
+     "source": "https://opengameart.org/sites/default/files/SpaceShipShooting.zip \u2192 SpaceShipShooting/Multishot+.ogg"
+    },
+    {
+     "path": "spaceship-shoting/SpaceShipShooting/SpaceShipShooting/Multishot+.wav",
+     "bytes": 710018,
+     "sha256": "acc1e11b3fd2b5d26a6a77141529d07c0a9667279cc07fdcfc00df7c3d229de5",
+     "source": "https://opengameart.org/sites/default/files/SpaceShipShooting.zip \u2192 SpaceShipShooting/Multishot+.wav"
+    },
+    {
+     "path": "spaceship-shoting/SpaceShipShooting/SpaceShipShooting/Multishot.mp3",
+     "bytes": 71541,
+     "sha256": "e0f637bc8a453d67cda2f22c65e0d58c8a743304641647da5723221c557d77c4",
+     "source": "https://opengameart.org/sites/default/files/SpaceShipShooting.zip \u2192 SpaceShipShooting/Multishot.mp3"
+    },
+    {
+     "path": "spaceship-shoting/SpaceShipShooting/SpaceShipShooting/Multishot.ogg",
+     "bytes": 44810,
+     "sha256": "c8d274f3e8f7e650b93185b98cd2efb4fd1a8a9cf561c6e54f6416286f602ec1",
+     "source": "https://opengameart.org/sites/default/files/SpaceShipShooting.zip \u2192 SpaceShipShooting/Multishot.ogg"
+    },
+    {
+     "path": "spaceship-shoting/SpaceShipShooting/SpaceShipShooting/Multishot.wav",
+     "bytes": 515810,
+     "sha256": "ec88d9dbedc94767af005a558449fe4e8b15a2c89ca53e2641d2168b65cf4608",
+     "source": "https://opengameart.org/sites/default/files/SpaceShipShooting.zip \u2192 SpaceShipShooting/Multishot.wav"
+    },
+    {
+     "path": "spaceship-shoting/SpaceShipShooting/SpaceShipShooting/Normal shot.mp3",
+     "bytes": 45836,
+     "sha256": "a217beed89ae29f2cc46206c479a676b5c9b45026f8924d47f8afae5ae7780cc",
+     "source": "https://opengameart.org/sites/default/files/SpaceShipShooting.zip \u2192 SpaceShipShooting/Normal shot.mp3"
+    },
+    {
+     "path": "spaceship-shoting/SpaceShipShooting/SpaceShipShooting/Normal shot.ogg",
+     "bytes": 13854,
+     "sha256": "3895a020caa75785849eecf70c4bb5d57d51249853075eae73bd3cac82b1d80a",
+     "source": "https://opengameart.org/sites/default/files/SpaceShipShooting.zip \u2192 SpaceShipShooting/Normal shot.ogg"
+    },
+    {
+     "path": "spaceship-shoting/SpaceShipShooting/SpaceShipShooting/Normal shot.wav",
+     "bytes": 326686,
+     "sha256": "80bce0f6b8ecb05226351e9049b296e8172118b7c47d67273cb3faf87991c649",
+     "source": "https://opengameart.org/sites/default/files/SpaceShipShooting.zip \u2192 SpaceShipShooting/Normal shot.wav"
+    },
+    {
+     "path": "spaceship-shoting/SpaceShipShooting/SpaceShipShooting/NovaShot.mp3",
+     "bytes": 57121,
+     "sha256": "09029ad78f8a9a3dc3e2f0283c5d641ad64a3d4c3da4003154fb5f37c136dea4",
+     "source": "https://opengameart.org/sites/default/files/SpaceShipShooting.zip \u2192 SpaceShipShooting/NovaShot.mp3"
+    },
+    {
+     "path": "spaceship-shoting/SpaceShipShooting/SpaceShipShooting/NovaShot.ogg",
+     "bytes": 36347,
+     "sha256": "b64d9e4bed964bde800d900beca1e3406d4c9c2ea20ecf303d6da0a4a8ab8fcc",
+     "source": "https://opengameart.org/sites/default/files/SpaceShipShooting.zip \u2192 SpaceShipShooting/NovaShot.ogg"
+    },
+    {
+     "path": "spaceship-shoting/SpaceShipShooting/SpaceShipShooting/NovaShot.wav",
+     "bytes": 409798,
+     "sha256": "a465342a6be9a3c6aeb2e59e0b3b81761f0c8b17dfb99b7d97e30ef31f7ee9a4",
+     "source": "https://opengameart.org/sites/default/files/SpaceShipShooting.zip \u2192 SpaceShipShooting/NovaShot.wav"
+    },
+    {
+     "path": "spaceship-shoting/SpaceShipShooting/SpaceShipShooting/Plasmabellshot.mp3",
+     "bytes": 79691,
+     "sha256": "1c62e2d2befdf55f22e846732710c304b823aa5a0564240b4fe5771d38c6434e",
+     "source": "https://opengameart.org/sites/default/files/SpaceShipShooting.zip \u2192 SpaceShipShooting/Plasmabellshot.mp3"
+    },
+    {
+     "path": "spaceship-shoting/SpaceShipShooting/SpaceShipShooting/Plasmabellshot.ogg",
+     "bytes": 45676,
+     "sha256": "978ec1b12685ebe3ec8960064c0ddf6df3727ca8fbdfa23de02fea776a64b906",
+     "source": "https://opengameart.org/sites/default/files/SpaceShipShooting.zip \u2192 SpaceShipShooting/Plasmabellshot.ogg"
+    },
+    {
+     "path": "spaceship-shoting/SpaceShipShooting/SpaceShipShooting/Plasmabellshot.wav",
+     "bytes": 579414,
+     "sha256": "af1907ec75344b6f19b455bc75af37972131af35a57dced8978773980474b997",
+     "source": "https://opengameart.org/sites/default/files/SpaceShipShooting.zip \u2192 SpaceShipShooting/Plasmabellshot.wav"
+    },
+    {
+     "path": "spaceship-shoting/SpaceShipShooting/SpaceShipShooting/TripleShot.mp3",
+     "bytes": 45836,
+     "sha256": "e542d4ad24df50fd1ec9cf1c45dbf43155208ad69a7bddc2a4c3a2772348b741",
+     "source": "https://opengameart.org/sites/default/files/SpaceShipShooting.zip \u2192 SpaceShipShooting/TripleShot.mp3"
+    },
+    {
+     "path": "spaceship-shoting/SpaceShipShooting/SpaceShipShooting/TripleShot.ogg",
+     "bytes": 31555,
+     "sha256": "a0cd658df1026ace6ae63c31835fe94a7adb4abb38eed63a7f10cc618f5e828c",
+     "source": "https://opengameart.org/sites/default/files/SpaceShipShooting.zip \u2192 SpaceShipShooting/TripleShot.ogg"
+    },
+    {
+     "path": "spaceship-shoting/SpaceShipShooting/SpaceShipShooting/TripleShot.wav",
+     "bytes": 326686,
+     "sha256": "6562db5c84b3bbf0a6b8445c665254be7ada9f7e7de35280d481b130f0095090",
+     "source": "https://opengameart.org/sites/default/files/SpaceShipShooting.zip \u2192 SpaceShipShooting/TripleShot.wav"
+    }
+   ]
+  },
+  "50-cc0-sci-fi-sfx": {
+   "repo": "opengameart-sound-effect-10",
+   "license": "CC0-1.0",
+   "page": "https://opengameart.org/content/50-cc0-sci-fi-sfx",
+   "files": [
+    {
+     "path": "50-cc0-sci-fi-sfx/sci-fi-sfx/beep_01.ogg",
+     "bytes": 9764,
+     "sha256": "6d82719549fc522a25d572a14bc4f204e39b78f28a6ca8cfc3e0fc95c4a1b738",
+     "source": "https://opengameart.org/sites/default/files/sci-fi-sfx.zip \u2192 beep_01.ogg"
+    },
+    {
+     "path": "50-cc0-sci-fi-sfx/sci-fi-sfx/beep_02.ogg",
+     "bytes": 14033,
+     "sha256": "fa895f4e6569d7bc30c78b54d7f366395b031b7affc012daa7962737f4c4ec37",
+     "source": "https://opengameart.org/sites/default/files/sci-fi-sfx.zip \u2192 beep_02.ogg"
+    },
+    {
+     "path": "50-cc0-sci-fi-sfx/sci-fi-sfx/beep_03.ogg",
+     "bytes": 13460,
+     "sha256": "61f8eca45a0ea759a89798e8551b31cf33f101e84907095748ab42501295e94b",
+     "source": "https://opengameart.org/sites/default/files/sci-fi-sfx.zip \u2192 beep_03.ogg"
+    },
+    {
+     "path": "50-cc0-sci-fi-sfx/sci-fi-sfx/explosion_01.ogg",
+     "bytes": 71619,
+     "sha256": "2ba5012301d0086d61aed17b6e71debea075fd79040b93947e37e3a93689a093",
+     "source": "https://opengameart.org/sites/default/files/sci-fi-sfx.zip \u2192 explosion_01.ogg"
+    },
+    {
+     "path": "50-cc0-sci-fi-sfx/sci-fi-sfx/explosion_02.ogg",
+     "bytes": 62212,
+     "sha256": "1a696afbab70b8c54f3d9d31c52a4d7f600557fb5b616771f3ebc871eacd1319",
+     "source": "https://opengameart.org/sites/default/files/sci-fi-sfx.zip \u2192 explosion_02.ogg"
+    },
+    {
+     "path": "50-cc0-sci-fi-sfx/sci-fi-sfx/loop_ambient_01.ogg",
+     "bytes": 306143,
+     "sha256": "eb9a8f8bc77975b19345e027881e5d05897132ff3d7b055bab3c7e2ce71951fe",
+     "source": "https://opengameart.org/sites/default/files/sci-fi-sfx.zip \u2192 loop_ambient_01.ogg"
+    },
+    {
+     "path": "50-cc0-sci-fi-sfx/sci-fi-sfx/loop_ambient_weird.ogg",
+     "bytes": 159685,
+     "sha256": "f26b9615f16de697203b5a518d84829cdbb4344281b78d8e5459775eb1ff9a4d",
+     "source": "https://opengameart.org/sites/default/files/sci-fi-sfx.zip \u2192 loop_ambient_weird.ogg"
+    },
+    {
+     "path": "50-cc0-sci-fi-sfx/sci-fi-sfx/loop_machine_01.ogg",
+     "bytes": 145313,
+     "sha256": "a3b1024dff22a85deae07df9dad3691f10f430a646e8569c6da6840e1a380acf",
+     "source": "https://opengameart.org/sites/default/files/sci-fi-sfx.zip \u2192 loop_machine_01.ogg"
+    },
+    {
+     "path": "50-cc0-sci-fi-sfx/sci-fi-sfx/loop_machine_02.ogg",
+     "bytes": 156224,
+     "sha256": "22807185e74eaf3c443b8ea57b9b26ae3f58d685958d2c5c384f44648da7a989",
+     "source": "https://opengameart.org/sites/default/files/sci-fi-sfx.zip \u2192 loop_machine_02.ogg"
+    },
+    {
+     "path": "50-cc0-sci-fi-sfx/sci-fi-sfx/loop_machine_03.ogg",
+     "bytes": 260214,
+     "sha256": "3cb1e22d488c7bc8293db49e42f43f01c984c651b87702d36f4443fa7027fce1",
+     "source": "https://opengameart.org/sites/default/files/sci-fi-sfx.zip \u2192 loop_machine_03.ogg"
+    },
+    {
+     "path": "50-cc0-sci-fi-sfx/sci-fi-sfx/misc_01.ogg",
+     "bytes": 15782,
+     "sha256": "4785313be39755cc5e1feb095b2852bc35ae8add161ed2ada145451765a31572",
+     "source": "https://opengameart.org/sites/default/files/sci-fi-sfx.zip \u2192 misc_01.ogg"
+    },
+    {
+     "path": "50-cc0-sci-fi-sfx/sci-fi-sfx/misc_02.ogg",
+     "bytes": 20718,
+     "sha256": "0cf108b910a2007af552af578ab3ec992dafa11cfaabf8ce7852cb3e5997cea4",
+     "source": "https://opengameart.org/sites/default/files/sci-fi-sfx.zip \u2192 misc_02.ogg"
+    },
+    {
+     "path": "50-cc0-sci-fi-sfx/sci-fi-sfx/misc_03.ogg",
+     "bytes": 81069,
+     "sha256": "25dab78168e29561ee48839a414336a5741eccc13af0c2fb351691ec1411e798",
+     "source": "https://opengameart.org/sites/default/files/sci-fi-sfx.zip \u2192 misc_03.ogg"
+    },
+    {
+     "path": "50-cc0-sci-fi-sfx/sci-fi-sfx/misc_04.ogg",
+     "bytes": 40483,
+     "sha256": "1f5a7b50d52afe4c9cc9ced881504b5b4a6017887aad079ab6b9a461553432ce",
+     "source": "https://opengameart.org/sites/default/files/sci-fi-sfx.zip \u2192 misc_04.ogg"
+    },
+    {
+     "path": "50-cc0-sci-fi-sfx/sci-fi-sfx/misc_05.ogg",
+     "bytes": 16585,
+     "sha256": "446d45b68483e9e1ce0bcc695b21f715ea93208b51fefc2a4b3ddbf4c724a44f",
+     "source": "https://opengameart.org/sites/default/files/sci-fi-sfx.zip \u2192 misc_05.ogg"
+    },
+    {
+     "path": "50-cc0-sci-fi-sfx/sci-fi-sfx/misc_06.ogg",
+     "bytes": 28739,
+     "sha256": "f8cf3dae594bded6be24000f769e6a1a0d9f43e93c158c44cc612e4b335e862f",
+     "source": "https://opengameart.org/sites/default/files/sci-fi-sfx.zip \u2192 misc_06.ogg"
+    },
+    {
+     "path": "50-cc0-sci-fi-sfx/sci-fi-sfx/misc_07.ogg",
+     "bytes": 15826,
+     "sha256": "ea583b85948f451c5e0677d252016fbfd80a8a3f48421ff217c406792a76bf44",
+     "source": "https://opengameart.org/sites/default/files/sci-fi-sfx.zip \u2192 misc_07.ogg"
+    },
+    {
+     "path": "50-cc0-sci-fi-sfx/sci-fi-sfx/misc_08.ogg",
+     "bytes": 32544,
+     "sha256": "ead905d88263a0a5ee2d452aa753d1e011b1588790dbb12c79b1e2bac8a8900e",
+     "source": "https://opengameart.org/sites/default/files/sci-fi-sfx.zip \u2192 misc_08.ogg"
+    },
+    {
+     "path": "50-cc0-sci-fi-sfx/sci-fi-sfx/misc_09.ogg",
+     "bytes": 77574,
+     "sha256": "887b01a49c6c0dc3f082db6ea59ea53720016aafc2d131a5bcc09bbdea07c31c",
+     "source": "https://opengameart.org/sites/default/files/sci-fi-sfx.zip \u2192 misc_09.ogg"
+    },
+    {
+     "path": "50-cc0-sci-fi-sfx/sci-fi-sfx/misc_10.ogg",
+     "bytes": 49145,
+     "sha256": "f0ecef24399c5ec765b38ced00b7386d833355f79189772f179154094137bb6e",
+     "source": "https://opengameart.org/sites/default/files/sci-fi-sfx.zip \u2192 misc_10.ogg"
+    },
+    {
+     "path": "50-cc0-sci-fi-sfx/sci-fi-sfx/misc_11.ogg",
+     "bytes": 35637,
+     "sha256": "aad38eca6c66264157272f6d6fdb32688fa3f8e756e6a8d2904aaaefa10f09aa",
+     "source": "https://opengameart.org/sites/default/files/sci-fi-sfx.zip \u2192 misc_11.ogg"
+    },
+    {
+     "path": "50-cc0-sci-fi-sfx/sci-fi-sfx/misc_12.ogg",
+     "bytes": 45111,
+     "sha256": "a79fc5b9545d2d993b39f1c5c1cb8bbd4294ea5fe2206a117ba302aa70ea4f93",
+     "source": "https://opengameart.org/sites/default/files/sci-fi-sfx.zip \u2192 misc_12.ogg"
+    },
+    {
+     "path": "50-cc0-sci-fi-sfx/sci-fi-sfx/retro_beep_01.ogg",
+     "bytes": 16643,
+     "sha256": "0360f15b6f9bbb63978bfd6fffccc809eae61e5553e553f6df8be42828a71cec",
+     "source": "https://opengameart.org/sites/default/files/sci-fi-sfx.zip \u2192 retro_beep_01.ogg"
+    },
+    {
+     "path": "50-cc0-sci-fi-sfx/sci-fi-sfx/retro_beep_02.ogg",
+     "bytes": 16729,
+     "sha256": "4dfd093ae7130893d797f108a149c887b0664d86cd2f40829308d1a09578ff97",
+     "source": "https://opengameart.org/sites/default/files/sci-fi-sfx.zip \u2192 retro_beep_02.ogg"
+    },
+    {
+     "path": "50-cc0-sci-fi-sfx/sci-fi-sfx/retro_beep_03.ogg",
+     "bytes": 16160,
+     "sha256": "e21bf1bb18b4170d5ffa7c8bf1357f5bda393d081591f2af55b0de4b0cc51d92",
+     "source": "https://opengameart.org/sites/default/files/sci-fi-sfx.zip \u2192 retro_beep_03.ogg"
+    },
+    {
+     "path": "50-cc0-sci-fi-sfx/sci-fi-sfx/retro_beep_04.ogg",
+     "bytes": 33745,
+     "sha256": "b0cd6dded53d54e3dd80c73410dbdc7ffb022f98adeee75a6cd1eedac180df08",
+     "source": "https://opengameart.org/sites/default/files/sci-fi-sfx.zip \u2192 retro_beep_04.ogg"
+    },
+    {
+     "path": "50-cc0-sci-fi-sfx/sci-fi-sfx/retro_beep_05.ogg",
+     "bytes": 31135,
+     "sha256": "9ef50fa2ccf413d332517774e8614cffe04aec21dcac7381664ecc707abf4712",
+     "source": "https://opengameart.org/sites/default/files/sci-fi-sfx.zip \u2192 retro_beep_05.ogg"
+    },
+    {
+     "path": "50-cc0-sci-fi-sfx/sci-fi-sfx/retro_beep_06.ogg",
+     "bytes": 31842,
+     "sha256": "f103c1d10f669ad4722ff648bb64197dd519b03b99972c7f475c7b7d28cd9e30",
+     "source": "https://opengameart.org/sites/default/files/sci-fi-sfx.zip \u2192 retro_beep_06.ogg"
+    },
+    {
+     "path": "50-cc0-sci-fi-sfx/sci-fi-sfx/retro_explosion.ogg",
+     "bytes": 38106,
+     "sha256": "2217da9c65702fb71b96113ed0c658ad388c32534c9756f403012f79126fa9c4",
+     "source": "https://opengameart.org/sites/default/files/sci-fi-sfx.zip \u2192 retro_explosion.ogg"
+    },
+    {
+     "path": "50-cc0-sci-fi-sfx/sci-fi-sfx/retro_laser_01.ogg",
+     "bytes": 21630,
+     "sha256": "c52da63f1049bfc101e6ad167787c36c9d8a2767c38ff4f0269a083bf6526b59",
+     "source": "https://opengameart.org/sites/default/files/sci-fi-sfx.zip \u2192 retro_laser_01.ogg"
+    },
+    {
+     "path": "50-cc0-sci-fi-sfx/sci-fi-sfx/retro_laser_02.ogg",
+     "bytes": 62269,
+     "sha256": "064fd0c9b05a766f22e06e2a1479622166aad492e4f52c0b712a1d99c4e9fabc",
+     "source": "https://opengameart.org/sites/default/files/sci-fi-sfx.zip \u2192 retro_laser_02.ogg"
+    },
+    {
+     "path": "50-cc0-sci-fi-sfx/sci-fi-sfx/rocket_01.ogg",
+     "bytes": 48206,
+     "sha256": "9b1935d00fdbb7b1797b1d10347d26830d5707fef705c84d9cf919628e06f5a9",
+     "source": "https://opengameart.org/sites/default/files/sci-fi-sfx.zip \u2192 rocket_01.ogg"
+    },
+    {
+     "path": "50-cc0-sci-fi-sfx/sci-fi-sfx/shoot_01.ogg",
+     "bytes": 13204,
+     "sha256": "f876dbfad8eabafd913e4cd9c174a2deff342f383a772ee34140b9a1994d26f4",
+     "source": "https://opengameart.org/sites/default/files/sci-fi-sfx.zip \u2192 shoot_01.ogg"
+    },
+    {
+     "path": "50-cc0-sci-fi-sfx/sci-fi-sfx/shoot_02.ogg",
+     "bytes": 12085,
+     "sha256": "8062c456a8319620918847c16703d8ddd882f688a646ff1a35db48bd172c847e",
+     "source": "https://opengameart.org/sites/default/files/sci-fi-sfx.zip \u2192 shoot_02.ogg"
+    },
+    {
+     "path": "50-cc0-sci-fi-sfx/sci-fi-sfx/teleport_01.ogg",
+     "bytes": 14670,
+     "sha256": "88d1d00c7d9180c6afd273cf19ee047ad072c112a5e4df17e2b55c0e5c767706",
+     "source": "https://opengameart.org/sites/default/files/sci-fi-sfx.zip \u2192 teleport_01.ogg"
+    },
+    {
+     "path": "50-cc0-sci-fi-sfx/sci-fi-sfx/teleport_02.ogg",
+     "bytes": 86348,
+     "sha256": "1776e7df75bad4b5eacae95b9f7075a0a789fbd08f1954e7651c90ac17203e4b",
+     "source": "https://opengameart.org/sites/default/files/sci-fi-sfx.zip \u2192 teleport_02.ogg"
+    },
+    {
+     "path": "50-cc0-sci-fi-sfx/sci-fi-sfx/terminal_01.ogg",
+     "bytes": 12708,
+     "sha256": "cde6464d6dc78ea0a96cd06e2d2777e98f202b30a82c3f5295dfee11a284446e",
+     "source": "https://opengameart.org/sites/default/files/sci-fi-sfx.zip \u2192 terminal_01.ogg"
+    },
+    {
+     "path": "50-cc0-sci-fi-sfx/sci-fi-sfx/terminal_02.ogg",
+     "bytes": 20380,
+     "sha256": "a670c982772dc3bbd8b0c3c1a876713fb488e412b556e571852c3f741e37bc92",
+     "source": "https://opengameart.org/sites/default/files/sci-fi-sfx.zip \u2192 terminal_02.ogg"
+    },
+    {
+     "path": "50-cc0-sci-fi-sfx/sci-fi-sfx/terminal_03.ogg",
+     "bytes": 20652,
+     "sha256": "1cea881d608ba4068ec85bd492be54bab1d181070449a75f21a58b43eb01fb38",
+     "source": "https://opengameart.org/sites/default/files/sci-fi-sfx.zip \u2192 terminal_03.ogg"
+    },
+    {
+     "path": "50-cc0-sci-fi-sfx/sci-fi-sfx/terminal_04.ogg",
+     "bytes": 13201,
+     "sha256": "194e720a4e7004c5acbd0915b00ff9b1965e215eef40984a6fbb1d7d3735131e",
+     "source": "https://opengameart.org/sites/default/files/sci-fi-sfx.zip \u2192 terminal_04.ogg"
+    },
+    {
+     "path": "50-cc0-sci-fi-sfx/sci-fi-sfx/terminal_05.ogg",
+     "bytes": 18937,
+     "sha256": "624ff1f7d3a0bac1338ce13249506decf9e6c35aa0a3d73ca01d5494fd0823a5",
+     "source": "https://opengameart.org/sites/default/files/sci-fi-sfx.zip \u2192 terminal_05.ogg"
+    },
+    {
+     "path": "50-cc0-sci-fi-sfx/sci-fi-sfx/terminal_06.ogg",
+     "bytes": 14775,
+     "sha256": "702180244bb8fd6500c39d1b5b38c574ba23f8a62b98287dcacc627bf5567bc5",
+     "source": "https://opengameart.org/sites/default/files/sci-fi-sfx.zip \u2192 terminal_06.ogg"
+    },
+    {
+     "path": "50-cc0-sci-fi-sfx/sci-fi-sfx/terminal_07.ogg",
+     "bytes": 15119,
+     "sha256": "6b4a6f4d9de0c74f7671cf0ec2c54bf138385db3aacb3062a34f4901779feb3e",
+     "source": "https://opengameart.org/sites/default/files/sci-fi-sfx.zip \u2192 terminal_07.ogg"
+    },
+    {
+     "path": "50-cc0-sci-fi-sfx/sci-fi-sfx/terminal_08.ogg",
+     "bytes": 14694,
+     "sha256": "536a347174f538fc6d79013c0905963aca0fdb1f35d6609a7e2a432b4b9a57f5",
+     "source": "https://opengameart.org/sites/default/files/sci-fi-sfx.zip \u2192 terminal_08.ogg"
+    },
+    {
+     "path": "50-cc0-sci-fi-sfx/sci-fi-sfx/terminal_09.ogg",
+     "bytes": 14731,
+     "sha256": "b5080d8ce8399d83391a9129e4e593e38abcdd7522008f776c4a94bd39006270",
+     "source": "https://opengameart.org/sites/default/files/sci-fi-sfx.zip \u2192 terminal_09.ogg"
+    },
+    {
+     "path": "50-cc0-sci-fi-sfx/sci-fi-sfx/weird_01.ogg",
+     "bytes": 29502,
+     "sha256": "2c02bf4863f70d071987df76c9d18ac1f579316cdceb584d8685da2d03e177ba",
+     "source": "https://opengameart.org/sites/default/files/sci-fi-sfx.zip \u2192 weird_01.ogg"
+    },
+    {
+     "path": "50-cc0-sci-fi-sfx/sci-fi-sfx/weird_02.ogg",
+     "bytes": 54646,
+     "sha256": "0cf476f79bd84a76b2285061b99ca079294d5fb37ab32499f94d090898155ba7",
+     "source": "https://opengameart.org/sites/default/files/sci-fi-sfx.zip \u2192 weird_02.ogg"
+    },
+    {
+     "path": "50-cc0-sci-fi-sfx/sci-fi-sfx/weird_03.ogg",
+     "bytes": 52365,
+     "sha256": "8cc68d308425f29e5ac3f540965ce8afbf6878faedb801f6195675c196379845",
+     "source": "https://opengameart.org/sites/default/files/sci-fi-sfx.zip \u2192 weird_03.ogg"
+    },
+    {
+     "path": "50-cc0-sci-fi-sfx/sci-fi-sfx/weird_04.ogg",
+     "bytes": 100469,
+     "sha256": "316222472bd3e10bd52bdb3766f5e8cc3195b1f11624bef8342013e7d3ed2b46",
+     "source": "https://opengameart.org/sites/default/files/sci-fi-sfx.zip \u2192 weird_04.ogg"
+    },
+    {
+     "path": "50-cc0-sci-fi-sfx/sci-fi-sfx/weird_05.ogg",
+     "bytes": 25858,
+     "sha256": "9fd87683fc694a1ce9c8bd043b08237fcecc838c62c457f6aa1368daafe2fb37",
+     "source": "https://opengameart.org/sites/default/files/sci-fi-sfx.zip \u2192 weird_05.ogg"
+    }
+   ]
+  },
+  "chunky-explosion": {
+   "repo": "opengameart-sound-effect-11",
+   "license": "CC0-1.0",
+   "page": "https://opengameart.org/content/chunky-explosion",
+   "files": [
+    {
+     "path": "chunky-explosion/Chunky Explosion.mp3",
+     "bytes": 116422,
+     "sha256": "4de53bffac187e59d3f5b43096df2f8fcb4160076b65b71a67074947950e025f",
+     "source": "https://opengameart.org/sites/default/files/Chunky%20Explosion.mp3"
+    }
+   ]
+  },
+  "dull-explosion": {
+   "repo": "opengameart-sound-effect-12",
+   "license": "CC0-1.0",
+   "page": "https://opengameart.org/content/dull-explosion",
+   "files": [
+    {
+     "path": "dull-explosion/explosion_dull.flac",
+     "bytes": 59673,
+     "sha256": "a463ff6b4cc37321f646ddbe9ff326aef244dea33d3951bc2a833a27cc611bf9",
+     "source": "https://opengameart.org/sites/default/files/explosion_dull.flac"
+    }
+   ]
+  },
+  "explosion-0": {
+   "repo": "opengameart-sound-effect-11",
+   "license": "CC0-1.0",
+   "page": "https://opengameart.org/content/explosion-0",
+   "files": [
+    {
+     "path": "explosion-0/explosion.wav",
+     "bytes": 86796,
+     "sha256": "df2594dcef5cf8f8f9b131828224fc47c9e3fdaf677bd9211d1b372dfde47177",
+     "source": "https://opengameart.org/sites/default/files/explosion.wav"
+    }
+   ]
+  },
+  "explosion-8": {
+   "repo": "opengameart-sound-effect-9",
+   "license": "CC0-1.0",
+   "page": "https://opengameart.org/content/explosion-8",
+   "files": [
+    {
+     "path": "explosion-8/explosion_1.wav",
+     "bytes": 65508,
+     "sha256": "8f91a1e428c5833f1a4881827396dc90725e464b76b402ca1314e8d871a51035",
+     "source": "https://opengameart.org/sites/default/files/explosion_1.wav"
+    }
+   ]
+  },
+  "muffled-distant-explosion": {
+   "repo": "opengameart-sound-effect-11",
+   "license": "CC0-1.0",
+   "page": "https://opengameart.org/content/muffled-distant-explosion",
+   "files": [
+    {
+     "path": "muffled-distant-explosion/NenadSimic - Muffled Distant Explosion.wav",
+     "bytes": 907518,
+     "sha256": "13a0bf75af94ec6d332bc71cba489b573466e05c4b17288158b3d683b41de39f",
+     "source": "https://opengameart.org/sites/default/files/NenadSimic%20-%20Muffled%20Distant%20Explosion.wav"
+    }
+   ]
+  },
+  "fast-hammer-sfx": {
+   "repo": "opengameart-sound-effect-10",
+   "license": "CC0-1.0",
+   "page": "https://opengameart.org/content/fast-hammer-sfx",
+   "files": [
+    {
+     "path": "fast-hammer-sfx/craft_0.ogg",
+     "bytes": 19972,
+     "sha256": "ddd8bc57113e3f5b82d34477864518adcfc2a39670891c5f5a978e3caf7e2ff0",
+     "source": "https://opengameart.org/sites/default/files/craft_0.ogg"
+    }
+   ]
+  },
+  "bowling-ball-rolling": {
+   "repo": "opengameart-sound-effect-11",
+   "license": "CC0-1.0",
+   "page": "https://opengameart.org/content/bowling-ball-rolling",
+   "files": [
+    {
+     "path": "bowling-ball-rolling/qubodup-bowling-roll/qubodup-bowling-roll/qubodup-bowling_roll-nofadeout.ogg",
+     "bytes": 109594,
+     "sha256": "cfbaa7f1917ba881664c184f5dd700d92c9fc39d24e02fac0084882555f2e649",
+     "source": "https://opengameart.org/sites/default/files/qubodup-bowling-roll.7z \u2192 qubodup-bowling-roll/qubodup-bowling_roll-nofadeout.ogg"
+    },
+    {
+     "path": "bowling-ball-rolling/qubodup-bowling-roll/qubodup-bowling-roll/qubodup-bowling_roll.ogg",
+     "bytes": 104968,
+     "sha256": "4ab3bc1b08c19640ca2590fb6ed1ea95c93c35e668d3da2dbb8fb88a760bcde4",
+     "source": "https://opengameart.org/sites/default/files/qubodup-bowling-roll.7z \u2192 qubodup-bowling-roll/qubodup-bowling_roll.ogg"
+    }
+   ]
   }
  }
 }

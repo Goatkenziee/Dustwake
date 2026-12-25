@@ -5,7 +5,7 @@ Bench/later.txt gets the names of all the models, so that the bench and the brow
     python3 Art/Milestone1/forged.py"""
 import json,pathlib
 root=pathlib.Path(__file__).resolve().parents[2]
-SETS=['cinder','vespers','knell','timmy','wren','rush','oxide','shrike','tocsin','litany','prism','arms','meds']     # arms: the winch on the forearm. Its chain leaves at Eject. meds: what is in the satchel
+SETS=['cinder','vespers','knell','timmy','wren','rush','oxide','shrike','tocsin','litany','prism','vigil','harrow','arms','meds']     # arms: the winch on the forearm. Its chain leaves at Eject. meds: what is in the satchel
 def quat(x,y,z):
     """Axes to a quaternion, x y z w."""
     m=[[x[0],y[0],z[0]],[x[1],y[1],z[1]],[x[2],y[2],z[2]]];t=m[0][0]+m[1][1]+m[2][2]

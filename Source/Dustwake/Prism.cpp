@@ -5,7 +5,7 @@
 // The gun that speaks when the finger lets go. As long as the finger holds the trigger the shutter closes: out of a cone for a room comes one line for a street.
 // Whoever holds it sees and hears it at once on their own computer. How far the shutter really was, the server measures itself.
 bool ARunner::MayFocus() const{
-    return Active&&Prism()&&Magazine>0&&Reload<=0&&Heal<=0&&!Tending&&Fading<=0&&!IsRolling()&&!Roped()&&!Stowed&&StowBlend<.6f&&!Helping.IsValid()&&!Waits();
+    return Active&&Prism()&&Magazine>0&&Reload<=0&&Heal<=0&&!Tending&&Fading<=0&&!IsRolling()&&(!Roped()||Clings())&&!Stowed&&StowBlend<.6f&&!Helping.IsValid()&&!Waits();
 }
 void ARunner::Press(bool On){
     if(On==Squeezed)return;

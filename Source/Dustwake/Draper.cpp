@@ -194,10 +194,17 @@ void ARunner::PoseArms(const FVector& Eye,const FQuat& View){
             if(ReelBlend>.001)Swing.BlendWith((k?Feel.Left:Feel.Right)*Gun,FMath::Min(1.f,ReelBlend));
             Goal.BlendWith(Swing,Bare);
         }
+        if(k&&Cling>.01f){
+            // On the chain: a fist round it, before the brow and a little to the left. It turns with whoever hangs there, but stays where it is when they look up or down.
+            const FQuat Flat=FRotator(0,View.Rotator().Yaw,0).Quaternion();const double Rocks=1.7*FMath::Sin(HangClock*2.3)*FMath::Exp(-HangClock*.5);
+            auto Here=[&](const FVector& E){return Space.InverseTransformVectorNoScale(Flat.RotateVector(E));};
+            const FTransform Fist(Carry::Open(true,Here(FVector(.86,.22,.46)).GetSafeNormal(),Here(FVector(-.2,-1,.1)).GetSafeNormal()),Space.InverseTransformPosition(Eye+Flat.RotateVector(FVector(37,-17+Rocks,17))));
+            Goal.BlendWith(Fist,FMath::SmoothStep(0.f,1.f,Cling));
+        }
         const float Nursed=Mending&&(k||Nurse->Slung())?FMath::SmoothStep(0.f,1.f,Feel.Tend):0.f;
         if(Nursed>0)Goal.BlendWith((k?Nurse->Left(true,Mine_.InverseTransformPosition(P[Bone[0]].GetLocation()),Mine_.InverseTransformPosition(P[Bone[1]].GetLocation())):Nurse->Right(true))*Mine_,Nursed);
         // The shoulder rides behind the lens and leans in when the hand is far out. Nobody sees it.
-        FVector Seat(k?19.:-19.,-2.6,143.6);if(!k)Seat+=To(FNurse::Lean())*Nursed;
+        FVector Seat(k?19.:-19.,-2.6,143.6);if(!k)Seat+=To(FNurse::Lean())*Nursed;else Seat+=To(FVector(4,-15,-3))*Cling;
         const FVector Span=Goal.GetLocation()-Seat;
         Seat+=Span.GetSafeNormal()*FMath::Max(0.,Span.Length()-Carry::Reach(P,A)+1.6);
         const int Root=Sk.GetParentIndex(A.Top);

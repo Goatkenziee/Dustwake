@@ -40,8 +40,8 @@ TEST(notice_the_building_wakes_slowly){
     const double Usual=Plain(),Early=FWatch(1000,180,0,1).Until(),Far=FWatch(2000,180,0,1).Until(5);Note=Text("10 m %.1f s, in the first minute %.1f s, and nobody is seen over 20 m (%.0f)",Usual,Early,Far);EXPECT(Early>Usual*1.5&&Early<4);EXPECT(Far>90);
 }
 TEST(notice_one_can_step_back){
-    // Half a second in its sight, and gone again. It does not scream, but it comes and looks.
-    FWatch W(1900);const FVector At=W.G->GetActorLocation();W.R.Run(1.05);EXPECT(!W.G->Chasing);EXPECT(W.G->Hunch>.5f);EXPECT(W.G->Drift.Size2D()<30);const float Top=W.G->Hunch;
+    // A second in its sight, and gone again. It does not scream, but it comes and looks.
+    FWatch W(1900);const FVector At=W.G->GetActorLocation();W.R.Run(1.2);EXPECT(!W.G->Chasing);EXPECT(W.G->Hunch>.5f);EXPECT(W.G->Drift.Size2D()<30);const float Top=W.G->Hunch;
     W.Put(FVector(-6300,-2400,96),0);double t=0;bool Screamed=false;for(;t<9;t+=1/30.){W.R.Run(1/30.);Screamed|=W.G->Chasing;}
     Note=Text("%.0f of 100 sure, then it went %.0f cm to look",Top*100,FVector::Dist2D(At,W.G->GetActorLocation()));EXPECT(!Screamed);EXPECT(FVector::Dist2D(At,W.G->GetActorLocation())>500);
 }

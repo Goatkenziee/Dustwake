@@ -14,8 +14,8 @@
 #include <fstream>
 using namespace Stage;
 namespace {
-const FKey Keys_[11]={EKeys::Four,EKeys::Two,EKeys::Three,EKeys::One,EKeys::Five,EKeys::Six,EKeys::Seven,EKeys::Eight,EKeys::Nine,EKeys::Zero,EKeys::Hyphen};
-const char* Names_[11]={"CINDER","VESPERS","KNELL","TIMMY II","WREN","RUSH-9","OXIDE","RIPSAW-9","TOCSIN","LITANY","PRISM"};
+const FKey Keys_[13]={EKeys::Four,EKeys::Two,EKeys::Three,EKeys::One,EKeys::Five,EKeys::Six,EKeys::Seven,EKeys::Eight,EKeys::Nine,EKeys::Zero,EKeys::Hyphen,EKeys::Equals,EKeys::BackSpace};
+const char* Names_[13]={"CINDER","VESPERS","KNELL","TIMMY II","WREN","RUSH-9","OXIDE","RIPSAW-9","TOCSIN","LITANY","PRISM","VIGIL","HARROW"};
 constexpr double High=50000,West=-10000;
 void Floor(Raid& R){auto* F=R.W->SpawnActor<AStaticMeshActor>(FVector(0,0,High-100),FRotator::ZeroRotator);F->GetStaticMeshComponent()->SetStaticMesh(DW::Shape(0));F->GetStaticMeshComponent()->SetRelativeScale3D(FVector(700,100,2));}
 struct Flat{
@@ -48,7 +48,8 @@ FTally Count(size_t From){
 void Keep(const char* Name,size_t From){std::filesystem::create_directories("Saved/Bench/reach");std::string File(Name);for(char& c:File)if(c==' ')c='_';std::ofstream F("Saved/Bench/reach/"+File+".log");for(size_t i=From;i<Bench::Logs.size();i++){const std::string L=Bench::Narrow(Bench::Logs[i]);if(!L.rfind("SHOT ",0))F<<L<<"\n";}}
 // One pull of the trigger, over the sights, through the keys a person presses.
 void Shoot(Flat& L,double Far,bool Head){
-    L.M->Magazine=L.M->MagSize();L.M->WrenHeat=0;for(int k=0;k<200&&(FMath::Abs(L.M->Rise)+FMath::Abs(L.M->SidePull)+L.M->Feel.Climb>.004||L.M->WeaponReady>0||L.M->BurstLeft>0||L.M->RecentShot>0);k++)L.Tick();
+    const float Runs=Arsenal::Settles(L.M->GunId())?1.f:0.f;L.M->Magazine=L.M->MagSize();L.M->Boil=0;L.M->WrenHeat=Runs;for(int k=0;k<200&&(FMath::Abs(L.M->Rise)+FMath::Abs(L.M->SidePull)+L.M->Feel.Climb>.004||L.M->WeaponReady>0||L.M->BurstLeft>0||L.M->RecentShot>0);k++)L.Tick();
+    L.M->WrenHeat=Runs;                                     // the flywheel of the HARROW is up to speed: what it does before that is measured in signal.cpp
     L.Hold(Far,0);L.Look(L.Spot(Head));L.Tick();L.Hold(Far,0);L.Look(L.Spot(Head));const int Mag=L.M->Magazine;L.R.Press(L.P,EKeys::LeftMouseButton);for(int k=0;k<12&&L.M->Magazine==Mag;k++)L.Tick();L.R.Release(L.P,EKeys::LeftMouseButton);
     for(int k=0;k<30&&(L.M->BurstLeft>0||(L.M->Flight&&L.M->Flight->Air.Num()));k++){L.Hold(Far,0);L.Tick();}
 }
@@ -71,6 +72,7 @@ TEST(reach_t1_alone_a){Alone({3,4,5},"T1a");}
 TEST(reach_t1_alone_b){Alone({0,2,6},"T1b");}
 TEST(reach_t1_alone_c){Alone({7,8},"T1c");}
 TEST(reach_t1_alone_d){Alone({1,9},"T1d");}
+TEST(reach_t1_alone_e){Alone({11,12},"T1f");}
 TEST(reach_t1_from_the_shoulder){Alone({3,0},"T1e",true);}
 // T2, T3, T4. A server without a screen and two people on other computers. The line between them is played here: what the shooter sees is as old as the way of the
 // news, and what they do arrives just as late. The shooter aims at the middle of the picture they have. In the last ones both of them walk or run sideways meanwhile.
@@ -124,15 +126,15 @@ TEST(reach_t4_both_sideways){FFlight::Exact=true;Line("T4 both   ",.15,414,414,{
 // A bumpy line holds rounds back and delivers them in heaps. None of them may get lost, and still nobody shoots faster than the gun.
 TEST(reach_t3_in_heaps){
     Wire W(.15,3);W.Far=30;for(int k=0;k<40;k++)W.Tick();W.A->Magazine=W.A->MagSize();const size_t From=Bench::Logs.size();double Next=W.R.W->Time_;const double Gap=W.A->FireGap();int Sent=0;
-    for(int k=0;k<110;k++){while(W.R.W->Time_>=Next&&Sent<20){W.Pull(false);W.Sent.back().Arrives+=(Sent%4<3?(3-Sent%4)*Gap:0);Next+=Gap;Sent++;}W.Tick();}
+    for(int k=0;k<150;k++){while(W.R.W->Time_>=Next&&Sent<20){W.Pull(false);W.Sent.back().Arrives+=(Sent%4<3?(3-Sent%4)*Gap:0);Next+=Gap;Sent++;}W.Tick();}
     const auto C=Count(From);Note=Text("20 rounds in heaps of four: %d let through, %d met the body. %s",C.Passed,C.Body,C.Reasons.c_str());EXPECT(C.Passed==20);EXPECT(C.Body==20);
     // Somebody who cheats and sends a hundred at once.
     for(int k=0;k<30;k++)W.Tick();W.A->Magazine=W.A->MagSize();const size_t Then=Bench::Logs.size();for(int i=0;i<100;i++)W.Pull(false);for(int k=0;k<30;k++)W.Tick();const auto Bad=Count(Then);EXPECT(Bad.Passed<=5);Note+=Text(" A hundred at once: %d let through",Bad.Passed);
 }
 // T5. A round flies as long as it is meant to and not a step further, stops at walls, and none of them stays in the air for ever.
 TEST(reach_t5_how_long_a_round_lives){
-    for(int g=0;g<10;g++){
-        Flat L(g);L.R.Press(L.P,EKeys::RightMouseButton);L.R.Run(1.);L.M->Magazine=L.M->MagSize();const size_t From=Bench::Logs.size();L.P->SetControlRotation(FRotator(12,0,0));L.Tick();
+    for(int g=0;g<Arsenal::Count;g++){
+        if(g==Arsenal::Lamp)continue;Flat L(g);L.R.Press(L.P,EKeys::RightMouseButton);L.R.Run(1.);L.M->Magazine=L.M->MagSize();const size_t From=Bench::Logs.size();L.P->SetControlRotation(FRotator(12,0,0));L.Tick();
         const int Mag=L.M->Magazine;L.R.Press(L.P,EKeys::LeftMouseButton);for(int k=0;k<12&&L.M->Magazine==Mag;k++)L.Tick();L.R.Release(L.P,EKeys::LeftMouseButton);L.R.Run(1.);
         double End=0,Flew=0;int n=0;for(size_t i=From;i<Bench::Logs.size();i++){const std::string S=Bench::Narrow(Bench::Logs[i]);const size_t a=S.find("END RANGE at=");if(a==std::string::npos)continue;n++;End=std::atof(S.c_str()+a+13);Flew=std::atof(S.c_str()+S.find("flew=")+5);EXPECT_NEAR(End,Arsenal::Fall(g).End,1.);}
         const double Due=Arsenal::Fall(g).End/(Arsenal::Handle(g).Speed*100.);std::printf("T5 %-8s ends at %.1f m after %.3f s (due %.3f), %d of its rounds, %d left in the air\n",Names_[g],End/100,Flew,Due,n,L.M->Flight->Air.Num());
@@ -144,13 +146,13 @@ TEST(reach_t5_how_long_a_round_lives){
 }
 // The falloff written out once more by hand: full up to, middle and its share, floor from and its share, end. In metres.
 struct FHandTable{double Near,Mid,At,Far,Floor,End,Power;};
-static const FHandTable Hand_[10]={{60,100,.85,150,.70,240,28},{9,17,.60,26,.16,60,18},{200,200,1,200,1,250,112},{50,80,.82,110,.65,240,13},{45,75,.80,105,.60,240,14},{25,45,.72,70,.50,160,11},{70,110,.85,150,.70,240,63},{12,25,.50,45,.25,120,8},{60,100,.86,140,.72,240,34},{8,15.5,.58,23,.16,55,13}};
+static const FHandTable Hand_[Arsenal::Count]={{60,100,.85,150,.70,240,28},{9,17,.60,26,.16,60,18},{200,200,1,200,1,250,112},{50,80,.82,110,.65,240,20},{45,75,.80,105,.60,240,15.5},{25,45,.72,70,.50,160,8.5},{70,110,.85,150,.70,240,63},{12,25,.50,45,.25,120,8},{60,100,.86,140,.72,240,34},{8,15.5,.58,23,.16,55,13},{0,0,1,0,1,0,0},{65,100,.90,140,.80,240,62},{55,90,.80,130,.62,240,26}};      // the PRISM has two ways to shoot and a table of its own, in prism.cpp
 static double ByHand(int g,double M){const auto& T=Hand_[g];if(M>T.End)return 0;if(M<=T.Near)return 1;if(M<T.Mid)return 1+(T.At-1)*(M-T.Near)/(T.Mid-T.Near);if(M<T.Far)return T.At+(T.Floor-T.At)*(M-T.Mid)/(T.Far-T.Mid);return T.Floor;}
 // T6. The damage is the one in the table. The table here is written out by hand, so that the game is not measured with its own ruler.
 TEST(reach_t6_damage_is_the_table){
     int Lines=0,Wrong=0;
-    for(int g=0;g<10;g++){
-        Flat L(g);L.R.Press(L.P,EKeys::RightMouseButton);L.R.Run(1.);std::string Line=Text("T6 %-8s",Names_[g]);const auto& T=Hand_[g];
+    for(int g=0;g<Arsenal::Count;g++){
+        if(g==Arsenal::Lamp)continue;Flat L(g);L.R.Press(L.P,EKeys::RightMouseButton);L.R.Run(1.);std::string Line=Text("T6 %-8s",Names_[g]);const auto& T=Hand_[g];
         for(double Far:{5.,(T.Near+T.Mid)*.5,(T.Mid+T.Far)*.5,(T.Far+T.End)*.5}){
             L.Post(Far);const float Had=L.T->Hull;const size_t From=Bench::Logs.size();Shoot(L,Far,false);double Sum=0,At_=0,Share=0;
             for(size_t i=From;i<Bench::Logs.size();i++){
@@ -223,6 +225,7 @@ TEST(reach_t8_how_long_a){Down({3,4,5});}
 TEST(reach_t8_how_long_b){Down({0,2,6});}
 TEST(reach_t8_how_long_c){Down({7,8});}
 TEST(reach_t8_how_long_d){Down({1,9});}
+TEST(reach_t8_how_long_e){Down({11,12});}
 // The body one sees is the body that gets hit: the middle of the drawn head and chest, in everything a person or a guard does.
 TEST(reach_body_guard){
     for(int Grade:{0,1}){

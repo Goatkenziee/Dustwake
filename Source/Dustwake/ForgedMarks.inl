@@ -115,6 +115,38 @@ static const FPart PrismParts[]={
     {TEXT("Vents"),FVector(26.1,1.62,10.1),FQuat(.5,-.5,-.5,-.5),FVector(0,-1,0),0.000f,58.00f},
     {TEXT("Vents"),FVector(28.65,1.62,10.1),FQuat(.5,-.5,-.5,-.5),FVector(0,-1,0),0.000f,58.00f},
     {TEXT("Vents"),FVector(31.2,1.62,10.1),FQuat(.5,-.5,-.5,-.5),FVector(0,-1,0),0.000f,58.00f}};
+static const FPart VigilParts[]={
+    {TEXT("Body"),FVector(0,0,0),FQuat(0,0,0,1),FVector(1,0,0),0.000f,0.00f},
+    {TEXT("Mag"),FVector(16.6,0,1.6),FQuat(0,0,0,1),FVector(0,0,-1),14.000f,0.00f},
+    {TEXT("Bolt"),FVector(14.3,0,6.4),FQuat(0,0,0,1),FVector(-1,0,0),5.800f,0.00f},
+    {TEXT("Trigger"),FVector(5,0,3.4),FQuat(0,0,0,1),FVector(0,1,0),0.000f,11.00f},
+    {TEXT("Selector"),FVector(-1.6,-1.94,5.45),FQuat(0,0,0,1),FVector(0,1,0),0.000f,70.00f},
+    {TEXT("Witness"),FVector(-4.6016,0,7.2961),FQuat(0,-.282,0,.9594),FVector(1,0,0),4.050f,0.00f},
+    {TEXT("Glass"),FVector(0,0,0),FQuat(0,0,0,1),FVector(1,0,0),0.000f,0.00f},
+    {TEXT("Lever"),FVector(47.6,0,3.05),FQuat(0,0,0,1),FVector(0,1,0),0.000f,-38.00f},
+    {TEXT("Signal"),FVector(57.38,0,12.38),FQuat(0,0,0,1),FVector(1,0,0),0.000f,47.00f},
+    {TEXT("Lamp"),FVector(0,0,0),FQuat(0,0,0,1),FVector(1,0,0),0.000f,0.00f}};
+static const FPart HarrowParts[]={
+    {TEXT("Body"),FVector(0,0,0),FQuat(0,0,0,1),FVector(1,0,0),0.000f,0.00f},
+    {TEXT("Mag"),FVector(16.6,0,1.6),FQuat(0,0,0,1),FVector(0,0,-1),14.000f,0.00f},
+    {TEXT("Bolt"),FVector(14.3,0,6.4),FQuat(0,0,0,1),FVector(-1,0,0),5.800f,0.00f},
+    {TEXT("Trigger"),FVector(5,0,3.4),FQuat(0,0,0,1),FVector(0,1,0),0.000f,11.00f},
+    {TEXT("Selector"),FVector(-1.6,-2.32,5.5),FQuat(0,0,0,1),FVector(0,1,0),0.000f,70.00f},
+    {TEXT("Witness"),FVector(-4.6016,0,7.4461),FQuat(0,-.282,0,.9594),FVector(1,0,0),4.050f,0.00f},
+    {TEXT("Glass"),FVector(0,0,0),FQuat(0,0,0,1),FVector(1,0,0),0.000f,0.00f},
+    {TEXT("Tube0"),FVector(0,0,0),FQuat(0,0,0,1),FVector(1,0,0),0.000f,0.00f},
+    {TEXT("Tube1"),FVector(0,0,0),FQuat(0,0,0,1),FVector(1,0,0),0.000f,0.00f},
+    {TEXT("Tube2"),FVector(0,0,0),FQuat(0,0,0,1),FVector(1,0,0),0.000f,0.00f},
+    {TEXT("Tube3"),FVector(0,0,0),FQuat(0,0,0,1),FVector(1,0,0),0.000f,0.00f},
+    {TEXT("Tube4"),FVector(0,0,0),FQuat(0,0,0,1),FVector(1,0,0),0.000f,0.00f},
+    {TEXT("Wheel"),FVector(8.7,-3.44,6.15),FQuat(0,0,0,1),FVector(0,1,0),0.000f,360.00f},
+    {TEXT("Needle"),FVector(14,-3.55,11.15),FQuat(-.5766,.2645,.6671,-.3907),FVector(0,0,1),0.000f,250.00f},
+    {TEXT("Vents"),FVector(31.6,-2.9949,6.7016),FQuat(.5,.5,-.5,.5),FVector(0,-1,0),0.000f,62.00f},
+    {TEXT("Vents"),FVector(39,-2.9949,6.7016),FQuat(.5,.5,-.5,.5),FVector(0,-1,0),0.000f,62.00f},
+    {TEXT("Vents"),FVector(46.4,-2.9949,6.7016),FQuat(.5,.5,-.5,.5),FVector(0,-1,0),0.000f,62.00f},
+    {TEXT("Vents"),FVector(31.6,2.9949,6.7016),FQuat(.5,-.5,-.5,-.5),FVector(0,-1,0),0.000f,62.00f},
+    {TEXT("Vents"),FVector(39,2.9949,6.7016),FQuat(.5,-.5,-.5,-.5),FVector(0,-1,0),0.000f,62.00f},
+    {TEXT("Vents"),FVector(46.4,2.9949,6.7016),FQuat(.5,-.5,-.5,-.5),FVector(0,-1,0),0.000f,62.00f}};
 static const FPart ArmsParts[]={
     {TEXT("Skin"),FVector(0,0,0),FQuat(0,0,0,1),FVector(1,0,0),0.000f,0.00f},
     {TEXT("Winch"),FVector(0,0,0),FQuat(0,0,0,1),FVector(1,0,0),0.000f,0.00f},
@@ -146,5 +178,7 @@ static const FSet Sets[]={
     {TEXT("Tocsin"),FLinearColor(1.000f,0.400f,0.070f),FVector(13.8,2.3,6.7),FVector(-.222,.889,.4),FVector(14.05,3.85,7.63),TocsinParts,9},
     {TEXT("Litany"),FLinearColor(1.000f,0.400f,0.070f),FVector(13.8,2.3,6.7),FVector(-.222,.889,.4),FVector(13.18,3.55,8.8),LitanyParts,8},
     {TEXT("Prism"),FLinearColor(1.000f,0.460f,0.085f),FVector(13.8,2.3,6.7),FVector(-.222,.889,.4),FVector(14.05,3.85,7.63),PrismParts,23},
+    {TEXT("Vigil"),FLinearColor(0.100f,1.000f,0.360f),FVector(13.8,2.3,6.7),FVector(-.222,.889,.4),FVector(14.05,3.85,7.63),VigilParts,10},
+    {TEXT("Harrow"),FLinearColor(0.100f,1.000f,0.360f),FVector(13.8,2.3,6.7),FVector(-.222,.889,.4),FVector(14.05,3.85,7.63),HarrowParts,20},
     {TEXT("Arms"),FLinearColor(1.000f,0.070f,0.030f),FVector(16,6.95,0),FVector(1,0,0),FVector(0,0,0),ArmsParts,5},
     {TEXT("Meds"),FLinearColor(1.000f,0.045f,0.030f),FVector(0,0,0),FVector(1,0,0),FVector(0,0,0),MedsParts,12}};

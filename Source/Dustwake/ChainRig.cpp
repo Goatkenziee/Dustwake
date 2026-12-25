@@ -1,5 +1,7 @@
 // What the live chain looks like: the winch on the arm, the claw on its way, every link between them, and the current that runs over all of it.
+#include "Loose.h"
 #include "Chain.h"
+#include "Rounds.h"
 #include "Relay.h"
 #include "Site.h"
 #include "Crew.h"
@@ -79,6 +81,7 @@ void FChainRig::Ready(ARunner* R){
     auto Loose=[&](UStaticMesh* Mesh){auto* M=Crew::Hang(R->GetRootComponent(),Mesh);M->SetAbsolute(true,true,true);M->SetCastShadow(false);M->SetVisibility(false);return M;};
     Hook=Loose(Made(TEXT("Claw")));Burn(Hook.Get(),TEXT("Ember"),1.4f);
     for(auto& T:Talon)T=Loose(Made(TEXT("Talon")));
+    Pack=Loose(DW::Shape(0));Pack->SetMaterial(0,DW::Surface(Pack.Get(),0x5E4528,0));Cord=Loose(DW::Shape(0));Cord->SetMaterial(0,DW::Surface(Cord.Get(),0x9A2A1C,0));
     Halo=Loose(DW::Shape(4));Halo->SetMaterial(0,Foundry::Film(Halo.Get(),TEXT("Sunburst"),0xFF2008,1,5.f));
     for(int32 k=0;k<Swarms;k++){
         auto* M=NewObject<UInstancedStaticMeshComponent>(R);M->SetupAttachment(R->GetRootComponent());M->SetAbsolute(true,true,true);
@@ -94,37 +97,49 @@ void FChainRig::Go(EAct To,ARunner* R){
     const EAct Was=Act;Act=To;Age=0;
     if(To==Rest){
         Poses.Reset();for(auto& H:Heap)H.Reset();for(int32 k=0;k<Swarms;k++)Many(k,Heap[k]);Live=Flash=0;Arcs.Reset();
-        for(auto* M:{Hook.Get(),Talon[0].Get(),Talon[1].Get(),Talon[2].Get(),Halo.Get()})if(M)M->SetVisibility(false);
+        for(auto* M:{Hook.Get(),Talon[0].Get(),Talon[1].Get(),Talon[2].Get(),Halo.Get(),Pack.Get(),Cord.Get()})if(M)M->SetVisibility(false);
         if(auto* L=Glow.Get()){L->SetIntensity(0);L->SetVisibility(false);}
         if(Was==Back&&R->Active)Heard(R,Ear::Home,Mouth);
         return;
     }
     const FCollisionQueryParams Query(NAME_None,false,R);
     if(To==Fly){
-        Ready(R);Kind=R->ChainKind;Left=Wind=Roll=Open=0;Charged=false;
+        Ready(R);Kind=R->ChainKind;Left=Wind=Roll=Open=0;Charged=Brings=false;
         for(int32 i=0;i<Knots;i++)P[i]=V[i]=FVector::ZeroVector;
         Tip=Mouth;Line=(R->ChainSpot(Mouth)-Mouth).GetSafeNormal();if(Line.IsNearlyZero())Line=R->GetActorForwardVector();
         Line.FindBestAxisVectors(Lift,Side);Ahead=Line;Flat=Side;
-        Span=Claw::Way(FVector::Dist(Mouth,R->ChainSpot(Mouth)));Dice.Initialize(int32(R->GetUniqueID()*7919+Count*104729));
+        const double Far=FVector::Dist(Mouth,R->ChainSpot(Mouth));Span=Claw::Way(Far);Bow=FMath::Min(Far*Far*1.05e-5,46.);Dice.Initialize(int32(R->GetUniqueID()*7919+Count*104729));
+        // A kilo of iron leaves the arm at the speed of an arrow. Arm and head go the other way.
+        auto& F=R->Feel;F.ShoveRate-=330;if(R->Mine()){F.ImpulseRate+=21;F.YawRate-=26;F.Quake=FMath::Max(F.Quake,.16f);}
+        for(TActorIterator<ADistrict> I(R->GetWorld());I;++I){I->Emit(Mouth,Mouth+Line*40,18,8);break;}
         Heard(R,Ear::Throw,Mouth);
         return;
     }
     // Something hard at the other end: the claw strikes it, and the blow runs back along the chain.
     if(Was==Fly){
         const bool Air=Kind==Claw::Nothing&&!R->GetWorld()->LineTraceTestByChannel(Tip-Line*30,Tip+Line*24,ECC_Visibility,Query);
-        Heard(R,Air?Ear::Loose:Kind==Claw::Nothing?Ear::Clang:Kind==Claw::Machine||Kind==Claw::Stranger?Ear::Shock:Ear::Bite,Tip);
+        Heard(R,Air?Ear::Loose:Kind==Claw::Nothing?Ear::Clang:Kind==Claw::Machine||Kind==Claw::Stranger?Ear::Shock:Ear::Bite,Tip);if(Kind==Claw::Goods)Brings=true;
         if(!Air){
-            Flash=1;const FVector Up=(Lift*Dice.FRandRange(-1,1)+Side*Dice.FRandRange(-1,1)).GetSafeNormal();
+            Flash=1;auto& F=R->Feel;F.ShoveRate+=Kind==Claw::Friend?70:190;if(R->Mine()){F.ImpulseRate-=11;F.YawRate+=9;F.Quake=FMath::Max(F.Quake,.12f);}
+            const FVector Up=(Lift*Dice.FRandRange(-1,1)+Side*Dice.FRandRange(-1,1)).GetSafeNormal();
             for(int32 i=1;i<Knots-1;i++)V[i]+=Up*(FMath::Sin(PI*i/(Knots-1))*260)+Dice.VRand()*70;
             for(TActorIterator<ADistrict> I(R->GetWorld());I;++I){
                 I->Emit(Tip-Line*60,Tip,9,Claw::Alive(Kind)?0:1);
-                I->LightAt(Tip-Line*20,DW::C(0xFF3A18),190000,640,.11f);break;
+                I->LightAt(Tip-Line*20,DW::C(0xFF3A18),190000,640,.11f);
+                // It leaves a hole where it went into a wall.
+                if(Kind==Claw::Wall||Kind==Claw::Ledge||Kind==Claw::Nothing){
+                    FHitResult Hole;if(R->GetWorld()->LineTraceSingleByChannel(Hole,Tip-Line*40,Tip+Line*30,ECC_Visibility,Query)&&!Cast<APawn>(Hole.GetActor())){const int32 Of=SurfaceOf(Hole);I->Scar(Hole.ImpactPoint,Hole.ImpactNormal,Of);I->Emit(Hole.ImpactPoint,FVector(Hole.ImpactPoint)+FVector(Hole.ImpactNormal)*26,18,Of==2?3:0);}
+                }
+                break;
             }
+        }else{
+            // The end of its length, in the empty air: the drum locks, and all of that iron pulls once.
+            auto& F=R->Feel;F.ShoveRate+=150;if(R->Mine()){F.ImpulseRate-=9;F.YawRate+=7;}
         }
     }
     if(To==Back){
         // From here on the knots are places. The claw is torn loose and everything behind it follows.
-        Length=0;const FVector Kick=Dice.VRand()*190+FVector(0,0,150)-Line*(Was==Fly?300:900);
+        Length=0;const FVector Kick=Dice.VRand()*190+FVector(0,0,150)-Line*(Was==Fly?460:900);Scrape=.05f;
         for(int32 i=0;i<Knots;i++){
             const double S=double(i)/(Knots-1);const FVector Here=FMath::Lerp(Mouth,Tip,S)+P[i];
             const FVector Speed=V[i]*.6+Kick*(S*S)+Side*(FMath::Sin(S*9.4+Age)*210*S);P[i]=Here;Q[i]=Here-Speed/240.;if(i)Length+=FVector::Dist(P[i],P[i-1]);
@@ -137,10 +152,10 @@ void FChainRig::Go(EAct To,ARunner* R){
 }
 void FChainRig::Wave(float D){
     // The winch throws the chain out in a spiral. Once the claw holds, the same chain is as tight as a string.
-    const bool Taut=Act==Grip;const double H=Taut?1/600.:1/240.,K=Taut?313600:6400,Loss=Taut?8.5:2.4,Far=FVector::Dist(Mouth,Tip);
+    const bool Taut=Act==Grip;const double Tight=Taut?FMath::SmoothStep(0.,.075,double(Age)):0,H=Taut?1/600.:1/240.,K=FMath::Lerp(6400.,313600.,Tight),Loss=Taut?8.5:3.1,Far=FVector::Dist(Mouth,Tip);   // the slack goes out of it first
     for(Left+=FMath::Min(D,.12f);Left>=H;Left-=float(H)){
         Wind+=float(H);
-        if(!Taut){const double A=2*PI*13*Wind,G=(6.5+.0085*Far)*FMath::Min(1.,Wind/.025);P[1]=(Side*FMath::Cos(A)+Lift*FMath::Sin(A))*G;V[1]=FVector::ZeroVector;}
+        if(!Taut){const double A=2*PI*13*Wind,G=(2.3+.0036*Far)*FMath::Min(1.,Wind/.025);P[1]=(Side*FMath::Cos(A)+Lift*FMath::Sin(A))*G;V[1]=FVector::ZeroVector;}
         for(int32 i=Taut?1:2;i<Knots-1;i++)V[i]+=((P[i-1]-P[i]*2+P[i+1])*K-V[i]*Loss-FVector(0,0,980))*H;
         for(int32 i=Taut?1:2;i<Knots-1;i++)P[i]+=V[i]*H;
     }
@@ -156,7 +171,7 @@ void FChainRig::Whip(float D,double Long){
         }
     }
     // Whatever is left over: nothing is ever farther from the winch than there is chain.
-    P[0]=Mouth;for(int32 i=1;i<Knots;i++){const FVector Off=P[i]-P[i-1];const double L=Off.Length();if(L>Most)P[i]=P[i-1]+Off*(Most/L);P[i].Z=FMath::Max(P[i].Z,Floor+2);}
+    P[0]=Mouth;for(int32 i=1;i<Knots;i++){const FVector Off=P[i]-P[i-1];const double L=Off.Length();if(L>Most)P[i]=P[i-1]+Off*(Most/L);if(P[i].Z<Floor+2){P[i].Z=Floor+2;Q[i].Z=P[i].Z;Q[i].X=FMath::Lerp(Q[i].X,P[i].X,.05);Q[i].Y=FMath::Lerp(Q[i].Y,P[i].Y,.05);}}
 }
 void FChainRig::Lay(){
     // A smooth line through the knots, then one link after another from the claw on, each exactly one pitch from the last.
@@ -194,6 +209,11 @@ void FChainRig::Show(ARunner* R,const FVector& Eye){
     const FTransform Eyed(FRotationMatrix::MakeFromXY(Ahead,Flat).ToQuat(),Tip);
     Hook->SetWorldTransform(Eyed);if(!Hook->IsVisible())Hook->SetVisibility(true);
     for(int32 i=0;i<3;i++){Talon[i]->SetWorldTransform(Fluke(i,Open)*Eyed);if(!Talon[i]->IsVisible())Talon[i]->SetVisibility(true);}
+    // What it brings: brown paper and a red string.
+    const bool Has=Brings&&Act!=Fly;for(int32 v=0;v<2;v++)if(auto* M=(v?Cord:Pack).Get()){
+        if(M->IsVisible()!=Has)M->SetVisibility(Has);
+        if(Has)M->SetWorldTransform(FTransform(Eyed.GetRotation()*FQuat(FVector(.3,.5,.8).GetSafeNormal(),.7),Tip+Ahead*13,v?FVector(.020,.166,.106):FVector(.215,.160,.100)));
+    }
     // The light around the claw: a glare to look at, and a lamp that colours whatever it flies past.
     const FVector Heart=Tip+Ahead*6,To=(Eye-Heart).GetSafeNormal();const double Off=FVector::Dist(Eye,Heart);
     const float Beats=.82f+.18f*FMath::Sin(R->GetWorld()->GetTimeSeconds()*71)*FMath::Sin(R->GetWorld()->GetTimeSeconds()*23),Bright=Live*Beats+2.2f*Flash;
@@ -205,13 +225,20 @@ void FChainRig::Sparks(ARunner* R,const FVector& Eye,float D){
     auto& Bolts=Heap[3];auto& Hot=Heap[4];auto& Stars=Heap[5];Bolts.Reset();Hot.Reset();Stars.Reset();const int32 N=Poses.Num();
     if(Live<.03f||N<6){Many(3,Bolts);Many(4,Hot);Many(5,Stars);Reroll=0;return;}
     // Fine as a hair up close. Far away it is drawn wider, or it would vanish between two pixels.
-    auto Bolt=[&](const FVector& A,const FVector& B,double Radius,bool White){(White?Hot:Bolts).Add(Rod(A,B,Radius*FMath::Clamp(FVector::Dist(A,Eye)/170,.45,14.)));};
+    // Lightning has no straight lines: every piece is broken in the middle, and its halves again, until they look smaller than two degrees from here.
+    auto Bolt=[&](const FVector& A,const FVector& B,double Radius,bool White){
+        const double Off=FVector::Dist(A,Eye),Long=FVector::Dist(A,B),Thick=Radius*FMath::Clamp(Off/170,.45,14.);auto& In=White?Hot:Bolts;
+        int32 Many_=1;if(In.Num()<1300)while(Many_<16&&Long>Many_*FMath::Max(.9,Off*.030))Many_*=2;
+        FVector Way_[17];Way_[0]=A;Way_[Many_]=B;
+        for(int32 Hop=Many_;Hop>1;Hop/=2)for(int32 i=0;i<Many_;i+=Hop){const FVector L=Way_[i],N_=Way_[i+Hop];Way_[i+Hop/2]=(L+N_)*.5+Dice.VRand()*(FVector::Dist(L,N_)*.23);}
+        for(int32 i=0;i<Many_;i++)In.Add(Rod(Way_[i],Way_[i+1],Thick*(Many_>1&&(i==0||i==Many_-1)?.7:1.)));
+    };
     // The current jumps from link to link, never twice the same way, and most of it near the claw.
     if((Reroll-=D)<=0){
         Reroll=Dice.FRandRange(.022f,.045f);Arcs.SetNum(FMath::Clamp(FMath::RoundToInt((9+N*.015f)*Live),2,26));
         for(auto& A:Arcs){
             const float Near=Dice.FRand();A.Hop=Dice.RandRange(5,22);A.At=int32((Near<.55f?Near*Near*N*.6f:Near*N));A.At=FMath::Clamp(A.At,0,FMath::Max(0,N-A.Hop-1));
-            A.Size=Dice.FRandRange(1.6f,8.5f);A.Wide=Dice.FRandRange(.045f,.115f);A.Turn=Dice.FRandRange(0,2*PI);A.Hot=Dice.FRand()<.4f;A.Fork=Dice.FRand()<.45f?Dice.RandRange(2,7):0;A.Out=Dice.VRand();
+            A.Size=Dice.FRandRange(1.4f,6.2f);A.Wide=Dice.FRandRange(.045f,.115f);A.Turn=Dice.FRandRange(0,2*PI);A.Hot=Dice.FRand()<.4f;A.Fork=Dice.FRand()<.45f?Dice.RandRange(2,7):0;A.Out=Dice.VRand();
             for(float& J:A.Jag)J=Dice.FRandRange(-1,1);
         }
     }
@@ -242,6 +269,15 @@ void FChainRig::Sparks(ARunner* R,const FVector& Eye,float D){
             for(int s=0;s<10;s++){A+=Dice.FRandRange(-.42f,.42f);Z=FMath::Clamp(Z+Dice.FRandRange(-.15f,.15f)*High,-High,High);const FVector Next=On()+Dice.VRand()*(Wide*.09);Bolt(Last,Next,Dice.FRandRange(.06f,.15f),k%3==0);Last=Next;}
         }
     }
+    // The current holds it: it runs over the whole thing, along its edges, and jumps back to the claw.
+    if(const auto* L=Act==Grip?Cast<ALoose>(R->ChainPrey):nullptr;L&&L->Shape){
+        const FVector Half=L->Body.Half+FVector(1.2);const FTransform T(L->GetActorQuat(),L->GetActorLocation());const double Big=FMath::Clamp(L->Wide()/45,.6,1.8);
+        for(int k=0;k<FMath::RoundToInt32(5*Big);k++){
+            FVector Spot_(Dice.FRandRange(-1,1),Dice.FRandRange(-1,1),Dice.FRandRange(-1,1));const int32 Flat_=Dice.RandRange(0,2);Spot_[Flat_]=Dice.FRand()<.5f?-1:1;
+            FVector Last=k<2?Tip+Ahead*6:T.TransformPosition(Spot_*Half);
+            for(int s=0;s<8;s++){for(int32 a=0;a<3;a++)if(a!=Flat_)Spot_[a]=FMath::Clamp(Spot_[a]+Dice.FRandRange(-.34f,.34f),-1.,1.);const FVector Next=T.TransformPosition(Spot_*Half)+Dice.VRand()*(1.6*Big);Bolt(Last,Next,Dice.FRandRange(.05f,.12f),k%3==0);Last=Next;}
+        }
+    }
     // Pulses of it run from the winch to the claw, each with a small light of its own.
     if(Act!=Back)for(double At=FMath::Fmod(R->GetWorld()->GetTimeSeconds()*4000,350.);At<N*Pitch;At+=350){
         const int32 i=N-1-int32(At/Pitch);if(i<1)break;
@@ -262,19 +298,32 @@ void FChainRig::Tick(ARunner* R,float D){
     if(!R->Active){if(Act!=Rest)Go(Rest,R);Count=R->ChainCount;return;}
     if(Count!=R->ChainCount){Count=R->ChainCount;if(R->ChainKind)Go(Fly,R);}
     Age+=D;Flash=FMath::Max(0.f,Flash-D*6.5f);float Speed=0;
+    for(float Rest_=FMath::Min(D,.1f);Rest_>0;Rest_-=.008f){const float H=FMath::Min(Rest_,.008f);auto& F=R->Feel;F.ShoveRate+=(-F.Shove*(15.f*15.f)-F.ShoveRate*17.f)*H;F.Shove=FMath::Clamp(F.Shove+F.ShoveRate*H,-22.f,6.f);}
     if(Act==Fly){
-        const FVector To=R->ChainSpot(Mouth);const double T=FMath::Clamp(double(Age/Span),0.,1.);Tip=FMath::Lerp(Mouth,To,1-FMath::Pow(1-T,1.12));
+        const FVector To=R->ChainSpot(Mouth);const double T=FMath::Clamp(double(Age/Span),0.,1.);Tip=FMath::Lerp(Mouth,To,1-FMath::Pow(1-T,1.3));Tip.Z+=Bow*4*T*(1-T);
         Live=FMath::Min(1.f,Live+D*14);Open=.66f*FMath::Min(1.f,Age/.05f);Roll+=D*8;Speed=45;
         if(T>=1)Go(Kind==Claw::Nothing||!R->ChainKind?Back:Grip,R);else if(!R->ChainKind)Go(Back,R);
     }else if(Act==Grip){
         Tip=R->ChainSpot(Mouth);Open=FMath::FInterpTo(Open,.17f,D,30);Roll=0;Speed=R->ReelTime>0||Kind==Claw::Friend||Kind==Claw::Machine?-30.f:0.f;
         // A friend gets the claw, not the current.
         Live=FMath::FInterpTo(Live,Kind==Claw::Friend?.10f:Kind==Claw::Ledge||Kind==Claw::Wall?.75f:1.f+.5f*FMath::Sin(Age*55),D,Kind==Claw::Friend?26.f:18.f);
+        // Somebody hangs on it: the current goes down to a glow and the links work under the weight.
+        if(R->Clings()){Live=FMath::Min(Live,.26f+.12f*FMath::Sin(Age*9));if((Scrape-=D)<=0){if(Age>.5f)Heard(R,Ear::Slack,Mouth);Scrape=Dice.FRandRange(1.2f,2.6f);}}
         if(!R->ChainKind)Go(Back,R);
     }
     if(Act==Back){
+        Scrape=FMath::Min(Scrape,.12f);
         const double T=FMath::Clamp(double(Age/Span),0.,1.);Live=FMath::Max(0.f,Live-D*4.2f);Open=FMath::FInterpTo(Open,.30f*(1-float(T)),D,14);Speed=-30;
-        if(T>=1)Go(Rest,R);else{Whip(D,Length*(1-FMath::Pow(T,1.35))+3);Tip=P[Knots-1];}
+        if(T>=1)Go(Rest,R);else{
+            Whip(D,Length*(1-FMath::Pow(T,1.35))+3);Tip=P[Knots-1];
+            // Iron over stone: it hops, and every hop strikes a spark.
+            const FVector Went=(Tip-LastTip)/FMath::Max(D,.004f);
+            if((Scrape-=D)<=0&&Tip.Z<Floor+5&&Went.SizeSquared()>FMath::Square(260.)&&T<.86){
+                Scrape=Dice.FRandRange(.05f,.10f);P[Knots-1].Z+=3;Q[Knots-1].Z=P[Knots-1].Z-Dice.FRandRange(.25f,.8f);
+                for(TActorIterator<ADistrict> I(R->GetWorld());I;++I){I->Emit(Tip,Tip+(FVector(0,0,.6)-Went.GetSafeNormal()*.6)*20,18,3);break;}
+                Heard(R,Ear::Skip,Tip);
+            }
+        }
     }
     Spin=FMath::Fmod(Spin+Speed*D*57.3f,360.f);for(auto& X:Drum)if(X.IsValid()&&X->IsVisible())X->SetRelativeRotation(FQuat(FVector::UpVector,FMath::DegreesToRadians(double(Spin))));
     // The fuse burns when the chain is ready, goes out with the throw and fills again from below.
@@ -286,7 +335,7 @@ void FChainRig::Tick(ARunner* R,float D){
     if(Act!=Back){
         FVector Now=Tip-Mouth;if(Now.Normalize())Line=Now;
         Side-=Line*(Side|Line);if(!Side.Normalize())Line.FindBestAxisVectors(Lift,Side);Lift=Line^Side;
-        Wave(D);Ahead=(Line+(P[Knots-2]-P[Knots-1])*(Act==Fly?-.004:0)).GetSafeNormal();
+        Wave(D);Ahead=(Line+FVector(0,0,Act==Fly?Bow*4*(1-2*FMath::Clamp(double(Age/Span),0.,1.))/FMath::Max(120.,Claw::Reach*.5):0)+(P[Knots-2]-P[Knots-1])*(Act==Fly?-.004:0)).GetSafeNormal();
         Flat=FQuat(Line,Roll).RotateVector(Side);
     }else{
         // On the way home it trails behind the chain, and turns into its seat at the end.
@@ -294,5 +343,5 @@ void FChainRig::Tick(ARunner* R,float D){
         const FVector Nose=W.GetUnitAxis(EAxis::X);Ahead=FMath::Lerp(Trail,Nose,FMath::Clamp(double(Age/Span-.8f)*5,0.,1.)).GetSafeNormal();if(Ahead.IsNearlyZero())Ahead=Nose;
     }
     Flat-=Ahead*(Flat|Ahead);if(!Flat.Normalize())Ahead.FindBestAxisVectors(Flat,Lift);
-    Lay();Show(R,Eye);Sparks(R,Eye,D);
+    Lay();Show(R,Eye);Sparks(R,Eye,D);LastTip=Tip;
 }

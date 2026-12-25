@@ -20,13 +20,13 @@ static FVector Feet(const ARunner* R){return R->GetActorLocation()-FVector(0,0,H
 ACourierMind::ACourierMind(){PrimaryActorTick.bCanEverTick=true;bReplicates=false;}
 // What it carries: mostly what everybody has, now and then something good, and on a good gun whatever its bench could screw onto it.
 void ACourierMind::Pack(ARunner* R){
-    static constexpr int32 First[]={3,0,7,4,8,5,9,1,6,10,2},Second[]={4,1,3,9,7};
+    static constexpr int32 First[]={3,0,7,4,8,11,5,9,12,1,6,10,2},Second[]={4,1,3,9,7};
     auto Build=[&](int32 Gun){
         Smith::FBuild B;B.Gun=Gun;B.Level=FMath::Clamp(int32(Dice.FRand()*(1.f+3.2f*Skill)),0,3);
         for(int32 p=0;p<Smith::Places;p++)if(Smith::Open(B.Level,p)&&Dice.FRand()<.22f+.3f*Skill)for(int32 Try=0;Try<4&&!B.Part[p];Try++){const int32 k=Dice.RandRange(0,Smith::Pieces-1);if(Smith::Piece(k).Place==p&&Smith::Takes(Gun,k))B.Part[p]=uint8(1+k);}
         return B.Code();
     };
-    const int32 A=First[FMath::Min(10,int32(FMath::Pow(Dice.FRand(),1.25f)*11))];int32 Z=Second[Dice.RandRange(0,4)];if(Z==A)Z=A==3?4:3;
+    const int32 A=First[FMath::Min(Arsenal::Count-1,int32(FMath::Pow(Dice.FRand(),1.25f)*Arsenal::Count))];int32 Z=Second[Dice.RandRange(0,4)];if(Z==A)Z=A==3?4:3;
     R->Sling(Build(A),Build(Z));
 }
 ACourierMind* ACourierMind::Send(UWorld* World,int32 Crew,int32 Place){
@@ -363,7 +363,7 @@ void ACourierMind::Move(ARunner* R,ARelayMode* Mode,const UWalkMap& Map,float D)
         const FVector To=(S->At-R->GetActorLocation()).GetSafeNormal2D(),Across(-To.Y,To.X,0);
         const double L=FVector::Dist2D(S->At,R->GetActorLocation());
         const auto* M=Cast<ASentry>(Foe.Get());
-        static constexpr double Likes[]={1500,520,3000,1150,1150,900,1700,700,2000,480,1300};
+        static constexpr double Likes[]={1500,520,3000,1150,1150,900,1700,700,2000,480,1300,2200,1500};
         double Want=Likes[FMath::Clamp(R->GunId(),0,Arsenal::Count-1)];if(M)Want=FMath::Max(Want,M->Grade==1?1650.:M->Grade>=2?1500.:750.);
         if((SideClock-=D)<=0){SideClock=Dice.FRandRange(.7f,2.1f);Side=Dice.FRand()<.5f?-1:1;if(Dice.FRand()<.22f)Side=0;}
         // It lost sight of them: go and look, but not when it is hurt.

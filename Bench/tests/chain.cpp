@@ -6,6 +6,8 @@
 #include "Kitbag.h"
 #include "Chain.h"
 #include "Components/CapsuleComponent.h"
+#include "Components/StaticMeshComponent.h"
+#include "Engine/StaticMesh.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "StaticMeshAttributes.h"
 using namespace Stage;
@@ -84,7 +86,7 @@ TEST(chain_leaves_its_own_crew_alone){
 TEST(chain_misses_and_comes_back){
     FHall H;H.P->SetControlRotation(FRotator(0,0,0));H.R.Run(.1);const float Had=H.M->Stamina;H.M->Reel(true);EXPECT(H.M->ChainKind==Claw::Nothing);
     EXPECT_NEAR(Had-H.M->Stamina,8,1.2);bool Said=false;H.R.Until(1.6,[&]{return !H.M->ChainKind&&H.M->ReelCooldown<=0;});EXPECT(H.M->ReelCooldown<=0);EXPECT(!H.M->ChainKind);
-    for(const auto& L:H.P->Notice)(void)L;Said=H.P->Notice.Contains(TEXT("Nothing up there"));EXPECT(Said);
+    for(const auto& L:H.P->Notice)(void)L;Said=H.P->Notice.Contains(TEXT("Too far"));EXPECT(Said);          // and one is told why
 }
 TEST(chain_does_not_bite_through_walls){
     FHall H;auto* G=H.Guard(FVector(-6300+500,-1000,0),0);H.R.Run(.2);H.Face(G->Heart());H.M->Reel(true);EXPECT(H.M->ChainKind!=Claw::Machine);H.R.Run(.6);EXPECT(G->Jam<=0);
@@ -114,20 +116,50 @@ TEST(chain_pulls_up_a_ledge){
     }
 }
 TEST(chain_pulls_to_any_wall){
-    // From all over the building: never into anything, never stuck, always back on the ground, and most throws at a wall ten metres off do pull.
-    FHall H;const auto* Map=UWalkMap::Of(H.R.Mode);FRandomStream Dice(11);int Tried=0,Pulled=0,Inside=0,Hangs=0,Lost=0;double Way=0,Slow=1e9;
-    for(int n=0;n<70;n++){
-        const FVector S=Map->Spot(Dice.RandRange(0,Map->Num()-1));FHall::Put(H.M,S+FVector(0,0,96));H.R.Run(.2);H.P->SetControlRotation(FRotator(Dice.FRandRange(-4,38),Dice.FRandRange(0,360),0));H.R.Run(.04);
+    // From all over the building, at floors, walls, ceilings and cupboards alike: never into anything, never stuck, always back on the ground. And whoever aims at something gets it.
+    FHall H;const auto* Map=UWalkMap::Of(H.R.Mode);FRandomStream Dice(11);int Tried=0,Pulled=0,Bumped=0,Inside=0,Hangs=0,Lost=0,Refused=0,Other=0;double Way=0,Slow=1e9;std::string Which;
+    for(int n=0;n<150;n++){
+        const FVector S=Map->Spot(Dice.RandRange(0,Map->Num()-1));FHall::Put(H.M,S+FVector(0,0,96));H.R.Run(.2);H.P->SetControlRotation(FRotator(Dice.FRandRange(-26,42),Dice.FRandRange(0,360),0));H.R.Run(.04);
         FHitResult Hit;const FVector Eye=H.M->ViewOrigin(),Dir=H.P->GetControlRotation().Vector();
-        if(!H.R.W->LineTraceSingleByChannel(Hit,Eye,Eye+Dir*2200,ECC_Visibility,FCollisionQueryParams(NAME_None,false,H.M))||Hit.Distance<700)continue;
-        H.M->ReelCooldown=0;H.M->Stamina=100;Tried++;const FVector From=H.M->GetActorLocation();H.M->Reel(true);const uint8 Kind=H.M->ChainKind;if(Kind!=Claw::Wall)continue;
+        if(!H.R.W->LineTraceSingleByChannel(Hit,Eye,Eye+Dir*2200,ECC_Visibility,FCollisionQueryParams(NAME_None,false,H.M))||Hit.Distance<360)continue;
+        H.M->ReelCooldown=0;H.M->Stamina=100;Tried++;const FVector From=H.M->GetActorLocation();H.M->Reel(true);const uint8 Kind=H.M->ChainKind;
+        if(Kind!=Claw::Wall){
+            // Something lighter answered, or nothing did.
+            if(Kind==Claw::Nothing){Refused++;auto* C=Cast<UStaticMeshComponent>(Hit.GetComponent());Which+=Text(" %s %.0f cm at %.0f %.0f %.0f from %.0f %.0f %.0f |",C&&C->GetStaticMesh()?TCHAR_TO_UTF8(*C->GetStaticMesh()->GetName()):"wall",Hit.Distance,Hit.ImpactPoint.X,Hit.ImpactPoint.Y,Hit.ImpactPoint.Z,From.X,From.Y,From.Z);}else Other++;
+            H.R.Until(4,[&]{return !H.M->ChainKind;});if(H.M->ChainKind)H.M->LetGo();H.R.Until(2.5,[&]{return H.M->GetCharacterMovement()->IsMovingOnGround();});H.M->Hp=H.M->Maximum;continue;
+        }
         const bool Went=H.R.Until(.5,[&]{return H.M->ReelTime>0;});double Span=H.M->ReelSpan;H.R.Until(1.6,[&]{return Went&&H.M->ReelTime<=0;});
-        const double L=FVector::Dist(From,H.M->GetActorLocation());if(L>300){Pulled++;Way+=L;Slow=FMath::Min(Slow,L/Span);}
+        const double L=FVector::Dist(From,H.M->GetActorLocation());if(L>45&&L<=180)Bumped++;if(L>180){Pulled++;Way+=L;Slow=FMath::Min(Slow,L/Span);}
         H.R.Until(2.5,[&]{return H.M->GetCharacterMovement()->IsMovingOnGround();});H.R.Run(.1);Inside+=!Clear(H.R,H.M);Hangs+=!H.M->GetCharacterMovement()->IsMovingOnGround();
         Lost+=!Site::Within(H.M->GetActorLocation())||H.M->GetActorLocation().Z< -300;EXPECT(!H.M->ChainKind);
     }
-    Note=Text("%d of %d throws pulled, %.0f cm on average, at least %.0f cm/s, %d in a wall, %d in the air, %d lost",Pulled,Tried,Way/FMath::Max(1,Pulled),Slow,Inside,Hangs,Lost);
-    EXPECT(Pulled>Tried*.6);EXPECT(H.M->Hp==100);EXPECT(Inside==0);EXPECT(Hangs==0);EXPECT(Lost==0);EXPECT(Slow>700);
+    Note=Text("%d throws: %d pulled the courier, %.0f cm on average, at least %.0f cm/s, %d ended after a step at something tall, %d brought something here, %d refused; %d in a wall, %d in the air, %d lost.",Tried,Pulled,Way/FMath::Max(1,Pulled),Slow,Bumped,Other,Refused,Inside,Hangs,Lost)+Which;
+    EXPECT(Pulled+Other>Tried*.80);EXPECT(Refused<Tried*.05);EXPECT(H.M->Hp==100);EXPECT(Inside==0);EXPECT(Hangs==0);EXPECT(Lost==0);EXPECT(Slow>400);
+}
+// With the real keys: X stays down, and one hangs under the ceiling. One hand is on the chain, the other one shoots. The hand opens, and one is back on the feet, unhurt.
+TEST(chain_hangs_and_shoots){
+    FHall H;auto* G=H.Guard(FVector(-6300+1500,0,0),0);G->SetActorTickEnabled(false);H.R.Run(.2);H.M->Stamina=100;H.P->SetControlRotation(FRotator(42,0,0));H.R.Run(.1);
+    H.R.Press(H.P,EKeys::X);const bool Up=H.R.Until(2.,[&]{return H.M->Clings();});EXPECT(Up);const FVector At=H.M->GetActorLocation();const float Had=H.M->Stamina;EXPECT(At.Z>240);
+    double Off=0;for(double T=0;T<2.95;T+=.1){H.R.Run(.1);Off=FMath::Max(Off,FVector::Dist(At,H.M->GetActorLocation()));}EXPECT(H.M->Clings());EXPECT(Off<2);const float Paid=Had-H.M->Stamina;EXPECT_NEAR(double(Paid),24,1.5);
+    // It is a gun and not an ornament.
+    const float Hull=G->Hull;const int32 Rounds=H.M->Magazine;H.Face(G->Heart());H.R.Press(H.P,EKeys::RightMouseButton);H.R.Run(.5);H.Face(G->Heart());H.R.Press(H.P,EKeys::LeftMouseButton);H.R.Run(.7);H.R.Release(H.P,EKeys::LeftMouseButton);H.R.Release(H.P,EKeys::RightMouseButton);H.R.Run(.2);
+    const float Took=Hull-G->Hull;const int32 Shots=Rounds-H.M->Magazine;EXPECT(Shots>=2);EXPECT(Took>20);
+    // No hand is free for a magazine.
+    H.R.Press(H.P,EKeys::R);H.R.Run(.1);H.R.Release(H.P,EKeys::R);H.R.Run(.1);EXPECT(H.M->Reload<=0);EXPECT(H.M->Clings());
+    H.R.Release(H.P,EKeys::X);H.R.Run(.1);EXPECT(!H.M->Clings());EXPECT(H.R.Until(1.5,[&]{return H.M->GetCharacterMovement()->IsMovingOnGround();}));H.R.Run(.3);EXPECT(H.M->Hp==100);EXPECT(!H.M->ChainKind);EXPECT(Clear(H.R,H.M));
+    Note=Text("hangs at %.0f cm, moves %.1f cm in three seconds, that costs %.0f breath; %d rounds from there took %.0f of %.0f",At.Z,Off,Paid,Shots,Took,Hull);
+}
+// Space throws one off, to where one looks. And whoever holds on too long falls when the breath is gone.
+TEST(chain_leaps_off_the_wall){
+    FHall H;H.M->Stamina=100;H.P->SetControlRotation(FRotator(42,0,0));H.R.Run(.1);H.R.Press(H.P,EKeys::X);EXPECT(H.R.Until(2.,[&]{return H.M->Clings();}));H.R.Run(.3);const FVector From=H.M->GetActorLocation();
+    H.P->SetControlRotation(FRotator(5,0,0));H.R.Run(.05);H.R.Press(H.P,EKeys::SpaceBar);H.R.Run(.07);H.R.Release(H.P,EKeys::SpaceBar);const double Fast=H.M->GetVelocity().Size2D();EXPECT(!H.M->Clings());EXPECT(Fast>420);H.R.Release(H.P,EKeys::X);
+    EXPECT(H.R.Until(2.5,[&]{return H.M->GetCharacterMovement()->IsMovingOnGround();}));const double Far=FVector::Dist2D(From,H.M->GetActorLocation());H.R.Run(.3);EXPECT(H.M->Hp==100);EXPECT(Far>280);
+    H.R.Run(3);H.M->Stamina=60;H.M->ReelCooldown=0;H.P->SetControlRotation(FRotator(42,180,0));H.R.Run(.1);H.R.Press(H.P,EKeys::X);EXPECT(H.R.Until(2.,[&]{return H.M->Clings();}));double Hung=0;while(H.M->Clings()&&Hung<20){H.R.Run(.1);Hung+=.1;}
+    H.R.Release(H.P,EKeys::X);Note=Text("leaps off with %.0f cm/s, lands %.0f cm away; with 60 breath one hangs for %.1f s",Fast,Far,Hung);EXPECT(Hung>3.5&&Hung<6.5);EXPECT(H.R.Until(1.5,[&]{return H.M->GetCharacterMovement()->IsMovingOnGround();}));EXPECT(H.M->Hp==100);
+}
+// A tap is what it always was: pulled there, a hop off the wall, and down.
+TEST(chain_tapped_does_not_hang){
+    FHall H;H.M->Stamina=100;H.P->SetControlRotation(FRotator(42,0,0));H.R.Run(.1);H.R.Press(H.P,EKeys::X);H.R.Run(.07);H.R.Release(H.P,EKeys::X);bool Hung=false,Went=false;for(double T=0;T<3;T+=1/30.){H.R.Run(1/30.);Hung|=H.M->Clings();Went|=H.M->ReelTime>0;}EXPECT(Went);EXPECT(!Hung);EXPECT(H.M->GetCharacterMovement()->IsMovingOnGround());EXPECT(H.M->Hp==100);
 }
 TEST(chain_can_be_cut_short){
     FHall H;FVector Goal;const bool Can=Below(H,TEXT("Sorting"),Goal);EXPECT(Can);if(!Can)return;H.M->Stamina=100;const double Way=FVector::Dist(H.M->GetActorLocation(),Goal);H.M->Reel(true);

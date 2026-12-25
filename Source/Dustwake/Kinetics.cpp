@@ -1,6 +1,7 @@
 #include "Nurse.h"
 #include "Foundry.h"
 #include "ChoirMix.h"
+#include "Loose.h"
 #include "Earshot.h"
 #include "Flow.h"
 #include "Strain.h"
@@ -52,14 +53,14 @@ void ARunner::Kinetics(float D)
     RunBlend=Follow(RunBlend,Ground&&FastRun&&!Rolling&&!Slide?FMath::SmoothStep(338.f,618.f,Speed):0.f,10.4f);
     Lean=Follow(Lean,FMath::Clamp(float(Local.Y*.011),-5.5f,5.5f),11.f);
     // Somebody whose legs still have current in them does not run anywhere.
-    const float TargetSpeed=Fading>0?84.f:(Jolt>0?205.f:FastRun?636.f:Aiming||Heal>0?249.f:Squeezed?330.f:414.f)*Nimble();
+    const float TargetSpeed=Fading>0?84.f:(Jolt>0?205.f:FastRun?636.f:Aiming||Heal>0?249.f:Squeezed?330.f:414.f)*Nimble()/(Carries()?1+Carries()->Sort().Kilos*.011f:1.f);
     Move->MaxWalkSpeed=Follow(Move->MaxWalkSpeed,TargetSpeed,19.f);
     const float RollSpeed=(384.f+249.f*FMath::Sin(PI*RollPhase())-148.f*FMath::SmoothStep(.64f,1.f,RollPhase()))*(RollSpan>1?.7f:1.f)*(1-.12f*Burden());
     Move->MaxWalkSpeedCrouched=Fading>0?84.f:Rolling?RollSpeed:Slide?FMath::Max(Glide,140.f):163.f;
     Move->JumpZVelocity=Winded?455.f:525.f*(1-.08f*Burden());
     Move->MaxAcceleration=Rolling?6200.f:Slide?2500.f:FastRun?3170.f:Aiming?3470.f:3720.f;
     Move->GroundFriction=Slide?2.2f:Rolling?8.f:FastRun?5.55f:8.4f;       // little grip: a slide turns slowly
-    Move->BrakingFriction=Rolling?1.6f:Slide?.65f:FastRun?1.2f:1.74f;
+    Move->BrakingFriction=!Ground?.10f:Rolling?1.6f:Slide?.65f:FastRun?1.2f:1.74f;       // and nobody brakes in the air
     Move->BrakingDecelerationWalking=Slide?1200.f:FastRun?2390.f:2690.f;
     const float Heading=GetActorRotation().Yaw;
     const float Spin=HasYaw?FRotator::NormalizeAxis(Heading-LastBodyYaw)/FMath::Max(D,.006f):0.f;
@@ -144,7 +145,7 @@ void ARunner::AnimateBody(float D)
 {
     const float Speed=SpeedBlend;
     const auto V=GetActorRotation().UnrotateVector(GetVelocity());
-    const bool Downed=Fading>0, Air=(ReelTime>0&&!Towed)||GetCharacterMovement()->IsFalling();
+    const bool Downed=Fading>0, Air=(ReelTime>0&&!Towed)||Clings()||GetCharacterMovement()->IsFalling();
     const bool InMotion=Speed>(Playing==0?36.f:14.f)&&!IsRolling()&&Skid<=0;
     TakeoffClock=FMath::Max(0.f,TakeoffClock-D);
     LandingClock=FMath::Max(0.f,LandingClock-D);

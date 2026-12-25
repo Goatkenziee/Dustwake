@@ -40,7 +40,8 @@ H             gun on your back: faster  hold Y / triangle
 E             search, open, help up     X / square
 F             tap: mend yourself        D-pad up
               hold: choose what with
-X             chain hook                D-pad left
+X             chain: pulls what you see  D-pad left
+              held: you hang there
 L             lamp                      D-pad right
 Q             echo, stops machines      left shoulder
 Tab, M        bag, map                  M: view button

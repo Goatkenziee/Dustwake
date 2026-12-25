@@ -12,7 +12,7 @@
 #include "../../host.h"
 
 struct Take{int Group,Index;Final Out;Reading Z;std::vector<std::string> Faults;std::vector<int16_t> Pcm;};
-static Bank Everything(){Bank B;guns(B);hands(B);hits(B);chain(B);vielle(B);choir(B);player(B);world(B);counter(B);mend(B);mail(B);return B;}
+static Bank Everything(){Bank B;guns(B);hands(B);hits(B);chain(B);vielle(B);choir(B);player(B);world(B);counter(B);mend(B);mail(B);loose(B);doors(B);return B;}
 static bool wanted(const std::string& Name,const std::string& List){if(List.empty())return true;size_t A=0;while(A<=List.size()){size_t E=List.find(',',A);if(E==std::string::npos)E=List.size();std::string W=List.substr(A,E-A);if(!W.empty()&&Name.compare(0,W.size(),W)==0)return true;A=E+1;}return false;}
 
 static void trim(Ste& X){ // begin at the first sound, end when nothing is left

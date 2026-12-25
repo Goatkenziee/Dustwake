@@ -162,7 +162,7 @@ void UTransitMesh::HoldGun(ARunner* R,TArray<FTransform>& P,const FReferenceSkel
     // Mending. With both hands busy the gun hangs across the belly on its strap; with one the other keeps it, low and out of the way.
     auto* Nurse=R->Nurse.Get();const double Nursed=Nurse&&Nurse->Works()?FMath::SmoothStep(0.,1.,double(F.Tend)):0.;const bool Slung=Nursed>.001&&Nurse->Slung();
     if(Nursed>.001)Gun.BlendWith(Slung?OnChest(FRotator(-62,-34,-12),FVector(15,10,-22)):OnChest(FRotator(-44,-26,-14),FVector(19,15,-15)),Nursed);
-    if(R->ReelBlend>.001)Gun.BlendWith(OnChest(FRotator(-40,-12,-24),FVector(21,22,-23)),FMath::Min(1.f,R->ReelBlend));
+    if(R->ReelBlend>.001)Gun.BlendWith(OnChest(FRotator(-40,-12,-24),FVector(21,22,-23)),FMath::Min(1.f,R->ReelBlend)*(1-.94f*R->Cling));      // whoever hangs on the chain has it up again
     if(Roll>.001){
         FTransform Hug=OnChest(FRotator(-31,-48,6),FVector(13,9,3));
         Hug.AddToTranslation(Hug.TransformVectorNoScale(FVector(14.3,2.5,-2.9)));
@@ -179,14 +179,14 @@ void UTransitMesh::HoldGun(ARunner* R,TArray<FTransform>& P,const FReferenceSkel
     FTransform Grip=OnFore(R->GunId()).Wrist();
     double Firm=1,Take=0,Shut=0;                              // Shut: the fingers start earlier and let go later than the wrist
     if(Loading){
-        Firm=1-Ease(.03,.10,T)+Ease(.80,.90,T);
+        Firm=1-Ease(.03,.10,T)+(R->GunId()==Arsenal::Box?Ease(.590,.670,T):Ease(.80,.90,T));      // the left hand of the VIGIL goes back to the lever: that is its bolt
         FTransform Busy=Palm;
         // The clip knows the way of a magazine, the grasp knows how a hand lies on this one.
         Take=Ease(.105,.150,T)*(1-Ease(.482,.535,T));Shut=Ease(.065,.150,T)*(1-Ease(.482,.580,T));
         if(Take>0)Busy.BlendWith(OnMagazine(R->GunId()).Wrist()*(Carry::Magazine()*Palm),Take);
         Busy.BlendWith(Grip,Firm);Grip=Busy;
     }
-    if(R->Works)Grip.AddToTranslation(FVector(-R->Works->Pumped(*R)*Firm,0,0));      // the pump of the shotgun
+    if(R->Works){Grip.AddToTranslation(FVector(-R->Works->Pumped(*R)*Firm,0,0));if(Firm>.5)Grip=R->Works->Pulled(*R,Grip);}      // the pump of the shotgun, the lever of the VIGIL
     const FTransform Hold=R->Works?R->Works->Palm(*R):OnGrip().Wrist();
     if(F.ClipTime>0){
         const double S=1-F.ClipTime/.59,Touch=Ease(.02,.33,S)*(1-Ease(.75,1,S)),Away=1-R->CoilSeat();
@@ -235,7 +235,9 @@ void UTransitMesh::HoldGun(ARunner* R,TArray<FTransform>& P,const FReferenceSkel
         const FTransform World=GetComponentTransform();
         const FVector Goal=World.InverseTransformPosition(R->ArmAim);FVector Along=(Goal-P[Lt.Top].GetLocation()).GetSafeNormal();
         if(Along.Y<.3){Along.Y=.3;Along.Normalize();}            // nobody can point an arm through their own back
-        const double Far=FMath::Min(Reach(P,Lt)-1.2,FVector::Dist(Goal,P[Lt.Top].GetLocation()));
+        // The shot throws it back and up, the bite tears it out straight.
+        Along=(Along+FVector(0,0,FMath::Clamp(-F.Shove*.017,-.12,.34))).GetSafeNormal();
+        const double Far=FMath::Min(Reach(P,Lt)*FMath::Clamp(.925+F.Shove*.0125,.62,.985),FVector::Dist(Goal,P[Lt.Top].GetLocation()));
         Hand.BlendWith(FTransform(FRotationMatrix::MakeFromXY(Along,World.InverseTransformVectorNoScale(FVector::UpVector)).ToQuat(),P[Lt.Top].GetLocation()+Along*Far),FMath::Min(1.f,R->ReelBlend));
     }
     if(Nursed>.001)Hand.BlendWith(Nurse->Left(false,Eyes.InverseTransformPosition(P[Rt.Mid].GetLocation()),Eyes.InverseTransformPosition(P[Rt.End].GetLocation()))*Eyes,Nursed);
@@ -246,7 +248,8 @@ void UTransitMesh::HoldGun(ARunner* R,TArray<FTransform>& P,const FReferenceSkel
     if(Slung&&Nursed>.5)Close(P,Sk,Digits,false,OnThing(0),1,FMath::Lerp(1.,double(Nurse->Slack(false)),Nursed*2-1));
     else if(Let<.5)Close(P,Sk,Digits,false,OnGrip(),1,FMath::Max3(Slip,R->Works?.55*R->Works->Bolting(*R):0.,Slung?Halfway:0.),R->Works?R->Works->Pull*(1-Let):0.);
     else Close(P,Sk,Digits,false,OnThing(0),1,Loosely);
-    if(Nursed>.5)Close(P,Sk,Digits,true,OnThing(Nurse->Thing()),1,FMath::Lerp(1.,double(Nurse->Slack(true)),Nursed*2-1));
+    if(R->Cling>.4f)Close(P,Sk,Digits,true,OnThing(0),1,FMath::Lerp(.9f,.10f,R->Cling));                       // round the chain it hangs on
+    else if(Nursed>.5)Close(P,Sk,Digits,true,OnThing(Nurse->Thing()),1,FMath::Lerp(1.,double(Nurse->Slack(true)),Nursed*2-1));
     else if(Let<.5)Close(P,Sk,Digits,true,Shut>Firm?OnMagazine(R->GunId()):OnFore(R->GunId()),FMath::Max(Shut,Firm)*(1-Free),FMath::Max3(Free*.8,Slip,Halfway));
     else Close(P,Sk,Digits,true,OnThing(0),1,FMath::Lerp(Loosely,.8,Free));
     F.Gun=Gun*Body;F.Left=P[Lt.End].GetRelativeTransform(Gun);F.Right=P[Rt.End].GetRelativeTransform(Gun);F.Firm=Firm;
