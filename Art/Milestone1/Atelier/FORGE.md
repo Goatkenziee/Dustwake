@@ -52,3 +52,22 @@ Lettering: `Mark` holds text, lines, rings and frames; use it as `cut_in(field, 
 `Art/Milestone1/forge.py` brings it into Unreal.
 
 The three-level meshes share the texture layout. Level 1 and 2 drop whole small pieces when that is the cheapest way down. The log's `folded`, `dead` numbers must be 0.
+
+## People, cloth and soft parts
+A set may hold parts with bones (`.fms`: like `.fmd`, plus bone names and four weights a corner). Used by `crew_arms.cpp` (first-person arms), `crew_courier.cpp`, `crew_host.cpp`.
+- `crew.inl` loads the CC0 body (`Art/Milestone1/person.py`) and takes a pose: `stand`, `aimed`, `run`, `rest`, or `hold_<gun>` written by `Bench/tests/pose.cpp`.
+- `crew_cloth.inl` sews: a `Pattern` says which layer lies under the cloth, where it is cut, where it is pinned and how much air it has; `Robe::sew` hangs it with a cloth simulation and keeps the result in `Saved/Crew`. Delete that file when the body or the pattern changes.
+- `Piece::sewn` takes a finished mesh instead of a field, `Piece::apart(group)` a piece in a place of its own.
+- `E.png` on people: R the colour of the crew, G glow, B dye.
+- `grasp.cpp` closes hands round guns and medicine by looking for contact, and writes `Source/Dustwake/Grasp.inl`.
+
+## Real materials
+`photos.py` prepares 30 scanned surfaces (`Saved/Forge/photo`). `real(Photo, spot, cm, along, seed)` lays one over a piece from three sides. Colour, roughness and height come from the scan, wear and dirt from the piece itself.
+
+## A new gun, from file to game
+1. `arms_NAME.cpp` with `arms.inl` (sights, grips, magazines, screws, gauge glass). Keep the joints listed in `Arsenal.h`.
+2. `forge.sh arms_NAME size=1024 mesh bake paint look`, look at it, repeat. Then once with `size=4096`.
+3. `forge.sh grasp only=NAME` and `only=NAME_mag` for the hands.
+4. `python3 Art/Milestone1/forged.py` writes the joints and names into the game.
+5. A row in `Arsenal.h`, `Weight.cpp`, `Smith.cpp`, a recipe in `Sound/guns.cpp`.
+6. `python3 Bench/web/pack.py forge` for the preview, `make.sh script forge` with `SETS=NAME` for Unreal.

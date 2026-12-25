@@ -331,7 +331,11 @@ struct Field {
             V q(lo.x + i * h, lo.y + j * h, lo.z + k * h); float w[3], g = reach; int f = tr.close(q, g, w); size_t c = (size_t(k) * n[1] + j) * n[0] + i; d[c] = g; if (f < 0) continue;
             V o = m.p[m.t[f][0]] * w[0] + m.p[m.t[f][1]] * w[1] + m.p[m.t[f][2]] * w[2], no = m.n.size() ? m.n[m.t[f][0]] * w[0] + m.n[m.t[f][1]] * w[1] + m.n[m.t[f][2]] * w[2] : out(m, m.t[f]); face[c] = dot(q - o, no) >= 0;
         }
-        vector<size_t> st; st.push_back(0); air[0] = 1; long long step[3] = {1, n[0], (long long)n[0] * n[1]};
+        vector<size_t> st; { // The filling must begin in the open air. A clipped grid can have its first corner inside a shoulder, so ask the solid angle.
+            size_t from = 0; for (int c = 0; c < 8; c++) { int x = c & 1 ? n[0] - 1 : 0, y = c & 2 ? n[1] - 1 : 0, z = c & 4 ? n[2] - 1 : 0; V q(lo.x + x * h, lo.y + y * h, lo.z + z * h); double all = 0;
+                for (auto& t : m.t) { V e = m.p[t[0]] - q, f = m.p[t[1]] - q, g = m.p[t[2]] - q; double le = len(e), lf = len(f), lg = len(g); all += 2 * std::atan2(double(dot(e, cross(f, g))), le * lf * lg + dot(e, f) * lg + dot(f, g) * le + dot(g, e) * lf); }
+                if (std::fabs(all) < 2 * 3.14159265) { from = (size_t(z) * n[1] + y) * n[0] + x; break; } }
+            st.push_back(from); air[from] = 1; } long long step[3] = {1, n[0], (long long)n[0] * n[1]};
         while (!st.empty()) { size_t c = st.back(); st.pop_back(); int x[3] = {int(c % n[0]), int(c / n[0] % n[1]), int(c / n[0] / n[1])}; for (int k = 0; k < 3; k++) for (int s = -1; s < 2; s += 2) { if (x[k] + s < 0 || x[k] + s >= n[k]) continue; size_t o = size_t((long long)c + s * step[k]); if (!air[o] && d[o] > seal) { air[o] = 1; st.push_back(o); } } }
         for (int r = 0; r < int(seal / h) + 2; r++) { vector<uint8_t> o = air;
 #pragma omp parallel for

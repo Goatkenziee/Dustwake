@@ -99,15 +99,15 @@ struct Kit {
         }
         (void)made;
     }
-    explicit Kit(const Person& P, const Stance& stand) : P(P), stand(stand), G(P) {
+    explicit Kit(const Person& P, const Stance& stand, bool plain = false) : P(P), stand(stand), G(P) {      // plain: without coat and hood, for whoever wears something else
         const uint64_t k0 = print(P.b.m.p); keep(skin, "body", k0 + 1, [&](Field& s) { s.wrap(P.b.m, .5f, 6, .5f); s.soften(1); }); keep(calm, "body_calm", k0 + 2, [&](Field& s) { s = skin; s.soften(9); });
         V a = P.rest.f[P.id("upperarm_l")].t, b = P.rest.f[P.id("lowerarm_l")].t; sh = a; dir = unit(b - a);
         { Pattern c; c.under = [this](V p) { return underLegs(p); }; c.cut = cutLegs; c.lo = V(-24, -14, 28); c.hi = V(24, 20, 105); c.extra = [](V m, V d) { float k = ease(84, 58, m.z); return len(d.z * (1 + mix(.03f, .085f, k)), len(d.x, d.y) * mix(1.01f, 1.05f, k)); };
           c.pin = [](V p) { return p.z < 34 ? 1.f : p.z > 100 ? .5f : 0.f; }; c.least = [](V p) { return .45f; }; c.most = [](V p) { return p.z < 37 ? .95f : p.z > 96 ? 1.0f : p.z > 80 ? mix(1.9f, 1.15f, ease(80, 90, p.z)) : 1e9f; }; c.gravity = 260; c.bend = .26f; c.salt = 1; legs.sew(P, stand, c, "legs"); }
-        { Pattern c; c.under = [this](V p) { return underCoat(p); }; c.cut = [this](V p) { return cutCoat(p); }; c.lo = V(-37, -20, 78); c.hi = V(37, 24, 158); c.extra = [this](V m, V d) { float s = ease(96, 104, m.z) * ease(147, 138, m.z), a = m.x * m.x > 230 ? ease(-3, 4, along(m)) : 0; return len(d.z * (1 + .055f * s + .01f), len(d.x, d.y) * (1 + .020f + .02f * a)); };
+        if (!plain) { Pattern c; c.under = [this](V p) { return underCoat(p); }; c.cut = [this](V p) { return cutCoat(p); }; c.lo = V(-37, -20, 78); c.hi = V(37, 24, 158); c.extra = [this](V m, V d) { float s = ease(96, 104, m.z) * ease(147, 138, m.z), a = m.x * m.x > 230 ? ease(-3, 4, along(m)) : 0; return len(d.z * (1 + .055f * s + .01f), len(d.x, d.y) * (1 + .020f + .02f * a)); };
           c.pin = [](V p) { return p.z > 149.6f && std::fabs(p.x) < 13 ? 1.f : 0.f; }; c.least = [this](V p) { float t = p.x * p.x > 200 ? along(p) : -9; float low = p.z < 101.5f ? 1.75f : .85f; return t > -2 ? mix(low, max(calm(p) - .35f, low), ease(-2, 4, t)) : low; };
           c.most = [](V p) { return girdle(p) < .4f ? 2.0f : min(packStrap(p), underPack(p)) < .4f ? 1.75f : 1e9f; }; c.gravity = 420; c.bend = .30f; c.salt = 2; coat.sew(P, stand, c, "coat"); }
-        { Pattern c; c.under = [this](V p) { return underHood(p); }; c.cut = cutHood; c.lo = V(-24, -23, 134); c.hi = V(24, 24, 185); c.extra = [](V m, V d) { float s = ease(162, 154, m.z); return len(d.z * (1 + .10f * s + .015f), len(d.x, d.y) * (1 + .035f * s + .01f)); };
+        if (!plain) { Pattern c; c.under = [this](V p) { return underHood(p); }; c.cut = cutHood; c.lo = V(-24, -23, 134); c.hi = V(24, 24, 185); c.extra = [](V m, V d) { float s = ease(162, 154, m.z); return len(d.z * (1 + .10f * s + .015f), len(d.x, d.y) * (1 + .035f * s + .01f)); };
           c.pin = [](V p) { return mouth(p) > -1.4f && p.z > 155 ? .75f : p.z > 175 ? .3f : 0.f; }; c.least = [](V p) { return mix(2.55f, 1.5f, ease(152, 158, p.z)); }; c.weigh = [this](V p, std::map<int, float>& g) { float up = ease(151, 160, p.z); for (auto& q : g) q.second *= 1 - up; g[this->P.id("head")] += up; }; c.gravity = 500; c.bend = .26f; c.salt = 3; hood.sew(P, stand, c, "hood"); }
         hold = stand; for (int s : {0, 1}) { hung[s].sew(P, hold, s, "stand"); arm[s] = hung[s]; arm[s].rest(P, hold); }      // the folds of a bent elbow are cut and baked as they hang (hung), not flattened on a straight arm (arm: what the straps lie on)
     }

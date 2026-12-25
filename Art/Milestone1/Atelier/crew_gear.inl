@@ -180,10 +180,11 @@ struct Gear {
         V o = unit(V(.86f, .10f, .50f)), p0 = march([this](V p) { return D(p); }, V(17, -3.6f, 143.5f), o); Pose q = on(p0, o, Z); auto patch = [=, this](V p) { V l = q.in(p); return Over(len(l.x, l.y) - 3.5f, D(p), -.3f, .26f, .1f); }; box("shoulder", q, V(3.8f, 3.8f, 2.2f), .2f, .09f, patch).detail([=](V p) { V l = q.in(p); return patch(p) - stitches(len(l.x, l.y) - 3.05f, std::atan2(l.x, l.y) * 3); }).paint([=](const Spot& s, Matter& m) { hide_(V(.070f, .039f, .022f), .6f)(s, m); V l = q.in(s.p); needle(m, len(l.x, l.y) - 3.05f, std::atan2(l.x, l.y) * 3); }).loose(.014f); until([this](V p) { return K.coat.on(p); });
         f.note("badge", p0 + o * .3f); f.note("badge_out", o);
     }
-    Gear(Forge& f, int part, Kit& K) : f(f), part(part), K(K), P(K.P) {
+    Gear(Forge& f, int part, Kit& K, const string& who = "") : f(f), part(part), K(K), P(K.P) {        // who: somebody else who wears the same boots, and nothing else of it
         Mesh m = P.b.m; auto add = [&](const vector<V>& p, const vector<V>& n, const vector<Tri>& t) { int b = int(m.p.size()); m.p.insert(m.p.end(), p.begin(), p.end()); m.n.insert(m.n.end(), n.begin(), n.end()); for (auto& q : t) m.t.push_back({q[0] + b, q[1] + b, q[2] + b}); };
-        add(K.legs.X, K.legs.N, K.legs.T); Mesh l = m; Kit::keep(legs_, "dressed_legs", Kit::print(l.p, 3), [&](Field& s) { s.wrap(l, .4f, 4, .8f, V(-26, -18, 4), V(26, 22, 48)); s.soften(2); });
-        add(K.coat.X, K.coat.N, K.coat.T); for (auto& a : K.arm) add(a.m.p, a.m.n, a.m.t); Kit::keep(on_, "dressed", Kit::print(m.p, 4), [&](Field& s) { s.wrap(m, .4f, 5, 1.0f, V(-30, -20, 78), V(30, 24, 156)); s.soften(3); });
+        add(K.legs.X, K.legs.N, K.legs.T); Mesh l = m; Kit::keep(legs_, who + "dressed_legs", Kit::print(l.p, 3), [&](Field& s) { s.wrap(l, .4f, 4, .8f, V(-26, -18, 4), V(26, 22, 48)); s.soften(2); });
+        add(K.coat.X, K.coat.N, K.coat.T); for (auto& a : K.arm) add(a.m.p, a.m.n, a.m.t); Kit::keep(on_, who + "dressed", Kit::print(m.p, 4), [&](Field& s) { s.wrap(m, .4f, 5, 1.0f, V(-30, -20, 78), V(30, 24, 156)); s.soften(3); });
+        if (who.size()) { feet(); return; }
         mask(); scarf(); belts(); rig(); lamp(); satchel(); pack(); feet(); colours();
     }
 };

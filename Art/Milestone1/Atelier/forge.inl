@@ -95,6 +95,7 @@ struct Forge {
     bool shape_one(int i, uint64_t k, const string& file) {
         auto& a = pieces[i]; vector<int> nb = neighbours(i, 0, true); auto covered = [&](V p) { for (int j : nb) { auto& b = pieces[j]; if (b.solid && p.x > b.lo.x && p.y > b.lo.y && p.z > b.lo.z && p.x < b.hi.x && p.y < b.hi.y && p.z < b.hi.z && b.base(p) < -clearance) return true; } return false; };
         Mesh m; size_t raw = 0, w = 0; bool cutoff = false; Hull h;
+        for (int k = 0; k < 3; k++) if (!(a.hi[k] > a.lo[k]) || !(a.hi[k] - a.lo[k] < 1e4f)) { printf("%s: its box is no box: %.1f %.1f %.1f to %.1f %.1f %.1f\n", a.name.c_str(), a.lo.x, a.lo.y, a.lo.z, a.hi.x, a.hi.y, a.hi.z); fflush(stdout); exit(1); }
         if (a.made) { a.made(h); raw = w = h.t.size(); }
         else if (a.round) { m = spin(a.base, a.spine[0], a.spine.back(), a.cut, a.flat, a.lo, a.hi, a.cell * .4f, a.err, covered, raw); w = m.t.size(); int off = 0; for (auto& t : m.t) off += std::fabs(a.base((m.p[t[0]] + m.p[t[1]] + m.p[t[2]]) / 3)) > a.err * 4 + .004f; if (off > int(w) / 20) printf("  NOT ROUND %s: %d of %d faces leave the field\n", a.name.c_str(), off, int(w)); }
         else {
