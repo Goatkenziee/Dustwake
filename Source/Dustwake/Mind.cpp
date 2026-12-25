@@ -197,7 +197,7 @@ void ACourierMind::Weigh(ARunner* R,FCrewPlan& Plan,const UWalkMap& Map){
             const AActor* A=S.Who.Get();if(!A||S.Known<1||S.Gone>4||Met.Contains(A))continue;
             float Weight=0;
             if(const auto* P=Cast<ARunner>(A)){if(P->Fading>0||!P->Active||(P->CrewId<8&&Plan.Peace[P->CrewId]>0))continue;Weight=.8f;}
-            else if(const auto* G=Cast<ASentry>(A)){if(!G->Chasing||G->Jam>0||G->Hull<=0)continue;Weight=G->Grade>=4?1.9f:G->Grade==3?1.5f:G->Grade==2?.7f:.4f;}
+            else if(const auto* G=Cast<ASentry>(A)){if(!G->Chasing||G->Jam>0||G->Hull<=0)continue;Weight=G->Grade==4?1.9f:G->Grade==3?1.5f:G->Grade>=5?.6f:G->Grade==2?.7f:.4f;}
             if(Weight<=0)continue;
             Met.Add(A);Theirs+=Weight;From+=S.At;Count++;
         }
@@ -536,6 +536,16 @@ void ACourierMind::Move(ARunner* R,ARelayMode* Mode,const UWalkMap& Map,float D)
             if(!Map.Straight(Here,Here+Aside*260,34))Aside=-Aside;
             if(Map.Straight(Here,Here+Aside*260,34)){R->Dodge(Aside);return;}
         }
+    }
+    // Something rolls at them, or is about to strike the floor. Aside, or up.
+    if(DodgeClock<=0)for(TActorIterator<ASentry> I(GetWorld());I;++I){
+        FVector Aside;if(I->Grade<5||I->Hull<=0||!I->Menaces(R,Aside))continue;
+        // Everybody looks once, and some of them too late.
+        DodgeClock=.55f;if(Dice.FRand()>.42f+.5f*Skill)break;
+        if(Aside.IsNearlyZero()){if(R->CanJump())R->Jump();break;}
+        if(!Map.Straight(Here,Here+Aside*240,34))Aside=-Aside;
+        if(Map.Straight(Here,Here+Aside*240,34)){R->Dodge(Aside);return;}
+        break;
     }
     Halt=FMath::Max(0.f,Halt-D);
     const bool Running=Pace>1.5f&&Halt<=0&&!R->Winded&&R->Stamina>(Fast?6:34)&&!Focus&&R->Reload<=0&&R->Heal<=0;

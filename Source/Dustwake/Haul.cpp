@@ -59,6 +59,9 @@ void ABoxCache::BeginPlay(){
         Foundry::Mount(B,TEXT("Case"),{0,0,0},FRotator(0,8,0),FVector(.62,.62,.44));
         Bit(B,0,{0,0,15},{64,1.2,31},0xA32A1C);Bit(B,0,{0,0,15},{1.2,46,31},0xA32A1C);
         Lamp=Bit(B,2,{0,0,33},{3.4,3.4,3.4},0xFF5A32,true);
+    }else if(Kind==Haul::Wreck){
+        // The machine itself lies there. One small lamp in it still burns.
+        Lamp=Bit(B,2,{0,0,30},{2.2,2.2,2.2},Sun,true);
     }else if(Own()){
         Foundry::Mount(B,TEXT("Salvage"),{0,0,-3},FRotator(0,90,0),FVector(1.55));
         Lamp=Bit(B,0,{0,0,45},{19,4,2},Tier==5?0xF64128:Sun,true);

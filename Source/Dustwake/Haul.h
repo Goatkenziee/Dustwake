@@ -6,15 +6,15 @@
 namespace Haul {
 // What people search. The furniture belongs to the building and stands there anyway. Only the old street and bare rooms get a case of their own.
 // marks.inl in the generator writes these numbers.
-enum EKind:uint8{Case,Files,Medicine,Wardrobe,Desk,Crate,Tote,Trolley,Carton,Post,Morgue,Kinds,Bag=32,Hoard=33};
+enum EKind:uint8{Case,Files,Medicine,Wardrobe,Desk,Crate,Tote,Trolley,Carton,Post,Morgue,Kinds,Bag=32,Hoard=33,Wreck=34};
 struct FKind{const TCHAR* Name;float Open,Loud,Rounds,Patch;};   // seconds until it is open, how far that is heard, and the chance of ammunition and of a patch
 inline const FKind& Kind(int32 K){
     static const FKind List[Kinds]={
         {TEXT("COURIER CASE"),1.5f,650,1.f,.25f},{TEXT("FILE CABINET"),1.9f,740,.25f,0},{TEXT("MEDICINE CABINET"),1.7f,620,0,.75f},{TEXT("WARDROBE"),2.1f,560,.30f,.10f},
         {TEXT("DESK"),1.6f,480,.55f,.05f},{TEXT("CRATE"),2.6f,900,1.f,.12f},{TEXT("TRANSIT TOTE"),1.7f,620,.80f,.10f},{TEXT("TROLLEY"),1.1f,560,.15f,.40f},
         {TEXT("CARTON"),1.2f,420,.35f,.08f},{TEXT("POST STATION"),2.3f,790,0,0},{TEXT("COLD DRAWER"),3.0f,990,0,0}};
-    static const FKind Pack={TEXT("COURIER'S BAG"),.9f,380,1.f,0},Nest={TEXT("WHAT SHE KEPT"),2.2f,700,1.f,0};
-    return K==Bag?Pack:K==Hoard?Nest:List[FMath::Clamp(K,0,Kinds-1)];
+    static const FKind Pack={TEXT("COURIER'S BAG"),.9f,380,1.f,0},Nest={TEXT("WHAT SHE KEPT"),2.2f,700,1.f,0},Scrap={TEXT("BROKEN MACHINE"),2.8f,980,.5f,0};
+    return K==Bag?Pack:K==Hoard?Nest:K==Wreck?Scrap:List[FMath::Clamp(K,0,Kinds-1)];
 }
 struct FThing{const TCHAR* Name;const TCHAR* Line;uint16 Worth;uint8 Rank;uint16 In;};  // Rank 0 to 4, In: one bit for every kind of furniture
 inline constexpr uint16 InCase=1<<Case,InFiles=1<<Files,InMeds=1<<Medicine,InWard=1<<Wardrobe,InDesk=1<<Desk,InCrate=1<<Crate,InTote=1<<Tote,InCart=1<<Trolley,InBox=1<<Carton,InPost=1<<Post,InCold=1<<Morgue;
@@ -90,7 +90,7 @@ inline constexpr FThing Things[]={
     {TEXT("Saw and file"),TEXT("The stock was too long anyway."),70,1,InCrate|InTote|InCart},
     // Not worth much to anybody who does not know what it opens
     {TEXT("Porter's key"),TEXT("For the way out nobody was shown."),145,2,0}};            // its own dice, see Fill
-inline constexpr int32 Count=UE_ARRAY_COUNT(Things),Reel=8,Archive=41,Tooth=46,Roll=47,Face=48,Key=61;
+inline constexpr int32 Count=UE_ARRAY_COUNT(Things),Reel=8,Copper=27,Gauge=28,Gear=32,Reed=37,Archive=41,Tooth=46,Roll=47,Face=48,Spring=57,Pad=59,Key=61;
 static_assert(Count==62,"saved games count by this order, and the shelf has 63 bits");
 inline constexpr uint8 RoundsFound=250;                            // not a thing: it goes straight into the pouches. 240 to 246 is medicine, Physic.h
 inline constexpr int32 Guns=200;                                   // 200 to 212: a whole gun. What was screwed onto it lies beside it

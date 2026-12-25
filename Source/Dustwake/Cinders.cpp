@@ -250,11 +250,12 @@ void ADistrict::Emit(FVector A,FVector B,int Effect,int Surface)
         return;
     }
     if(Effect==8){
-        // A ring that rolls outward along the ground.
+        // A ring that rolls outward along the ground. Surface 1: the small one of a kettledrum.
+        const float Long=Surface==1?.46f:1.f;
         for(int j=0;j<34&&Cinders.Num()<470;j++){
             const float T0=2*PI*j/34+FMath::FRandRange(-.06f,.06f);
             const FVector Way(FMath::Cos(T0),FMath::Sin(T0),0);
-            Add(A+Way*70,Way*FMath::FRandRange(1130.f,1290.f)+FVector(0,0,FMath::FRandRange(6.f,46.f)),FMath::FRandRange(.62f,.86f),FMath::FRandRange(38.f,64.f),8);
+            Add(A+Way*70,Way*FMath::FRandRange(1130.f,1290.f)+FVector(0,0,FMath::FRandRange(6.f,46.f)),FMath::FRandRange(.62f,.86f)*Long,FMath::FRandRange(38.f,64.f)*(Surface==1?.8f:1.f),8);
             if(j%3==0)Add(A+Way*50,Way*FMath::FRandRange(700.f,1500.f)+FVector(0,0,FMath::FRandRange(120.f,420.f)),.6f,FMath::FRandRange(1.f,2.6f),j%2?3:0);
         }
         return;

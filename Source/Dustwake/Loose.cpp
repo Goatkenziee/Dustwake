@@ -134,7 +134,7 @@ void Loose::Trample(UWorld* W,float D)
 			if(L->State!=ALoose::Lies||FVector::DistSquared2D(L->Body.At,Feet)>FMath::Square(Wide+L->Wide())||FMath::Abs(L->Body.At.Z-Feet.Z)>L->Wide()+I->Stand())continue;
 			const FVector P=Feet+FVector(0,0,FMath::Clamp(L->Body.At.Z-Feet.Z,20.,I->Stand()*2-20.));if(L->Body.Gap(P)>Wide)continue;
 			const FVector Out=((L->Body.At-Feet).GetSafeNormal2D()+Went.GetSafeNormal2D()*.6).GetSafeNormal2D();
-			L->Shove((Out*(170+90*I->Grade)+FVector(0,0,70))*L->Body.Kilos,FMath::Lerp(L->Body.At,L->Body.Edge(P),.6),nullptr);
+			L->Shove((Out*FMath::Max(170.+90*FMath::Min(I->Grade,2),I->Drift.Size2D()*1.1)+FVector(0,0,70))*L->Body.Kilos,FMath::Lerp(L->Body.At,L->Body.Edge(P),.6),nullptr);
 		}
 	}
 	// Couriers shove aside what they walk against, the slower the heavier it is. Whoever runs or slides into something light kicks it away.
@@ -388,7 +388,7 @@ void ALoose::Wound(const FVector& Was)
 		if(I->Hull<=0||Met.Contains(*I)||!Who)continue;
 		if(FVector::DistSquared(I->Feet(),Body.At)>FMath::Square(Wide()+I->Stand()*2+260)||!Meets(I->Feet(),I->Stand()*2,I->Girth()*.92+3,P))continue;
 		Met.Add(*I);const FVector Way=Body.Speed.GetSafeNormal();I->Jar(P,Way,FMath::Min(Harm/16,3.4f));I->Strike(Who,Harm*(I->Grade<2?2.3f:1.7f));
-		if(I->Hull>0&&I->Grade<2&&Weight>95){I->Reels=FMath::Max(I->Reels,Weight>260?1.25f:.85f);I->Charge=I->Plume=0;I->Volley=0;}
+		I->Topple(Weight);
 		Who->Message(TEXT(""),6);Turned(I->GetActorLocation());Crash(P,-Way,float(Fast),I->Hard());Quiet=.1f;if(K.Stuff==Loose::Frail){Shatter();return;}
 	}
 	for(TActorIterator<ARunner> I(GetWorld());I;++I){

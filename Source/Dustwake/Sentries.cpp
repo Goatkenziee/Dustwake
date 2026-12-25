@@ -4,6 +4,7 @@
 #include "Carillon.h"
 #include "ChoirMix.h"
 #include "Earshot.h"
+#include "Haul.h"
 #include "Site.h"
 #include "CollisionQueryParams.h"
 #include "Components/CapsuleComponent.h"
@@ -30,7 +31,7 @@ void ASentry::BeginPlay(){
     Super::BeginPlay();Home=GetActorLocation();Phase=FMath::FRandRange(1.f,17.f);LookClock=FMath::Frac(Phase)*.1f;
     if(HasAuthority())Hull=Grade==3?1080:Grade==2?610:Grade==1?165:78;
     Ground();
-    if(Grade==4)return;                                     // she builds herself
+    if(Grade>=4)return;                                     // they build themselves
     if(Grade>=2){
         Rig=NewObject<UCarillonRig>(this);Rig->SetupAttachment(RootComponent);Rig->RegisterComponent();
         Rig->Build(Grade==3?1.25f:.80f,Grade==3);
@@ -121,6 +122,15 @@ FVector ASentry::SweepPoint() const{
     return TargetPoint+Across*Width*(2.*FMath::Clamp(1.f-Plume/Span,0.f,1.f)-1.);
 }
 FVector ASentry::Heart() const{return Rig?Rig->Core():GetActorLocation()+FVector(0,0,30*Height());}
+FVector ASentry::Sight() const{return Rig?Rig->Core():GetActorLocation();}
+void ASentry::Topple(float Weight){if(Hull>0&&Grade<2&&Weight>95){Reels=FMath::Max(Reels,Weight>260?1.25f:.85f);Charge=Plume=0;Volley=0;}}
+// It lies where it broke. Whoever has a moment and no fear of the noise takes out what still works.
+void ASentry::Wreck(TArray<uint8> Parts){
+    const FTransform At(FRotator(0,GetActorRotation().Yaw,0),Feet());
+    if(auto* Drop=GetWorld()->SpawnActorDeferred<ABoxCache>(ABoxCache::StaticClass(),At,nullptr,nullptr,ESpawnActorCollisionHandlingMethod::AlwaysSpawn)){
+        Drop->Kind=Haul::Wreck;Drop->Tier=3;Drop->Open=MoveTemp(Parts);Drop->Rounds=1;Drop->FinishSpawning(At);
+    }
+}
 float ASentry::Weak(const FHitResult& Hit,const FVector& Ray) const{
     if(Rig)return Rig->Weak(Hit.GetComponent(),Hit.ImpactPoint,Ray);
     return Hit.ImpactPoint.Z>GetActorLocation().Z+57.*Height()?1.75f:1.f;
@@ -232,19 +242,12 @@ float ASentry::Takes(const ARunner* Who,float Gap) const{
     T*=1+.8f*Drowsy()*(Who->Alias?3:1);
     return FMath::Max(.12f,Grade>=2?T*.8f:T);
 }
-void ASentry::Pursue(float D)
+ARunner* ASentry::LookOut(float D,float& Best,ARunner*& Doubtful)
 {
-    Wait-=D;TollWait-=D;Heard-=D;SearchDelay-=D;
-    if(Jam>0){Jam=FMath::Max(0.f,Jam-D);Charge=Plume=0;Volley=0;Wait=.42f;Drift*=FMath::Exp(-D*7.);return;}
-    if(Reels>0){
-        Reels-=D;Charge=Plume=0;Drift*=FMath::Exp(-D*5.);
-        if(Drift.SizeSquared2D()>4)SetActorLocation(TakeStep(GetWorld(),this,Feet(),Drift*D,Girth(),Stand()*2)+FVector(0,0,Stand()+2));
-        return;
-    }
     const bool Queen=Grade==3;
     const auto P=GetActorLocation();
-    const FVector Lookout=Rig?Rig->Core():P;
-    ARunner* Victim=nullptr;float Best=Queen?5400:4700;
+    const FVector Lookout=Sight();
+    ARunner* Victim=nullptr;Best=Queen?5400:4700;Doubtful=nullptr;
     // Ten looks around in a second are enough for anybody. In between it keeps its eyes on whom it saw last.
     LookClock-=D;const bool Look_=LookClock<=0;const float Slow_=Look_?Drowsy():0;
     if(Look_)LookClock=FMath::Max(0.f,LookClock+.1f);
@@ -252,7 +255,8 @@ void ASentry::Pursue(float D)
     if(Look_)for(TActorIterator<ARunner> I(GetWorld());I;++I){
         if(!I->Active||I->Fading>0||(!Stage&&I->Alias)||I->Waits())continue;
         float Gap=FVector::Dist(P,I->GetActorLocation());
-        float Reach=Queen?4200.f:Heard>0?3000.f+Grade*300.f:I->bIsCrouched?1150.f:2150.f+Grade*490.f;
+        const float Keen=Grade>=5?0.f:float(Grade);
+        float Reach=Queen?4200.f:Heard>0?3000.f+Keen*300.f:I->bIsCrouched?1150.f:2150.f+Keen*490.f;
         // A lamp is seen from far away. Without one a dark room hides whoever stands in it.
         if(I->LampOn)Reach=FMath::Max(Reach*1.34f,I->bIsCrouched?2150.f:0.f);
         else if(const auto* In=Site::Hospital&&Heard<=0?Site::RoomAt(I->GetActorLocation()):nullptr;In&&In->Dark)Reach*=.58f;
@@ -263,7 +267,6 @@ void ASentry::Pursue(float D)
         Best=Gap;Victim=*I;
     }
     if(Look_)Eyed=Victim;
-    ARunner* Doubtful=nullptr;
     if(Victim&&!Chasing&&Hunch<1){
         Hunch=FMath::Min(1.f,Hunch+D/Takes(Victim,Best));Glimpse=Victim->GetActorLocation();
         if(!Wondered&&Hunch>.22f&&Hunch<.8f){Wondered=true;Spark(P,Glimpse,6);}
@@ -282,6 +285,19 @@ void ASentry::Pursue(float D)
         }
         Chasing=true;NoisePoint=Victim->GetActorLocation();Heard=6.f;Seek=34;Looks=3;Pause=0;
     }else if(Heard<3.5f)Chasing=false;
+    return Victim;
+}
+void ASentry::Pursue(float D)
+{
+    Wait-=D;TollWait-=D;Heard-=D;SearchDelay-=D;
+    if(Jam>0){Jam=FMath::Max(0.f,Jam-D);Charge=Plume=0;Volley=0;Wait=.42f;Drift*=FMath::Exp(-D*7.);return;}
+    if(Reels>0){
+        Reels-=D;Charge=Plume=0;Drift*=FMath::Exp(-D*5.);
+        if(Drift.SizeSquared2D()>4)SetActorLocation(TakeStep(GetWorld(),this,Feet(),Drift*D,Girth(),Stand()*2)+FVector(0,0,Stand()+2));
+        return;
+    }
+    const bool Queen=Grade==3;const auto P=GetActorLocation();
+    float Best=0;ARunner* Doubtful=nullptr;ARunner* Victim=LookOut(D,Best,Doubtful);
     const bool Torch=Queen||Grade==1;
     if(Plume>0){
         Plume=FMath::Max(0.f,Plume-D);

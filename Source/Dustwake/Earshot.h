@@ -51,6 +51,7 @@ bool Tread(ASentry* Who,const FVector& At,int32 Beat,float Size);
 bool Clank(ASentry* Who,const FVector& At,float Force,bool Down);
 bool Struck(ASentry* Who,bool Dead);
 enum EHunter:uint8{HStep,HGallop,HCreak,HSnap,HJam,HSpit,HBite,HScrape,HDeath};
+bool Kettle(ASentry* Who,uint8 What,const FVector& At,float Force=1);        // AKettle::ETell, and 64: a tap on the hide
 bool Hunter(AVielle* Who,EHunter What,const FVector& At,float Force=1);      // what she does. Her tune, her strings and her wheel are in Tick
 struct FNote{uint8 Key,Beats;};
 TArrayView<const FNote> Tune();                             // what she plays: the key on her neck, and for how many beats of .4 seconds

@@ -286,8 +286,8 @@ void FSheet::World(){
     }
     for(TActorIterator<ASentry> I(R->GetWorld());I;++I){
         if(I->Hull<=0)continue;
-        const double L=FVector::Dist(I->GetActorLocation(),At);const FVector P=I->GetActorLocation()+FVector(0,0,I->Grade==4?205:I->Grade==3?420:I->Grade==2?270:128);
-        const TCHAR* Whom=I->Grade==4?TEXT("THE VIELLE"):I->Grade==3?TEXT("BELLMOTHER"):I->Grade==2?TEXT("CARILLON"):TEXT("");
+        const double L=FVector::Dist(I->GetActorLocation(),At);const FVector P=I->GetActorLocation()+FVector(0,0,I->Grade==6?210:I->Grade==5?130:I->Grade==4?205:I->Grade==3?420:I->Grade==2?270:128);
+        const TCHAR* Whom=I->Grade==6?TEXT("DIAPASON"):I->Grade==5?TEXT("KETTLE"):I->Grade==4?TEXT("THE VIELLE"):I->Grade==3?TEXT("BELLMOTHER"):I->Grade==2?TEXT("CARILLON"):TEXT("");
         if(I->Jam>0&&L<2600){Mark(P,0,I->Grade<2&&L<1050?Reclaim::Identity(I->Mind):FString(),FString::Printf(TEXT("%.1f"),I->Jam),Tone(Verdigris));continue;}
         if(L>5200)continue;
         if(I->Charge>0&&L<4200)Mark(P,6,I->Mode?TEXT("JUMP"):FString(),FString(),Tone(Red));
@@ -393,7 +393,7 @@ void FSheet::Watched(){
         FLook L{I->Sure/200.f,float(FRotator::NormalizeAxis((P-At).Rotation().Yaw-Eye.Yaw)),I->Chasing};
         for(int32 k=0;k<3;k++)if(k>=N||L.Sure>Most[k].Sure){Swap(L,Most[k]);if(k>=N){N=k+1;break;}}
         // Over its head the same thing small, where one looks anyway.
-        if(!I->Chasing){float U,V;if(Spot(P+FVector(0,0,I->Grade==3?400:I->Grade==2?255:118),U,V)){Pen.Ring(U,V,5.5f,10.5f,0,2*PI,Tone(Dark,.55f));Pen.Ring(U,V,7,9.5f,0,2*PI*I->Sure/200.f,Tone(Amber,.95f));}}
+        if(!I->Chasing){float U,V;if(Spot(P+FVector(0,0,I->Grade==6?150:I->Grade==5?92:I->Grade==3?400:I->Grade==2?255:118),U,V)){Pen.Ring(U,V,5.5f,10.5f,0,2*PI,Tone(Dark,.55f));Pen.Ring(U,V,7,9.5f,0,2*PI*I->Sure/200.f,Tone(Amber,.95f));}}
     }
     for(int32 k=0;k<N;k++){
         const auto& L=Most[k];if(L.Seen)continue;

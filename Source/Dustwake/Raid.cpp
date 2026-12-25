@@ -1,5 +1,6 @@
 #include "Loose.h"
 #include "Raid.h"
+#include "Kettle.h"
 #include "Vielle.h"
 #include "Relay.h"
 #include "Palette.h"
@@ -194,8 +195,9 @@ bool ARelayMode::MayFall() const{
     return Fallen+Down<MayLose();
 }
 ASentry* ARelayMode::Post(const FVector& Floor,float Yaw,int32 Grade,int32 Mind,bool Hollow){
-    const FTransform At(FRotator(0,Yaw,0),Floor+FVector(0,0,Grade==3?167:Grade==2?124:98));
-    auto* B=GetWorld()->SpawnActorDeferred<ASentry>(ASentry::StaticClass(),At,nullptr,nullptr,ESpawnActorCollisionHandlingMethod::AlwaysSpawn);
+    const FTransform At(FRotator(0,Yaw,0),Floor+FVector(0,0,Grade==5?56:Grade==3?167:Grade==2?124:98));
+    UClass* What=Grade==5?AKettle::StaticClass():ASentry::StaticClass();
+    auto* B=GetWorld()->SpawnActorDeferred<ASentry>(What,At,nullptr,nullptr,ESpawnActorCollisionHandlingMethod::AlwaysSpawn);
     if(!B)return nullptr;
     B->Grade=Grade;B->Mind=Mind;B->Hollow=Hollow;B->Stage=Attended(Floor);B->FinishSpawning(At);return B;
 }

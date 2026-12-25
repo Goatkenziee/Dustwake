@@ -541,6 +541,7 @@ TArrayView<const FNote> Tune(){
         {9,1},{9,1},{7,1},{8,2},{5,1},{7,1},{7,1},{6,1},{5,3},{0,1},{5,1},{2,1},{3,2},{1,1},{4,2},{1,1},{0,3}};
     return TArrayView<const FNote>(Air,UE_ARRAY_COUNT(Air));
 }
+bool Kettle(ASentry*,uint8,const FVector&,float){return false;}
 bool Hunter(AVielle* Who,EHunter What,const FVector& At,float Force){
     auto* H=Of(Who);if(!H)return false;
     const float Off=Far(H,At);if(Off>9000)return true;

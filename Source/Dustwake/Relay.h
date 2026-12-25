@@ -234,22 +234,27 @@ public:
     void BodyTick(float Delta);
     void Disconnect(ARunner* Courier);
     // Flinch.cpp: what a hit does to it.
-    void Jar(const FVector& At,const FVector& Way,float Force);
+    virtual void Jar(const FVector& At,const FVector& Way,float Force);
+    virtual void Topple(float Weight);                          // something heavy flew into it, in kilos times metres per second
     FVector Blown=FVector::ZeroVector;                          // where the last round pushed it, and how hard
     float FallTurn=0,FallYaw=0,Reels=0,LimpRead=0;                                 // Reels: seconds until it has its feet under it again. Server only
-    float Whole() const {return Grade==3?1080.f:Grade==2?610.f:Grade==1?165.f:78.f;}
+    float Whole() const {return Grade==6?190.f:Grade==5?230.f:Grade==3?1080.f:Grade==2?610.f:Grade==1?165.f:78.f;}
     bool Lame() const {return Grade<2&&Hull>0&&Hull<.36f*Whole();}
     // Grades 0 and 1 are borrowed people. 2 and 3 are walking bells, and their legs, bell and lamp are what a bullet can strike.
     UPROPERTY() TObjectPtr<UCarillonRig> Rig;
-    // 4 is the Vielle, who has a file of her own.
+    // 4 is the Vielle, 5 the Kettle that rolls, 6 the Diapason that shoots from afar. Each has a file of its own.
     float Height() const {return Grade>=2?1.f:Grade==1?1.12f:1.04f;}
-    float Girth() const {return Grade==4?40.f:Grade==3?104.f:Grade==2?80.f:35.f*Height();}
-    float Stand() const {return Grade==4?92.f:Grade==3?165.f:Grade==2?122.f:92.f*Height();}
+    float Girth() const {return Grade==6?44.f:Grade==5?50.f:Grade==4?40.f:Grade==3?104.f:Grade==2?80.f:35.f*Height();}
+    float Stand() const {return Grade==6?76.f:Grade==5?54.f:Grade==4?92.f:Grade==3?165.f:Grade==2?122.f:92.f*Height();}
     virtual bool Hard() const {return Rig!=nullptr;}             // sparks, not cloth
     virtual bool Dormant() const {return false;}
     virtual float Gloom() const {return Hull<=0||Jam>0?0.f:Grade==3?2600.f:Grade==2?1700.f:620.f;}      // how far around it lamps go weak
     virtual void Touch(const FHitResult& Hit,float Power) {}       // where a bullet went in, before the damage is counted
     virtual FVector Heart() const;                                      // where to aim at it
+    virtual FVector Sight() const;                                      // where it looks from
+    virtual bool Menaces(const ARunner* Who,FVector& Aside) const {return false;}   // something is coming that Who can still get out of the way of. Aside: where to, or nothing if only a jump helps
+    void Wreck(TArray<uint8> Parts);                            // what is left of it can be taken apart
+    ARunner* LookOut(float Delta,float& Gap,ARunner*& Doubtful); // ten times a second: whom does it see, and is it sure
     FVector SweepPoint() const;                                 // where it is shouting at this moment
     virtual float Weak(const FHitResult& Hit,const FVector& Ray) const; // share of a bullet's damage that counts there
     void Bolt(int32 Points);
