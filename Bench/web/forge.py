@@ -6,8 +6,8 @@ file of its own per set (forge_<set>_m.txt) and is fetched together with the sha
 import json, pathlib
 import numpy as np
 from PIL import Image
-FIRST = ('timmy', 'arms')                                                # what is in the picture from the first moment
-SETS = ['cinder', 'vespers', 'knell', 'timmy', 'wren', 'rush', 'oxide', 'shrike', 'tocsin', 'litany', 'prism', 'vielle', 'arms', 'meds']
+FIRST = ('timmy', 'arms', 'courier')                                     # what is in the picture from the first moment
+SETS = ['cinder', 'vespers', 'knell', 'timmy', 'wren', 'rush', 'oxide', 'shrike', 'tocsin', 'litany', 'prism', 'vielle', 'arms', 'meds', 'courier']
 V = np.dtype([('p', '<u2', 3), ('s', 'u1', 2), ('n', '<u4'), ('t', '<u4'), ('u', '<u2', 2)])
 B = np.dtype(V.descr + [('b', 'u1', 4), ('w', 'u1', 4)])                 # the same with four bones and their shares
 
@@ -34,6 +34,8 @@ def pictures(folder, out, name):
     for p in out.glob(f'forge_{name}_*.webp'): p.unlink()
     read = lambda k: np.asarray(Image.open(files[k]).convert('RGB'), 'f4') / 255
     bc, nm, orm, e = read('BC') ** 2.2, read('N') * 2 - 1, read('ORM'), read('E')
+    if list(folder.glob('*.fms')):                                       # clothes: the dye below the middle, the colour of the crew above it
+        e = e.copy(); e[..., 0] = np.maximum(e[..., 0], e[..., 2] * .45); e[..., 2] = 0
     for n in sorted({*sizes, 512}, reverse=True):
         c = small(bc, n) ** (1 / 2.2)
         m = small(nm, n); long = np.linalg.norm(m, axis=2, keepdims=True); o = small(orm, n); g = small(e, n)

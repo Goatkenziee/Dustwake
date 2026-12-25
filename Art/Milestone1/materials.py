@@ -7,6 +7,7 @@ Safe to run again: it rebuilds the graphs in place.
 """
 import hashlib
 import json
+import os
 import traceback
 from pathlib import Path
 
@@ -35,6 +36,8 @@ def load(path):
 
 def picture(name, linear=False):
     path = f'{ROOT}/Maps/{name}'
+    if load(path) and os.environ.get('FRESH') != '1':   # the finished picture lies in Git beside its source. FRESH=1 brings a changed source in
+        return load(path)
     src = HERE / 'Maps' / f'{name}.png'
     task = put(u.AssetImportTask(), filename=str(src), destination_path=f'{ROOT}/Maps', destination_name=name, automated=True, save=False, replace_existing=True)
     T.import_asset_tasks([task])
@@ -115,7 +118,8 @@ class Graph:
 
     def code(self, file, inputs, kind, extra=(), x=-350, on=''):
         n = self.node('Custom', x)
-        text = ''.join((BASE / 'Art/Milestone1/Shaders' / f).read_text('utf-8') for f in file) if isinstance(file, list) else (HERE / 'Shaders' / file).read_text('utf-8')
+        home = lambda f: next(d for d in (HERE / 'Shaders' / f, BASE / 'Art/Milestone1/Shaders' / f) if d.exists())
+        text = ''.join(home(f).read_text('utf-8') for f in (file if isinstance(file, list) else [file]))
         text = text.replace(on, '') if on else text   # lines that only some materials need
         put(n, code=text, output_type=getattr(OUTS, 'CMOT_FLOAT%d' % kind), description=(file[0] if isinstance(file, list) else file).split('.')[0],
             inputs=[put(u.CustomInput(), input_name=k) for k in inputs],
@@ -146,6 +150,12 @@ class Graph:
         if wall:
             inputs.update({'Bake': self.image('Bake', load(LIGHT + '/T_Light'), True), 'BakeSize': self.vector('BakeSize', LIGHT_SIZES['Light'], True), 'UV1': wall})
         return self.code(parts, inputs, 3, x=-120, on='//wall ' if wall else ''), 'return'
+
+    def lit_by(self, file, inputs, off=22.):
+        """Code of its own that asks for the finished light at its place: Day.On(direction). Nothing when M2.w is 0."""
+        ask = {'P': self.place(), 'Ng': self.facing(), 'Air': self.image('Air', load(LIGHT + '/T_Air'), True), 'AirSize': self.vector('AirSize', LIGHT_SIZES['Air'], True), 'Off': self.scalar('Fixed%g' % off, off),
+               **{k: self.own(k, i) for k, i in (('D0', 0), ('D1', 4), ('M0', 12), ('M1', 16), ('M2', 20))}}
+        return self.code(['light.hlsl', 'light_room.hlsl', file], {**ask, **inputs}, 3, x=-240), 'return'
 
     def world(self, normal):
         """A normal from a normal map, turned into the world."""

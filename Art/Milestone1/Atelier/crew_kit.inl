@@ -3,7 +3,7 @@
 #pragma once
 struct Kit {
     using Look = Glove::Look;
-    const Person& P; Stance stand; Glove G; Worn arm[2]; Robe legs, coat, hood; Field skin, calm, dressed; vector<function<Held(V)>> by; V sh, dir;
+    const Person& P; Stance stand; Glove G; Worn arm[2], hung[2]; Stance hold; Robe legs, coat, hood; Field skin, calm, dressed; vector<function<Held(V)>> by; int sleeve[2] = {-1, -1}; V sh, dir;
     Held held(int piece, V p) const { return by[piece](p); }
     static uint64_t print(const vector<V>& p, uint64_t k = 7) { for (const V& q : p) for (float v : {q.x, q.y, q.z}) { uint32_t b; memcpy(&b, &v, 4); k = (k ^ b) * 1099511628211ull; } return k; }
     static void keep(Field& s, const string& name, uint64_t key, const function<void(Field&)>& make) {  // a distance grid takes a while: it is remembered
@@ -80,6 +80,13 @@ struct Kit {
             .paint([=](const Spot& s, Matter& m) { V q = r->flat(s.p); canvas(s, m, q, unit(Grad(under, q, .4f)), look(q), col, dyed, photo, seed); });
         by.push_back([r](V p) { return r->on(p); });
     }
+    // What one sees when one looks into a hood or under a coat: the same cloth from inside, a dark lining a little behind it.
+    void lining(Forge& f, int part, const char* name, const Robe& R, const function<int(V)>& panel, V col, float px) {
+        V a(1e9f), b(-1e9f); for (V q : R.X) { a = mn(a, q); b = mx(b, q); } const Robe* r = &R; const float in = .24f; Fn body = [=](V p) { return std::fabs(in + r->veil.look(p)) - .03f; };
+        f.add(part, name, a - V(.7f), b + V(.7f), .2f, body).sewn([=](Hull& h) { r->cut(h, panel); vector<V> n = Robe::normals(h.p, h.t); for (size_t i = 0; i < h.p.size(); i++) h.p[i] -= n[i] * in; for (auto& t : h.t) std::swap(t[1], t[2]); for (auto& t : h.tu) std::swap(t[1], t[2]); for (auto& u : h.uv) u[0] = -u[0]; }, r->key ^ 11).dense(px)
+            .paint([=](const Spot& s, Matter& m) { V q = r->flat(s.p); Spot t = s; t.p = q; static const Photo F("twill"); m = cloth(t, F, 4.5f, col, Z, .4f); float x = (q.x + q.z) / 5.2f, y = (q.x - q.z) / 5.2f; x = std::fabs(x - std::round(x)); y = std::fabs(y - std::round(y)); m.col = m.col * (1 - .35f * std::exp(-sq_(min(x, y) / .03f))); grime(m, s, .8f, .3f); dusting(m, s, .3f); });
+        by.push_back([r](V p) { return r->on(p); });
+    }
     // An open rim gets a hem that is turned in, or one would see that the cloth has no thickness.
     static void hem(Hull& h, float thick = .28f, float deep = 2.2f) {
         std::unordered_map<int64_t, array<int, 2>> e; auto key = [](int a, int b) { return int64_t(min(a, b)) << 32 | uint32_t(max(a, b)); }; for (auto& t : h.t) for (int k = 0; k < 3; k++) { auto& q = e[key(t[k], t[(k + 1) % 3])]; q[0]++; q[1] = t[(k + 2) % 3]; }
@@ -102,14 +109,15 @@ struct Kit {
           c.most = [](V p) { return girdle(p) < .4f ? 2.0f : min(packStrap(p), underPack(p)) < .4f ? 1.75f : 1e9f; }; c.gravity = 420; c.bend = .30f; c.salt = 2; coat.sew(P, stand, c, "coat"); }
         { Pattern c; c.under = [this](V p) { return underHood(p); }; c.cut = cutHood; c.lo = V(-24, -23, 134); c.hi = V(24, 24, 185); c.extra = [](V m, V d) { float s = ease(162, 154, m.z); return len(d.z * (1 + .10f * s + .015f), len(d.x, d.y) * (1 + .035f * s + .01f)); };
           c.pin = [](V p) { return mouth(p) > -1.4f && p.z > 155 ? .75f : p.z > 175 ? .3f : 0.f; }; c.least = [](V p) { return mix(2.55f, 1.5f, ease(152, 158, p.z)); }; c.weigh = [this](V p, std::map<int, float>& g) { float up = ease(151, 160, p.z); for (auto& q : g) q.second *= 1 - up; g[this->P.id("head")] += up; }; c.gravity = 500; c.bend = .26f; c.salt = 3; hood.sew(P, stand, c, "hood"); }
-        for (int s : {0, 1}) { arm[s].sew(P, stand, s, "stand"); arm[s].rest(P, stand); }
+        hold = stand; for (int s : {0, 1}) { hung[s].sew(P, hold, s, "stand"); arm[s] = hung[s]; arm[s].rest(P, hold); }      // the folds of a bent elbow are cut and baked as they hang (hung), not flattened on a straight arm (arm: what the straps lie on)
     }
     void make(Forge& f, int part) {
         const V WAX(.118f, .108f, .072f); auto torso = [](V r) { return r.y > 2.6f ? (r.x > 3 ? 0 : 1) : (r.x > 0 ? 2 : 3); };
         robe(f, part, "trousers", legs, [](V r) { return (r.x > 0 ? 0 : 1) + (r.y > 1 ? 2 : 0) + (r.z > 84 ? 4 : 0); }, [this](V r) { return lookLegs(r); }, [this](V p) { return underLegs(p); }, V(.074f, .068f, .054f), 0, "duck", .9f, 1);
         robe(f, part, "coat", coat, [=, this](V r) { return r.x * r.x > 225 && along(r) > 0 ? (r.x > 0 ? 4 : 5) + (r.y > sh.y ? 2 : 0) : torso(r); }, [this](V r) { return lookCoat(r); }, [this](V p) { return underCoat(p); }, WAX, 1, "canvas", 1, 2);
         robe(f, part, "hood", hood, [](V r) { return (r.x > 0 ? 0 : 1) + (r.z < 153 ? 2 : 0) + (r.z < 153 && r.y > 1 ? 2 : 0); }, [this](V r) { return lookHood(r); }, [this](V p) { return underHood(p); }, WAX * .94f, 1, "canvas", 1.1f, 3);
-        for (int s : {1, 0}) { arm[s].make(f, part, WAX); const Worn* w = &arm[s]; while (by.size() < f.pieces.size()) by.push_back([w](V p) { return w->on_(p); }); }
+        lining(f, part, "hood_lining", hood, [](V r) { return (r.x > 0 ? 0 : 1) + (r.z < 153 ? 2 : 0) + (r.z < 153 && r.y > 1 ? 2 : 0); }, V(.046f, .040f, .033f), .5f); lining(f, part, "coat_lining", coat, [=](V r) { return torso(r); }, V(.050f, .043f, .034f), .4f);
+        for (int s : {1, 0}) { sleeve[s] = int(f.pieces.size()); hung[s].make(f, part, WAX); const Worn* w = &hung[s]; while (by.size() < f.pieces.size()) { f.pieces[by.size()].apart(1 + s); by.push_back([w](V p) { return w->on_(p); }); } }
         for (int s : {1, 0}) { size_t n = by.size(); G.make(f, part, s); for (; n < f.pieces.size(); n++) { bool stiff = f.pieces[n].name.find("buckle") != string::npos || f.pieces[n].name.find("keeper") != string::npos; V c = (f.pieces[n].lo + f.pieces[n].hi) * .5f; Held h = near(c); by.push_back([=, this](V p) { return stiff ? h : near(p); }); } }
     }
     Held near(V p) const { std::map<int, float> w; P.grip(P.b.tree, p, w); return Person::four(w); }

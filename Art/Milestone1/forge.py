@@ -20,7 +20,7 @@ import unreal as u
 BASE = Path(u.Paths.convert_relative_path_to_full(u.Paths.project_dir())).resolve()
 exec((BASE / 'Art' / 'Milestone1' / 'materials.py').read_text('utf-8').split('def main')[0])
 ROOT, FORGE = '/Game/World/Forge', BASE / 'Saved' / 'Forge'
-SETS = os.environ.get('SETS', 'timmy arms meds cinder vespers knell wren rush oxide shrike tocsin litany prism vielle').split()
+SETS = os.environ.get('SETS', 'timmy arms courier meds cinder vespers knell wren rush oxide shrike tocsin litany prism vielle').split()
 SKELETON = '/Game/Characters/Mannequins/Meshes/SK_Mannequin'
 FRESH = os.environ.get('FRESH') == '1'
 PICTURES = {'C': ('BC', 'colour'), 'N': ('N', 'normal'), 'S': ('ORM', 'pack'), 'E': ('E', 'pack')}
@@ -97,7 +97,7 @@ def masters(p):
     """M_Forge for everything solid, M_ForgeGlass for the glass in it. Built once, and again when the code of a shader has changed."""
     if not BUILT:
         lit = light_pictures()
-        code = [HERE / 'Shaders' / 'forge.hlsl', HERE / 'Shaders' / 'forge_glass.hlsl', HERE / 'forge.py', HERE / 'materials.py'] + ([HERE / 'Shaders' / f'{k}.hlsl' for k in ('light', 'light_here', 'light_give')] + [BASE / 'Saved/World/light/out/rooms.json'] if lit else [])
+        code = [HERE / 'Shaders' / 'forge.hlsl', HERE / 'Shaders' / 'forge_glass.hlsl', HERE / 'forge.py', HERE / 'materials.py'] + ([HERE / 'Shaders' / f'{k}.hlsl' for k in ('light', 'light_here', 'light_give', 'blob')] + [BASE / 'Saved/World/light/out/rooms.json'] if lit else [])
         fresh = newer(code, f'{ROOT}/M_Forge') or newer(code, f'{ROOT}/M_ForgeGlass')
         BUILT.extend(build(p, lit) if fresh else (load(f'{ROOT}/M_Forge'), load(f'{ROOT}/M_ForgeGlass')))
         made(code, f'{ROOT}/M_Forge', f'{ROOT}/M_ForgeGlass')
@@ -125,7 +125,24 @@ def build(p, lit):
                [('Glow', 3), ('Rough', 1), ('Fade', 1)])
     for pin, prop in (('return', 'COLOR'), ('Glow', 'GLOW'), ('Rough', 'ROUGH'), ('Fade', 'FADE')):
         g.out(k, pin, prop)
-    return solid, g.finish('INSTANCED_STATIC_MESHES')
+    glass = g.finish('INSTANCED_STATIC_MESHES')
+    if lit:
+        plain()
+    return solid, glass
+
+
+def plain():
+    """Only for the hospital. M_Plain: chips, splinters, small parts of one colour (DW::Surface in Palette.h). M_Blob: the soft shadow under people (RoomLight.cpp)."""
+    g = Graph('M_Plain')
+    c, r, m = g.vector('Tint', (.2, .2, .2)), g.scalar('Rough', .7), g.scalar('Metal', 0.)
+    for a, prop in ((c, 'COLOR'), (r, 'ROUGH'), (m, 'METAL')):
+        g.out(*a, prop)
+    g.out(*g.daylight(True, c, g.facing(), r, m), 'GLOW')
+    g.finish('INSTANCED_STATIC_MESHES')
+    g = Graph('M_Blob', blend_mode=u.BlendMode.BLEND_MODULATE, shading_model=u.MaterialShadingModel.MSM_UNLIT)
+    k = g.code('blob.hlsl', {'UV': (g.node('TextureCoordinate'), ''), 'Much': g.scalar('Much', .62)}, 3)
+    g.out(k, 'return', 'GLOW')
+    g.finish('INSTANCED_STATIC_MESHES')
 
 
 def span(path):

@@ -53,10 +53,24 @@ struct Robe {
     bool load(const string& file) { FILE* f = fopen(file.c_str(), "rb"); if (!f) return false; uint64_t k = 0; bool ok = fread(&k, 8, 1, f) == 1 && k == key && get(f, x) && get(f, ref) && get(f, t) && get(f, held); fclose(f); return ok; }
     void save(const string& file) const { FILE* f = fopen(file.c_str(), "wb"); fwrite(&key, 8, 1, f); put(f, x); put(f, ref); put(f, t); put(f, held); fclose(f); }
     void sew(const Person& P, const Stance& to, const Pattern& c, const string& tag, bool fresh = false) {
-        double t0 = omp_get_wtime(); key = 11 + c.salt * 1000003; auto eat = [&](float v) { uint32_t b; memcpy(&b, &v, 4); key = (key ^ b) * 1099511628211ull; }; eat(c.cell); eat(c.gravity); eat(c.bend); eat(float(c.stages * 10000 + c.steps * 100 + c.last)); for (auto& q : to.f) { eat(q.t.x); eat(q.t.y); eat(q.t.z); }
+        double t0 = omp_get_wtime(); key = 12 + c.salt * 1000003; auto eat = [&](float v) { uint32_t b; memcpy(&b, &v, 4); key = (key ^ b) * 1099511628211ull; }; eat(c.cell); eat(c.gravity); eat(c.bend); eat(float(c.stages * 10000 + c.steps * 100 + c.last)); for (auto& q : to.f) { eat(q.t.x); eat(q.t.y); eat(q.t.z); }
         for (float z = c.lo.z; z < c.hi.z; z += 4.7f) for (float y = c.lo.y; y < c.hi.y; y += 4.7f) for (float x_ = c.lo.x; x_ < c.hi.x; x_ += 4.7f) { V p(x_, y, z); eat(c.under(p)); eat(c.cut(p)); eat(c.pin(p)); eat(c.least(p)); eat(c.most ? c.most(p) : 0); eat(c.extra(p, V(1, 0, 0))); eat(c.extra(p, V(0, 0, 1))); }
         string file = "Saved/Crew/robe_" + tag + ".cloth"; if (fresh || !load(file)) { make(P, to, c, tag); save(file); printf("  %-9s %zu points, %.1fs\n", tag.c_str(), x.size(), omp_get_wtime() - t0); }
-        n = normals(x, t); tree.build(x, t); X = x; R = ref; T = t; loop(T, {&X, &R}); N = normals(X, T); veil.build(X, N, R, T);
+        scraps(); n = normals(x, t); tree.build(x, t); X = x; R = ref; T = t; loop(T, {&X, &R}); N = normals(X, T); veil.build(X, N, R, T);
+    }
+    // Where the cut grazes something else (a forearm beside the coat) a scrap of cloth is left over that belongs to nothing. Only the garment itself stays.
+    void scraps() {
+        const int M = int(x.size()); vector<int> up(M), many(M), to(M, -1); for (int i = 0; i < M; i++) up[i] = i; auto root = [&](int a) { while (up[a] != a) a = up[a] = up[up[a]]; return a; }; for (auto& f : t) { up[root(f[0])] = root(f[1]); up[root(f[1])] = root(f[2]); } for (auto& f : t) many[root(f[0])]++;
+        const int big = int(std::max_element(many.begin(), many.end()) - many.begin()); vector<Tri> T_; for (auto& f : t) if (root(f[0]) == big) T_.push_back(f); if (T_.size() == t.size()) return; printf("  %zu triangles of loose scraps taken away\n", t.size() - T_.size()); t.swap(T_); int k = 0;
+        for (int i = 0; i < M; i++) if (root(i) == big) { to[i] = k; x[k] = x[i]; ref[k] = ref[i]; held[k] = held[i]; k++; } x.resize(k); ref.resize(k); held.resize(k); for (auto& f : t) for (int& q : f) q = to[q]; key ^= 0x5c4a;
+    }
+    // Where cloth was crushed, under a belt for instance, it lies in jags finer than its own threads. Those are pressed flat; the folds stay.
+    static void iron(vector<V>& x, const vector<vector<int>>& ring, const vector<Tri>& t, const vector<uint8_t>& rim, const Field& body, const vector<float>& low) {
+        const int M = int(x.size()); for (int r = 0; r < 18; r++) {
+            vector<V> n = normals(x, t), o = x; vector<float> w(M), u; for (auto& f : t) { V N = unit(cross(x[f[2]] - x[f[0]], x[f[1]] - x[f[0]])); for (int k : f) w[k] = max(w[k], ramp(.82f, .40f, dot(N, n[k]))); } u = w; for (int i = 0; i < M; i++) for (int j : ring[i]) u[i] = max(u[i], .7f * w[j]);
+#pragma omp parallel for schedule(static)
+            for (int i = 0; i < M; i++) { if (rim[i] || u[i] < .02f || ring[i].empty()) continue; V m; for (int j : ring[i]) m += o[j]; V p = mix(o[i], m / float(ring[i].size()), .55f * u[i]); float d = body(p); if (d < low[i]) p += unit(body.grad(p)) * (low[i] - d); x[i] = p; }
+        }
     }
     void make(const Person& P, const Stance& to, const Pattern& c, const string& tag) {
         Mesh b = carve(c.under, c.lo, c.hi, c.cell); b.face_normals(); { vector<float> k(b.p.size()); for (size_t i = 0; i < k.size(); i++) k[i] = c.cut(b.p[i]); Mesh m; m.p = b.p; m.n = b.n; for (auto& f : b.t) if (k[f[0]] < .25f * c.cell && k[f[1]] < .25f * c.cell && k[f[2]] < .25f * c.cell) m.t.push_back(f); m.tidy(); b = m; }
@@ -81,13 +95,13 @@ struct Robe {
 #pragma omp parallel for schedule(static)
                 for (int i = 0; i < M; i++) k.x[i] = Person::blend(now, held[i]).at(Person::undo(Person::blend(was, held[i])).at(k.x[i])); }
             k.pin.resize(M); for (int i = 0; i < M; i++) k.pin[i] = Person::blend(now, held[i]).at(ref[i]);
-            Mesh body = P.posed(now); Field f; f.wrap(body, .8f, 5, .4f, blo, bhi); k.solid = [&](V p) { return f(p); }; k.solid_n = [&](V p) { return f.grad(p); }; k.rule.steps = s == c.stages ? c.last : c.steps; k.run(); was = now; printf("  %s %d/%d\n", tag.c_str(), s, c.stages); fflush(stdout);
+            Mesh body = P.posed(now); Field f; f.wrap(body, .8f, 5, .4f, blo, bhi); k.solid = [&](V p) { return f(p); }; k.solid_n = [&](V p) { return f.grad(p); }; k.rule.steps = s == c.stages ? c.last : c.steps; k.run(); if (s == c.stages) iron(k.x, ring, t, e, f, low); was = now; printf("  %s %d/%d\n", tag.c_str(), s, c.stages); fflush(stdout);
         }
         x.resize(M);
 #pragma omp parallel for schedule(static)
         for (int i = 0; i < M; i++) x[i] = Person::undo(Person::blend(was, held[i])).at(k.x[i]);
     }
-    Held on(V p) const { float w[3], far = 6; int f = tree.close(p, far, w); std::map<int, float> g; if (f >= 0) for (int k = 0; k < 3; k++) { const Held& h = held[t[f][k]]; for (int q = 0; q < 4; q++) if (h.w[q] > 0) g[h.b[q]] += h.w[q] * w[k]; } return Person::four(g); }
+    Held on(V p) const { float w[3], far = 60; int f = tree.close(p, far, w); std::map<int, float> g; if (f >= 0) for (int k = 0; k < 3; k++) { const Held& h = held[t[f][k]]; for (int q = 0; q < 4; q++) if (h.w[q] > 0) g[h.b[q]] += h.w[q] * w[k]; } return Person::four(g); }
     V flat(V p) const { V r; return veil.look(p, &r) < veil.band ? r : flat_(p); }                    // where on the smooth surface a place on the cloth lay
     V flat_(V p) const { float w[3], far = 9; int f = tree.close(p, far, w); return f < 0 ? p : ref[t[f][0]] * w[0] + ref[t[f][1]] * w[1] + ref[t[f][2]] * w[2]; }
     // The mesh for the game with its flat pattern: cut into panels on the smooth surface, where nothing is folded yet.
