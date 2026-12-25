@@ -116,7 +116,7 @@ static void Romp(int Seed,std::string& Note){
     Raid R(NM_ListenServer,true,TEXT("?Bots=0"));auto* P=R.Join(true);R.Run(.6);auto* Map=UWalkMap::Of(R.Mode);Stage::Paths(Map);P->Pick(0);R.Run(.5);auto* M=R.Man(0);for(auto* S:R.Find<ASentry>())S->Destroy();
     FRandomStream Dice(Seed);int Over=0,Up=0,Slides=0,Lost=0,Held=0;double Still=0,Longest=0;FVector Was=M->GetActorLocation();float Skid=0,Reel=0;double Best=0;
     for(double t=0;t<75;t+=1/30.){
-        if(int(t*30)%240==0){const int n=int(Dice.FRand()*Map->Num());M->SetActorLocation(Map->Spot(FMath::Clamp(n,0,Map->Num()-1))+FVector(0,0,97));P->SetControlRotation(FRotator(0,Dice.FRandRange(0,360),0));R.Press(P,EKeys::W);R.Press(P,EKeys::LeftShift);Was=M->GetActorLocation();Still=0;}
+        if(int(t*30)%240==0){int n;do n=int(Dice.FRand()*Map->Num());while(!Map->Look(FMath::Clamp(n,0,Map->Num()-1)).Main);M->SetActorLocation(Map->Spot(FMath::Clamp(n,0,Map->Num()-1))+FVector(0,0,97));P->SetControlRotation(FRotator(0,Dice.FRandRange(0,360),0));R.Press(P,EKeys::W);R.Press(P,EKeys::LeftShift);Was=M->GetActorLocation();Still=0;}
         M->Stamina=100;M->TimeLeft=600;M->Hp=100;Flow::FEdge Edge;if(M->ReelTime<=0&&Dice.FRand()<.4&&M->FindEdge(Edge))R.Press(P,EKeys::SpaceBar);else if(Dice.FRand()<.02)R.Press(P,EKeys::SpaceBar);else if(Dice.FRand()<.3)R.Release(P,EKeys::SpaceBar);if(Dice.FRand()<.05)R.Press(P,EKeys::C);else if(Dice.FRand()<.10)R.Release(P,EKeys::C);
         FRotator F=P->GetControlRotation();F.Yaw+=Dice.FRandRange(-9,9);P->SetControlRotation(F);R.Run(1/30.-1e-5,1/30.);
         if(M->Skid>0&&Skid<=0)Slides++;if(M->ReelTime>0&&Reel<=0)(M->Climb==Flow::Across?Over:Up)++;Skid=M->Skid;Reel=M->ReelTime;

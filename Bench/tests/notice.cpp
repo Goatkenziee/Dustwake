@@ -11,10 +11,11 @@ using namespace Stage;
 namespace {
 // One guard in a long, lit corridor, and somebody in front of it.
 struct FWatch{
-    Raid R;ARelayPilot* P;ARunner* M;ASentry* G=nullptr;
+    Raid R;ARelayPilot* P;ARunner* M;ASentry* G=nullptr;double Y=0;          // Y: the line along the corridor on which no furniture stands between the two
     FWatch(double Gap,double Facing=180,int Grade=0,double Age=200):R(NM_ListenServer,true,TEXT("?Bots=0")){
         P=R.Join(true);R.Run(.6);Stage::Paths(UWalkMap::Of(R.Mode));P->Pick(0);R.Run(.5);M=R.Man(0);for(auto* S:R.Find<ASentry>())S->Destroy();
-        Put(FVector(-6300,0,96),0);M->Invulnerable=0;G=R.Mode->Post(FVector(-6300+Gap,0,0),float(Facing),Grade,0,false);G->Stage=true;R.W->Time_+=Age;
+        for(double y:{0.,40.,-40.,80.,-80.,120.,-120.}){bool Free=true;for(double z:{60.,100.,160.})Free&=!R.W->LineTraceTestByChannel(FVector(-6300,y,z),FVector(-6300+2600,y,z),ECC_Visibility,FCollisionQueryParams(NAME_None,false,M));if(Free){Y=y;break;}}
+        Put(FVector(-6300,Y,96),0);M->Invulnerable=0;G=R.Mode->Post(FVector(-6300+Gap,Y,0),float(Facing),Grade,0,false);G->Stage=true;R.W->Time_+=Age;
     }
     void Put(const FVector& At,double Yaw){M->SetActorLocation(At);M->SetActorRotation(FRotator(0,Yaw,0));P->SetControlRotation(FRotator(0,Yaw,0));M->GetCharacterMovement()->Velocity=FVector::ZeroVector;}
     double Until(double Most=12){double t=0;while(t<Most&&!G->Chasing){G->Pause=9;G->HasMark=false;R.Run(1/30.);t+=1/30.;}return G->Chasing?t:99;}
@@ -26,7 +27,7 @@ TEST(notice_far_takes_longer){
     const double Near=FWatch(300).Until(),Far=FWatch(2000).Until();Note=Text("3 m %.1f s, 20 m %.1f s",Near,Far);EXPECT(Near<.75);EXPECT(Far>1.2&&Far<2.6);
 }
 TEST(notice_ducked_takes_longer){
-    const double Usual=Plain();FWatch Low(1000);Low.G->SetActorLocation(FVector(4000,3000,96));Low.R.Press(Low.P,EKeys::C);Low.R.Run(.4);EXPECT(bool(Low.M->bIsCrouched));Low.G->SetActorLocation(FVector(-5300,0,96));Low.G->Hunch=0;const double Ducked=Low.Until();
+    const double Usual=Plain();FWatch Low(1000);Low.G->SetActorLocation(FVector(4000,3000,96));Low.R.Press(Low.P,EKeys::C);Low.R.Run(.4);EXPECT(bool(Low.M->bIsCrouched));Low.G->SetActorLocation(FVector(-5300,Low.Y,96));Low.G->Hunch=0;const double Ducked=Low.Until();
     Note=Text("10 m %.1f s, ducked %.1f s",Usual,Ducked);EXPECT(Ducked>Usual*1.4&&Ducked<9);
 }
 TEST(notice_behind_its_back){

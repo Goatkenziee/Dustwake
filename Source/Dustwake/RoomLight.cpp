@@ -96,10 +96,10 @@ double URoomLight::Glare(const FVector& Eye,const FRotator& Turn,bool Torch,doub
 {
 	// Fifteen glances over the whole picture: what each of them meets shows about a quarter of the light that falls on it.
 	// Compared with the meter of the browser preview in 90 places: the exposure agrees within a quarter of a stop in two thirds of them.
-	double Sum=0,Top=0;int32 Much=0;if(High)*High=0;const FRotationMatrix Head(Turn);FHitResult Hit;
+	double Sum=0,Top=0;int32 Much=0;if(High)*High=0;FHitResult Hit;
 	const int32 Here=At(Eye).Room;if(Here==INDEX_NONE)return .12;
 	for(const float Up:{16.f,0.f,-16.f})for(const float Side:{-36.f,-18.f,0.f,18.f,36.f}){
-		const FVector Way=Head.TransformVector(FRotator(Up,Side,0).Vector());
+		const FVector Way=Turn.RotateVector(FRotator(Up,Side,0).Vector());
 		const double Far=GetWorld()->LineTraceSingleByChannel(Hit,Eye,Eye+Way*2600,ECC_Visibility,FCollisionQueryParams(NAME_None,false))?Hit.Distance:2600;
 		double L=.24*FDay::Lum(At(Eye+Way*FMath::Max(Far*.8,Far-25),Here).All);
 		if(Torch)L+=2.1*FMath::Exp(-Far/420)*FMath::Exp(-(Up*Up+Side*Side)/420.);
