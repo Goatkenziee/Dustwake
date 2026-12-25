@@ -1,0 +1,106 @@
+{
+ "head": "Four of eighteen get out. That is not good enough yet",
+ "lead": "This is the greybox test of our map: {raids} whole raids with 18 computer couriers each, everybody fighting for real. The film shows one of them, 14 minutes in 75 seconds. It looks alive, and it shows exactly what is wrong.",
+ "filmsay": "The bare building, cut open above the heads, drawn from the collision the game walks on. Six crews in six colours, machines are red diamonds, thin lines are shots. Hollow figures are upstairs. Recorded on the bench with the real game code, not in Unreal.",
+ "heatsay": "Warm: many people for a long time. White crosses fell to another crew, red ones to a machine. The numbers count who left there. Rooms nobody entered: {never}.",
+ "lanesay": "The natural ways between the gates, the loot and the ways out. Three corridors carry the hospital, but everything squeezes through two stairways into the warehouse.",
+ "change": [
+  "Only one lift has power until minute 11, so every crew comes to the same door and dies there. In work: four loud ways out, two open at the same time, far apart.",
+  "Every machine that is broken comes back within seconds, up to 100 in one raid. In work: the building needs time to send new ones.",
+  "A pack holds six things and is full after three minutes. In work: more room, and weight decides.",
+  "Wards 1 to 3 have almost nothing in them: together they see 1 percent of the time of all couriers. In work: bedside lockers with medicine.",
+  "Keys for the quiet hatches lie around too often: whole crews are gone after three minutes. In work: rarer keys."
+ ],
+ "dmgsay": "The old fault is gone and stays gone: 40 of 40 tests pass. Ten rounds at the chest and ten at the head for every distance; each cell shows chest and head. The head shots are measured without the gun's own scatter. Server, two clients and the delay of 150 ms are played on the bench, not on real computers.",
+ "gates": [
+  [
+   "G1",
+   "Bible, greybox, team fight",
+   "Greybox with six gates, two loud lifts and two quiet hatches. Whole raids and team fights recorded and measured. A ledger with source and licence for 1,856 lines of files and pieces.",
+   "Raids end too early, see above. Origin of 14 old street textures is not recorded: they will be replaced. No human playtest yet. This version has not been built in Unreal."
+  ],
+  [
+   "G2",
+   "Damage and RIPSAW-9",
+   "40 of 40 tests, 10 of 10 at every distance inside a gun's reach, every shot logged on both sides with a reason. RIPSAW-9: 6 body, 12 head, 980 a minute, 20 rounds, full to 12 m, a quarter from 45 m.",
+   "Two real computers over a real line. The film of a fight."
+  ],
+  [
+   "G3",
+   "Movement",
+   "Sprint, slide, roll, vault, climb, chain. Breath belongs to the server, weight and plates make slow, every step has a noise radius.",
+   "Prediction for people who join: with a bad line a slide starts late. Motion Matching or ALS needs a prototype on your PC first."
+  ],
+  [
+   "G4",
+   "Modular characters",
+   "One courier: 96,000 triangles, 4K, three levels of detail, on the one UE5 skeleton with 87 bones.",
+   "Not yet cut into head, arms, torso, harness, trousers, boots and backpack. No gear one can swap. The new guards are not finished."
+  ],
+  [
+   "G5",
+   "Weapons",
+   "Thirteen own guns with moving parts, reload, aim, inspect, an armoury with twelve parts and a shooting range.",
+   "No pistol yet. Sights cannot be swapped. The sounds were measured, but nobody has listened to them."
+  ],
+  [
+   "G6",
+   "Machines",
+   "Patrols, a fire brute, a walking bell, a giant bell, and one fast hunter. They warn before they strike and have weak spots.",
+   "The roller and the sniper."
+  ],
+  [
+   "G7",
+   "Loot and extract",
+   "Free kit, furniture to search, weight, one sewn-in thing that survives, stash, building guns, twelve jobs that tell the story.",
+   "Trader. Accounts on a server, so a changed save file is not caught yet."
+  ],
+  [
+   "G8",
+   "Multiplayer",
+   "The server decides hits, ammunition, breath and loot on the ground. Joining over a local network.",
+   "Dedicated server. The server still believes what a player says about their own kit and money. Epic voice, Easy Anti-Cheat and coming back after a lost line: these need your Epic account and the source version of Unreal."
+  ],
+  [
+   "G9",
+   "Art and sound",
+   "60 furnished rooms with their own light, 764 own sounds built on real recordings.",
+   "Fifteen to twenty pictures out of Unreal itself. The new guards."
+  ],
+  [
+   "G10",
+   "Numbers and speed",
+   "This board.",
+   "Frames per second on your PC, queue time, and how many play a second raid. That needs your PC and real players."
+  ]
+ ],
+ "cost": "Assets and services: 0 dollars, everything is our own work or free material. Work: the counter of this whole session stands at 14.2 million written tokens and 858 US dollars at list price, for everything since the start, not only for these two gates. How your plan bills that I cannot see. From now on the counter is noted after every gate.",
+ "more": [
+  [
+   "T5",
+   "How long a round lives",
+   "Each of 12 guns ends its rounds exactly at its own range, 55 to 250 m, no more than a fiftieth of a second off, and leaves none in the air."
+  ],
+  [
+   "T6",
+   "Damage is the table",
+   "89 rounds against a table written by hand: 0 wrong, before any rounding."
+  ],
+  [
+   "T7",
+   "Edge and crossing",
+   "One metre before the end of the range 10 of 10, one metre behind it 0 of 10. Somebody who runs across at 6.4 m a second is hit about as often as somebody who stands."
+  ],
+  [
+   "Bodies",
+   "What you see is what you hit",
+   "Standing, walking, running, crouched, sliding, rolling and two kinds of guards: 1,552 of 1,552 looks at a drawn body part meet that body."
+  ],
+  [
+   "PRISM",
+   "Against plates",
+   "Light, middle and heavy plate go down after 3 full shots, 2.2 s up close and 3.2 s as a line at 50 m. Heavy needs a fourth as a line."
+  ]
+ ],
+ "ttksay": "Seconds and hits until somebody with full health and a light plate goes down, every round on target. The plan asks for 1.5 to 3 seconds. RIPSAW-9 is quicker up close because its numbers are the ones in your plan, and it needs its whole magazine for it."
+}
