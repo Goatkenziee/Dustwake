@@ -1,50 +1,85 @@
 # DUSTWAKE: what the game is
 
-First-person extraction shooter. Six crews of three or four go into the abandoned hospital of Saint Cecilia and the giant warehouse behind it at the same time. Find the minds, take what you can carry, get out on a lift. What you lose, somebody else can bring home.
+First-person extraction shooter. Six crews of three go into the abandoned hospital of Saint Cecilia and the giant warehouse behind it at the same time. Find the minds, take what you can carry, get out on a lift. What you lose, somebody else can bring home.
+
+"Built" below means: runs in the game's code, tested on our bench and playable in the browser preview. Unreal has not built this version yet.
 
 ## Why anyone plays
 
-1. **Bring minds home.** Nine named people are held in jars somewhere in the building. A jar is heavy, it glows, it hums, and everybody nearby can hear it. Carrying one is a promise the whole crew makes.
-2. **Build your Post.** A Post is a community. Loot and minds upgrade it. It has one badge.
-3. **Earn and give badges.** The founder issues badges to people. The badge is on your shoulder, your pack and your name. Fallen couriers drop theirs: return it to their Post and both Posts remember, or keep it as a trophy.
+1. **Bring minds home.** Nine named people are held in jars somewhere in the building. A jar is heavy, it glows, it hums, and everybody nearby can hear it. *Built.*
+2. **Find out who C. is.** Somebody types letters to you. Twelve of them, each one is the task of a raid, and the last asks for all nine minds. Then you decide what happens to the jars, and it begins again with a reward. *Built.*
+3. **Build the gun you want.** Thirteen guns, twelve parts, four levels each. A gun you die with is gone; two are lent to you for ever. *Built.*
+4. **Build your Post.** A Post is a community. It has one badge, and its founder issues it. Fallen couriers drop theirs: return it, or keep it. *Designed.*
 
 ## One run
 
 | Minute | What happens |
 |---|---|
-| 0 | Six crews start at six entrances: ambulance bay, north stair, mortuary, truck dock, rail tunnel, coal yard |
-| 0 to 6 | Loot, listen. The Choir patrols. The first jar is announced by its own hum |
-| 6 to 12 | First lift opens. Crews meet at the jars, in the main corridor and in the warehouse |
-| 12 to 17 | The bells start. The Vielle comes out. Second lift opens on the other side |
-| 17 to 20 | Last call. Lifts are loud, slow, and visible across the map |
+| before | Your crew stands together at one of six gates. Everybody says READY, then the chain on the gate falls |
+| 0 to 6 | Loot, listen. The Choir patrols. Both lifts sleep |
+| 6 | The first lift has power |
+| 11 to 12 | The second lift. The bells ring, and something in the nursery opens its eyes |
+| 17 | Last call |
+| 20 | The building keeps who is still inside |
 
-Empty places are filled by computer-controlled couriers, so a run is never a walk through an empty building.
+Guards come in through the doors when it gets loud. The later it is, the more there are, never more than 38. Empty places in crews are filled by couriers of the computer who want the same things you do. 25 to 30 minutes are planned.
 
-## Rules that make crews matter
+## Rules
 
-- Open microphone. Anyone within earshot hears you, muffled by walls, louder when you shout. The crew also has a radio that sounds like a radio.
-- The live chain pulls you to ledges, drags a downed crewmate to you, and shocks a machine for a moment.
-- Downed couriers can be raised by anyone, including strangers.
-- One jar per person, and you cannot sprint with it.
+**Three separate things keep you alive.** Health (100), a plate that swallows 40 to 53 % until it breaks, and breath for everything your legs and the chain do.
+
+| Plate | Points | Swallows | Slower by |
+|---|---|---|---|
+| Light | 40 | 40 % | 0 |
+| Middle | 70 | 42.5 % | 5 % |
+| Heavy | 90 | 52.5 % | 10 % |
+
+**A fight lasts 1.5 to 3 seconds** at a gun's own distance. Flat numbers, no hidden help, the crosshair shows exactly where rounds can go.
+
+**Healing takes hands.** Black strips and dressings give health slowly, the red stim at once, a can heals yourself or a friend, cells fill the plate, a spike brings somebody back. The gun is down meanwhile, and people hear it.
+
+**Going down.** 30 seconds, then 20, then 12. Anybody can stop the blood or help you up, strangers too. With nobody left who could come, the clock runs three times as fast.
+
+**Noise is a radius.** Creeping 1.5 m, walking 6 m, running 25 m, a shot 36 m and more. Walls and doors count: sound goes round corners. The table is in `TEST_RESULTS.md`.
+
+**Weight.** Nothing up to 9 kg. At 27 kg one is 16 % slower and out of breath early. A jar weighs 8.5.
+
+**The lamp.** Twenty rooms are dark. Whoever stands there without a lamp is hard to see. Machines of the Choir pull the current out of lamps when they come near.
+
+**Free kit for ever.** TIMMY II, WREN and a small satchel are lent, not bought. Progress of the story and what was read stays, even after a defeat.
+
+## The live chain
+
+Our own answer to every grappling hook. It bites whatever it hits within 22 metres:
+
+- a wall, a ceiling, a ledge: it pulls you there, over what stands in the way
+- hold the button: you hang there, one hand free for the gun, until your breath is gone; jump to leap off
+- a machine: it jams for a moment. A stranger: they stumble. A fallen friend: you drag them to you
+- loose furniture, 439 pieces: hold it as a shield, hurl it, let a gas bottle explode among them
+- a box: it tears the lid off from across the room, loudly
 
 ## Guns
 
-Seven, no filler. Each has one job, one sound and one shape: see `ART_DIRECTION.md`. The witness glass on the gun shows what is left in the magazine.
+Each has one job, one sound and one shape: see `ART_DIRECTION.md` for the thirteen, `Source/Dustwake/Arsenal.h` for the numbers, `TEST_RESULTS.md` for what they do at every distance. Parts change handling, never damage.
 
 ## Enemies
 
 | | Threat | How you read it |
 |---|---|---|
-| Host | Borrowed people with reed rifles | Whispering choir, white face turns toward you |
+| Host | Borrowed people with reed rifles | Whispering choir, a white mask turns towards you |
 | Stoker | Fire, slow, armoured | Bellows, furnace draught |
-| Carillon | Walking bell, area denial | A toll you feel, 300 m away |
-| Vielle | Fast hunter in corridors and halls | A nursery tune. Worse: when it stops |
-| Queen Carillon | The run's boss, in the warehouse | The whole building rings |
+| Carillon | Walking bell, holds an area | A toll you feel from far away. Weak at the mouth and the lamp |
+| Queen Carillon | The boss, in the warehouse | The whole building rings |
+| Vielle | One fast hunter, asleep in the nursery until the bells ring | A nursery tune. Worse: when it stops |
 
-## Built, and not built
+They do not know at once what they see. A guard notices, turns, comes closer, and only then is sure. One can step back.
 
-Built, on the older street map: solo and local network runs, seven guns, four enemy types, looting, six contracts, two lifts, stash and money that persist, nine minds, third and first person.
+## Planned next
 
-In work or planned: the hospital and warehouse map, first person as the standard view, live chain, Vielle, crews, badges, open microphone, longer runs. The order is in `DEVELOPMENT_ROADMAP.md`.
+- **Quiet way out:** two porters' hatches. One person, one key, no noise, nobody comes.
+- **Sewn pocket:** one small thing survives your death.
+- **The courier's bell:** ring it, and the others know that you do not want to fight. Most answer. Not all.
+- **Open microphone:** whoever is near hears you, muffled by walls; the crew has a radio.
+- A machine that rolls, a machine that shoots from far, mail that drops in the middle of the raid, three small requests a day.
 
-Needs decisions from the owner: online play for strangers (dedicated servers, accounts, a publisher account such as Steam or Epic), and what a Post costs to run.
+Needs decisions from the owner: online play for strangers (servers, accounts, a store account), and what a Post costs to run. See `Docs/SERVICES.md`. Money only ever buys looks, never strength.

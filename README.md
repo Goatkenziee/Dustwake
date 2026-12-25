@@ -2,7 +2,7 @@
 
 A first-person extraction shooter in Unreal Engine 5.8, made with C++ and our own asset tools. Crews go into the abandoned hospital of Saint Cecilia and the giant warehouse behind it, find people whose minds are kept in jars, and try to get out with them.
 
-**State: in development.** The older street map is playable alone or on a local network. The hospital and warehouse map is being built now. [HANDOFF.md](HANDOFF.md) says exactly what works, what is half done and what comes next.
+**State: in development.** The older street map plays in Unreal, alone or on a local network. The hospital with its six crews, thirteen guns, the live chain and the story runs on our own test bench and in a browser preview; its first build in Unreal is the next step. [HANDOFF.md](HANDOFF.md) says exactly what works, what is half done and what comes next.
 
 | | |
 |---|---|
@@ -38,6 +38,8 @@ A first-person extraction shooter in Unreal Engine 5.8, made with C++ and our ow
 | [TEST_RESULTS.md](TEST_RESULTS.md) | What was measured, on which build |
 | [ASSET_MANIFEST.md](ASSET_MANIFEST.md), [CREDITS.txt](CREDITS.txt) | Where every asset comes from and its licence |
 | [CHANGELOG.md](CHANGELOG.md) | What changed |
+| [Bench/README.md](Bench/README.md) | How to test the game without Unreal |
+| [Docs/SERVICES.md](Docs/SERVICES.md) | What online play needs and costs |
 
 ## Rights
 

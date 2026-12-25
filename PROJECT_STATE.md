@@ -1,40 +1,41 @@
-# Project state, 22 December 2026
+# Project state, 25 December 2026
 
-What was done last, and what is open right now. How to work with the project: [HANDOFF.md](HANDOFF.md). Order of work and known defects: [DEVELOPMENT_ROADMAP.md](DEVELOPMENT_ROADMAP.md).
+What was done last, and what is open right now. How to work with the project: [HANDOFF.md](HANDOFF.md). Order of work: [DEVELOPMENT_ROADMAP.md](DEVELOPMENT_ROADMAP.md).
+
+## The most important sentence
+
+The branch `claude/hospital-chain-crews` holds four days of work that **no Unreal has compiled yet**. It was written in a cloud session without Unreal. It compiles with two compilers against our own stand-in, passes 364 tests there, and its import scripts were rehearsed. The first real build on a PC is the next step, and something will come up.
 
 ## Newest
 
-- The game is moving from the street to an indoor map: **Saint Cecilia**, an abandoned hospital with a giant warehouse. The street stays playable and stays the default map until the new one is ready.
-- The whole building is generated and assembled in Unreal as `/Game/Cecilia/Cecilia`: 60 rooms, 2,969 pieces, 365 lights. **No light bake has finished yet**, so nobody has seen it lit inside Unreal. The two pictures in the README come from the generator's own preview.
-- `Site.h` and `CeciliaMarks.inl` give the game its positions per map: 24 starts at 6 entrances, 2 ways out, 53 loot places, 27 enemies.
-- The project is on GitHub without Epic's files; `setup.ps1` restores them.
+- The hospital and its warehouse are furnished, lit (by our own calculation, no Lightmass), and playable in code: six gates, two lifts, searchable furniture, guards, the Vielle asleep in the nursery.
+- Six crews of three with computer couriers, a calm line-up before the start, the whole raid clock.
+- Thirteen guns with flying rounds, honest accuracy, own sounds and own weight. The live chain bites everything, tears furniture loose, and holds its owner under the ceiling.
+- Health, plate, breath; medicine with visible hands; going down and getting up.
+- Twelve letters tell a story. Armoury, shooting range, sound room, settings.
+- 757 sounds, made from real recordings, in a new player with rooms, walls and doors.
+- Two downloads for the owner's PC (`Package/`), and a browser preview of the same game code.
 
-## Paused in the middle
+## Not finished
 
-None of this is finished or reviewed, and the game does not use any of it yet.
-
-| Part | Where it stopped |
+| Part | Where it stands |
 |---|---|
-| Hospital pieces (`Art/World/Kit/h_*`) | 39 made: doors, windows, radiators, tubes, ward, wash rooms, theatre. Missing: mortuary, reception, statue, piano, X-ray, lift, laundry |
-| Warehouse pieces (`Art/World/Kit/s_*`) | 53 made: columns, trusses, racks, crane. The jars, belts, sorter, railings and the organ are open |
-| Gun surfaces (`Art/Milestone1/Atelier/forge*`, `arms_oxide.cpp`) | The pipeline runs. OXIDE is being painted and is not imported into Unreal |
-| The Vielle (`Art/Milestone1/Atelier/vielle*`) | Sculpt and surfaces exist as offline previews. No game code |
-| New sound bank (`Art/Milestone1/Sound`) | Most takes are cut, five scenes are missing. Not connected to the mixer (`Takes.h` lists the slots) |
-
-## Needed before the hospital can be played
-
-1. Recognise the map at load and switch `Site::Hospital` on, on server and clients (`Dustwake.cpp`).
-2. Player starts, loot and enemies from the tables (`District.cpp`: `InitGame`, `Populate`). `ADistrict::BeginPlay` must skip the street but keep the effects.
-3. Entering at a gate with the right direction (`Runner.cpp`: `Enter`, `Arrive`; `Pilot.cpp` sets the view to zero).
-4. Enemies need the navigation mesh; today they walk straight lines (`Sentries.cpp`: `Pursue`). They also drop their jar at height 6, which is wrong upstairs.
-5. Lamps tagged `Flicker` have to flicker. Step sounds per room (`FieldSound.cpp`). Flares rise through the ceiling.
-6. A floor plan on the map screen (`Display.cpp`), and names for the two ways out.
-7. A test that walks from every entrance to every loot place and way out.
-8. The map in `DefaultGame.ini` (`MapsToCook`), final light bake, frame times.
+| First build in Unreal | Not done. `Package/play_new.ps1` does it on the owner's PC and writes `Dustwake report.txt` |
+| New look of Hosts and Stokers | In the workshop (`Art/Milestone1/Atelier/crew_host.cpp`), the game still uses the old bodies |
+| Way out with a key, radio posts, sewn pocket, courier's bell | Designed; the two pieces of furniture exist (`Art/World/Kit/s_ways.cpp`) |
+| Badges and Posts | Designed, no code |
+| Open microphone | Only the old push-to-talk. Opus, muffling and crew radio are not built |
+| Online play for strangers | Nothing. See `Docs/SERVICES.md` for what it needs and costs |
+| Joining players | Their hits count by their own picture. Slides, climbs and chain pulls of a remote player begin only after the round trip; prediction is missing |
+| Balance | No long raid has been played since damage, healing and movement were rebuilt |
+| Numbers of the owner's plan | Extract rate and the like must be measured again |
 
 ## Decisions
 
-- Seven guns stay, each with one clear job and one signature part.
+- Our own C++ game stays. Lyra, GAS, ALS and Motion Matching were looked at; switching would have meant starting again.
+- Movement is our own code on top of `UCharacterMovementComponent`.
+- No Lumen, no Nanite: the target PC has 4 GB of graphics memory, and Lumen took about 200 ms a frame there.
+- The hospital's light is calculated once by our own tool and read by the materials. Nothing is baked in Unreal.
 - First person is the main view, third person stays on **V**.
-- Baked light instead of Lumen: Lumen took about 200 ms a frame on the target PC.
-- Epic's template files are never published.
+- The guns that come close to those of ARC Raiders in what they do are our own in name, shape, sound and numbers. Nothing is copied.
+- Everything downloaded is CC0 or named in `CREDITS.txt`. Epic's template files are never published.

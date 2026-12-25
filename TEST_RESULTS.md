@@ -1,27 +1,120 @@
 # Test results
 
-PC for all rows: Ryzen 5 5500, 16 GB, RX 6500 XT 4 GB, Windows 11, Direct3D 11. Development builds.
+**Read this first.** Everything under "Bench" was measured with our own stand-in for Unreal (`Bench/`, no graphics, simulated network). It runs the real game code against real collision, so it proves the rules of the game. It does **not** prove that Unreal agrees, how the game looks, how it sounds or how fast it is. The version of 25 December has **not been compiled or started in Unreal yet**.
 
-## Scripted checks
+## Bench, 25 December 2026
 
-| Date | Build | Check | Result |
+366 tests, about four minutes on four cores: `bash Bench/bench.sh run`. The rows below are what they print.
+
+### Damage at a distance
+
+What was wrong: a round was checked against the place where the target *had been*, falloff and shield and rounding ate the rest, bursts climbed off their target, and the body one saw was not the body that was hit. Every shot now writes its whole life into the log (`LogWeaponDamage`: fired, passed or rejected with a reason, flown, met, damage before and after).
+
+| Test | Result |
+|---|---|
+| T1 alone, ten rounds at the chest and ten at the head, 10 / 50 / 100 / 200 m | 10 of 10 everywhere inside a gun's reach, 0 of 10 beyond it, on purpose. Reach: VESPERS 60 m, LITANY 55, RIPSAW-9 120, RUSH-9 160, all others 240 to 250 |
+| T2 server and two people | 10 of 10 |
+| T3 with 150 ms more delay | 10 of 10 |
+| T4 target walks, runs, both move | 10 of 10 |
+| T5 life of a round | Ends at its reach, within a frame of the due time |
+| T6 damage is the table | 89 rounds compared with a table written by hand, 0 wrong |
+| T7 one metre before and behind the end of the reach | 10 of 10, 0 of 10 |
+
+The head shots were fired with the gun's own scatter taken out: at 200 m that alone is wider than a head, and the test asks about aim and reach. T2 to T4 play the network here, not over a real line.
+
+Time until somebody with the light plate is down, every round a hit at the body, and rounds needed:
+
+| Gun | 10 m | 25 m | 50 m | 75 m |
+|---|---|---|---|---|
+| TIMMY II | 1.47 s, 16 | 1.48 | 1.53 | 1.97 |
+| WREN | 1.45 s, 21 | 1.47 | 1.57 | 4.17 |
+| RUSH-9 | 1.52 s, 30 | 1.52 | 4.12 | not with two magazines |
+| CINDER | 1.62 s, 13 | 1.62 | 1.65 | 1.75 |
+| KNELL | 2.15 s, 3 | 2.15 | 2.15 | 2.18 |
+| OXIDE | 1.52 s, 7 | 1.52 | 1.55 | 1.58 |
+| RIPSAW-9 | 1.17 s, 20 | not with two magazines | | |
+| TOCSIN | 1.65 s, 10 | 1.65 | 1.68 | 1.70 |
+| VESPERS | 1.52 s, 3 | not with one tube | | |
+| LITANY | 2.02 s, 6 | not with one drum | | |
+| PRISM | 2.21 s, 3 (open) | | 3.17 s, 3 (line) | |
+| VIGIL | 2.02 s, 4 | 2.02 | 2.05 | 2.72 |
+| HARROW | 1.47 s, 14 | 1.47 | 1.62 | 1.87 |
+
+### The chain
+
+| Test | Result |
+|---|---|
+| 88 throws at whatever was in front, from random places of the whole building | 66 pulled the courier (7 m on average), 15 pulled something here, 4 ended after a step at something tall, 3 found no way (a corner between fence and pier, inside a belt frame). Never stuck, never lost |
+| Loose things | 439 pieces of 45 kinds can be torn out, held and hurled. 110 random throws, none lost |
+| Hurled at a guard | School chair 84 points, crate 121, barrel 127, trolley bed 115 |
+| Held crate as a shield | Stops nine rifle rounds, then breaks |
+| Hanging, X held | Three seconds without moving, 8 breath a second, the gun works with one hand |
+
+### Movement
+
+Sprint 636 cm/s for 10 s, walk 414, crouch 163; with the gun on the back 668; with 26 kg 538. A course of 45 m with rail, slide, crate and drop: 8.9 s.
+
+| Doing | Heard up to | | Falling | Costs | With a roll |
+|---|---|---|---|---|---|
+| Creeping | 1.5 m | | 3.5 m | 0 | 0 |
+| Walking | 6.4 m | | 4.8 m | 11 | 3 |
+| Running | 25 m | | 5.4 m | 21 | 6 |
+| Jump and landing | 8.4 m | | 6.5 m | 45 | 13 |
+| Slide | 11.8 m | | 8.0 m | 87 | 26 |
+| Roll | 12.9 m | | 9.5 m | down | |
+| Over a rail, up a crate | 11 to 12 m | | | | |
+| The chain | 17.7 m | | | | |
+
+### Healing
+
+| | Hands busy | Gives | Heard |
 |---|---|---|---|
-| 22 Dec 2026 | M2 | route, rescue, proof, net (host and guest on one PC), without graphics | all pass, no faults, route 56.9 s |
-| 22 Dec 2026 | M2 | normal start to the menu, 28 s | opens, 1.1 GB memory, no errors |
-| 22 Dec 2026 | M3 | ten pictures of guns in hand and through the sights, 1920 x 1080 | pass |
-| 22 Dec 2026 | M3 | `line`, `boss` | **not run** with the new enemies |
-| 22 Dec 2026 | hospital | level assembled by script: 60 rooms, 2,969 pieces, 365 lights | pass |
-| 22 Dec 2026 | hospital | crews, loot and enemies stand free of furniture (24 starts, 53 caches, 27 enemies) | pass |
-| 22 Dec 2026 | GitHub version | leak check: no Epic files, tokens, e-mail addresses or home folders | clean |
-| 22 Dec 2026 | GitHub version | fresh clone, `setup.ps1 -Build`, start | **not tested yet** |
-| 22 Dec 2026 | GitHub version | game target compiles | pass. The editor target has **not** been compiled since `Site.h` was added |
-| 22 Dec 2026 | GitHub version's program with M3's packaged content (*) | rescue, proof, net | pass |
-| 22 Dec 2026 | same (*) | route | **1 fail, 1 pass**. The scripted courier stands still under fire at the lift for ten seconds, so it sometimes dies. M3's own program passed beside it |
-| 22 Dec 2026 | GitHub version | fresh packaging (`setup.ps1 -Package`) | **not tested yet** |
+| Black strip | 1.6 s | 20 health in 4 s | 4.2 m |
+| Black dressing | 2.1 s | 35 in 6 s | 5.2 m |
+| Field dressing | 2.8 s | 50 in 8 s | 6.1 m |
+| Red stim | 0.9 s | 40 at once and all breath | 7.6 m |
+| Spray | up to 7.5 s | 12 a second, for oneself or a friend | 9.8 m |
+| Plate cell | 1.5 s | 50 plate in 5 s, a hit ends it | 6.9 m |
+| Heart spike | 1.6 s | raises somebody with 50 health | 14 m |
 
-(*) Started with `-DisablePlugins=AndroidFileServer`, because the older package still asks for that plugin. A fresh package does not need it.
+Down: 30 seconds to bleed, then 20, then 12. Stopping the blood 1.6 s, raising by hand 5 s with 30 health.
 
-## Frame times at 1920 x 1080, street map (milliseconds, lower is better)
+### Raids and rules
+
+| Test | Result |
+|---|---|
+| Six crews in the line-up at every gate and corner | Every crew complete in the picture, both mates ready |
+| First minute of a raid, for somebody who stays where the crew set off | Nobody loses health at any of the six gates, the first shot nearby falls after 18 seconds at the earliest |
+| Lifts | Open until the end; the screen says what is true at every minute |
+| Armoury, 2,000 random clicks | Nothing lost, nothing doubled |
+| Story | All twelve letters can be played from the first to the last |
+| Long raid with 17 couriers, 24 December, before the new damage, healing and movement | 9 of 17 got out (53 %), nobody dead before minute 4:42. **Not repeated since** |
+
+### Hospital for Unreal, rehearsed
+
+`Bench/editor/run.sh` runs the import scripts against a stand-in of the editor and compiles every shader with both Microsoft compilers: 60 rooms, 3,854 pieces, 392 textures, 312 meshes, nothing missing. **Not Unreal.**
+
+## Browser preview
+
+A small renderer of our own draws the same game code in a browser. Checked with a headless browser **without a graphics card**: starts, walks, turns, pauses, no error, sound without gaps. Speed on a real card is not measured by us.
+
+## Unreal, 22 December 2026
+
+PC for all rows: Ryzen 5 5500, 16 GB, RX 6500 XT 4 GB, Windows 11, Direct3D 11. Development builds of the older street map.
+
+| Build | Check | Result |
+|---|---|---|
+| M2 | route, rescue, proof, net (host and guest on one PC), without graphics | all pass, no faults, route 56.9 s |
+| M2 | normal start to the menu, 28 s | opens, 1.1 GB memory, no errors |
+| M3 | ten pictures of guns in hand and through the sights, 1920 x 1080 | pass |
+| M3 | `line`, `boss` | **not run** with the new enemies |
+| hospital, first version | level assembled by script: 60 rooms, 2,969 pieces, 365 lights | pass |
+| GitHub version | leak check: no Epic files, tokens, e-mail addresses or home folders | clean |
+| GitHub version | game target compiles | pass. The editor target has **not** been compiled since `Site.h` was added |
+| GitHub version's program with M3's content | rescue, proof, net | pass |
+| same | route | 1 fail, 1 pass: the scripted courier sometimes dies at the lift |
+
+Frame times at 1920 x 1080, street map (milliseconds, lower is better):
 
 | View | Before M1 | M1 |
 |---|---|---|
@@ -33,6 +126,8 @@ PC for all rows: Ryzen 5 5500, 16 GB, RX 6500 XT 4 GB, Windows 11, Direct3D 11. 
 | Choir | 11.9 | 14.9 |
 | Host | 17.6 | 21.8 |
 
-M3 gun close-ups took 40 to 45 ms, but another copy of the game was open, so that is not a fair number. The target is 16.7 ms. **The street does not reach it yet.** Lumen measured about 200 ms and is not used.
+The target is 16.7 ms. **The street did not reach it.** Lumen measured about 200 ms and is not used. The hospital has not been measured. The game now writes one line every 20 seconds into its log (`PACE fps=… middle=… worst=…`), and `play_new.ps1` copies these lines into its report.
 
-The hospital has not been measured yet.
+## Still to be tested
+
+Compile and package in Unreal; frame times in the hospital; two real PCs with a real line between them; a game controller; a phone; anybody's ears.

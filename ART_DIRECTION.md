@@ -12,12 +12,14 @@ So every made thing belongs to one of two families.
 
 | | The couriers | The Choir |
 |---|---|---|
-| Built from | Guns, rail and post office iron: milled steel, cast bronze, enamel, copper, glass, leather, wire | Musical instruments: bells, organ pipes, strings, reeds, bellows, black lacquer, ivory keys |
+| Built from | Guns, railway and post office iron: dark worn steel, cast iron, walnut, leather, canvas, cloth-covered cable, a little brass, copper and glass | Musical instruments: bells, organ pipes, strings, reeds, bellows, black lacquer, ivory keys |
 | Made to | Be repaired with a spanner in the rain | Perform |
 | Light | Amber glass, green copper fire, red chain voltage | Cold white faces, ember throats |
 | Moves | Heavy, human, tired | In time. Always slightly too exact |
 
 Colours: black iron, dusty bone, brick, dead olive. Accents are small and mean something: **amber** = friendly light and powder, **verdigris green** = the copper guns, **red** = chain voltage and danger, **cold white** = the Choir is looking. Nothing else is saturated.
+
+**The first look was wrong, and the owner said so:** baby-blue enamel, gold ribbons, clean white shells and toy-soldier caps look like a 3D program, not like a place. Since then every surface starts from a scan or photograph of a real material, colours are those of tools that have been outside for forty years, and brass is a small fitting, never a body.
 
 ## What separates this from a toy
 
@@ -34,25 +36,39 @@ Colours: black iron, dusty bone, brick, dead olive. Accents are small and mean s
 
 Every courier gun carries a **witness**: a finger-thick glass tube set in the receiver, facing the shooter. It holds light. It drains with every shot, and fills when a fresh magazine seats. No number on screen is needed to know what is left. Amber in the powder guns, green in the copper ones.
 
-## The seven guns
+## The thirteen guns
 
-| Gun | Role | The one thing people remember |
-|---|---|---|
-| **CINDER** | Three-round burst rifle | The *firebox*: a louvred steel jacket round the chamber. It ticks, glows through the slots and vents after each burst. Heat-blued and straw-coloured steel around it |
-| **VESPERS** | Pump shotgun | One wide *organ pipe* over two magazine tubes, cut mouth and lip at the muzzle. Side saddle of brass shells. The pump is wrapped in tram-strap leather. Slab-sided receiver with an open carrier: you see the next shell |
-| **KNELL** | Bolt-action sniper | A *tuning fork* muzzle brake, two long steel tines that ring after the shot. Fluted barrel, straight-pull bolt with a turned handle, a proper scope with depth, folding bipod |
-| **TIMMY II** | The house gun, drum-fed carbine | Finned barrel, front grip, *glass-faced drum* with the rounds visible inside. Under the barrel a bank of copper coils clips on: then it fires green |
-| **WREN** | Light carbine everyone starts with | Slim, quick, folding wire stock, a *bird-bone* skeleton handguard. Postal enamel on one side plate only, chipped to steel |
-| **RUSH-9** | Very fast submachine gun | *Helical glass magazine* lying on top of the receiver. The brass spirals toward you as it empties. Sight sits on a raised bridge over it |
-| **OXIDE** | Heavy green-blast gun | The *verdigris chamber*: a glass cylinder between two eaten copper electrodes, wound with coil. Copper burns green. The shot leaves a green line in the air that hangs for half a second. After it, six copper vents snap open and breathe out |
+Each is built from another machine that once had an honest job. That is our own twist: nobody made guns for the couriers, they made them out of what stood around.
 
-Family marks: cast bronze trigger guards, one enamel plate, round-headed slotted screws with paint witness lines, serials beginning P-. No scroll work, no cartoon badges, no oversized ornaments.
+| Gun | Job in a fight | Made from | The one thing people remember |
+|---|---|---|---|
+| **CINDER** | Rifle, bursts of three | Pressed steel under rubbed-off whitewash | Two rounds land together, the third jumps |
+| **VESPERS** | Pump shotgun | Trench gun, case-hardened colours | Thunder that rolls down the corridor |
+| **KNELL** | Bolt action, far | Octagonal barrel, brass telescope | A far bell after the shot |
+| **TIMMY II** | The house gun, drum | Steel and walnut, a shark's mouth on the drum | Gets faster and heavier with every hit |
+| **WREN** | Light carbine | Folded sheet steel in railing paint | Rattles like a tin roof |
+| **RUSH-9** | Very fast | Black bakelite and copper bobbins, green glass | Hum before, crackle after |
+| **OXIDE** | Slow, hard, green | Copper electrodes eaten by verdigris | A green line that hangs in the air, vents that breathe out |
+| **RIPSAW-9** | Close, 980 a minute | A black sewing machine | The handwheel turns with every stitch |
+| **TOCSIN** | Medium, heavy | The movement of a tower clock | Wheels turning behind a brass window |
+| **LITANY** | Second shotgun, six chambers | A church pew and a falling hammer | The iron weight that drops before the shot |
+| **PRISM** | Cone or lance | A ship's signal lamp | Amber light that breaks into splinters |
+| **VIGIL** | Rifle with a lever | A railway signal box | The red signalman's lever, a tiny semaphore, a lamp that turns green when it is ready |
+| **HARROW** | Heavy, 60 rounds | A traction engine | Five green gauge pipes, a flywheel. After 46 rounds it boils over and screams |
+
+Family marks: a gauge glass on the slope behind the sight, black japan or worn blueing, slotted and hexagonal screws with paint witness lines, stamped plates with the maker's name, walnut or cloth where hands go. No scroll work except on the sewing machine, no cartoon badges, no gold.
+
+**Green** is copper burning: RUSH-9, OXIDE, VIGIL, HARROW. It is electric, crooked and hard-edged, never a soft toy laser. **Amber** is powder and friendly light.
 
 ## The chain
 
-The courier's hook is a **live chain**. A cast bronze winch the size of a fist sits on the left forearm. Its mouth holds a folded three-claw grapnel with copper teeth. The chain is blackened steel, 6 mm wire in 42 mm links, with bare copper braid woven through. When it runs, **red voltage** crawls along it: thin branching arcs that jump from link to link and to anything close, brightest where the claw bites. A red glass fuse on the winch shows when it is ready.
+The courier's hook is a **live chain**. A dark cast-iron winch the size of a fist sits on the left forearm, held by two leather straps. Its mouth holds a folded three-claw grapnel with copper teeth. The chain is blackened steel, 6 mm wire in 42 mm links, with bare copper braid woven through. When it runs, **red voltage** crawls along it: thin branching arcs that jump from link to link and to anything close, brightest where the claw bites. A red glass fuse on the winch shows when it is ready.
 
 Sound: a flat bang, the chain screaming off the drum, a wet electric snap as it bites, the ratchet winding you in with a rising hum, claws letting go.
+
+It must look thrown, not switched on: the arm recoils, cold air and red sparks leave the mouth, the chain flies in a flat arc with loose coils, snaps tight at the bite, and dust falls from the hole. On the way home it hops over the floor.
+
+**Everything in the building is your weapon.** The chain tears beds, chairs, crates, barrels and gas bottles loose. They hang in front of you as a shield, and fly where you look. Held down, it carries you under the ceiling, with one hand free for the gun.
 
 ## The Vielle
 
@@ -68,10 +84,20 @@ The building's hunter. A vielle is a hurdy-gurdy: a wheel that rubs strings unti
 
 ## Badges
 
-A community is a Post, and its badge is who you are: a die-struck enamel badge, 5 cm, worn on the left shoulder plate and the pack flap, shown on the name tag. Shape, symbol, two enamel colours, a rim motto. A fallen courier drops theirs. Bring it back to their Post, or keep it.
+A community is a Post, and its badge is who you are: a die-struck enamel badge, 5 cm, worn on the leather patch at the left shoulder and on the pack, shown on the name tag. Shape, symbol, two enamel colours, a rim motto. A fallen courier drops theirs. Bring it back to their Post, or keep it.
+
+## Couriers and the borrowed
+
+**Couriers** wear what a postal service issued long ago and nobody has replaced: canvas coat over quilted lining, hood, leather mask with two round glasses, scarf, belts with real buckles, a pack with a wire aerial. Colours are canvas, olive, dead brown. The crew shows as one muted stripe on the hood and the pack.
+
+**Hosts and Stokers** are people, or were. The Choir borrowed their bodies: a patched hospital gown and cowl, a cracked white mask with a violin's f-holes for eyes, organ pipes and a bellows on the back lettered ON LOAN. Stokers carry a boiler, and fire behind the mask. (The new bodies are in the workshop, the game still shows the older ones.)
+
+## Sound
+
+Real recordings lead, always. A gun is first of all a gun: a hard front, a body, a room that answers. Its own part (a clockwork, a sheet of tin, a far bell) begins a hundredth of a second later and stays quieter. No pure tones in the front of a shot, no falling "pew", no low boom that muddies everything. What one sees and what one hears read the same clock, and nothing may jump out of the quiet without a visible cause.
 
 ## How things are made
 
-Sculpt as a signed distance field in `Art/Milestone1/Atelier`. Reduce to a game mesh, unwrap, bake the sculpt into 4K maps (normal, occlusion, roughness, metal), paint in layers, import as ordinary Unreal meshes, textures and materials. Scanned CC0 material may be used as a base. Every source is listed in `ASSET_MANIFEST.md`.
+Sculpt as a signed distance field in `Art/Milestone1/Atelier` ("the Forge", see `FORGE.md`): joints first, then form, then unwrap, bake the sculpt into 4K maps, paint in layers over scanned materials, import as ordinary Unreal meshes, textures and materials. Clothes are cut from patterns and hung with a cloth simulation over a real scanned-proportion body. Rooms and furniture come from `Art/World`, 139 own pieces and 63 scans. Every source is listed in `ASSET_MANIFEST.md`.
 
-Budgets on the target PC (4 GB card, 1080p): gun in first person 70k triangles and one 4K set, same gun on someone else 18k / 5k, Vielle 60k / 18k / 6k, chain link 180.
+Budgets on the target PC (4 GB card, 1080p): gun in first person 70k to 84k triangles and one 4K set, same gun on someone else 18k / 5k, courier 96k / 24k / 6.5k, Vielle 60k / 18k / 6k, chain link 180.
