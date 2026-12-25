@@ -78,6 +78,10 @@ public:
     UPROPERTY() TArray<int32> Smithed;                          // for each kind of gun what the bench knows about it and what it has screwed onto it (Smith::FBuild)
     UPROPERTY() int32 GunOne=7;                                 // what goes over the shoulder, and what goes on the back
     UPROPERTY() int32 GunTwo=10;
+    UPROPERTY() int32 Chapter=0;                                // how many letters of the story are answered (Story.h)
+    UPROPERTY() int32 Opened=0;                                 // and how many were read at home
+    UPROPERTY() int32 Nines=0;                                  // how often nine of them were let go
+    UPROPERTY() int64 Heard=0;                                  // which rooms C. has already said something about
     void Unpack();                                              // a new locker, or one from before the bench: one of each to try
     bool Has(int32 Gun) const;
     int32 Level(int32 Gun) const;
@@ -543,6 +547,12 @@ public:
     UPROPERTY(Replicated) int32 Kills=0;
     UPROPERTY(Replicated) int32 ContractId=0;
     UPROPERTY(Replicated) bool Boss=false;
+    UPROPERTY(Replicated) bool Learned=false;                   // Story.cpp: what the letter asks for has been read, taken or played
+    UPROPERTY(Replicated) float Reading=0;                      // how far one is with it, 0 to 1
+    FVector ReadFrom=FVector::ZeroVector;
+    bool TaleSpot(FVector& At) const;                           // where the letter sends one, if it sends one anywhere
+    bool TaleHere() const;                                      // within reach of it, and not done yet
+    void TaleTick(float D);
     UPROPERTY(Replicated) bool Archive=false;
     UPROPERTY(Replicated) bool LampOn=false;                    // the lamp on the strap. Whoever carries it sees, and is seen. Lamp.cpp
     UPROPERTY() TObjectPtr<class USpotLightComponent> Beam;
@@ -724,6 +734,8 @@ public:
     int32 Earned=0,Recovered=0,Fragged=0;
     TArray<int32> Shown;                                 // what the page on the screen lets one pick, in the order it was drawn
     double Pictures=-1;void Picture();                          // the moment the last picture was taken. Whoever shoots is judged by it
+    void Mail(int32 Item);                                      // Pick, 300 and up: the letters
+    int32 Letter=-1,Answered=0;                                 // the sheet that lies open, and the contract number of the letter the last run answered
     int32 Looked=7;TSharedPtr<struct FShowcase> Case;           // the armoury: the gun one looks at, and the gun itself
     int32 Booth=1,Playing=-1,Nudge=0;                    // the sound room: where one stands and what is on. Nudge: a gamepad pushes a slider
     double PlayedTo=0;

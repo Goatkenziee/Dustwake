@@ -72,5 +72,5 @@ void FShowcase::Tick(ARelayPilot& Me,float D){
     const FVector At=Eye+Turn.RotateVector(FVector(Far,-.049*Broad,.070*Broad-(1-In)*7));
     Root->SetWorldLocationAndRotation(At-Q.RotateVector(Middle*Size),Q);Root->SetWorldScale3D(FVector(Size));
     const FVector From[]={FVector(-74,-62,96),FVector(66,84,70),FVector(-40,96,-46)};const float Power[]={62.f,58.f,16.f};
-    for(int32 i=0;i<3;i++){const FVector P=At+Turn.RotateVector(From[i]);Lamps[i]->SetWorldLocationAndRotation(P,(At-P).Rotation());Lamps[i]->SetIntensity(Power[i]*(.25f+.75f*In));}
+    for(int32 i=0;i<3;i++){const FVector P=At+Turn.RotateVector(From[i]);Lamps[i]->SetWorldLocationAndRotation(P,(At-P).Rotation());Lamps[i]->SetIntensity(Power[i]*(.25f+.75f*In)*Site::Glow());}
 }

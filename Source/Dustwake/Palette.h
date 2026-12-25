@@ -51,6 +51,10 @@ inline UStaticMesh* Shape(int Kind){
     return LoadObject<UStaticMesh>(nullptr,*FString::Printf(TEXT("/Engine/BasicShapes/%s.%s"),Names[Kind],Names[Kind]));
 }
 inline UMaterialInstanceDynamic* Surface(UObject* Outer,int Color,int Finish=0,float Tile=1.f){
+    // The hospital has no lamps to light a plain part, its light is worked into the materials (Art/Milestone1/forge.py, plain).
+    if(Site::Hospital&&(Finish==0||Finish==2||Finish==3))if(auto* Plain=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/World/Forge/M_Plain.M_Plain"),nullptr,LOAD_NoWarn|LOAD_Quiet)){
+        auto* D=UMaterialInstanceDynamic::Create(Plain,Outer);D->SetVectorParameterValue(TEXT("Tint"),C(Color));D->SetScalarParameterValue(TEXT("Rough"),Finish?.88f:.46f);D->SetScalarParameterValue(TEXT("Metal"),Finish?0.f:.65f);return D;
+    }
     const TCHAR* Names[]={TEXT("Steel"),TEXT("Signal"),TEXT("M_cement"),TEXT("M_road"),TEXT("M_sky")};
     auto* M=LoadObject<UMaterialInterface>(nullptr,*FString::Printf(TEXT("/Game/Relay/%s.%s"),Names[Finish],Names[Finish]));
     if(!M)return nullptr;

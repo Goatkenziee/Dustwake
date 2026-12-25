@@ -254,6 +254,6 @@ void UVielleRig::Show(float Dt){
     Grit=FMath::Lerp(Grit,Alive&&Open()?1.f:0.f,1-FMath::Exp(-Dt*10.f));
     if(Skins.IsValidIndex(1))Skins[1]->SetScalarParameterValue(TEXT("Power"),Look_);
     if(Skins.IsValidIndex(0))Skins[0]->SetScalarParameterValue(TEXT("Heat"),Grit*(.8f+.2f*FMath::Sin(Beat*21)));
-    Wire->SetWorldLocation(Eyes()+Look()*15-FVector(0,0,6));Wire->SetIntensity(1500*Look_);
-    Heat->SetWorldLocation(HubAt()+Ground.TransformVectorNoScale(FVector(0,14,0)));Heat->SetIntensity(9500*Grit*(.8f+.2f*FMath::Sin(Beat*21)));
+    Wire->SetWorldLocation(Eyes()+Look()*15-FVector(0,0,6));Wire->SetIntensity(1500*Look_*Site::Glow());
+    Heat->SetWorldLocation(HubAt()+Ground.TransformVectorNoScale(FVector(0,14,0)));Heat->SetIntensity(9500*Grit*(.8f+.2f*FMath::Sin(Beat*21))*Site::Glow());
 }

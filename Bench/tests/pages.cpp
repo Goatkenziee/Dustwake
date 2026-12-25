@@ -6,6 +6,7 @@
 #include "Raid.h"
 #include "Arsenal.h"
 #include "Smith.h"
+#include "Story.h"
 using namespace Stage;
 namespace {
 struct FBox{float X0,Y0,X1,Y1;std::string T;};
@@ -38,8 +39,11 @@ TEST(pages_fit_every_window){
     const int Size[][2]={{1920,1080},{1440,810},{1280,720},{2560,1080},{1024,768},{844,390},{3840,2160},{740,360}};
     for(int Money=0;Money<2;Money++){
         if(Money)Rich(P);
-        for(int Page:{1,2,4,5,8,9,10,11})for(const auto& s:Size){
+        for(int Page:{1,2,4,5,8,9,10,11,12})for(const auto& s:Size){
             if(Page==11)P->Looked=int32((&s-Size)%Arsenal::Count);
+            // the letters: the first one alone, one in the middle, the longest, the question and the goodbye
+            if(Page==12){const int k=int(&s-Size)+Money*4;P->Profile->Chapter=k%5==0?0:k%5==1?6:Tale::Count;P->Profile->Freed=k%5==4?3:511;P->Letter=k%5==2?9:-1;P->Profile->Opened=k%3?20:0;}
+            if(Page==4)P->Answered=(&s-Size)%2?Tale::First+3+int(&s-Size)%8:0;
             P->Success=Money!=0;P->Page(Page);for(int k=0;k<50;k++){R.Run(1/30.);Paint(P,s[0],s[1]);}
             const auto All=Paint(P,s[0],s[1]);Seen+=int(All.size());EXPECT(All.size()>6);EXPECT(P->Shown.Num()>0);
             for(size_t i=0;i<All.size();i++){
@@ -91,5 +95,6 @@ TEST(pages_do_what_they_say){
     }
     EXPECT(Click("UP IS DOWN"));EXPECT(P->Profile->Flip);EXPECT(Click("UP IS DOWN"));EXPECT(!P->Profile->Flip);
     EXPECT(Click("BACK"));EXPECT(P->Screen==1);EXPECT(Click("SOUND ROOM"));EXPECT(P->Screen==9);EXPECT(Click("BACK"));EXPECT(P->Screen==1);
-    EXPECT(Click("GO IN"));EXPECT(P->Screen==0);auto* M=R.Man(0);EXPECT(M&&M->Active);EXPECT(M&&M->CrewId==3);
+    // A new letter comes first, then the door.
+    EXPECT(Click("GO IN"));EXPECT(P->Screen==12);EXPECT(Click("GO IN"));EXPECT(P->Screen==0);auto* M=R.Man(0);EXPECT(M&&M->Active);EXPECT(M&&M->CrewId==3);
 }

@@ -229,7 +229,7 @@ void UCarillonRig::Lights(float Dt){
         Coal->SetScalarParameterValue(TEXT("Power"),float(.18+2.1*Heat));
     }
     Throat->SetWorldLocation(Hub+Voice()*(Rim-34)*Size);Throat->SetLightColor(Cut?DW::C(0x6BF9D4):DW::C(0xFF7A2A));
-    Throat->SetIntensity(float(26000*Heat*Heat*Size));
+    Throat->SetIntensity(float(26000*Heat*Heat*Size)*Site::Glow());
     if(Jar)Jar->SetScalarParameterValue(TEXT("Power"),Alive?.9f+.25f*FMath::Sin(Me->Phase*2.1f):.9f);
     const float Beam=!Alive?FMath::Max(0.f,.5f-float(Fall))*(FMath::Sin(Me->Phase*60)>0?1.f:0.f):Cut?.25f:1.f;
     if(Lamp)Lamp->SetScalarParameterValue(TEXT("Power"),.05f+1.3f*Beam);
@@ -239,7 +239,7 @@ void UCarillonRig::Lights(float Dt){
     const FVector Idle=Frame.RotateVector(FRotator(-19+5*FMath::Sin(Sweep*.53),90+46*FMath::Sin(Sweep*.41),0).Vector());
     const FVector Way=Alive&&(Me->Chasing||Me->Charge>0)?(Me->TargetPoint-From).GetSafeNormal():Idle;
     Search->SetWorldLocationAndRotation(From,FMath::RInterpTo(Search->GetComponentRotation(),Way.Rotation(),Dt,5.f));
-    Search->SetIntensity(210000*Beam);Search->SetLightColor(Cut?DW::C(0x8FFFE4):DW::C(Me->Chasing?0xFFB46A:0xFFD9A0));
+    Search->SetIntensity(210000*Beam*Site::Glow());Search->SetLightColor(Cut?DW::C(0x8FFFE4):DW::C(Me->Chasing?0xFFB46A:0xFFD9A0));
 }
 // Shout back into the throat or put out its eye. The shell of the bell only rings, and the jar holds somebody.
 float UCarillonRig::Weak(const UPrimitiveComponent* Part,FVector At,FVector Ray) const{

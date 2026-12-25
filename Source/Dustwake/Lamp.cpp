@@ -91,21 +91,21 @@ void ARunner::LampTick(float D){
     const bool Inside=Mine()&&!ThirdPerson&&Fading<=0;
     // Through one's own eyes the lamp sits ahead of one's own hands: otherwise it would light a glove brighter than the room. Not inside a wall, though.
     Torch->Ahead=FMath::Clamp(Torch->Gap+Torch->Ahead-34,6.f,38.f);
-    const FVector At=Inside?ViewOrigin()+Q.RotateVector(FVector(Torch->Ahead,-19,-14)):GetMesh()->GetSocketLocation(TEXT("clavicle_l"))+Q.RotateVector(FVector(15,-9,1));
+    const FVector At=Inside?ViewOrigin()+Q.RotateVector(FVector(Torch->Ahead,-19,-14)):GetMesh()->GetSocketTransform(TEXT("spine_05")).TransformPosition(FVector(0,25,-10.4));      // on the left strap, high on the chest
     // It is aimed at what one looks at, not beside it: the beam and the eyes meet on the wall.
     const FVector Meet=ViewOrigin()+Q.RotateVector(FVector(FMath::Clamp(double(Torch->Gap),220.,1500.),0,0));const FQuat Aimed=(Meet-At).ToOrientationQuat();
     Torch->Cast(this,At,Aimed,0);if(Torch->Fresh)for(int32 k=1;k<FTorch::Rays;k++)Torch->Cast(this,At,Aimed,k);else{Torch->Cast(this,At,Aimed,Torch->Next);Torch->Next=Torch->Next%(FTorch::Rays-1)+1;}
     Torch->Settle(D,At);
     // Right in front of a wall a real one blinds. The hand is held back a little, as the eye would do it.
     const float Metres=Torch->Gap*.01f,Spared=Metres*Metres/(Metres*Metres+6.f);
-    Beam->SetWorldLocationAndRotation(At,Aimed.Rotator());Beam->SetIntensity(900.f*(.08f+.92f*Spared)*Power);
+    Beam->SetWorldLocationAndRotation(At,Aimed.Rotator());Beam->SetIntensity(900.f*(.08f+.92f*Spared)*Power*Site::Glow());
     // A shadow costs a second picture of the room. Only the lamps that matter get one: our own, and one that is near.
     static uint64 Frame=0;static int32 Others=0;if(Frame!=GFrameCounter){Frame=GFrameCounter;Others=0;}
     const bool Sharp=Mine()||(Far<2300&&Others++<1);if(bool(Beam->CastShadows)!=Sharp)Beam->SetCastShadows(Sharp);
     if(!Beam->IsVisible())Beam->SetVisibility(true);
     static uint64 Then=0;static int32 Walls=0;if(Then!=GFrameCounter){Then=GFrameCounter;Walls=0;}
     const float Glow=84.f*Torch->Give*(.15f+.85f*Spared)*Power;const bool Lit=Glow>.15f&&(Mine()||(Far<1800&&Walls++<2));
-    if(Lit){Bounce->SetWorldLocationAndRotation(Torch->Seat,Torch->Face.Rotation());Bounce->SetLightColor(Torch->Tint*FLinearColor(DW::C(0xFFF4E4)));Bounce->SetIntensity(Glow);}
+    if(Lit){Bounce->SetWorldLocationAndRotation(Torch->Seat,Torch->Face.Rotation());Bounce->SetLightColor(Torch->Tint*FLinearColor(DW::C(0xFFF4E4)));Bounce->SetIntensity(Glow*Site::Glow());}
     if(Bounce->IsVisible()!=Lit)Bounce->SetVisibility(Lit);
     // Whoever looks into it sees a star instead of a person.
     const FVector To=(Eye-At).GetSafeNormal();const float Face=float(FMath::Max(0.,To|Q.GetForwardVector()));const bool Star=!Inside&&Face>.2f&&Power>.05f;

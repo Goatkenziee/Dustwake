@@ -18,6 +18,7 @@
 #include "Mind.h"
 #include "Walk.h"
 #include "Haul.h"
+#include "Story.h"
 #include "Lineup.h"
 #include "Showcase.h"
 #include "CollisionQueryParams.h"
@@ -73,7 +74,7 @@ void ARunner::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeP
     DOREPLIFETIME(ARunner,Value);
     DOREPLIFETIME(ARunner,Capacity);
     DOREPLIFETIME(ARunner,Kills);
-    DOREPLIFETIME(ARunner,ContractId);
+    DOREPLIFETIME(ARunner,ContractId);DOREPLIFETIME_CONDITION(ARunner,Learned,COND_OwnerOnly);DOREPLIFETIME_CONDITION(ARunner,Reading,COND_OwnerOnly);
     DOREPLIFETIME(ARunner,Boss);
     DOREPLIFETIME(ARunner,Archive);
     DOREPLIFETIME(ARunner,LampOn);DOREPLIFETIME(ARunner,FastRun);
@@ -116,7 +117,7 @@ void ARunner::BeginPlay(){
     Super::BeginPlay();
     OnRep_Active();
     if(GetNetMode()!=NM_DedicatedServer){
-        auto* Body=Crew::Body(TEXT("Courier"));
+        auto* Body=Forged::Body(TEXT("Courier"),TEXT("Body"));if(!Body)Body=Crew::Body(TEXT("Courier"));
         GetMesh()->SetSkeletalMeshAsset(Body);
         GetMesh()->SetAnimationMode(EAnimationMode::AnimationSingleNode);
         GetMesh()->VisibilityBasedAnimTickOption=EVisibilityBasedAnimTickOption::AlwaysTickPoseAndRefreshBones;
@@ -216,7 +217,7 @@ void ARunner::CalcCamera(float Dt,FMinimalViewInfo& View){
         View.Rotation=(Center-View.Location).Rotation();View.Rotation.Yaw-=13.f;View.FOV=66;
         if(Flare){
             Flare->SetWorldLocation(Center+Axis.RotateAngleAxis(32,FVector::UpVector)*138.+FVector(0,0,89));
-            Flare->SetLightColor(DW::C(0xFFF2DB));Flare->SetIntensity(13600);
+            Flare->SetLightColor(DW::C(0xFFF2DB));Flare->SetIntensity(13600*Site::Glow());
         }
         return;
     }
@@ -519,7 +520,7 @@ void ARunner::Tick(float D){
             const bool Shield=Fracture>.63f;
             Flare->SetLightColor(DW::C(Shield?0xFFA24A:Prism()?0xFFAE3A:0xFFD29C));
             const float Life=FMath::Clamp(Muzzle/.052f,0.f,1.f);
-            Flare->SetIntensity(Shield?FMath::Clamp((Fracture-.63f)/.14f,0.f,1.f)*3800.f:Life*Life*(Prism()?17000.f:Tool==1?11700.f:5100.f)+2600.f*Iris*Iris);      // the glass lights the hands that hold it
+            Flare->SetIntensity(Site::Glow()*(Shield?FMath::Clamp((Fracture-.63f)/.14f,0.f,1.f)*3800.f:Life*Life*(Prism()?17000.f:Tool==1?11700.f:5100.f)+2600.f*Iris*Iris));      // the glass lights the hands that hold it
             if(Shield)Flare->SetRelativeLocation({25,8,54});
             else if(Muzzle>0||Iris>0)Flare->SetWorldLocation(MuzzleAt());
         }
@@ -558,6 +559,7 @@ void ARunner::Tick(float D){
     PhysicTick(D);
     if(RescueTick(D)){StopDigging();return;}
     DigTick(D);
+    TaleTick(D);
     BreathTick(D);
     if(Reload>0){
         Reload=FMath::Max(0.f,Reload-D);
@@ -611,7 +613,7 @@ void ARunner::Enter_Implementation(int32 Suit,int32 Pack,int32 Color,int32 Crew,
     BreakLink();Fading=0;Recovery=0;Invulnerable=0;Unpacked();Coat=uint8(FMath::Clamp(Suit,0,3));Buffer=Arsenal::Plate(Coat).Charge;Owed=Worn=0;
     Maximum=100;Hp=Maximum;
     Capacity=6+2*FMath::Clamp(Pack,0,3);CrewId=Drills?0:Team;
-    SuitColor=FMath::Clamp(Color&3,0,2)+((Color&16)?3:0);ContractId=Drills?Exercise:FMath::Clamp(Task,0,5);
+    SuitColor=FMath::Clamp(Color&3,0,2)+((Color&16)?3:0);ContractId=Drills?Exercise:Site::Hospital&&Tale::Is(Task)?Task:FMath::Clamp(Task,0,5);Learned=false;Reading=0;
     Calibre=(Color>>6)&15;Kit=Stations=Carried=0;JumpQueue=ReelSpan=ReelTime=ReelCooldown=0;CableOut=HookReady=false;
     ChainKind=0;ChainPrey=nullptr;ChainHolds=Towed=ArmOut=false;Jolt=ChainAge=0;
     ChargeHits=8*((Color>>2)&3);RelayDrive=false;Signature=true;
@@ -660,6 +662,14 @@ void ARunner::SendNoise(float Radius,bool Steps){
     for(TActorIterator<ACourierMind> It(GetWorld());It;++It)It->Hear(GetActorLocation(),Steps?Radius*.42f:Radius,this);
 }
 bool ARunner::MetGoal()const{
+    if(Tale::Is(ContractId))switch(Tale::Of(ContractId).Goal){
+        case Tale::Carry:return Carried||Cargo>=3;
+        case Tale::Read:case Tale::Play:return Learned;
+        case Tale::Fetch:return Learned&&Things.Contains(uint8(Haul::Reel));
+        case Tale::Soul:return Carried!=0;
+        case Tale::Bell:return Boss;
+        case Tale::Nine:return false;                       // only the profile knows who is home already: Debrief
+    }
     switch(ContractId){case 0:return Carried||Cargo>=3;case 1:return Kills>=4;case 2:return Value>=350;case 6:case 3:return Boss;case 4:return Archive;default:return Cargo>=5&&Kills>=5;}
 }
 void ARunner::Finish(bool Won){
@@ -667,7 +677,7 @@ void ARunner::Finish(bool Won){
     if(Practises()){StepOut();return;}                      // nothing is lost and nothing won on the range
     StopDigging();if(!Won&&TimeLeft>0&&Site::Within(GetActorLocation()))DropBag();
     BreakLink();Fading=Recovery=0;Active=false;Lift=0;GetCharacterMovement()->DisableMovement();SetActorEnableCollision(false);
-    Debrief(Won,Value,Cargo,Kills,Won&&MetGoal(),Airwave::Count(Stations),Carried,Things);ForceNetUpdate();
+    Debrief(Won,Value,Cargo,Kills,(Won||Tale::Keeps(ContractId))&&MetGoal(),Airwave::Count(Stations),Carried,Things);ForceNetUpdate();
     if(auto* Mode=GetWorld()->GetAuthGameMode<ARelayMode>();Mode&&Alias&&!Won)Mode->Fallen++;
     if(auto* State=ARaidState::Of(this);State&&Won&&State->Home.IsValidIndex(CrewId-1))State->Home[CrewId-1]++;
     UE_LOG(LogTemp,Display,TEXT("DUSTWAKE result %d cargo %d"),Won,Cargo);
@@ -733,7 +743,7 @@ ARunner::FDealt ARunner::TakeHit(float Points,AActor* By,bool Bare){
 void ARunner::Debrief_Implementation(bool Survived,int32 Worth,int32 Count,int32 Frags,bool Job,int32 Signals,int32 People,const TArray<uint8>& Brought){
     auto* PC=Cast<ARelayPilot>(GetController());if(!PC||!PC->Profile)return;
     auto* P=PC->Profile.Get();P->Runs++;
-    Carried=People&511;PC->Gone.Reset();
+    Carried=People&511;PC->Gone.Reset();PC->Answered=0;
     if(Survived){
         const int New=Reclaim::Count(Carried&~P->Freed);
         int32 Racked=0;for(uint8 Id:Brought)if(Haul::IsGun(Id)){Racked+=Haul::Worth(Id);if(P->Rack.IsValidIndex(Id-Haul::Guns))P->Rack[Id-Haul::Guns]++;}      // a gun goes onto the rack, not into the till
@@ -746,7 +756,12 @@ void ARunner::Debrief_Implementation(bool Survived,int32 Worth,int32 Count,int32
     }
     P->Settle();
     UE_LOG(LogTemp,Display,TEXT("RECLAIM outcome won=%d people=%d saved=%d coils=%d"),int(Survived),People,P->Freed,P->Coils);
-    if(Job&&ContractId==6)P->Scrip+=175;
+    if(Tale::Is(ContractId)){
+        // A letter is answered once. The last one asks for all nine, and those come home one by one.
+        const auto& L=Tale::Of(ContractId);if(L.Goal==Tale::Nine)Job=P->Freed==511;
+        if(Job&&ContractId==Tale::First+P->Chapter){P->Scrip+=L.Pays;P->Chapter++;PC->Answered=ContractId;PC->Letter=-1;}
+    }
+    else if(Job&&ContractId==6)P->Scrip+=175;
     else if(Job){P->Scrip+=120+P->Story*55;P->Story=FMath::Min(5,P->Story+1);}
     PC->Commit();PC->Brought=Brought;PC->Feed.Reset();PC->Earned=Worth;PC->Recovered=Count;PC->Fragged=Frags;PC->Success=Survived;PC->Completed=Job;
     PC->Page(4);if(!Ear::Ui(this,Survived?Ear::Good:Ear::Bad))PC->PlayLocal(Survived?TEXT("Win"):TEXT("Lost"),.39f);
@@ -833,6 +848,7 @@ void ARunner::DoInteract(){
         UE_LOG(LogTemp,Display,TEXT("WIRE relay=%d mask=%d reward=%d"),Post,Stations,Pay);
         ForceNetUpdate();return;
     }
+    if(TaleHere()){if(Reading<=0){StopDigging();Reading=.001f;ReadFrom=GetActorLocation();ForceNetUpdate();if(FVector At;Tale::Of(ContractId).Goal==Tale::Play&&TaleSpot(At)){RelayCue(5,At);SendNoise(4200);}}return;}
     auto* C=Near();
     if(LiftFirst(C)){ActivateLift();return;}
     if(!C)return;
@@ -1073,7 +1089,7 @@ void ARunner::Shot_Implementation(FVector Target,int32 Index,int32 Sample,int32 
     if(!Heard)ChoirMix::Play(Cast<ARelayPilot>(UGameplayStatics::GetPlayerController(this,0)),this,Index,Sample,Indoor);
     const FVector Start=MuzzleAt();const double Fast=Gear().Hand.Speed*100.;const bool Copper=Kit==2;
     // Keep the emitter at the visible muzzle, even on the first frame after V.
-    if(Flare&&Fracture<.63f){Flare->SetWorldLocation(Start);Flare->SetLightColor(DW::C(Light?0xFFAE3A:0xFFD29C));Flare->SetIntensity(Light?17000:Index==1?11400:5100);}
+    if(Flare&&Fracture<.63f){Flare->SetWorldLocation(Start);Flare->SetLightColor(DW::C(Light?0xFFAE3A:0xFFD29C));Flare->SetIntensity((Light?17000:Index==1?11400:5100)*Site::Glow());}
     for(TActorIterator<ADistrict> I(GetWorld());I;++I){
         // Light has no smoke and no bullet: it stands in the air for a moment, from the glass to where it ends, and throws splinters of itself.
         if(Light){I->Emit(Start,Target,16,One?1:0);I->Streak(Start,One?Target:Start+(Target-Start).GetClampedToMaxSize(2600),1,19,One?.24f:.11f);}

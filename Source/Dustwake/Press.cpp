@@ -184,13 +184,23 @@ float Press::Wordmark(FPen& Pen,float X,float Y,float High,float Alpha,float Spa
     }
     return CrateLong*K;
 }
-int32 FPen::Wrap(const FString& Text,float X,float Y,float Size,float Step,float Width,const FLinearColor& C,int32 Face,int32 Side){
+int32 Press::RowsOf(const FString& Text,float Size,float Width,int32 Face){
     TArray<FString> All;Text.ParseIntoArray(All,TEXT(" "));FString Line;int32 n=0;
     for(const auto& Word:All){
         const FString Next=Line.IsEmpty()?Word:Line+TEXT(" ")+Word;
-        if(!Line.IsEmpty()&&Press::Wide(Next,Size,Face)>Width){Say(Line,X,Y+Step*n++,Size,C,Face,Side);Line=Word;}else Line=Next;
+        if(!Line.IsEmpty()&&Wide(Next,Size,Face)>Width){n++;Line=Word;}else Line=Next;
     }
-    if(!Line.IsEmpty())Say(Line,X,Y+Step*n++,Size,C,Face,Side);
+    return n+int32(!Line.IsEmpty());
+}
+int32 FPen::Wrap(const FString& Text,float X,float Y,float Size,float Step,float Width,const FLinearColor& C,int32 Face,int32 Side,int32 Upto){
+    TArray<FString> All;Text.ParseIntoArray(All,TEXT(" "));FString Line;int32 n=0;
+    // Upto: only so many letters are there yet. The lines break where they will break in the end, so that no word jumps while somebody types.
+    auto Out=[&](const FString& One){if(Upto>0)Say(Upto<One.Len()?One.Left(Upto):One,X,Y+Step*n,Size,C,Face,Side);Upto-=One.Len()+1;n++;};
+    for(const auto& Word:All){
+        const FString Next=Line.IsEmpty()?Word:Line+TEXT(" ")+Word;
+        if(!Line.IsEmpty()&&Press::Wide(Next,Size,Face)>Width){Out(Line);Line=Word;}else Line=Next;
+    }
+    if(!Line.IsEmpty())Out(Line);
     return n;
 }
 float FPen::Count(const FString& Text,float X,float Y,float Size,const FLinearColor& C,int32 Face,int32 Side){

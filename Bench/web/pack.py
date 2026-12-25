@@ -112,6 +112,8 @@ for i,n in enumerate(cells):
 low.save(out/'low.webp',quality=80,method=5);world['low']=[cols,low.width,low.height]
 for n,size in (('Wear',512),('Cloud',512)):
     p=next(q for q in (root/'Art/Milestone1/Maps'/f'T_{n}.png',saved/'Maps'/f'T_{n}.png') if q.exists() and q.stat().st_size>2000);Image.open(p).resize((size,size),Image.LANCZOS).save(out/(n+'.webp'),quality=90,method=5,exact=True)
+# the graveyard outside (Art/World/outside.py)
+Image.open(saved/'World/web/outside.png').save(out/'outside.webp',quality=90,method=6)
 # people, guns, machines: 28 bytes a vertex, with up to four joints by name
 import mdl
 world['models']=mdl.pack(root,saved,out,Pool,pieces,fold,box16,tight,split)

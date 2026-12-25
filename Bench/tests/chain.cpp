@@ -74,7 +74,7 @@ TEST(chain_brings_a_friend_round_nothing_solid){
 TEST(chain_jolts_a_stranger){
     FHall H;auto* S=H.Other(4,FVector(-6300+1100,0,96));H.M->CrewId=1;S->FastRun=true;H.Face(S->GetActorLocation()+FVector(0,0,20));
     const int32 Before=S->Hp+S->Buffer;H.M->Reel(true);EXPECT(H.M->ChainKind==Claw::Stranger);EXPECT(H.R.Until(.5,[&]{return H.M->ChainHolds;}));H.R.Run(.05);
-    Note=Text("%d points gone, jolt %.2f",Before-S->Hp-S->Buffer,S->Jolt);EXPECT(Before-S->Hp-S->Buffer>=6&&Before-S->Hp-S->Buffer<=14);EXPECT(S->Jolt>.6f);
+    Note=Text("%d points gone, jolt %.2f",Before-S->Hp-S->Buffer,S->Jolt);EXPECT(Before-S->Hp-S->Buffer>=6&&Before-S->Hp-S->Buffer<=17);      // ten, and the share of them that the plate lets throughEXPECT(S->Jolt>.6f);
     S->MovementFlags(true,false);EXPECT(!S->FastRun);H.R.Run(1.1);EXPECT(S->Jolt<=0);S->MovementFlags(true,false);EXPECT(S->FastRun);
 }
 TEST(chain_leaves_its_own_crew_alone){

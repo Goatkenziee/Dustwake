@@ -219,11 +219,11 @@ void FNurse::Make(ARunner& R,bool Near){
 void FNurse::Hide(bool Near){auto& K=Kit[Near?1:0];for(auto* M:{K.Main.Get(),K.Cap.Get(),K.Tail.Get()})if(M)M->SetVisibility(false);if(Near)for(auto& W:Wrap)if(auto* M=W.Get())M->SetVisibility(false);}
 void FNurse::Place(ARunner& R,bool Near,const FTransform& Hand,const FTransform& Fore,const FTransform& End){
     if(!Near){
-        // Bandages others see: right forearm, right upper arm, left thigh, left upper arm.
-        static const struct{const TCHAR* Bone;FVector At;float Size,Long;}Sits[Bands]={{TEXT("lowerarm_r"),FVector(-12.5,0,0),1.f,1.f},{TEXT("upperarm_r"),FVector(-15,0,0),1.2f,1.05f},{TEXT("thigh_l"),FVector(22,0,0),1.62f,1.35f},{TEXT("upperarm_l"),FVector(15,0,0),1.2f,1.05f}};
+        // Bandages others see: right forearm, left upper arm, both thighs. The right upper arm is kept free, it says which crew this is. Sizes measured on the clothes.
+        static const struct{const TCHAR* Bone;FVector At,Size;}Sits[Bands]={{TEXT("lowerarm_r"),FVector(-12.5,1,.9),FVector(1)},{TEXT("upperarm_l"),FVector(20,.2,-3.5),FVector(1.05,1.26,1.62)},{TEXT("thigh_l"),FVector(30,0,-2.8),FVector(1.35,1.68,1.6)},{TEXT("thigh_r"),FVector(-30,0,2.8),FVector(1.35,1.68,1.6)}};
         const int32 Now=R.GetMesh()->IsVisible()?FMath::Min(Worn,Bands):0;
         for(int32 i=0;i<Bands;i++){
-            if(i<Now&&!Band[i].IsValid())if(auto* Mesh=Of_(TEXT("Band"))){Band[i]=Crew::Hang(R.GetMesh(),Mesh,FTransform(FQuat::Identity,Sits[i].At,FVector(Sits[i].Long,Sits[i].Size,Sits[i].Size)),FName(Sits[i].Bone));Band[i]->SetCullDistance(5200);}
+            if(i<Now&&!Band[i].IsValid())if(auto* Mesh=Of_(TEXT("Band"))){Band[i]=Crew::Hang(R.GetMesh(),Mesh,FTransform(FQuat::Identity,Sits[i].At,Sits[i].Size),FName(Sits[i].Bone));Band[i]->SetCullDistance(5200);}
             if(auto* M=Band[i].Get())if(M->IsVisible()!=(i<Now))M->SetVisibility(i<Now);
         }
     }else{

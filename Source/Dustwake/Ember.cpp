@@ -29,7 +29,7 @@ float UEmber::Fierce() const{
 void UEmber::TickComponent(float D,ELevelTick Type,FActorComponentTickFunction* Function){
     Super::TickComponent(D,Type,Function);Age+=D;if(!Burns()){Quench();return;}
     const float F=Fierce();const FVector At=GetComponentLocation();
-    Star->SetRelativeScale3D(FVector((Sky?.085f:.034f)*(.7f+.5f*F)));Glow->SetIntensity((Sky?330000.f:86000.f)*F);
+    Star->SetRelativeScale3D(FVector((Sky?.085f:.034f)*(.7f+.5f*F)));Glow->SetIntensity((Sky?330000.f:86000.f)*F*Site::Glow());
     Glow->SetRelativeLocation(FVector(2*FMath::Sin(Age*31),2*FMath::Sin(Age*23+1),3));Ear::Hiss(GetOwner(),At,Hiss,true);
     if((Next-=D)>0)return;Next=Sky?.045f:.062f;
     for(TActorIterator<ADistrict> I(GetWorld());I;++I){I->Emit(At,At+FVector(0,0,1),14,Sky?1:0);break;}

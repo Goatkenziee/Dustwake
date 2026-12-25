@@ -10,6 +10,7 @@
 #include "Raid.h"
 #include "Walk.h"
 #include "Vielle.h"
+#include "Story.h"
 #include "VielleRig.h"
 #include "Kismet/GameplayStatics.h"
 #include "EngineUtils.h"
@@ -29,6 +30,8 @@ struct FSounds
     bool Wheel=false;                                   // the hand wheel of the RIPSAW-9 still turns after a burst
     int32 Set=0,Count=-1;                               // in the line at the gate: how many mates are ready, and the last second that was counted
     struct FRun{uint32 Id=0;FVector A,B;double T=0,Span=1;} Air;
+    uint32 Tape=0,Organ=0,Machine=0;double Typed=0;     // the letters: what runs while one listens, and until when the machine types
+    bool Reads=false;
     bool Inside=false;
 };
 namespace Ear {
@@ -280,6 +283,22 @@ void Hiss(AActor* Who,const FVector& At,uint32& Id,bool On){
     if(!Id)H->Any(FlareStrike,&At,FTone(1.1f,3200).From(Who));
     FTone T(1.f,2400);T.Loop=true;T.In=.5f;Id=H->Play(FlareBurn.First,&At,T.From(Who));
 }
+bool Unfold(const UObject* Any,float Gain){auto* H=Of(Any);if(!H)return false;H->Any(Sheet,nullptr,FTone(.75f*Gain,900,Vary(.04f),0,FTone::Own));return true;}
+void Types(const UObject* Any,const FString& Text,int32 Was,int32 Now,float Gain){
+    const int32 All=Text.Len();if(Now<=Was||Was>=All||Now<=0)return;
+    auto* H=Of(Any);auto* PC=H?Cast<ARelayPilot>(UGameplayStatics::GetPlayerController(Any,0)):nullptr;if(!PC)return;
+    if(!PC->Sounds.IsValid())PC->Sounds=MakeShared<FSounds>();auto& S=*PC->Sounds;const double Time=Any->GetWorld()->GetRealTimeSeconds();
+    // One run of the machine after the other. With the last letter the hand stops, the bell rings, and the carriage goes home.
+    if(Now>=All){if(S.Machine)H->End(S.Machine,.03f);S.Machine=0;S.Typed=0;H->Any(TypeBell,nullptr,FTone(.5f*Gain,900,1,.06f,FTone::Own));return;}
+    if(Time<S.Typed&&Time>S.Typed-2)return;
+    const int32 Take=TypeRun.First+FMath::RandRange(0,TypeRun.Count-1);const float Pitch=Vary(.02f);S.Machine=H->Play(Take,nullptr,FTone(.62f*Gain,900,Pitch,0,FTone::Own));S.Typed=Time+H->Seconds(Take)/Pitch*.94;
+}
+bool Sings(ARunner* Who,bool On,const FVector& At){
+    auto* H=Of(Who);if(!H)return false;
+    auto* PC=Cast<ARelayPilot>(UGameplayStatics::GetPlayerController(Who,0));if(!PC||!PC->Sounds.IsValid())return false;auto& Id=PC->Sounds->Organ;
+    if(Id)H->End(Id,On?.2f:1.4f);Id=0;if(On){FTone T(1.5f,9000);T.Wet=1;Id=H->Play(OrganPlay.First,&At,T);}
+    return true;
+}
 bool Chain(ARunner* Who,EChain What,const FVector& At){
     auto* H=Of(Who);if(!H)return false;
     const bool Own=Mine(Who);const FVector* P=Own?nullptr:&At;const float Whose=Own?1.f:.58f;auto T=[&](float Gain,float Reach,float Pitch=1,float Later=0){return FTone(Gain*Whose,Reach,Pitch*Vary(.02f),Later).From(Who);};
@@ -503,6 +522,16 @@ void Tick(ARelayPilot* Me,float D){
     if(S.Heart){H->Set(S.Heart,FMath::Max(.0001f,Weak*.9f),.92f+.30f*Weak);if(Weak<=.02f){H->End(S.Heart,1.2f);S.Heart=0;}}
     if(R->Carried&&!S.Jar){FTone T(.34f,260);T.Loop=true;T.In=.8f;T.Wet=.2f;S.Jar=H->Play(JarHum.First,nullptr,T);}
     if(!R->Carried&&S.Jar){H->End(S.Jar,.4f);S.Jar=0;}
+    // What one does with a letter's place: paper, a switch, a tape that runs for as long as one listens.
+    if((R->Reading>0)!=S.Reads){
+        S.Reads=R->Reading>0;const int32 Where=Tale::Is(R->ContractId)?int32(Tale::Of(R->ContractId).At):-1;FVector At=Feet;R->TaleSpot(At);
+        if(S.Reads){
+            if(Where==Tale::Tape){S.Tape=H->Play(TapePlay.First,&At,FTone(1.5f,700));}
+            else if(Where==Tale::Projector){H->Any(Loot,nullptr,FTone(.9f,900,.8f));H->Any(CaseMetal,nullptr,FTone(.5f,900,.7f,.9f));H->Any(Loot,nullptr,FTone(.8f,900,.9f,1.9f));}
+            else if(Where==Tale::Plates){H->Any(HitTick,nullptr,FTone(.3f,900,.8f));H->Any(FluoroPop,&At,FTone(.6f,500,1.2f,.25f));}
+            else if(Where!=Tale::Organ)H->Any(Sheet,nullptr,FTone(.8f,900,Vary(.04f)));
+        }else if(S.Tape){H->End(S.Tape,R->Learned?.5f:.12f);S.Tape=0;}
+    }
     // In the line at the gate a radio clicks for every mate who is ready, and the last three seconds are counted.
     if(const float Left=Lineup::Left(R);Left>0){
         int32 Set=0;for(TActorIterator<ARunner> I(World);I;++I)Set+=*I!=R&&I->Active&&I->CrewId==R->CrewId&&I->SaidReady;

@@ -10,6 +10,11 @@
 
 // What a courier wears and carries, for the body everyone sees and for the hands only its owner sees.
 
+// The skin of clothes from the new workshop, or nothing if these are the older ones.
+static UMaterialInstanceDynamic* Sewn(USkinnedMeshComponent* On){
+    const auto* Cut=On?On->GetSkinnedAsset():nullptr;
+    return Cut&&Cut->GetName().StartsWith(TEXT("SK_"))&&(Cut->GetName()==TEXT("SK_Arms_Skin")||Cut->GetName()==TEXT("SK_Courier_Body"))?Forged::Skin(On):nullptr;
+}
 // Six uniforms. The far three are the night shift's: darker cloth, same harness.
 void ARunner::OutfitColors(){
     struct FDye {FLinearColor Coat,Cap,Web,Leg;};
@@ -26,9 +31,11 @@ void ARunner::OutfitColors(){
         Crew::Tint(Skin,TEXT("Canvas"),D.Coat);Crew::Tint(Skin,TEXT("Paint"),D.Cap);
         Crew::Tint(Skin,TEXT("Web"),D.Web);Crew::Tint(Skin,TEXT("Trouser"),D.Leg);
     }
-    // The forged sleeves are painted as waxed olive canvas. The other coats are dyes on it.
+    // The forged clothes are painted as waxed olive canvas. The other coats are dyes on it.
     static const FLinearColor Cloth[]={{1,1,1},{1.15f,1.22f,1.52f},{1.36f,.84f,.76f},{.44f,.48f,.66f},{2.15f,1.95f,1.90f},{.42f,.54f,.98f}};
-    if(Arms&&Arms->GetSkinnedAsset()&&Arms->GetSkinnedAsset()->GetName()==TEXT("SK_Arms_Skin"))if(auto* M=Forged::Skin(Arms))M->SetVectorParameterValue(TEXT("Dye"),Cloth[FMath::Clamp(SuitColor,0,5)]);
+    // The colour of the crew is a band round the right arm and a strip across the pack: from afar one can tell who belongs together. Whoever is alone wears plain cloth.
+    static const FLinearColor Flag[]={{1,1,1},{1.42f,.86f,.14f},{1.22f,.20f,.12f},{.20f,.86f,.58f},{.34f,.66f,1.30f},{1.70f,1.66f,1.56f},{.80f,.30f,1.02f}};
+    for(auto* M:{Sewn(GetMesh()),Sewn(Arms)})if(M){M->SetVectorParameterValue(TEXT("Dye"),Cloth[FMath::Clamp(SuitColor,0,5)]);M->SetVectorParameterValue(TEXT("Band"),Flag[FMath::Clamp(CrewId,0,6)]);}
 }
 // The pack says how the courier is doing: the jars fill with every mind carried, the tail lamps redden with wounds.
 void ARunner::SuitLights(){
@@ -36,6 +43,8 @@ void ARunner::SuitLights(){
     if(State==OldLights)return;
     OldLights=State;
     const float Life=(State&7)/4.f;
+    // On the new pack one lamp says both: its colour how its owner is, its strength how much there is to take.
+    if(auto* M=Sewn(GetMesh())){M->SetVectorParameterValue(TEXT("Core"),FMath::Lerp(FLinearColor(1,.05f,.02f),FLinearColor(1,.45f,.13f),Life));M->SetScalarParameterValue(TEXT("Power"),.9f+.8f*(State/8));return;}
     if(auto* Jar=Crew::Skin(GetMesh(),TEXT("Jar")))Jar->SetScalarParameterValue(TEXT("Power"),.14f+.46f*(State/8));
     if(auto* Lamp=Crew::Skin(GetMesh(),TEXT("Lamp"))){
         Lamp->SetVectorParameterValue(TEXT("Core"),FMath::Lerp(FLinearColor(1,.05f,.02f),FLinearColor(1,.52f,.16f),Life));
@@ -87,7 +96,7 @@ void ARunner::BuildGuns(){
 }
 void ARunner::Appearance(){
     if(!Held)return;
-    if(OldLook!=SuitColor){OldLook=SuitColor;OutfitColors();}
+    if(const int32 Wears=SuitColor+8*CrewId;OldLook!=Wears){OldLook=Wears;OutfitColors();}
     SuitLights();
     {
         int32 Then=-1;if(Slung.Num()==2)for(int32 Code:Slung)if(const int32 Id=Smith::FBuild::Of(Code).Gun;Id!=GunId())Then=Id;

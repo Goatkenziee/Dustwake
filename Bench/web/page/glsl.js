@@ -2,6 +2,8 @@
 const GLSL={};
 GLSL.head=`#version 300 es
 precision highp float;precision highp int;precision highp sampler3D;precision highp sampler2DArray;
+// How far the eye opens: for the middle brightness of what it sees (x), but never so far that the bright parts (y) drown. The same rule as in RoomLight.cpp.
+float lid(vec2 m){return min(clamp(.115/max(m.x,1e-4)*pow(max(m.x,1e-4)/.12,.30),.055,3.6),1./max(m.y,1e-4));}
 `;
 // A lamp with a cone, and the picture of what stands in its way.
 GLSL.beam=`uniform mat4 beamPv;uniform highp sampler2DShadow beamMap;uniform int beamOn;
@@ -28,7 +30,9 @@ vec3 mirror(vec3 p,vec3 n,vec3 v,float rough,vec3 here){if(envOn<.5)return here;
   vec3 c=textureLod(env,vec3(q.x,q.z,q.y),rough*6.5).rgb;return c*clamp(lum(here)/max(envMean,1e-3),.06,2.2);}
 // What one holds is never lost in the dark: a soft light over the left shoulder, as strong as the picture is bright on average.
 uniform sampler2D meter0;uniform float fill;uniform vec3 fillL;
-vec3 held(vec3 n){return fill>0.?vec3(1.,.97,.92)*clamp(texelFetch(meter0,ivec2(0),0).r,0.,4.)*fill*(.22+.78*smoothstep(-.35,1.,dot(n,fillL))):vec3(0);}
+// One's own hands: a little light where there is too little of it, and never so much that they drown. The eye is set to the room, not to them.
+vec3 held(vec3 n,vec3 E){if(fill<=0.)return vec3(0);float want=clamp(texelFetch(meter0,ivec2(0),0).r,0.,4.)*fill,have=dot(E,vec3(.3,.6,.1)),q=have/max(want*3.2,1e-4);
+  return vec3(1.,.97,.92)*want*(.22+.78*smoothstep(-.35,1.,dot(n,fillL)))*clamp(1.35-have/max(want,1e-4),0.,1.)+E*(inversesqrt(1.+q*q)-1.);}
 // The same light as a highlight: without it dark steel is a black shape.
 vec3 gleam(vec3 n,vec3 v,vec3 f0,float rough){if(fill<=0.)return vec3(0);vec3 h=normalize(fillL+v);float al=max(rough*rough,.03),nl=max(dot(n,fillL),0.),nh=max(dot(n,h),0.),q=nh*nh*(al*al-1.)+1.,D=al*al/(3.1416*q*q);return vec3(1.,.97,.92)*clamp(texelFetch(meter0,ivec2(0),0).r,0.,4.)*fill*3.1*nl*f0*min(D*.25/max(dot(n,v)*.6+.4,.1),9.);}
 vec3 fres(vec3 f0,float c,float rough){return f0+(max(vec3(1.-rough*.85),f0)-f0)*pow(1.-clamp(c,0.,1.),5.);}
@@ -142,7 +146,7 @@ void main(){vec3 WN=normalize(N),v=normalize(eye-P);if(!gl_FrontFacing)WN=-WN;Ai
   float up=clamp(WN.z*1.35-.2,0.,1.),dusty=clamp(up*(.22+.62*W1.b)+clamp(1.-Q.z/58.,0.,1.)*(.28+.6*W1.r)*kd.w,0.,1.)*fi.w*(.35+.65*open);col=mix(col,vec3(.30,.235,.165),dusty*.72);g*=2.*gr.y*(1.-.6*dusty);
   vec3 dpx=dFdx(Q),dpy=dFdy(Q),sx=dFdx(P),sy=dFdy(P);float hx=dot(g,dpx),hy=dot(g,dpy);vec3 r1=cross(sy,WN),r2=cross(WN,sx);float det=dot(sx,r1);vec3 nn=normalize(abs(det)*WN-sign(det)*(hx*r1+hy*r2)+WN*1e-9);
   float metal=clamp(max(m*(1.-tn*.75*ta.a),chip*.75),0.,1.)*(1.-dusty*.85)*(1.-grime*.35),R=clamp(fi.x+(t.b-.6)*-.22*gr.z+(W2.g-.5)*fi.y+grime*.22,0.,1.);R=mix(R,.47,chip*.8);R=mix(R,fi.x*.82,rub*.5);R=calm(clamp(mix(R,.93,dusty*.8),.05,1.),nn);
-  col=clamp(col*mix(.62,1.,open),0.,1.);vec3 f0=mix(vec3(.04),col,metal);col*=1.-metal;vec3 E=(from(q0,nn)+lift+held(nn))*mix(.25,1.,open);vec3 c3=col*E+(plain>.5?f0*E:mirror(P,nn,v,R,E)*fres(f0,dot(nn,v),R))*mix(.35,1.,open)+lamps(P,nn,v,col,f0,R)+gleam(nn,v,f0,R)*mix(.2,1.,open);
+  col=clamp(col*mix(.62,1.,open),0.,1.);vec3 f0=mix(vec3(.04),col,metal);col*=1.-metal;vec3 E=from(q0,nn)+lift;E=(E+held(nn,E))*mix(.25,1.,open);vec3 c3=col*E+(plain>.5?f0*E:mirror(P,nn,v,R,E)*fres(f0,dot(nn,v),R))*mix(.35,1.,open)+lamps(P,nn,v,col,f0,R)+gleam(nn,v,f0,R)*mix(.2,1.,open);
   if(lookG[S].a>0.)c3+=lookG[S].rgb*lookG[S].a*(S==13?2.2:1.2);O=vec4(c3,1.);
 }`;
 // The same model many times in one go: the links of a chain.
@@ -169,13 +173,19 @@ void main(){float r=length(U),k=G.w;float z=texelFetch(deep,ivec2(gl_FragCoord.x
     O=vec4(T.rgb*s*soft*2.4,0.);}
 }`;
 GLSL.fullV=GLSL.head+`out vec2 U;void main(){vec2 p=vec2((gl_VertexID<<1)&2,gl_VertexID&2);U=p;gl_Position=vec4(p*2.-1.,1.,1.);}`;
-GLSL.sky=`vec3 sky(vec3 d,vec3 sun){vec3 top=vec3(.62,.74,.95),low=vec3(.80,.85,.92),ground=vec3(.45,.48,.53);vec3 c=d.z>0.?mix(low,top,sqrt(d.z)):mix(low,ground,clamp(-d.z*8.,0.,1.));float s=max(dot(d,sun),0.);float n=noise(d*vec3(3.,3.,9.))*.5+noise(d*vec3(8.,8.,21.))*.25;c*=6.*(1.+.16*n);return c+vec3(1.,.72,.42)*(pow(s,24.)*3.+pow(s,900.)*60.);}`;
-GLSL.skyF=GLSL.head+GLSL.light+GLSL.sky+`in vec2 U;out vec4 O;uniform mat3 look;uniform vec2 tanf;uniform vec3 sun;void main(){vec3 d=normalize(look*vec3((U*2.-1.)*tanf,1.));vec3 c=sky(d,sun);if(d.z>.01){vec2 p=d.xy/(d.z+.12);float a=noise(vec3(p*1.1,3.))*.55+noise(vec3(p*2.7,7.))*.28+noise(vec3(p*6.3,1.))*.14+noise(vec3(p*14.,9.))*.07;float k=smoothstep(.28,.72,a);c*=mix(vec3(.34,.37,.43),vec3(1.02,1.,.97),k);c=mix(c,vec3(4.4,4.5,4.6)*.62,exp(-d.z*7.)*.8);}else c*=.5;O=vec4(c,1.);}`;
+// The world outside: a photograph of a winter graveyard, turned to our sun (Art/World/outside.py). Nine readings enlarge it without squares.
+GLSL.skyF=GLSL.head+`in vec2 U;out vec4 O;uniform mat3 look;uniform vec2 tanf;uniform vec3 sun;uniform sampler2D pano;
+vec3 out_(vec3 d){vec2 s=vec2(2048.,1024.),p=vec2(atan(d.y,d.x)/6.2831853,acos(clamp(d.z,-1.,1.))/3.14159265)*s-.5,i=floor(p),f=p-i;
+ vec2 w0=f*(-.5+f*(1.-.5*f)),w1=1.+f*f*(-2.5+1.5*f),w2=f*(.5+f*(2.-1.5*f)),w3=f*f*(-.5+.5*f),w=w1+w2,a=(i-.5)/s,b=(i+.5+w2/w)/s,c=(i+2.5)/s;
+ vec3 q=(textureLod(pano,vec2(b.x,a.y),0.).rgb*w0.y+textureLod(pano,vec2(b.x,c.y),0.).rgb*w3.y)*w.x+(textureLod(pano,vec2(a.x,b.y),0.).rgb*w0.x+textureLod(pano,vec2(c.x,b.y),0.).rgb*w3.x+textureLod(pano,b,0.).rgb*w.x)*w.y;
+ q/=w.x*w.y+w.x*(w0.y+w3.y)+w.y*(w0.x+w3.x);return max(exp2(clamp(q,0.,1.)*10.55170)-1.,0.)*.02;}
+void main(){vec3 d=normalize(look*vec3((U*2.-1.)*tanf,1.));float s=max(dot(d,sun),0.);vec3 c=out_(d)+vec3(1.,.80,.56)*(pow(s,18.)*.7+pow(s,220.)*2.6+pow(s,2600.)*60.);O=vec4(c,1.);}`;
 // Dust in the air, lit by the same probes: walks from the eye to what is seen and gathers light.
 GLSL.fogF=GLSL.head+GLSL.beam+`in vec2 U;out vec4 O;uniform int lampN;uniform vec4 lampAt[8];uniform vec4 lampC[8];uniform vec4 lampD[8];uniform sampler2D deep;uniform sampler3D mist;uniform vec3 eye,mistLo,mistHi;uniform mat3 look;uniform vec2 tanf,zz;uniform float time,thick;uniform sampler3D rays;uniform vec3 raysLo,raysHi,sun;uniform float raysOn;
 float ign(vec2 p){return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715))));}
 void main(){float z=textureLod(deep,U,0.).r;float d=zz.x/(zz.y-z*2.+1.);vec3 r=look*vec3((U*2.-1.)*tanf,1.);float k=length(r);float far=min(d,6500.)*k;r/=k;const int N=24;int few=min(lampN,3);float face=dot(r,sun),glow=.0796*(.62/pow(1.36-1.2*face,1.5)+.38);vec3 s=vec3(0);float t=1.,j=ign(gl_FragCoord.xy+mod(time*60.,64.)*5.588),was=0.;
-  for(int i=0;i<N;i++){float a=(float(i)+j)/float(N);float x=far*a*a;float w=x-was;was=x;vec3 p=eye+r*x;vec3 q=(p-mistLo)/(mistHi-mistLo);vec3 l=textureLod(mist,q,0.).rgb;l=l*l*60.;if(raysOn>.5){vec3 h=(p-raysLo)/(raysHi-raysLo);if(all(greaterThan(h,vec3(0)))&&all(lessThan(h,vec3(1)))){vec3 e=min(h,1.-h)*(raysHi-raysLo);l+=vec3(1.,.90,.74)*(raysOn*glow*textureLod(rays,h,0.).r*smoothstep(0.,320.,min(e.x,e.y))*smoothstep(0.,620.,raysHi.z-p.z));}}
+  for(int i=0;i<N;i++){float a=(float(i)+j)/float(N);float x=far*a*a;float w=x-was;was=x;vec3 p=eye+r*x;vec3 q=(p-mistLo)/(mistHi-mistLo);vec3 l=textureLod(mist,q,0.).rgb;l=l*l*60.;l/=1.+dot(l,vec3(.24,.48,.08));   // out in the snow the haze must not swallow whoever stands in it
+    if(raysOn>.5){vec3 h=(p-raysLo)/(raysHi-raysLo);if(all(greaterThan(h,vec3(0)))&&all(lessThan(h,vec3(1)))){vec3 e=min(h,1.-h)*(raysHi-raysLo);l+=vec3(1.,.90,.74)*(raysOn*glow*textureLod(rays,h,0.).r*smoothstep(0.,320.,min(e.x,e.y))*smoothstep(0.,620.,raysHi.z-p.z));}}
     // The dust in a beam. Whoever looks along it sees little, whoever looks into it is blind.
     for(int k=0;k<few;k++){vec3 e=(lampAt[k].xyz-p)*.01;float l2=dot(e,e);vec3 v=e*inversesqrt(l2+1e-6);float c=lampD[k].w<-1.5?0.:cone(v,lampD[k]);if(k==beamOn&&c>.001)c*=shade(p,vec3(0));float h=.88/pow(max(1.12-.7*dot(v,r),.1),1.5)*.0796;l+=lampC[k].rgb*lampC[k].w*(c*h*(k==beamOn?2.8:lampD[k].w>-1.5&&lampD[k].w<.2?1.5:14.)/(l2+.09));}
     float dn=thick*w;float g=exp(-dn);s+=t*(1.-g)*l;t*=g;}
@@ -200,8 +210,8 @@ GLSL.halfF=GLSL.head+`in vec2 U;out vec4 O;uniform sampler2D src;void main(){vec
 GLSL.downF=GLSL.head+`in vec2 U;out vec4 O;uniform sampler2D src;uniform vec2 px;uniform float first;vec3 g(vec2 o){vec3 c=texture(src,U+o*px).rgb;c=vec3(c.r>0.?c.r:0.,c.g>0.?c.g:0.,c.b>0.?c.b:0.);if(first>.5){c=min(c,6e4);float l=max(c.r,max(c.g,c.b));c*=1./(1.+l*.12);}return c;}
 void main(){vec3 c=g(vec2(0))*4.+g(vec2(1,1))+g(vec2(-1,1))+g(vec2(1,-1))+g(vec2(-1,-1))+(g(vec2(2,0))+g(vec2(-2,0))+g(vec2(0,2))+g(vec2(0,-2)))*.5;O=vec4(c/10.,1.);}`;
 GLSL.upF=GLSL.head+`in vec2 U;out vec4 O;uniform sampler2D src;uniform vec2 px;uniform float gain;void main(){vec3 c=texture(src,U).rgb*4.;for(int i=0;i<8;i++){float a=float(i)*.7854;c+=textureLod(src,U+vec2(cos(a),sin(a))*px*1.6,0.).rgb;}O=vec4(c/12.*gain,1.);}`;
-GLSL.meterF=GLSL.head+`in vec2 U;out vec4 O;uniform sampler2D src,old;uniform float speed,start;void main(){float s=0.,w=0.;for(int y=0;y<12;y++)for(int x=0;x<16;x++){vec2 u=(vec2(x,y)+.5)/vec2(16.,12.);float l=dot(textureLod(src,u,0.).rgb,vec3(.3,.6,.1));float k=1.-.7*length(u-.5);s+=log(max(l,.0008))*k;w+=k;}float t=exp(s/w);float a=texelFetch(old,ivec2(0),0).r;O=vec4(start>.5?t:exp(mix(log(max(a,1e-4)),log(t),speed)));}`;
-GLSL.lastV=GLSL.head+`out vec2 U;flat out float X;uniform sampler2D meter;uniform float bias;void main(){vec2 p=vec2((gl_VertexID<<1)&2,gl_VertexID&2);U=p;float a=texelFetch(meter,ivec2(0),0).r;X=bias*clamp(.115/max(a,1e-4)*pow(a/.12,.30),.055,3.6);gl_Position=vec4(p*2.-1.,1.,1.);}`;
+GLSL.meterF=GLSL.head+`in vec2 U;out vec4 O;uniform sampler2D src,old;uniform float speed,start;void main(){float s=0.,w=0.,h=0.;for(int y=0;y<12;y++)for(int x=0;x<16;x++){vec2 u=(vec2(x,y)+.5)/vec2(16.,12.);float l=dot(textureLod(src,u,0.).rgb,vec3(.3,.6,.1));float k=1.-.7*length(u-.5);s+=log(max(l,.0008))*k;h+=l*l*l*l*k;w+=k;}vec2 t=vec2(exp(s/w),pow(max(h/w,1e-16),.25)),a=max(texelFetch(old,ivec2(0),0).rg,vec2(1e-4));O=vec4(start>.5?t:exp(mix(log(a),log(t),speed)),0.,1.);}`;
+GLSL.lastV=GLSL.head+`out vec2 U;flat out float X;uniform sampler2D meter;uniform float bias;void main(){vec2 p=vec2((gl_VertexID<<1)&2,gl_VertexID&2);U=p;X=bias*lid(texelFetch(meter,ivec2(0),0).rg);gl_Position=vec4(p*2.-1.,1.,1.);}`;
 GLSL.lastF=GLSL.head+`in vec2 U;flat in float X;out vec4 O;uniform sampler2D src,bloom,fog;uniform vec2 px,fogPx;uniform float time,hurt,dead;
 float h(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
 vec3 film(vec3 x){x*=.82;vec3 a=x*(2.51*x+.03),b=x*(2.43*x+.59)+.14;return clamp(a/b,0.,1.);}

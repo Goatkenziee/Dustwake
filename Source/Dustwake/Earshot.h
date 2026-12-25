@@ -26,6 +26,10 @@ bool Tend(ARunner* Who,int32 Gesture);                      // the satchel, Phys
 void Keep(ARunner* Who,int32 What,uint32& Id,bool On,float Pitch=1);   // what goes on for as long as it goes on: 0 the can, 1 the cell in the plate, 2 the coil of a spike
 void Shutter(ARunner* Who,uint32& Id,bool On,float How);      // the glass of the PRISM fills
 void Hiss(AActor* Who,const FVector& At,uint32& Id,bool On);// a red flare
+// ---- the letters: a sheet that is unfolded, and the machine she writes on
+bool Unfold(const UObject* Any,float Gain=1);
+void Types(const UObject* Any,const FString& Text,int32 Was,int32 Now,float Gain=1);    // a text that appears letter by letter: so many stood there a frame ago, so many stand there now
+bool Sings(ARunner* Who,bool On,const FVector& At);          // the organ in the chapel: everybody on the hill hears it
 enum EChain:uint8{Throw,Bite,Shock,Clang,Loose,Slack,Home,Charged};
 bool Chain(ARunner* Who,EChain What,const FVector& At);     // the live chain. Its loops, the links, the current and the winch, are in Tick
 bool Flare(AActor* Who,const FVector& At,bool Sky,bool Distress,bool Boss);

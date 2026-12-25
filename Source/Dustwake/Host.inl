@@ -77,7 +77,7 @@ void ASentry::BodyTick(float D){
     if(Eye){
         Eye->SetWorldLocation(HostBody->GetSocketLocation(TEXT("head"))+(GetActorForwardVector()*17.+FVector(0,0,8))*Height());
         Eye->SetLightColor(Cut?DW::C(0x6BF9D4):DW::C(Hot?0xFF8A3C:0xFF5A28));
-        Eye->SetIntensity(FMath::Max(0.f,Power)*1250.f);
+        Eye->SetIntensity(FMath::Max(0.f,Power)*1250.f*Site::Glow());
     }
 }
 void ASentry::Disconnect(ARunner* Courier){

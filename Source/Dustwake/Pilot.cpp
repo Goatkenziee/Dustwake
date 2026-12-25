@@ -7,6 +7,7 @@
 #include "Airwave.h"
 #include "Front.h"
 #include "Haul.h"
+#include "Story.h"
 #include "Physic.h"
 #include "Showcase.h"
 #include "VoiceModule.h"
@@ -184,6 +185,16 @@ void ARelayPilot::Smithy(int32 Item){
         if(R->Active){R->ThirdPerson=!P->First;Page(0);}
     }else if(Item>=230&&Item<230+Smith::Pieces)Say(P->Fit(G,Item-230),Ear::Stamp);
 }
+// The letters: 300 the page, 301 to 313 one of them, 320 the answer to the last question, 330 in at once, but a new letter comes first.
+void ARelayPilot::Mail(int32 Item){
+    WaitInput=.10f;auto* P=Profile.Get();const bool All=P->Chapter>=Tale::Count;
+    if(Item==300||Item==330){Ear::Ui(this,Ear::Press);Letter=-1;Page(12);}
+    else if(Item==320){
+        const bool Can=All&&P->Freed==511;Ear::Ui(this,Can?Ear::Good:Ear::Deny);if(!Can)return;
+        P->Freed=0;P->Nines++;P->Scrip+=1500;P->Coils+=3;Letter=-1;Commit();Page(12);
+        UE_LOG(LogTemp,Display,TEXT("TALE opened=%d"),P->Nines);
+    }else if(Item>300&&Item<=300+Tale::Count+1){Ear::Ui(this,Ear::Press);Letter=Item-301;}
+}
 // What a choice sounds like: money that changes hands, a stamp, or nothing at all, because the pocket is empty.
 static Ear::EUi Answer(int32 Item,const URelayProfile& P,int32 Tier){
     auto Buys=[&](bool Can){return Can?Ear::Money:Ear::Deny;};
@@ -203,6 +214,7 @@ void ARelayPilot::Pick(int32 Item){
     if(!Profile||(WaitInput>0&&!LiveSound))return;
     if(Screen&&Item<130)Ear::Ui(this,Answer(Item,*Profile,Deck.Rank));
     if(Item>=130&&Item<170){Playing=Item-130;PlayedTo=GetWorld()->GetRealTimeSeconds()+Ear::Show(this,Playing);WaitInput=.05f;return;}
+    if(Item>=300){Mail(Item);return;}
     if(Item>=200){Smithy(Item);return;}
     if(Item>=170)return;                                    // a slider: the page itself moves it
     if(Item>=120){
@@ -227,7 +239,7 @@ void ARelayPilot::Pick(int32 Item){
     if((Item==0||Item==36)&&R){
         if(R->Active){Page(0);return;}
         Hunt=Item==36&&GetNetMode()==NM_Standalone;
-        if(!R->Active){Profile->TimmyRank=Deck.Rank;R->Sling(Profile->Build(Profile->GunOne),Profile->Build(Profile->GunTwo));R->Enter(Profile->Armor,Profile->Pockets,(Profile->Dye&3)|(Deck.Rank<<2)|(Deck.Pack<<4)|((Profile->RushLevel&3)<<6)|((Profile->OxideLevel&3)<<8),Crew,Profile->Story,Hunt);}
+        if(!R->Active){Profile->TimmyRank=Deck.Rank;R->Sling(Profile->Build(Profile->GunOne),Profile->Build(Profile->GunTwo));R->Enter(Profile->Armor,Profile->Pockets,(Profile->Dye&3)|(Deck.Rank<<2)|(Deck.Pack<<4)|((Profile->RushLevel&3)<<6)|((Profile->OxideLevel&3)<<8),Crew,Site::Hospital?Tale::Next(Profile->Chapter,Profile->Runs):Profile->Story,Hunt);}
         R->ThirdPerson=Hunt||!Profile->First;Page(0);return;
     }
     switch(Item){

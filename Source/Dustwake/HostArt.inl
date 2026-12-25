@@ -23,7 +23,7 @@ void ASentry::Dress(){
     Cannon=Crew::Hang(HostBody,Crew::Piece(Fire?TEXT("GunTorch"):TEXT("GunReed")),Carry::InHand(),TEXT("hand_r"));
     Coals[0]=Crew::Skin(HostBody,TEXT("Ember"));Coals[1]=Crew::Skin(Cannon,TEXT("Ember"));
     Eye=NewObject<UPointLightComponent>(this);Eye->SetupAttachment(RootComponent);
-    Eye->SetCastShadows(false);Eye->SetAttenuationRadius(150);Eye->SetIntensity(240);Eye->SetLightColor(DW::C(0xFF5A28));Eye->RegisterComponent();
+    Eye->SetCastShadows(false);Eye->SetAttenuationRadius(150);Eye->SetIntensity(240*Site::Glow());Eye->SetLightColor(DW::C(0xFF5A28));Eye->RegisterComponent();
     if(FParse::Param(FCommandLine::Get(),TEXT("DustwakeTest")))
         UE_LOG(LogTemp,Display,TEXT("BORROWED body=%d gun=%d coals=%d clips=%d"),Grade,int(Cannon->GetStaticMesh()!=nullptr),int(Coals[0]!=nullptr)+int(Coals[1]!=nullptr),Strides.FilterByPredicate([](UAnimSequence* Clip){return Clip!=nullptr;}).Num());
 }

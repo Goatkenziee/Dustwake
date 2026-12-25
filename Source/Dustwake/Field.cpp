@@ -4,6 +4,7 @@
 #include "Raid.h"
 #include "Vielle.h"
 #include "Haul.h"
+#include "Story.h"
 #include "Mind.h"
 #include "Lineup.h"
 #include "Strain.h"
@@ -28,6 +29,7 @@ struct FFieldFace
     float Job=14,Life=1,Gun=5,Tools=6,Hints=50,Dug=99,Place=9,Stay=0,Banner=99,Full=0,Claws=0;
     uint8 Prey=0;
     float Loud=0,SoleAge=0;uint8 Sole=0;
+    float Sheet=99,Shy=0,Word=0,Hush=12;int32 Says=-1;bool Knew=false;      // the paper one has just read, and what C. says about a room
     float Wheel=0,Beat=0,Pulse=1;
     struct FMate{TWeakObjectPtr<ARunner> Who;FString Name;bool Down=false,Gone=false,Home=false;};TArray<FMate> Mates;     // the crew as it was, so that nobody simply vanishes from the list
     int32 JobWas=-1,Tool=-1,Patches=-1,Stage=-1,Awake=0;
@@ -91,6 +93,8 @@ struct FSheet
     void Busy();
     void Satchel(float X,float Y,float Long);
     void Telegram();
+    void Paper();
+    void Whisper();
     void Boss();
     void Plan();
     void Bag();
@@ -148,6 +152,7 @@ void FSheet::Compass(float Alpha){
         const float Rel=float(FRotator::NormalizeAxis((Where-At).Rotation().Yaw-Eye.Yaw)),A=FMath::Max(.0f,Fade(Rel))*Alpha;if(A>.02f&&FVector::Dist2D(Where,At)>300)Sign(X+Rel*Per,Y+25,A);
     };
     for(int32 i:{1,2})Pin(DW::Exit(i),[&](float U,float V,float A){Lift(i,U,V,12,A);});
+    if(FVector Told;!R->Learned&&R->TaleSpot(Told))Pin(Told,[&](float U,float V,float A){Pen.Diamond(U,V,5.5f,0,Tone(Amber,A));});
     for(TActorIterator<ARunner> I(R->GetWorld());I;++I)if(*I!=R&&I->Active&&R->CrewId&&I->CrewId==R->CrewId)
         Pin(I->GetActorLocation(),[&](float U,float V,float A){if(I->Fading>0)Pen.Diamond(U,V,6,0,Tone(Red,A));else Pen.Disc(U,V,3.6f,Tone(Amber,A));});
     if(Me->PingTime>0)Pin(Me->PingPoint,[&](float U,float V,float A){Pen.Diamond(U,V,6,1.8f,Tone(Verdigris,A));});
@@ -184,7 +189,7 @@ void FSheet::Contract(){
     const float A=FMath::Min(1.f,Face.Job/.6f),X=44,Y=Thumbs?92:24,Room=Thumbs?380:W*.5f-250-X;
     int32 n=Pen.Wrap(Front::Task(R->ContractId),X+14,Y+30,18,23,Room,Tone(Bone,A));
     if(R->Carried)n+=Pen.Wrap(FString::Printf(TEXT("With you: %s"),*Reclaim::Names(R->Carried)),X+14,Y+30+23*n,17,22,Room,Tone(Verdigris,A));
-    Pen.Say(Met?TEXT("DONE. GET OUT."):TEXT("CONTRACT"),X+14,Y+7,15,Tone(Met?Verdigris:Amber,A),Strong,-1,.06f);
+    Pen.Say(Met?TEXT("DONE. GET OUT."):Tale::Is(R->ContractId)?TEXT("A LETTER FROM C."):TEXT("CONTRACT"),X+14,Y+7,15,Tone(Met?Verdigris:Amber,A),Strong,-1,.06f);
     Pen.Bar(X,Y,3,18+23*n,Tone(Met?Verdigris:Amber,A));
 }
 // Sign: 0 diamond, 1 and 2 the lifts, 3 a mate, 4 a mate on the ground, 5 the hook, 6 danger
@@ -222,6 +227,8 @@ void FSheet::World(){
         if(I->Fading>0){Face.Pulse=I->Fading/FMath::Max(1.f,float(I->FadeSpan));Mark(P,7,Name,FString::Printf(TEXT("%s   %d s"),*Far(P),FMath::CeilToInt32(I->Fading)),Tone(I->Recovery>0?Verdigris:I->Steady?Amber:Red),true);}
         else{const float L=float(FVector::Dist(P,At));Mark(P,3,L>700?Name:FString(),L>1500?Far(P):FString(),Tone(Amber,.9f));}
     }
+    // What the letter asks for: once one stands in the same room, or close to it.
+    if(FVector Told;!R->Learned&&R->Reading<=0&&R->TaleSpot(Told)){const double L=FVector::Dist(Told,At);if(L>190&&(L<700||R->Scan>0||(Face.Room&&Site::RoomAt(Told)==Face.Room)))Mark(Told+FVector(0,0,34),0,FString(Tale::Of(R->ContractId).Thing).ToUpper(),Far(Told),Tone(Amber));}
     if(Me->PingTime>0)Mark(Me->PingPoint+FVector(0,0,30),0,FString(),Far(Me->PingPoint),Tone(Verdigris,FMath::Min(1.f,Me->PingTime)),true);
     const bool Leaving=R->MetGoal()||R->Cargo>=R->Capacity-1||(State&&State->Phase()>=2);
     for(int32 i:{1,2}){
@@ -552,6 +559,7 @@ void FSheet::Prompt(){
     else if(R->Digging)return;
     else if(auto* Host=R->Disconnectable()){Button=E;Verb=TEXT("CUT THE WIRE");What=Room(Reclaim::Identity(Host->Mind));C=Verdigris;}
     else if(R->PostHere()>=0){Button=E;Verb=TEXT("TUNE THE DISTRESS CALL");What=TEXT("1 coil");}
+    else if(R->TaleHere()){const auto& L=Tale::Of(R->ContractId);if(R->Reading>0)Part=R->Reading;else Button=E;Verb=L.Verb;What=L.Thing;C=Amber;}
     else if(R->LiftFirst(Box)){
         const int32 i=R->LiftHere();
         if(State&&State->Shut()){Verb=TEXT("SHUT");What=TEXT("Nobody gets out here any more");C=Red;}
@@ -578,6 +586,7 @@ void FSheet::Prompt(){
     }
 }
 #include "FieldMend.inl"
+#include "FieldStory.inl"
 void FSheet::Telegram(){
     Face.Banner+=D;const float T=Face.Banner;if(T>6.2f||Face.Head.IsEmpty())return;
     // It comes in the way a typewriter writes.
@@ -688,6 +697,10 @@ void FSheet::Plan(){
         Lift(i,float(O.X),float(O.Y),17,1);Pen.Say(Way(i),float(O.X)+16,float(O.Y)-6,17,Tone(Up?Amber:Bone,Up?1.f:.7f),Strong);
         Pen.Say(State&&State->Shut()?FString(TEXT("shut")):Up?FString(TEXT("has power")):FString(TEXT("wakes in "))+Clock(State->OpensIn(i)),float(O.X)+16,float(O.Y)+11,15,Tone(Up?Amber:Muted),Typed);
     }
+    if(FVector Told;!R->Learned&&R->TaleSpot(Told)){
+        const bool Same=(Told.Z>400)==Upper;const auto O=P(Told);const FString Name=FString(Tale::Of(R->ContractId).Thing).ToUpper();
+        Pen.Diamond(float(O.X),float(O.Y),8,Same?0:1.8f,Tone(Amber));Pen.Say(Name,float(O.X)+14,float(O.Y)-(Same?0:6),16,Tone(Amber),Strong);if(!Same)Pen.Say(Upper?TEXT("one floor down"):TEXT("one floor up"),float(O.X)+14,float(O.Y)+10,14,Tone(Muted),Typed);
+    }
     if(Me->PingTime>0){const auto O=P(Me->PingPoint);Pen.Diamond(float(O.X),float(O.Y),8,2,Tone(Verdigris));}
     auto Person=[&](const FVector& V,double Yaw,const FLinearColor& C,float Size){
         const auto O=P(V);const double T=FMath::DegreesToRadians(Site::Hospital?Yaw:Yaw-90);const FVector2D F(FMath::Cos(T),FMath::Sin(T)),N(-F.Y,F.X);
@@ -754,7 +767,7 @@ void FSheet::Draw(){
     Pen.Dim=From(1.f);World();Aim();
     Pen.Dim=From(2.6f);Compass(R->Zoom?.45f:1);Times();Pen.Dim=1;Boss();
     if(!Down){Pen.Dim=From(3.2f);Contract();Pen.Dim=From(1.7f);Vital(1);Gun();Pen.Dim=1;Found();Search();}
-    Pen.Dim=From(2.1f);Crew();Pen.Dim=1;if(Face.Wheel<=0)Prompt();Fallen();Busy();Wheel();Telegram();Pen.Dim=From(4.f);Hints();Pen.Dim=1;
+    Pen.Dim=From(2.1f);Crew();Pen.Dim=1;if(Face.Wheel<=0)Prompt();Fallen();Busy();Wheel();Telegram();Paper();Whisper();Pen.Dim=From(4.f);Hints();Pen.Dim=1;
     Pen.Flush();
 }
 }

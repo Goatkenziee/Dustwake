@@ -37,7 +37,7 @@ void ADistrict::LightAt(FVector Where,FLinearColor Color,float Strength,float Ra
     if(auto* Cam=UGameplayStatics::GetPlayerCameraManager(this,0)){const float Near=float(FVector::Dist(Cam->GetCameraLocation(),Where))/320.f;Strength*=FMath::Clamp(Near*Near,.12f,1.f);}
     auto* L=LightPool[Slot].Get();
     L->SetWorldLocation(Where);L->SetLightColor(Color);
-    L->SetAttenuationRadius(Radius);L->SetIntensity(Strength);
+    L->SetAttenuationRadius(Radius);L->SetIntensity(Strength*Site::Glow());
     LightLife[Slot]=Life;
     SetActorTickEnabled(true);
 }

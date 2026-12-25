@@ -64,11 +64,11 @@ TEST(lamp_lights_the_room){
         const FVector Eye=M->ViewOrigin(),Dir=P->GetControlRotation().Vector();FHitResult H,G;FCollisionQueryParams Q(NAME_None,false,M);
         const bool Seen=R.W->LineTraceSingleByChannel(H,Eye,Eye+Dir*3000,ECC_Visibility,Q),Lit=R.W->LineTraceSingleByChannel(G,B->GetComponentLocation(),B->GetComponentLocation()+B->GetForwardVector()*3000,ECC_Visibility,Q);
         EXPECT(Seen&&Lit);const double Off=FVector::Dist(H.ImpactPoint,G.ImpactPoint),Gap=FVector::Dist(Eye,H.ImpactPoint);
-        Note+=Text(": %.0f cm away, beam %.0f cm beside it, bounce %.1f cd",Gap,Off,W->Intensity);printf("  %s\n",Note.c_str());
+        Note+=Text(": %.0f cm away, beam %.0f cm beside it, bounce %.2f cd",Gap,Off,W->Intensity);printf("  %s\n",Note.c_str());
         EXPECT(Gap<120||Off<Gap*.09+6);
         // The lamp is on this side of whatever it lights, and so is the light that comes back.
         EXPECT(!R.W->LineTraceSingleByChannel(G,Eye,B->GetComponentLocation(),ECC_Visibility,Q));
-        EXPECT(W->IsVisible()&&W->Intensity>.5f&&W->Intensity<60);EXPECT(!W->CastShadows);
+        EXPECT(W->IsVisible()&&W->Intensity>.05f&&W->Intensity<6);EXPECT(!W->CastShadows);
         EXPECT((W->GetForwardVector()|Dir)<.35);
     }
     M->Act(6);R.Run(.7);EXPECT(!M->Beam->IsVisible()&&!M->Bounce->IsVisible());

@@ -9,7 +9,9 @@ using namespace Stage;
 static double Duel(int Key,double Gap,double Up,int& Rounds){
     Raid R(NM_ListenServer,true,TEXT("?Bots=0"));auto* P=R.Join(true);auto* Q=R.Join(false);R.Run(.6);P->Pick(0);R.Run(.3);
     auto *M=R.Man(0),*N=R.Man(1);N->Enter(0,0,0,2,0,false);R.Run(.3);(void)Q;for(auto* S:R.Find<ASentry>())S->Destroy();M->Act(Key);R.Run(1);
-    M->SetActorLocation(FVector(-6300,0,96));N->SetActorLocation(FVector(-6300+Gap,0,96));M->Invulnerable=N->Invulnerable=0;R.Run(.5);M->Magazine=M->MagSize();
+    M->SetActorLocation(FVector(-6300,0,96));N->SetActorLocation(FVector(-6300+Gap,0,96));M->Invulnerable=N->Invulnerable=0;
+    // They look at each other. From the side an arm hangs in front of the hip, and an arm counts for less.
+    if(auto* C=N->GetController())C->SetControlRotation(FRotator(0,180,0));N->SetActorRotation(FRotator(0,180,0));R.Run(.5);M->Magazine=M->MagSize();
     // Over the sights, and a hand that holds the climbing gun on its mark: this is about the guns, not about the hands.
     const FVector To=N->GetActorLocation()+FVector(0,0,Up);const int Had=M->Magazine;double t=0,First=-1;
     auto Hold=[&]{const FRotator Off=(M->HeldAim()-P->GetControlRotation()).GetNormalized(),Want=(To-M->ViewOrigin()).Rotation();P->SetControlRotation(FRotator(Want.Pitch-Off.Pitch,Want.Yaw-Off.Yaw,0));};

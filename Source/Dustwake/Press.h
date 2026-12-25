@@ -10,6 +10,7 @@ namespace Press {
 enum EFace:int32{Thin,Plain,Strong,Heavy,Typed,TypedStrong,Faces};
 inline constexpr int32 Bone=0xEDE6D6,Muted=0xA3A79E,Amber=0xF0B04C,Verdigris=0x74C7A4,Red=0xF04A2E,Plated=0x7FDDF6,Shatter=0xFF8A2E,Dark=0x070B0A;
 // How wide a line will be, in the units Size is given in. Known without the engine, so a layout is the same everywhere.
+int32 RowsOf(const FString& Text,float Size,float Width,int32 Face=Typed);                     // how many lines Wrap will take
 float Wide(const FString& Text,float Size,int32 Face=Plain,float Air=0);   // Air: extra room between the letters, in parts of the size
 // The size in real pixels.
 FSlateFontInfo Font(int32 Face,float Pixels);
@@ -37,7 +38,7 @@ struct FPen
     TArray<FWord> Words;
     // Y is the middle of the capital letters. Side: -1 the line starts at X, 0 X is its middle, 1 it ends there. The answer is its width.
     float Say(const FString& Text,float X,float Y,float Size,const FLinearColor& C,int32 Face=Press::Plain,int32 Side=-1,float Air=0);
-    int32 Wrap(const FString& Text,float X,float Y,float Size,float Step,float Width,const FLinearColor& C,int32 Face=Press::Typed,int32 Side=-1);        // the answer is how many lines it took
+    int32 Wrap(const FString& Text,float X,float Y,float Size,float Step,float Width,const FLinearColor& C,int32 Face=Press::Typed,int32 Side=-1,int32 Upto=1<<20);        // the answer is how many lines it takes in the end. Upto: so many letters are typed by now
     float Count(const FString& Text,float X,float Y,float Size,const FLinearColor& C,int32 Face=Press::Strong,int32 Side=1);   // figures that do not dance when they change
     void Quad(const FVector2D& A,const FVector2D& B,const FVector2D& C,const FVector2D& D,const FLinearColor& a,const FLinearColor& b,const FLinearColor& c,const FLinearColor& d);
     void Bar(float X,float Y,float W,float H,const FLinearColor& C);                                             // on whole pixels, so thin ones stay sharp

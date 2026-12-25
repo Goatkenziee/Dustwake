@@ -16,6 +16,7 @@ void ARunner::Shatter(FVector Point,float Size){
 }
 void ARunner::RelayCue_Implementation(int32 Event,FVector Point){
     if(GetNetMode()==NM_DedicatedServer)return;
+    if(Event>=5){Ear::Sings(this,Event==5,Point);return;}     // the organ in the chapel, and somebody who lets go of it
     const bool Local=Mine();
     const bool Heard=Ear::Relay(this,Event,Point);if(Heard&&Local)if(auto* PC=Cast<ARelayPilot>(GetController()))PC->MixDip=.47f;
     const bool StudioBreak=!Heard&&Event==0&&ChoirMix::FieldCue(this,Point,218,1950,.71f);

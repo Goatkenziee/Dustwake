@@ -88,7 +88,7 @@ inline constexpr FThing Things[]={
     {TEXT("Watchmaker's sear"),TEXT("Filed under a glass, by somebody patient."),232,3,InDesk|InCase|InFiles},
     {TEXT("Felt pad"),TEXT("From the end of a prayer bench."),52,1,InWard|InBox|InCart},
     {TEXT("Saw and file"),TEXT("The stock was too long anyway."),70,1,InCrate|InTote|InCart}};
-inline constexpr int32 Count=UE_ARRAY_COUNT(Things),Archive=41,Tooth=46,Roll=47,Face=48;
+inline constexpr int32 Count=UE_ARRAY_COUNT(Things),Reel=8,Archive=41,Tooth=46,Roll=47,Face=48;
 static_assert(Count==61,"saved games count by this order, and the shelf has 63 bits");
 inline constexpr uint8 RoundsFound=250;                            // not a thing: it goes straight into the pouches. 240 to 246 is medicine, Physic.h
 inline constexpr int32 Guns=200;                                   // 200 to 210: a whole gun. What was screwed onto it lies beside it

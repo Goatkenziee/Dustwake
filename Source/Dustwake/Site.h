@@ -20,6 +20,8 @@ struct FHum{short X,Y,Z;unsigned char Kind;FVector At()const{return FVector(X,Y,
 #include "CeciliaMarks.inl"
 // Set before a map loads, so that everything spawned in it already knows.
 inline bool Hospital=false;
+// The light of the hospital is calculated, and one of its units is ten candela. Every lamp the game itself makes in there is dimmed to match (RoomLight.cpp, Art/World/light.py).
+inline float Glow(){return Hospital?.1f:1.f;}
 inline const FRoom* RoomAt(const FVector& P){
     const FRoom* Best=nullptr;
     // The outer walls are sixty thick. Whoever stands in a doorway there is in neither room by the numbers, so look a second time with longer arms.

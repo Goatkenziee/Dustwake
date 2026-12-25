@@ -199,7 +199,7 @@ void FChainRig::Show(ARunner* R,const FVector& Eye){
     const float Beats=.82f+.18f*FMath::Sin(R->GetWorld()->GetTimeSeconds()*71)*FMath::Sin(R->GetWorld()->GetTimeSeconds()*23),Bright=Live*Beats+2.2f*Flash;
     const bool Star=Bright>.04f&&Off>45;if(Halo->IsVisible()!=Star)Halo->SetVisibility(Star);
     if(Star){const double Size=(26+Off*.012)*FMath::Sqrt(double(Bright));Halo->SetWorldLocationAndRotation(Heart+To*9,FRotationMatrix::MakeFromZ(To).Rotator());Halo->SetWorldScale3D(FVector(Size,Size,1)*.01);}
-    Glow->SetWorldLocation(Heart-Ahead*16);Glow->SetIntensity(Bright*(Site::Hospital?9000.f:40000.f)*float(FMath::Clamp(Off/220,.25,1.)));if(!Glow->IsVisible())Glow->SetVisibility(true);
+    Glow->SetWorldLocation(Heart-Ahead*16);Glow->SetIntensity(Bright*(Site::Hospital?900.f:40000.f)*float(FMath::Clamp(Off/220,.25,1.)));if(!Glow->IsVisible())Glow->SetVisibility(true);
 }
 void FChainRig::Sparks(ARunner* R,const FVector& Eye,float D){
     auto& Bolts=Heap[3];auto& Hot=Heap[4];auto& Stars=Heap[5];Bolts.Reset();Hot.Reset();Stars.Reset();const int32 N=Poses.Num();

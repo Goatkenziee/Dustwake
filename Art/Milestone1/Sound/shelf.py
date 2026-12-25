@@ -27,6 +27,11 @@ SHELF = [
     ('Chain/Rock', BF, ['bfh1_rock_breaking_0[123].ogg', 'bfh1_breaking_02.ogg'], 'one', .8),
     # three guns that were machines before: the needle bar of a sewing machine, the escapement of a tower clock, the ratchet under a drum
     ('Stitch/Real', 'typewriter-sounds', ['typewriter*.wav'], 'events', .085, 240),
+    # the letters of the story: single keys, the sheet that is unfolded, the bell at the end of a line
+    ('Type/Run', 'typewriter-sounds', ['typewriter[345678].wav'], 'whole', .7, 90),
+    ('Type/Sheet', 'various-paper-sound-effects', ['Paper Sound - [1234].wav'], 'one', .8, 160),
+    ('Type/Sheet', '10-book-page-flips', ['book_flip.[2468].ogg'], 'one', .7, 160),
+    ('Type/Bell', 'rotating-bicycle-bell', ['bicycle-1.wav'], 'one', 1.1, 700),
     ('Clockwork/Real', 'ticking-clock', ['ticking clock - tick*.wav'], 'one', .15),
     ('Clockwork/Real', 'chain-winch-sounds', ['winch - Marker #7.wav'], [(.180, .285), (.580, .740), (1.100, 1.260)], 0),
     ('Ratchet/Real', 'chain-winch-sounds', ['winch - Marker #5.wav'], [(.360, .560), (.625, .840)], 0, 120),

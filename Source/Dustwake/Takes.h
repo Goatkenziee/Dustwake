@@ -208,7 +208,12 @@ constexpr FSet SpikeWhine{666,1};
 constexpr FSet SpikeHit{667,2};
 constexpr FSet FlareStrike{669,1};
 constexpr FSet FlareBurn{670,1}; // loop
-constexpr int Total=671;
+constexpr FSet TypeRun{671,6};
+constexpr FSet TypeBell{677,1};
+constexpr FSet Sheet{678,3};
+constexpr FSet TapePlay{681,1};
+constexpr FSet OrganPlay{682,1};
+constexpr int Total=683;
 // The ms after its beginning in which a take hits hardest.
 constexpr unsigned char Lands[Total]={
     2,2,2,2,2,2,71,52,134,204,255,255,255,255,2,2,2,2,2,2,56,224,72,128,214,255,2,2,3,2,3,2,
@@ -231,5 +236,6 @@ constexpr unsigned char Lands[Total]={
     2,255,255,255,255,255,255,255,195,142,43,116,122,47,0,0,0,0,0,255,255,255,184,250,102,255,41,49,255,7,255,255,
     255,255,255,255,255,11,8,1,17,1,9,1,11,172,255,255,255,0,130,255,189,255,255,255,255,255,255,255,189,4,6,3,
     3,0,255,255,255,0,236,15,59,40,60,9,110,2,29,34,1,7,9,3,253,255,33,32,146,171,0,1,1,1,2,46,
-    113,3,1,215,191,206,105,255,114,228,180,32,255,32,2,255,2,9,5,2,181,189,0,9,16,0,255,7,7,255,0};
+    113,3,1,215,191,206,105,255,114,228,180,32,255,32,2,255,2,9,5,2,181,189,0,9,16,0,255,7,7,255,0,42,
+    63,156,53,30,22,2,147,28,174,255,255};
 }

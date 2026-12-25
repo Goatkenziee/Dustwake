@@ -100,7 +100,7 @@ void Lineup::Light(ARunner* Who){
     if(!Who->Portrait){
         auto* L=NewObject<USpotLightComponent>(Who);Who->Portrait=L;L->SetupAttachment(Who->GetRootComponent());L->SetAbsolute(true,true,true);
         L->SetIntensityUnits(ELightUnits::Candelas);L->SetLightColor(DW::C(0xFFE3BE));L->SetAttenuationRadius(1100);L->SetInnerConeAngle(24);L->SetOuterConeAngle(52);
-        L->SetSourceRadius(22);L->SetVolumetricScatteringIntensity(0);L->SetIntensity(95);L->RegisterComponent();
+        L->SetSourceRadius(22);L->SetVolumetricScatteringIntensity(0);L->SetIntensity(95*Site::Glow());L->RegisterComponent();
     }
     FVector Eye;FRotator Turn;float Lens;Shot(Who,Eye,Turn,Lens);
     const FVector To=Mark(Who,Who->CrewId,0)+FVector(0,0,120),From=Eye+Turn.RotateVector(FVector(30,-150,0))+FVector(0,0,95);
