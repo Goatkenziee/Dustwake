@@ -446,7 +446,7 @@ inline void make(vector<Model>& M, const vector<Part>& parts, const string& only
 struct Cloth {
     vector<V> x, v, ref; vector<float> hold; vector<V> pin; vector<Tri> t; struct Link { int a, b; float l, k; }; vector<Link> links, bends;
     struct Rule { float thick = .55f, bend = .25f, drag = .06f, grip = .55f, gravity = 980; int steps = 260, iters = 14; float dt = 1.f / 120; bool self = true; float self_r = .55f; } rule;
-    function<float(V)> solid; function<V(V)> solid_n; function<float(int)> press;  // press: greatest distance from the body, or a big number
+    function<float(V)> solid; function<V(V)> solid_n; function<float(int)> press, least;  // press: greatest distance from the body, or a big number; least: the smallest one, where it is not the same for all
     void wire(const function<float(V, V)>& stretch) {  // stretch(middle, span) = rest length of that span
         std::unordered_map<int64_t, array<int, 2>> e; auto ek = [](int a, int b) { if (a > b) std::swap(a, b); return int64_t(a) << 32 | uint32_t(b); };
         for (auto& f : t) for (int k = 0; k < 3; k++) { int a = f[k], b = f[(k + 1) % 3], c = f[(k + 2) % 3]; auto it = e.find(ek(a, b)); if (it == e.end()) e[ek(a, b)] = {c, -1}; else it->second[1] = c; }
@@ -476,7 +476,7 @@ struct Cloth {
                 if (k % 3 == 2 || k + 1 == rule.iters) {
 #pragma omp parallel for schedule(static)
                     for (int i = 0; i < int(n); i++) {
-                        if (hold[i] > .999f) { x[i] = pin[i]; continue; } if (hold[i] > 0) x[i] = mix(x[i], pin[i], hold[i] * .35f); float d = solid(x[i]), top = press ? press(i) : 1e9f; if (d < rule.thick || d > top) { V g = solid_n(x[i]); float to = d < rule.thick ? rule.thick : top; x[i] += g * (to - d); V slip = x[i] - old[i]; slip -= g * dot(slip, g); x[i] -= slip * (d < rule.thick ? rule.grip * .5f : .2f); }
+                        if (hold[i] > .999f) { x[i] = pin[i]; continue; } if (hold[i] > 0) x[i] = mix(x[i], pin[i], hold[i] * .35f); float d = solid(x[i]), top = press ? press(i) : 1e9f, low = least ? least(i) : rule.thick; if (d < low || d > top) { V g = solid_n(x[i]); float to = d < low ? low : top; x[i] += g * (to - d); V slip = x[i] - old[i]; slip -= g * dot(slip, g); x[i] -= slip * (d < low ? rule.grip * .5f : .2f); }
                     }
                 }
             }

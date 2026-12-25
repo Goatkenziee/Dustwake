@@ -110,7 +110,7 @@ def build(p, lit):
     c, n = sample(g, 'Colour', p['C'], COLOUR, uv), sample(g, 'Normal', p['N'], BUMP, uv)
     s, e = sample(g, 'Pack', p['S'], LINEAR, uv), sample(g, 'Light', p['E'], LINEAR, uv)
     k = g.code('forge.hlsl', {'C': (c, 'RGB'), 'S': (s, 'RGB'), 'E': (e, 'RGB'), 'N': g.facing(), 'V': (g.node('CameraVectorWS'), ''),
-                              'Core': g.vector('Core', (1., .4, .07)), 'Dye': g.vector('Dye', (1., 1., 1.)), 'Power': g.scalar('Power', 0.), 'Heat': g.scalar('Heat', 0.)}, 3,
+                              'Core': g.vector('Core', (1., .4, .07)), 'Dye': g.vector('Dye', (1., 1., 1.)), 'Band': g.vector('Band', (1., 1., 1.)), 'Power': g.scalar('Power', 0.), 'Heat': g.scalar('Heat', 0.)}, 3,
                [('Fuel', 3), ('Rough', 1), ('Metal', 1), ('Occ', 1)])
     for pin, prop in (('return', 'COLOR'), ('Fuel', 'GLOW'), ('Rough', 'ROUGH'), ('Metal', 'METAL'), ('Occ', 'OCC')):
         if prop != 'GLOW' or not lit:

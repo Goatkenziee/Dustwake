@@ -193,6 +193,9 @@ struct Worn {
         V a = s.to.a, b = s.to.b, w = s.to.c, away = unit(b - (a + w) * .5f); At o = where(b + away * 6.5f); elbowU = o.turn; elbowV = o.v;
     }
     float around(int j) const { return c.girth(c.cloth(j)); }
+    void rest(const Person& P, const Stance& hold) {                                                    // the same sleeve on the arm at rest: for clothes that are made there (crew_kit.inl)
+        for (size_t i = 0; i < s.x.size(); i++) s.x[i] = Person::undo(Person::blend(hold, held[i])).at(s.x[i]); const char* e = SIDE[side]; auto at = [&](const char* n) { return P.rest.f[P.id((string(n) + e).c_str())].t; }; s.to = {at("upperarm"), at("lowerarm"), at("hand")}; s.shade_(); c = s.finer(); m = c.mesh(); tree.build(m.p, m.t); cloud_(); key ^= 0x5e57;
+    }
     At where(V p, float far = 3) const { At o; float w[3]; int t = tree.close(p, far, w); if (t < 0) return o; int cell = t / 2, j = cell / c.nu, i = cell % c.nu; float fi = 0, fj = 0; V q; for (int k = 0; k < 3; k++) { int n = m.t[t][k], a = n % c.nu, b = n / c.nu; if (a < i) a += c.nu; fi += w[k] * a; fj += w[k] * b; q += m.p[n] * w[k]; } o.i = i; o.j = j; o.v = fj * c.cloth(1); o.turn = fi / c.nu; float g = c.girth(o.v), u = o.turn * g; o.u = u > g * .5f ? u - g : u; V n = out(m, m.t[t]); o.d = dot(p - q, n) >= 0 ? far : -far; return o; }
     void cloud_() {                                                                                    // the distance around it, on a grid, for the bake
         f.h = .13f; f.band = .39f; V a(1e9f), b(-1e9f); for (V& v : m.p) { a = mn(a, v); b = mx(b, v); } f.lo = a - V(.55f); for (int k = 0; k < 3; k++) f.n[k] = int(std::ceil((b[k] - a[k] + 1.1f) / f.h)) + 1; size_t N = size_t(f.n[0]) * f.n[1] * f.n[2]; f.d.assign(N, .39f); vector<uint8_t> near_(N, 0);
