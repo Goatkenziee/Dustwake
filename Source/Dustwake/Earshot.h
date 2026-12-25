@@ -52,6 +52,7 @@ bool Clank(ASentry* Who,const FVector& At,float Force,bool Down);
 bool Struck(ASentry* Who,bool Dead);
 enum EHunter:uint8{HStep,HGallop,HCreak,HSnap,HJam,HSpit,HBite,HScrape,HDeath};
 bool Kettle(ASentry* Who,uint8 What,const FVector& At,float Force=1);        // AKettle::ETell, and 64: a tap on the hide
+bool Diapason(ASentry* Who,uint8 What,const FVector& From,const FVector& To);   // ADiapason::ETell
 bool Hunter(AVielle* Who,EHunter What,const FVector& At,float Force=1);      // what she does. Her tune, her strings and her wheel are in Tick
 struct FNote{uint8 Key,Beats;};
 TArrayView<const FNote> Tune();                             // what she plays: the key on her neck, and for how many beats of .4 seconds
@@ -60,6 +61,7 @@ enum EUi:uint8{Over,Press,Back,Deny,Money,Stamp,Good,Bad};
 bool Ui(const UObject* Any,EUi What);
 // ---- the sound room: everything that has a voice in this game, on a shelf. Gallery.cpp
 struct FExhibit{const TCHAR* Name;const TCHAR* Says;uint8 Row;};
+inline constexpr int32 Stands=500;                          // what a click on the first of them is called in the menus, the next ones follow
 constexpr int32 Rows=5,Places=5;
 TArrayView<const FExhibit> Shelf();
 const TCHAR* Row(int32 i);                                  // the heading of a column, and the name of a place to stand in

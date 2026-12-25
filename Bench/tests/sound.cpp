@@ -7,6 +7,9 @@
 #undef protected
 #include "Physic.h"
 #include "Earshot.h"
+#include "Kettle.h"
+#include "Diapason.h"
+#include "Raid.h"
 #include "Walk.h"
 #include "../../Art/Milestone1/Sound/squeeze.h"
 #include <chrono>
@@ -182,7 +185,10 @@ TEST(sound_of_everything){
     for(int k=0;k<2;k++)Try("flare",[&]{Ear::Flare(M,To,k==1,false,false);});
     for(int k:{0,1,2,3,4,5,6,8,10,11,12,13,14,15,16,17,18})Try("note",[&]{Ear::Note(M,k);});for(int r=-1;r<5;r++)for(int h=0;h<4;h++)Try("find",[&]{Ear::Found(M,r,h);});
     for(int k=0;k<=int(Ear::Bad);k++)Try("menu",[&]{Ear::Ui(M,Ear::EUi(k));});
-    int Grades=0;for(auto* G:R.Find<ASentry>()){if(Grades>>G->Grade&1)continue;Grades|=1<<G->Grade;const FVector C=To+FVector(0,0,40);G->SetActorLocation(To);for(int k:{0,2,3,4,5})Try("machine",[&]{Ear::Spark(G,k,C,M->GetActorLocation());});Try("tread",[&]{Ear::Tread(G,C,1,1);});if(G->Grade>=2){Try("clank",[&]{Ear::Clank(G,C,2,false);});Try("fall",[&]{Ear::Clank(G,C,2,true);});}else{Try("hit",[&]{Ear::Struck(G,false);});Try("death",[&]{Ear::Struck(G,true);});}}
+    if(auto* K=R.Mode->Post(To-FVector(0,0,90),0,5,3,true)){for(int k=0;k<=int(AKettle::Cold);k++)Try("kettle",[&]{Ear::Kettle(K,uint8(k),To,1);});Try("kettle tap",[&]{Ear::Kettle(K,64,To,1);});}
+    for(auto* D:R.Find<ADiapason>()){for(int k=0;k<=int(ADiapason::Planted);k++)Try("diapason",[&]{Ear::Diapason(D,uint8(k),To,To+FVector(3000,0,0));});break;}
+    int Grades=0;for(auto* G:R.Find<ASentry>()){if(Grades>>G->Grade&1)continue;Grades|=1<<G->Grade;const FVector C=To+FVector(0,0,40);G->SetActorLocation(To);if(G->Grade>=5){for(int k:{3,6})Try("machine thinks",[&]{Ear::Spark(G,k,C,M->GetActorLocation());});continue;}
+        for(int k:{0,2,3,4,5})Try("machine",[&]{Ear::Spark(G,k,C,M->GetActorLocation());});Try("tread",[&]{Ear::Tread(G,C,1,1);});if(G->Grade>=2){Try("clank",[&]{Ear::Clank(G,C,2,false);});Try("fall",[&]{Ear::Clank(G,C,2,true);});}else{Try("hit",[&]{Ear::Struck(G,false);});Try("death",[&]{Ear::Struck(G,true);});}}
     for(int i=0;i<900;i++){R.W->Tick_(1/30.f);A.Hear(1/30.);}
     Note=Text("%u sounds, kinds of machines %d, still sounding %d, loudest %.2f%s%s",A.H->Asked(),Grades,A.H->Going(),A.Peak(),Mute.empty()?"":", silent:",Mute.c_str());
     EXPECT(Mute.empty());EXPECT(A.Peak()<=.9);EXPECT(A.H->Going()<60);

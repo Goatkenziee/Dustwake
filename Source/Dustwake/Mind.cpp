@@ -2,6 +2,7 @@
 #include "Parley.h"
 #include "Chain.h"
 #include "Vielle.h"
+#include "Diapason.h"
 #include "Haul.h"
 #include "Relay.h"
 #include "Raid.h"
@@ -108,8 +109,8 @@ void ACourierMind::Look(ARunner* R,float D){
     });
 }
 // ---------------------------------------------------------------- what to do
-bool ACourierMind::Hide(ARunner* R,const UWalkMap& Map){
-    const AActor* From=Foe.Get();if(!From)return false;
+bool ACourierMind::Hide(ARunner* R,const UWalkMap& Map,const AActor* From){
+    if(!From)From=Foe.Get();if(!From)return false;
     const FVector Here=Feet(R),Muzzle=Heart(From);double Best=1e9;FVector Spot;
     for(int32 i=0;i<9;i++){
         FVector P;if(!Map.Stroll(Here,i<5?620:1250,34,Dice,P))continue;
@@ -179,6 +180,8 @@ void ACourierMind::Pick(ARunner* R,ARelayMode* Mode,const UWalkMap& Map){
         if(Plan.Told<75&&(Plan.Temper<.7f||Plan.Shaken>0))Way+=FMath::Max(0.,4200-FVector::Dist(I->GetActorLocation(),Plan.Contact))*1.6;
         // And not where others are shooting at each other. The bold ones go there because of it.
         if(Plan.Alarm>0&&(Plan.Temper<.7f||Plan.Shaken>0))Way+=FMath::Max(0.,4800-FVector::Dist(I->GetActorLocation(),Plan.Hunt))*1.5;
+        // Nor under the eye of the machine with the lamp, once it has aimed at one of them.
+        if(Way<Best&&Plan.Shy>0&&Plan.Temper<.75f)if(const auto* Eyes=Cast<ADiapason>(Plan.Pipe.Get());Eyes&&Eyes->Commands(I->Spot()))Way+=6000;
         if(Early&&Way<Best){if(Leash<1e8&&Map.Far(Gate_,I->Spot())>Leash)continue;if(Corner(Map,*I)!=Ours)Way+=9000;}
         if(Way<Best){Best=Way;Loot=*I;ForCrew=Whom!=R;}
     }
@@ -297,7 +300,8 @@ void ACourierMind::Think(ARunner* R,ARelayMode* Mode,const UWalkMap& Map,float D
     }
     // Losing? Then away, all of them, and whoever lies on the floor has to hold on until it is quiet.
     if(!Plan.Led&&Lead==R)Weigh(R,Plan,Map);
-    if(Plan.Break>0&&!Plan.Led&&R->Lift<=0){if(R->Heal>0)R->Act(69);Loot.Reset();Hiding=0;Job=Flee;return;}
+    // Where they ran to they turn round: whoever still comes after them is met with fire.
+    if(Plan.Break>0&&!Plan.Led&&R->Lift<=0&&!(S&&S->Clear&&S->Gone<.6f&&FVector::Dist2D(Here,Plan.Fall)<420)){if(R->Heal>0)R->Act(69);Loot.Reset();Hiding=0;Job=Flee;return;}
     // When this crew wants to be out, and which way.
     if(!Plan.Led&&Lead==R&&Plan.Way==0){
         // Enough is a full pack that was worth the walk. Careful people are content with less.
@@ -315,7 +319,17 @@ void ACourierMind::Think(ARunner* R,ARelayMode* Mode,const UWalkMap& Map,float D
     const ARunner* Boss=Plan.Lead.Get();
     const int32 Way=Plan.Led?(Boss->Lift>0||(DW::Hatch(Boss->LiftHere())&&Boss->HasKey())?Boss->LiftHere():0):Plan.Way;
     Hiding=FMath::Max(0.f,Hiding-D);
-    if(Job==Cover&&Hiding>0&&(Health<.8f||Shield<.4f||R->Reload>0||R->Heal>0)){
+    // The machine with the lamp has taken its breath for one of them: out of its sight, as soon as they have understood whose light that is. When it has played its note they go on, because then it needs another breath.
+    Shun=FMath::Max(0.f,Shun-D);
+    if(Site::Hospital){
+        ADiapason* By=nullptr;for(TActorIterator<ADiapason> I(GetWorld());I&&!By;++I)if(I->Stage&&I->Lights(R))By=*I;
+        const float Had=Dazzled,Slow=FMath::Lerp(1.f,.35f,Skill);Dazzled=By?Dazzled+D:FMath::Max(0.f,Dazzled-D*.7f);
+        if(By){
+            Plan.Pipe=By;if(Plan.Shy<=0&&Loot.IsValid()&&By->Commands(Loot->Spot())&&!R->Digging)Loot.Reset();Plan.Shy=80;
+            if(Had<Slow&&Dazzled>=Slow&&By->Act==ADiapason::Draws&&Dice.FRand()<.5f+.5f*Skill&&Hide(R,Map,By)){Job=Cover;Hiding=Shun=Dice.FRandRange(2.4f,4.2f);return;}
+        }else if(const auto* Was=Cast<ADiapason>(Plan.Pipe.Get());Shun>0&&Was&&Was->Act==ADiapason::Spent)Shun=Hiding=0;
+    }
+    if(Job==Cover&&Hiding>0&&(Shun>0||Health<.8f||Shield<.4f||R->Reload>0||R->Heal>0)){
         // Behind something it reloads and patches itself up.
         if(!S||!S->Clear||S->Gone>.4f){if((Health<.75f||Shield<.4f)&&R->Heal<=0&&R->Remedy()>=0)R->Act(3);else if(R->Magazine<R->MagSize()/2&&!R->Reload)R->Act(4);}
         return;
@@ -525,7 +539,8 @@ void ACourierMind::Move(ARunner* R,ARelayMode* Mode,const UWalkMap& Map,float D)
         if(FMath::Abs(Off.Z)<150&&Off.Size2D()<96&&Job!=Rescue){if(Pace<=0)Roam=FMath::Min(Roam,.4f);Walk+=Off.GetSafeNormal2D()*.8;Pace=FMath::Max(Pace,.5f);}
     }
     if(R->Skid>0){R->AddMovementInput(R->SkidDir);return;}
-    if(R->IsRolling()||R->ReelTime>0)return;
+    if(R->IsRolling()){R->AddMovementInput(R->DodgeAxis);return;}        // legs that push nowhere stop after a hand's width
+    if(R->ReelTime>0)return;
     // A bolt or a jet is coming: out of the line.
     DodgeClock-=D;
     const auto* Her=Cast<AVielle>(Foe.Get());const bool Rears=Her&&Her->Act==AVielle::Shred&&Her->Clock<.34f&&FVector::Dist2D(Her->GetActorLocation(),R->GetActorLocation())<430;
@@ -543,9 +558,9 @@ void ACourierMind::Move(ARunner* R,ARelayMode* Mode,const UWalkMap& Map,float D)
         // Everybody looks once, and some of them too late.
         DodgeClock=.55f;if(Dice.FRand()>.42f+.5f*Skill)break;
         if(Aside.IsNearlyZero()){if(R->CanJump())R->Jump();break;}
-        if(!Map.Straight(Here,Here+Aside*240,34))Aside=-Aside;
-        if(Map.Straight(Here,Here+Aside*240,34)){R->Dodge(Aside);return;}
-        break;
+        // To the side where the way is shorter, if there is room to stand; else over to the other one.
+        const double Need=Aside.Size();Aside/=Need;if(!Map.Straight(Here,Here+Aside*Need,34)){Aside=-Aside;if(!Map.Straight(Here,Here+Aside*(Need+60),34))break;}
+        R->Dodge(Aside);return;
     }
     Halt=FMath::Max(0.f,Halt-D);
     const bool Running=Pace>1.5f&&Halt<=0&&!R->Winded&&R->Stamina>(Fast?6:34)&&!Focus&&R->Reload<=0&&R->Heal<=0;

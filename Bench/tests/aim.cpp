@@ -40,7 +40,7 @@ TEST(aim_first_round_goes_where_the_dot_is){
 }
 // However one moves, nothing ever lands outside the lines of the crosshair, and the lines tell the truth about how much worse it gets.
 static void Moving(int g,std::string& Note){
-    const char* Ways[]={"stand","walk","crouch","jump","slide","aim","aim walk","aim jump","aim slide"};double Mean[9]={};
+    const char* Ways[]={"stand","walk","crouch","jump","slide","aim","aim walk","aim jump","aim slide"};double Mean[9]={},Wide[9]={};
     for(int w=0;w<9;w++){
         Lane L(g);std::vector<FSeen> S;const bool Eye=w>=5;
         for(int Go=0;Go<8&&S.size()<40;Go++){
@@ -53,10 +53,12 @@ static void Moving(int g,std::string& Note){
             L.R.Press(L.P,EKeys::LeftMouseButton);for(double t=0;t<(w==3||w==7?.6:w==4||w==8?.45:1.2);t+=1/60.){const bool In=w==3||w==7?L.M->GetCharacterMovement()->IsFalling():w==4||w==8?L.M->Skid>0:true;std::vector<FSeen> One;Watch(L,1/60.,One);if(In)S.insert(S.end(),One.begin(),One.end());}
             for(const FKey& K:{EKeys::LeftMouseButton,EKeys::RightMouseButton,EKeys::W,EKeys::LeftShift,EKeys::C,EKeys::SpaceBar})L.R.Release(L.P,K);L.R.Run(1.3);
         }
-        EXPECT(S.size()>=4);double Sum=0,Over=0;for(const auto& s:S){Sum+=s.Off;if(s.Off>s.Cone+.35)Over++;}           // a third of a degree: the kick of that very picture
-        Mean[w]=S.empty()?0:Sum/double(S.size());EXPECT(Over==0);Note+=Text("%s %.2f (%d) ",Ways[w],Mean[w],int(S.size()));
+        EXPECT(S.size()>=4);double Sum=0,Over=0,Cones=0;for(const auto& s:S){Sum+=s.Off;Cones+=s.Cone;if(s.Off>s.Cone+.35)Over++;}           // a third of a degree: the kick of that very picture
+        Mean[w]=S.empty()?0:Sum/double(S.size());Wide[w]=S.empty()?0:Cones/double(S.size());EXPECT(Over==0);if(!Eye&&g!=1)EXPECT(Mean[w]>Wide[w]*.3);   // the VESPERS throws a pattern: its middle has no luck
+        Note+=Text("%s %.2f of %.2f (%d) ",Ways[w],Mean[w],Wide[w],int(S.size()));
     }
-    if(g!=1){EXPECT(Mean[5]<Mean[0]*.5);EXPECT(Mean[1]>Mean[0]);EXPECT(Mean[3]>Mean[1]);EXPECT(Mean[6]>Mean[5]);EXPECT(Mean[7]>Mean[6]);}
+    // The order is asked of the cones: the mean of two dozen rounds is luck, the lines of the crosshair are not.
+    if(g!=1){EXPECT(Mean[5]<Mean[0]*.5);EXPECT(Wide[1]>Wide[0]);EXPECT(Wide[3]>Wide[1]);EXPECT(Wide[6]>Wide[5]);EXPECT(Wide[7]>Wide[6]);}
 }
 TEST(aim_moving_cinder){Moving(0,Note);}
 TEST(aim_moving_vespers){Moving(1,Note);}

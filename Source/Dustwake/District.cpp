@@ -56,6 +56,7 @@ void ARelayMode::Furnish(){
         auto* B=GetWorld()->SpawnActorDeferred<ASentry>(ASentry::StaticClass(),At);
         B->Grade=P.A;B->Mind=P.A==3?8:IdMind++%8;B->FinishSpawning(At);
     }
+    Perch();Rolling=0;DrumClock=0;
     // She lies between the small beds, with her face to the door.
     if(Huntress<0){Came=true;Nest(FVector(-3990,-3240,480),64);}
 }

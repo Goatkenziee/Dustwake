@@ -1,5 +1,6 @@
 #include "Loose.h"
 #include "Raid.h"
+#include "Diapason.h"
 #include "Kettle.h"
 #include "Vielle.h"
 #include "Relay.h"
@@ -145,7 +146,7 @@ void ARelayMode::Tick(float D){
     PeaceTick(D);
     for(int32 i=0;i<ARaidState::Crews;i++){
         auto& P=Plans[i];P.Told+=D;P.Away=FMath::Max(0.f,P.Away-D);P.Fight=FMath::Max(0.f,P.Fight-D*.25f);P.Trail=FMath::Max(0.f,P.Trail-D);P.Alarm=FMath::Max(0.f,P.Alarm-D);
-        P.Break=FMath::Max(0.f,P.Break-D);P.Shaken=FMath::Max(0.f,P.Shaken-D);P.Sure=FMath::Max(0.f,P.Sure-D);
+        P.Break=FMath::Max(0.f,P.Break-D);P.Shaken=FMath::Max(0.f,P.Shaken-D);P.Sure=FMath::Max(0.f,P.Sure-D);P.Shy=FMath::Max(0.f,P.Shy-D);
         if(!Glance)continue;
         P.Stage=Raw;
         for(TActorIterator<ARunner> I(GetWorld());I&&!P.Stage;++I)if(I->Active&&I->CrewId==i+1)
@@ -157,7 +158,7 @@ void ARelayMode::Tick(float D){
     }
     if(S)for(int32 i=0;i<ARaidState::Crews;i++)if(S->Inside[i]!=In[i]||S->People[i]!=Humans[i]){S->Inside[i]=In[i];S->People[i]=Humans[i];S->ForceNetUpdate();}
     if(Persons&&Range){WasActive=true;EmptyTicks=0;RangeTick(D);return;}
-    if(Persons){WasActive=true;EmptyTicks=0;Fill(D);if(Bots&&S&&S->Age()>0)Reinforce(D);if(Glance)Loose();}
+    if(Persons){WasActive=true;EmptyTicks=0;Fill(D);if(Bots&&S&&S->Age()>0){Reinforce(D);Drums(D);}if(Glance)Loose();}
     // Everybody has said that they are ready. No reason to stand around any longer.
     if(const double Soon=S?S->GetServerWorldTimeSeconds()+1.6:0;S&&S->Running()&&S->Began>Soon&&Persons){
         bool All_=true;for(TActorIterator<ARunner> I(GetWorld());I;++I)if(I->Active&&I->CrewId>=1&&I->CrewId<=ARaidState::Crews&&Humans[I->CrewId-1])All_&=I->SaidReady;
@@ -195,8 +196,8 @@ bool ARelayMode::MayFall() const{
     return Fallen+Down<MayLose();
 }
 ASentry* ARelayMode::Post(const FVector& Floor,float Yaw,int32 Grade,int32 Mind,bool Hollow){
-    const FTransform At(FRotator(0,Yaw,0),Floor+FVector(0,0,Grade==5?56:Grade==3?167:Grade==2?124:98));
-    UClass* What=Grade==5?AKettle::StaticClass():ASentry::StaticClass();
+    const FTransform At(FRotator(0,Yaw,0),Floor+FVector(0,0,Grade==6?78:Grade==5?56:Grade==3?167:Grade==2?124:98));
+    UClass* What=Grade==6?ADiapason::StaticClass():Grade==5?AKettle::StaticClass():ASentry::StaticClass();
     auto* B=GetWorld()->SpawnActorDeferred<ASentry>(What,At,nullptr,nullptr,ESpawnActorCollisionHandlingMethod::AlwaysSpawn);
     if(!B)return nullptr;
     B->Grade=Grade;B->Mind=Mind;B->Hollow=Hollow;B->Stage=Attended(Floor);B->FinishSpawning(At);return B;
@@ -262,6 +263,33 @@ void ARelayMode::Reinforce(float D){
     const int32 Grade=FMath::FRand()<(Phase>=2?.12f:.05f)?2:FMath::FRand()<.3f?1:0;
     const int32 n=Map->At(From->At(4),Grade>=2?90:39);if(n<0)return;
     if(auto* B=Post(Map->Spot(n),From->Yaw,Grade,FMath::RandRange(0,7),true))B->Beat=To->At(4);
+}
+// The pipe with the lamp holds one of the long corridors and one end of the warehouse, every run another one. Whoever sees its light goes another way, or together.
+void ARelayMode::Perch(){
+    for(int32 Group=0;Group<2;Group++){
+        TArray<const Site::FMark*> All;for(const auto& P:Site::Perches)if(P.A==Group)All.Add(&P);
+        if(All.Num()<1)continue;
+        const auto& P=*All[FMath::RandRange(0,All.Num()-1)];if(auto* B=Post(P.At(),P.Yaw,6,8,true))B->Lane[0]=P.At()+P.Turn().Vector()*3000+FVector(0,0,80);
+    }
+}
+// The drums. Two of them when the crews leave their corners, two more with the bells. They come out of nowhere anybody could see, and roll a round where no pipe stands.
+void ARelayMode::Drums(float D){
+    const auto* S=ARaidState::Of(this);const auto* Map=UWalkMap::Of(this);if(!Site::Hospital||!S||!S->Running()||!Map||!Map->Ready())return;
+    const int32 Want=S->Age()<ARaidState::Own?0:S->Age()<ARaidState::Bells?2:4;if(Rolling>=Want||(DrumClock-=D)>0)return;
+    DrumClock=3;const Site::FMark *From=nullptr,*To=nullptr;double Best=-1;
+    const int32 Ends=UE_ARRAY_COUNT(Site::Rounds);
+    for(int32 i=0;i<Ends;i++){
+        const auto& P=Site::Rounds[i];const auto& O=Site::Rounds[i^1];if(P.A!=(Rolling&1))continue;
+        bool Held=false;for(TActorIterator<ASentry> I(GetWorld());I;++I)if(I->Hull>0&&I->Grade>=5)Held|=I->Grade==5?I->Lane[0].Equals(P.At(),60)||I->Lane[1].Equals(P.At(),60):FVector::Dist(I->GetActorLocation(),FMath::ClosestPointOnSegment(I->GetActorLocation(),P.At(),O.At()))<900;
+        if(Held)continue;
+        bool Seen;const double L=Lonely(GetWorld(),*Map,P.At(4),Seen);if(Seen||L<2400)continue;
+        const double W=FMath::FRand();if(W>Best){Best=W;From=&P;To=&O;}
+    }
+    if(!From)return;
+    if(auto* B=Post(From->At(),From->Yaw,5,8,true)){
+        B->Lane[0]=From->At();B->Lane[1]=To->At();B->Leg=0;Rolling++;
+        UE_LOG(LogTemp,Display,TEXT("DRUM rolls round=%d from=%.0f %.0f age=%.0f"),From->B,From->X,From->Y,S->Age());
+    }
 }
 // Calling the lift wakes two of them. They come from around a corner, never out of thin air in front of somebody.
 void ARelayMode::Ambush(int32 Way,const FVector& Caller){

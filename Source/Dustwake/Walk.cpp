@@ -132,8 +132,12 @@ void UWalkMap::Link(int32 c){
                 if(!GetWorld()->LineTraceSingleByObjectType(Tread,FVector(Mid.X,Mid.Y,FMath::Max(A.Z,B.Z)+Knee),FVector(Mid.X,Mid.Y,FMath::Min(A.Z,B.Z)-Knee),FCollisionObjectQueryParams(ECC_WorldStatic),FCollisionQueryParams(NAME_None,false))
                     ||Tread.bStartPenetrating||Tread.ImpactNormal.Z<.7||FMath::Abs(Tread.ImpactPoint.Z-A.Z)>Knee||FMath::Abs(Tread.ImpactPoint.Z-B.Z)>Knee)continue;
             }
-            if(FVector::Dist2D(A,B)>Cell+2&&GetWorld()->SweepTestByObjectType(A+FVector(0,0,(Tall+Knee)*.5),B+FVector(0,0,(Tall+Knee)*.5),FQuat::Identity,FCollisionObjectQueryParams(ECC_WorldStatic),
-                FCollisionShape::MakeCapsule(36,(Tall-Knee)*.5-3),FCollisionQueryParams(NAME_None,false)))continue;
+            if(FVector::Dist2D(A,B)>Cell+2){
+                auto Free=[&](const FVector& P,const FVector& Q){const FVector Up(0,0,(Tall+Knee)*.5);return !GetWorld()->SweepTestByObjectType(P+Up,Q+Up,FQuat::Identity,FCollisionObjectQueryParams(ECC_WorldStatic),FCollisionShape::MakeCapsule(36,(Tall-Knee)*.5-3),FCollisionQueryParams(NAME_None,false));};
+                // Not across the corner of a narrow door frame, but first straight through and then to the side: that is how anybody walks into a cell.
+                const FVector E(A.X,B.Y,(A.Z+B.Z)*.5),F(B.X,A.Y,(A.Z+B.Z)*.5);
+                if(!Free(A,B)&&!(Free(A,E)&&Free(E,B))&&!(Free(A,F)&&Free(F,B)))continue;
+            }
             Nodes[n].Next[k]=To;
         }
     }

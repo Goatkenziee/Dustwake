@@ -9,7 +9,7 @@ static UWalkMap* Ground(Raid& R){auto* M=R.W->GetSubsystem<UWalkMap>();Stage::Pa
 static bool InWall(Raid& R,ASentry* S){const double T=S->Stand()*2,H=(T-46)*.5,G=S->Girth()*.82;
     return R.W->OverlapAnyTestByObjectType(S->Feet()+FVector(0,0,50+FMath::Max(G+1,H)),FQuat::Identity,FCollisionObjectQueryParams(ECC_WorldStatic),FCollisionShape::MakeCapsule(G,FMath::Max(G+1,H)-3),FCollisionQueryParams(NAME_None,false));}
 TEST(guards_stand_where_the_table_says){
-    Raid R(NM_ListenServer,true);Ground(R);R.Run(.5);auto L=R.Find<ASentry>();L.erase(std::remove_if(L.begin(),L.end(),[](ASentry* S){return S->Grade==4;}),L.end());std::string W;int Off=0,In=0,Left=0;
+    Raid R(NM_ListenServer,true);Ground(R);R.Run(.5);auto L=R.Find<ASentry>();L.erase(std::remove_if(L.begin(),L.end(),[](ASentry* S){return S->Grade>=4;}),L.end());std::string W;int Off=0,In=0,Left=0;
     // In the beginning nobody stands where a crew comes in: those posts are filled later. All others are taken, by exactly one each.
     std::vector<int> Taken(UE_ARRAY_COUNT(Site::Guards));
     for(size_t i=0;i<Taken.size();i++){const auto& P=Site::Guards[i];double Start=1e9;for(const auto& S:Site::Starts)Start=std::min(Start,FVector::Dist(S.At(),P.At()));Taken[i]=P.A<2&&Start<2300?1:0;Left+=Taken[i];}

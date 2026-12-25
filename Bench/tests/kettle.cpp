@@ -106,6 +106,15 @@ TEST(kettle_runs_into_the_wall){
     Note=Text("wall at %.0f %.0f: ",At.X,At.Y)+Acts+Text("open for %.1f s, the fire lies %.0f cm ahead of the middle and %.0f above it, %d points lost",Open,E|K->GetActorForwardVector(),E.Z,Start-M->Hp);
     EXPECT(Since>=0);EXPECT_NEAR(Open,AKettle::Stunned,.01);EXPECT((E|K->GetActorForwardVector())>12);EXPECT(E.Z>4);EXPECT(M->Hp==Start);
 }
+TEST(kettle_a_corner_is_no_shelter){
+    // The west end of the dock: somebody presses into the corner, where the cage does not fit. It must not roll up to them and stand there for ever, it beats the floor from where it is.
+    // The second one is thrown right into the corner of two walls. Nobody hangs there in the air: after a second they stand beside it.
+    for(const bool Wedged:{false,true}){
+        Raid R(NM_ListenServer,true,TEXT("?Bots=0"));auto* M=Alone(R);M->SetActorLocation(Wedged?FVector(4036,-4622,96):FVector(4050,-4578,96));M->LampOn=true;auto* K=Pot(R,FVector(4386,-4126,0),-127);EXPECT(K);if(!K)return;
+        int Blows=0,Was=M->Hp;double Near=1e9,Hang=0,Worst=0;for(int k=0;k<30*20;k++){R.Run(.05);if(M->Hp<Was-6)Blows++;Was=M->Hp;Near=FMath::Min(Near,FVector::Dist2D(M->GetActorLocation(),K->GetActorLocation()));Hang=M->GetCharacterMovement()->IsFalling()?Hang+.05:0;Worst=FMath::Max(Worst,Hang);}
+        Note+=Text("%s: %d blows in 30 s, never nearer than %.0f cm, longest time in the air %.1f s; ",Wedged?"thrown into the wall":"in the corner",Blows,Near,Worst);EXPECT(Blows>=3);EXPECT(Near>60);EXPECT(Worst<1.4);
+    }
+}
 TEST(kettle_weak_points){
     Raid R(NM_ListenServer,true);auto* M=Alone(R);auto* K=Pot(R,Hall);if(!K){EXPECT(K);return;}Put(R,M,Hall+FVector(700,0,0),180);K->Dummy=true;
     // Straight at each part, from the side one sees it from.

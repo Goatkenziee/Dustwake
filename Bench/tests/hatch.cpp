@@ -24,7 +24,7 @@ TEST(hatch_can_be_reached_from_every_gate){
     Raid R(NM_ListenServer,true,TEXT("?Bots=0"));auto* P=R.Join(true);R.Run(.4);auto* Map=UWalkMap::Of(R.Mode);Stage::Paths(Map);P->Pick(0);R.Run(.5);auto* M=R.Man(0);for(auto* G:R.Find<ASentry>())G->Destroy();
     for(int w:{5,6}){
         const FVector H=DW::Exit(w);double Far=0;int Ways=0;
-        for(const auto& S:Site::Starts)if(S.B==0){TArray<FVector> Way;const bool Can=Map->Route(S.At(),H,40,Way);double L=0;for(int i=1;i<Way.Num();i++)L+=FVector::Dist(Way[i-1],Way[i]);EXPECT(Can);Ways+=Can;Far=FMath::Max(Far,L);EXPECT(L>1500);}
+        for(const auto& S:Site::Starts)if(S.B==0){TArray<FVector> Way;const bool Can=Map->Route(S.At(),H,40,Way);double L=Can?FVector::Dist(S.At(),Way[0]):0;for(int i=1;i<Way.Num();i++)L+=FVector::Dist(Way[i-1],Way[i]);EXPECT(Can);Ways+=Can;Far=FMath::Max(Far,L);EXPECT(L>1500);}
         FWell::Stand(M,w,0);R.Run(.6,1/60.);EXPECT(M->LiftHere()==w);EXPECT_NEAR(M->GetActorLocation().Z-H.Z,100,14);
         const auto* Room=Site::RoomAt(H+FVector(0,0,60));Note+=Text("hatch %d in %s: %d of %d gates, the longest way %.0f m, one stands %.0f cm above the floor; ",w-4,Room?Bench::Narrow(Room->Name).c_str():"?",Ways,int(Site::Gates),Far/100,M->GetActorLocation().Z-H.Z-94);
     }

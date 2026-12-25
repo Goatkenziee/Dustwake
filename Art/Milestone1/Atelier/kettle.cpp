@@ -134,7 +134,7 @@ int main(int argc, char** argv) {
     // for the pictures: one beater up, one down, the torn hide left out
     auto up = [](const Pose& s, float deg) { float a = -deg * PI / 180; Pose r = s; r.m[0] = s.dir(V(std::cos(a), 0, -std::sin(a))); r.m[2] = s.dir(V(std::sin(a), 0, std::cos(a))); return r; };
     f.parts[beater].shown = {up(SEAT[0], 34), up(SEAT[1], 4)}; f.parts[rag].shown = {turn(V(0, 0, -400), 0)};
-    f.note("tyre", OUT); f.note("skin", SKIN); f.note("fire", V(0, 0, FIRE)); f.note("lamp", LAMP);
+    f.note("flame", f.flame); f.note("tyre", OUT); f.note("skin", SKIN); f.note("fire", V(0, 0, FIRE)); f.note("lamp", LAMP);
     f.shots = {{"front", V(300, -95, 80), V(0, 0, 0), 36}, {"side", V(40, -330, 40), V(0, 0, 0), 34}, {"top", V(150, -120, 260), V(0, 0, 4), 36}, {"back", V(-260, 160, 60), V(0, 0, 0), 38}, {"below", V(120, -90, -210), V(0, 0, -4), 38}, {"plate", V(95, -85, 5), V(20, -18, 0), 26}};
     return f.run();
 }

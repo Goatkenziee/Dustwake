@@ -29,6 +29,7 @@ struct FCrewPlan
         if(Trail>13&&FVector::Dist(At,Hunt)>1800&&FVector::Dist(At,Here)>.55*FVector::Dist(Hunt,Here))return;
         Hunt=At;Alarm=50;if(Temper>.9f||FVector::Dist(At,Here)<2800)Trail=20;          // only the boldest walk half the building for somebody else's fight
     }
+    TWeakObjectPtr<AActor> Pipe;float Shy=0;                // the machine with the lamp has aimed at one of them, and how much longer they keep out of its sight
     bool Stage=true;                                        // a person is near enough to watch
     double Free=-99;                                        // until then the mates of a person shoot at whatever they like. It begins when the person shoots or one of them is hurt
     int32 Way=0;                                            // the lift they are going for, 0 while they are still searching

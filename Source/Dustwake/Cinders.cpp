@@ -128,6 +128,20 @@ void ADistrict::Emit(FVector A,FVector B,int Effect,int Surface)
         LightAt(B-Way*14,DW::C(Gone?0xFF8A34:0x7FE6FF),Gone?42000.f:15000.f,Gone?420.f:240.f,Gone?.1f:.05f);
         return;
     }
+    if(Effect==19){
+        const FVector Way=Ray.GetSafeNormal();const double Size=Ray.Size();
+        if(Surface==1){Add(A,Way,.075f,float(Size),10);return;}          // a lens that looks at whoever sees it
+        // A note out of an organ pipe: a bell of cold air at its mouth, rings of dust shaken loose all along the way, and a wall that lets go of its plaster.
+        for(int k=0;k<14;k++)Add(A+Way*FMath::FRandRange(4.f,40.f),(Way+FMath::VRand()*.42)*FMath::FRandRange(300.f,1500.f),FMath::FRandRange(.16f,.46f),FMath::FRandRange(12.f,30.f),18);
+        const int Rings=FMath::Clamp(int(Size/210),2,18);
+        for(int j=0;j<Rings&&Cinders.Num()<420;j++){
+            const FVector P=A+Ray*((j+.5)/Rings),X=FVector(-Way.Y,Way.X,0).GetSafeNormal(),Y=Way^X;
+            for(int k=0;k<4;k++){const float T0=PI*.5f*k+FMath::FRandRange(0.f,1.5f);const FVector Out=X*FMath::Cos(T0)+Y*FMath::Sin(T0);Add(P+Out*9,Out*FMath::FRandRange(90.f,190.f)+Way*FMath::FRandRange(120.f,360.f),FMath::FRandRange(.22f,.52f),FMath::FRandRange(8.f,17.f),k%4?18:8);}
+        }
+        for(int k=0;k<7;k++)Add(B-Way*8,-Way*FMath::FRandRange(40.f,260.f)+FMath::VRand()*170,FMath::FRandRange(.4f,.95f),FMath::FRandRange(26.f,60.f),8);
+        for(int k=0;k<15&&Cinders.Num()<470;k++)Add(B-Way*3,(FMath::VRand()-Way*.8)*FMath::FRandRange(120.f,560.f),FMath::FRandRange(.35f,1.1f),FMath::FRandRange(.7f,2.8f),k%3?14:3);
+        return;
+    }
     if(Effect==14){
         // A flare that burns: a red star, smoke with its light in it, grey smoke above that, sparks that fall. Surface 1 hangs in the sky and is larger.
         if(Cinders.Num()>400)return;const float L=Surface?2.3f:1.f;

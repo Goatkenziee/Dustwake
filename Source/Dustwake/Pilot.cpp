@@ -215,7 +215,7 @@ void ARelayPilot::Pick(int32 Item){
     const bool LiveSound=Item>=40&&Item<=48&&(Screen==0||Screen==3);
     if(!Profile||(WaitInput>0&&!LiveSound))return;
     if(Screen&&Item<130)Ear::Ui(this,Answer(Item,*Profile,Deck.Rank));
-    if(Item>=130&&Item<170){Playing=Item-130;PlayedTo=GetWorld()->GetRealTimeSeconds()+Ear::Show(this,Playing);WaitInput=.05f;return;}
+    if(Item>=Ear::Stands){Playing=Item-Ear::Stands;PlayedTo=GetWorld()->GetRealTimeSeconds()+Ear::Show(this,Playing);WaitInput=.05f;return;}
     if(Item>=300){Mail(Item);return;}
     if(Item>=200){Smithy(Item);return;}
     if(Item>=170)return;                                    // a slider: the page itself moves it
@@ -887,6 +887,8 @@ void ARelayPilot::PlayerTick(float D){
                 else if(!R->Digging)R->Act(1);
             }else if(!R->Lift)R->Act(1);
             if(R->Hp+R->HpDue<=60&&R->Remedy()>=0&&R->Heal<=0)R->Act(3);
+            // This check is about the way, the box, the lift and the way home. Whoever never fires a shot would not live that long, so nobody dies of it here.
+            if(R->Active&&R->Hp<50)R->Hp=50;
             if(!R->Pulse&&DemoElapsed>13)R->Act(2);
             if(FMath::FloorToInt(DemoElapsed)>DemoStep-7){
                 DemoStep++;

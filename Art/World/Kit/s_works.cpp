@@ -209,6 +209,7 @@ int main(int argc, char** argv) {
     make_("s_scale", scale, "platform scale, dial along +x", {{{V(230, -130, 170), V(-20, 0, 90), 60}, 800, 800, false}});
     make_("s_shutter", [](Kit& k) { shutter(k, 338, 330); }, "roller shutter rolled up, opening 450 by 500, hall at +x", {{{V(620, -260, 170), V(30, 0, 260), 70}, 1000, 900, true, V(130, 120, 0)}});
     make_("s_shutter_b", [](Kit& k) { shutter(k, 206, 142); }, "the same, stuck half way down and crooked", {{{V(620, -260, 170), V(30, 0, 260), 70}, 1000, 900, true, V(130, 120, 0)}});
+    make_("s_shutter_c", [](Kit& k) { shutter(k, 4, 4); }, "the same, shut", {{{V(620, -260, 170), V(30, 0, 260), 70}, 1000, 900, true, V(130, 120, 0)}});
     make_("s_dock_edge", dock_edge, "kerb of the dock, 400 along x from the origin, rubber towards -y", {});
     make_("s_track", track, "8 m of track along x, rail tops at 15", {{{V(-120, -260, 150), V(260, 0, 0), 66}, 1000, 620, false}});
     make_("s_buffer", buffer, "end of the line, beam along +x", {{{V(260, -190, 150), V(-30, 0, 50), 60}, 800, 640, false}});

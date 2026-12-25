@@ -12,8 +12,9 @@ inline bool soft(const string& p) { return starts_with(p, {"d_", "c_lantern", "c
 inline bool built(const string& p) { return starts_with(p, {"c_", "h_leaf", "h_ward_", "h_cell_", "h_frame", "h_window", "h_sill", "h_lift", "h_station", "h_saint", "h_reception", "h_slab", "h_drawers", "hoist", "s_", "o_"}) && !starts_with(p, {"s_voicebox", "s_cradle", "s_scale", "s_stacker"}); }
 
 // Where the six crews come in: middle of the group, and which way it looks. Metres.
-// The ambulance bay, a cell upstairs, forty metres from where the Vielle sleeps, the end of Ward 3, the chapel, the dock and the coal yard: at least seventy metres on foot from one to the next.
-static const float GATES[6][4] = {{-101.5f, 0, 0, 0}, {-70.7f, -28.6f, UP, 90}, {-20.6f, -31.9f, 0, 180}, {-32.4f, 52.6f, 6.0f, 180}, {43.4f, -41.4f, 0, 0}, {6.6f, 39.4f, 0, -90}};
+// The ambulance bay, the ramp on the south side of the Stacks with its roller door, the end of Ward 3, the chapel, the dock and the coal yard: at least seventy metres on foot from one to the next.
+// Three of them lie in the west and three in the east, as the ways out do. The second one used to be a cell upstairs: in 32 test raids 18 of 100 got home from there, against 34 to 52 from the others.
+static const float GATES[6][4] = {{-101.5f, 0, 0, 0}, {58.2f, 36.0f, 0, 180}, {-20.6f, -31.9f, 0, 180}, {-32.4f, 52.6f, 6.0f, 180}, {43.4f, -41.4f, 0, 0}, {6.6f, 39.4f, 0, -90}};
 // The three radio posts: where one stands. The wireless itself has its back to the wall behind them.
 static const V RELAYS[3] = {V(-50.7f, 10.9f, 0), V(-84.6f, 10.9f, UP), V(35.0f, 1.6f, 0)};
 // The four loud ways out: coal hoist, ropeway, paternoster, goods lift. They wake in pairs, 1 with 3 and 2 with 4, one at each end of the building: about 170 and 200 metres apart on foot.

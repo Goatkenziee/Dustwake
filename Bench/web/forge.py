@@ -7,7 +7,7 @@ import json, pathlib
 import numpy as np
 from PIL import Image
 FIRST = ('timmy', 'arms', 'courier')                                     # what is in the picture from the first moment
-SETS = ['cinder', 'vespers', 'knell', 'timmy', 'wren', 'rush', 'oxide', 'shrike', 'tocsin', 'litany', 'prism', 'vigil', 'harrow', 'vielle', 'arms', 'meds', 'courier']
+SETS = ['cinder', 'vespers', 'knell', 'timmy', 'wren', 'rush', 'oxide', 'shrike', 'tocsin', 'litany', 'prism', 'vigil', 'harrow', 'vielle', 'kettle', 'diapason', 'arms', 'meds', 'courier']
 V = np.dtype([('p', '<u2', 3), ('s', 'u1', 2), ('n', '<u4'), ('t', '<u4'), ('u', '<u2', 2)])
 B = np.dtype(V.descr + [('b', 'u1', 4), ('w', 'u1', 4)])                 # the same with four bones and their shares
 

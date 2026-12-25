@@ -6,12 +6,12 @@ inline bool stands(V p, float r) {
     for (auto& h : holes) { (void)h; } return true;
 }
 struct Mark { V at; float yaw; int a, b; };
-static vector<Mark> caches, guards, starts, outs, relays, hatches, tales;
+static vector<Mark> caches, guards, starts, outs, relays, hatches, tales, perches, rounds;
 inline bool settle(V& p, float r) { for (int ring = 0; ring < 9; ring++) for (int k = 0; k < (ring ? 10 : 1); k++) { V q = p + V(std::cos(k * .628f), std::sin(k * .628f), 0) * (ring * .35f); int id = room_at(q * 100.f + V(0, 0, 60)); if (id < 0) continue; auto& R = rooms[id]; if (q.x * 100 < R.lo.x + r * 100 || q.x * 100 > R.hi.x - r * 100 || q.y * 100 < R.lo.y + r * 100 || q.y * 100 > R.hi.y - r * 100) continue; if (stands(q, r)) { p = q; return true; } } return false; }
 inline void loot(const char* n, int k, int tier, int seed) {  // against the walls, never in a doorway, apart from each other
     if (string(n) == "Theatre") {  // round: two in the pit, against the parapet, the third on the topmost tier. Everything between is a stair for giants
         for (int i = 0; i < k; i++) { float a = i == 0 ? .35f : i == 1 ? 2.75f : .6f, d = i < 2 ? 2.18f : 6.85f; caches.push_back({V(-52.21f + std::cos(a) * d, 12.4f + std::sin(a) * d, i < 2 ? 0.f : 4.8f), a * 180 / PI + 180, tier, 0}); } return; }
-    Room& r = at(n); Rnd q(seed); int got = 0; for (int t = 0; t < 400 && got < k; t++) { float w = X1(r) - X0(r), h = Y1(r) - Y0(r), x, y, yaw; bool ns = q.chance(w / (w + h)); if (ns) { bool s = q.chance(.5f); x = q(X0(r) + .9f, X1(r) - .9f); y = s ? Y1(r) - .62f : Y0(r) + .62f; yaw = s ? -90.f : 90.f; } else { bool e = q.chance(.5f); y = q(Y0(r) + .9f, Y1(r) - .9f); x = e ? X1(r) - .62f : X0(r) + .62f; yaw = e ? 180.f : 0.f; } V p(x, y, r.lo.z * .01f); if (!free_(r, x, y, .8f) || !stands(p, .45f)) continue; bool near_ = false; for (auto& c : caches) if (len(c.at - p) < min(5.f, max(w, h) * .3f)) near_ = true; if (near_) continue; caches.push_back({p, yaw + q(-9, 9), tier, 0}); got++; } if (got < k) printf("  %s: only %d of %d caches\n", n, got, k);
+    Room& r = at(n); Rnd q(seed); int got = 0; for (int t = 0; t < 400 && got < k; t++) { float w = X1(r) - X0(r), h = Y1(r) - Y0(r), x, y, yaw; bool ns = q.chance(w / (w + h)); if (ns) { bool s = q.chance(.5f); x = q(X0(r) + .9f, X1(r) - .9f); y = s ? Y1(r) - .62f : Y0(r) + .62f; yaw = s ? -90.f : 90.f; } else { bool e = q.chance(.5f); y = q(Y0(r) + .9f, Y1(r) - .9f); x = e ? X1(r) - .62f : X0(r) + .62f; yaw = e ? 180.f : 0.f; } V p(x, y, r.lo.z * .01f); if (!free_(r, x, y, .8f) || !stands(p, .45f)) continue; V before = p + V(std::cos(yaw * PI / 180), std::sin(yaw * PI / 180), 0) * .80f; if (!stands(before, .36f)) continue;  /* somebody has to kneel in front of it: not behind the leaf of a door */ bool near_ = false; for (auto& c : caches) if (len(c.at - p) < min(5.f, max(w, h) * .3f)) near_ = true; if (near_) continue; caches.push_back({p, yaw + q(-9, 9), tier, 0}); got++; } if (got < k) printf("  %s: only %d of %d caches\n", n, got, k);
 }
 // What people search is the furniture that stands there anyway. The kind numbers are those of Source/Dustwake/Haul.h.
 // side: where its front is, 1 towards +x, -1 towards -x, 0 whichever side has the most room in front of it. up: height of the tag, 0 = just below the top.
@@ -23,8 +23,8 @@ struct Wants { const char* room; int least, most, tier; };  // a room without en
 static const Wants WANTS[] = {{"Bay", 1, 3, 1}, {"Admissions", 3, 6, 1}, {"Registry", 2, 5, 1}, {"Waiting", 1, 3, 1}, {"Matron", 3, 5, 3}, {"Porters", 2, 5, 1}, {"Throat", 2, 6, 1}, {"Court", 1, 2, 1},
     {"DayRoom", 2, 4, 1}, {"Kitchen", 2, 4, 1}, {"NightOffice", 2, 4, 2}, {"NorthWay", 2, 6, 1}, {"Ward1", 4, 6, 1}, {"Ward2", 4, 6, 2}, {"Ward3", 4, 6, 2}, {"Theatre", 2, 3, 3}, {"Scrub", 1, 3, 2},
     {"XRay", 2, 4, 2}, {"Records", 3, 9, 2}, {"Dispensary", 3, 6, 3}, {"Linen", 2, 4, 1}, {"LiftLobby", 1, 3, 1}, {"SouthWay", 2, 6, 1}, {"Mortuary", 3, 5, 2}, {"Autopsy", 1, 3, 3}, {"Laundry", 3, 5, 1},
-    {"Boiler", 3, 5, 2}, {"MiddleUp", 1, 4, 2}, {"NorthUp", 1, 4, 2}, {"SouthUp", 1, 4, 2}, {"Nursery", 1, 2, 4}, {"QuietRoom", 1, 2, 3}, {"Labs", 3, 6, 3}, {"Chapel", 2, 3, 2}, {"Terrace", 1, 1, 2},
-    {"Sorting", 6, 12, 2}, {"Stacks", 16, 28, 2}, {"Dock", 4, 9, 2}, {"CoalYard", 1, 3, 1}};
+    {"Boiler", 3, 5, 2}, {"MiddleUp", 1, 4, 2}, {"NorthUp", 3, 5, 2}, {"SouthUp", 3, 6, 2}, {"Nursery", 1, 2, 4}, {"QuietRoom", 1, 2, 3}, {"Labs", 3, 6, 3}, {"Chapel", 5, 7, 2}, {"Terrace", 3, 4, 2},
+    {"Sorting", 6, 12, 2}, {"Stacks", 16, 32, 2}, {"Dock", 6, 10, 2}, {"CoalYard", 2, 4, 1}};
 inline void holders() {
     struct Pick { V tag; float yaw; int kind, room; }; vector<Pick> all; Rnd q(4711);
     for (auto& s : spots) for (auto& h : HOLDERS) if (s.piece == h.piece) {
@@ -40,11 +40,12 @@ inline void holders() {
     }
     for (int i = int(all.size()) - 1; i > 0; i--) std::swap(all[i], all[min(i, int(q(0, float(i + 1))))]);
     vector<Wants> wants(std::begin(WANTS), std::end(WANTS)); int cells = 0;
-    for (auto& r : rooms) if (r.name.rfind("Cell", 0) == 0 && std::find(locked.begin(), locked.end(), int(&r - &rooms[0])) == locked.end() && cells++ % 2 == 0) wants.push_back({r.name.c_str(), 1, 1, cells > 5 ? 3 : 2});
+    for (auto& r : rooms) if (r.name.rfind("Cell", 0) == 0 && std::find(locked.begin(), locked.end(), int(&r - &rooms[0])) == locked.end()) { bool good = cells++ % 2 == 0; wants.push_back({r.name.c_str(), 1, 1, !good ? 1 : cells > 5 ? 3 : 2}); }  // every open cell is worth a look; every other one more than that
     int seed = 100, kept = 0; for (auto& w : wants) {
         int id = -1; for (int i = 0; i < int(rooms.size()); i++) if (rooms[i].name == w.room) id = i; if (id < 0) { printf("  no room %s\n", w.room); continue; } int have = 0;
         for (float gap : {5.5f, 3.2f, 1.9f, 1.25f}) for (auto& c : all) { if (have >= w.most || c.room != id) continue; V at = c.tag * .01f; bool ok = true; for (auto& o : outs) ok = ok && len(o.at - at) > 9; for (auto& m : caches) ok = ok && len(m.at - at) > gap; if (!ok) continue;
-            caches.push_back({at, c.yaw, min(4, w.tier + (string(w.room) == "Stacks" && at.x > 60)), c.kind}); have++; kept++; }
+            int tier = min(4, w.tier + (string(w.room) == "Stacks" && at.x > 60 && std::fabs(at.y) < 30)); for (auto& g : GATES) if (len(V(g[0], g[1], g[2]) - at) < 16) tier = 1;      // beside the door one comes in by there is only what nobody wanted
+            caches.push_back({at, c.yaw, tier, c.kind}); have++; kept++; }
         if (have < w.least) loot(w.room, w.least - have, w.tier, ++seed);
     }
     if (rooms.size()) loot("Records", 1, 5, 999); printf("loot: %zu pieces of furniture could hold something, %d do, %zu places in all\n", all.size(), kept, caches.size());
@@ -62,7 +63,17 @@ inline void place_marks() {
     holders();
     // people who were left here
     guard(-80, 5.5f, 0, 0, 180); guard(-57, .4f, 0, 0, 180); guard(-36, -.5f, 0, 0, 0); guard(-11, .5f, 0, 0, 180); guard(-70, -24, 0, 0, 0); guard(-31, -23.6f, 0, 0, 180); guard(-80, -31.8f, 0, 0, 90); guard(-30, -31.8f, 0, 1, 90); guard(-20, -12, 0, 0, 180); guard(-62.8f, 16.8f, 0, 0, -90); guard(-60, 24, 0, 0, 0); guard(-22, 24.3f, 0, 0, 180); guard(-53, 35.4f, 0, 0, 0); guard(-25, 33.4f, 0, 1, 180); guard(-22, 14, 0, 0, 0);
-    guard(-86, -10.6f, UP, 0, 0); guard(-40, .3f, UP, 0, 180); guard(-60, -24, UP, 0, 0); guard(-60, 24, UP, 1, 0); guard(5, 20, 0, 0, -90); guard(10, -13.4f, 0, 2, 90); guard(44, -1, 0, 0, 180); guard(64, 1.5f, 0, 3, 180); guard(90, -14, 0, 1, 180); guard(47, 19.4f, 0, 0, 90); guard(78, -19.4f, 0, 0, 0); guard(66, -39.8f, 0, 0, 180);
+    guard(-86, -10.6f, UP, 0, 0); guard(-40, .3f, UP, 0, 180); guard(-60, -24, UP, 0, 0); guard(-60, 24, UP, 1, 0); guard(5, 20, 0, 0, -90); guard(10, -13.4f, 0, 2, 90); guard(44, -1, 0, 0, 180); guard(68, -13, 0, 3, 180); guard(90, -14, 0, 1, 180); guard(30.5f, 14, 0, 0, 0); guard(78, -19.4f, 0, 0, 0); guard(66, -39.8f, 0, 0, 180);
+}
+// Where the pipe with the lamp stands: at the end of a long line of sight in which no gate lies. One of each group a run, so that nobody knows which corridor it holds.
+// x, y, the point it looks at when nothing happens (metres), group: 0 the hospital, 1 the warehouse.
+static const float PERCHES[4][5] = {{-9.5f, 24, -60, 24, 0}, {-9.5f, -24, -60, -24, 0}, {103.4f, 21.8f, 80.4f, 2.5f, 1}, {36.3f, 5.8f, 66, .6f, 1}};
+// What the drums roll: from one end to the other and back, more than twenty metres from every gate.
+static const float ROUNDS[8][5] = {{-50.7f, 24.2f, -6.8f, 24.2f, 0}, {-50.7f, -23.8f, -6.8f, -23.8f, 0}, {-43.2f, .2f, -13.2f, .2f, 0}, {27.3f, -10.3f, 71.2f, -10.3f, 1}, {27.3f, 10.8f, 71.2f, 10.8f, 1}, {27.3f, -28.3f, 71.2f, -28.3f, 1}, {27.3f, 28.8f, 71.2f, 28.8f, 1}, {36.3f, -20.7f, 36.3f, 20.2f, 1}};
+inline void place_engines() {
+    for (int i = 0; i < int(std::size(PERCHES)); i++) { auto& q = PERCHES[i]; V p(q[0], q[1], 0); if (!settle(p, .9f)) { printf("  no room for the pipe at %.1f %.1f\n", q[0], q[1]); continue; } perches.push_back({p, float(std::atan2(q[3] - p.y, q[2] - p.x) * 180 / PI), int(q[4]), i}); }
+    for (int i = 0; i < int(std::size(ROUNDS)); i++) { auto& q = ROUNDS[i]; V a(q[0], q[1], 0), b(q[2], q[3], 0); if (!settle(a, .56f) || !settle(b, .56f)) { printf("  no room for the drum at %.1f %.1f\n", q[0], q[1]); continue; } float yaw = std::atan2(b.y - a.y, b.x - a.x) * 180 / PI; rounds.push_back({a, yaw, int(q[4]), i}); rounds.push_back({b, yaw + 180, int(q[4]), i}); }
+    printf("engines: %zu perches, %zu rounds\n", perches.size(), rounds.size() / 2);
 }
 // The places of the story, in the order of Tale::EPlace (Source/Dustwake/Story.h): a thing in a room, the point one looks at measured from it, and, where there are many, the one next to x, y (metres).
 struct Told { const char* piece; const char* room; V look; float x, y; };
@@ -74,9 +85,9 @@ inline void place_tales() {
     printf("story: %zu of %zu places\n", tales.size(), std::size(TALES));
 }
 inline void write_marks() {
-    place_tales();
+    place_tales(); place_engines();
     FILE* f = fopen("Source/Dustwake/CeciliaMarks.inl", "wb"); fprintf(f, "// Written by Art/World/Cecilia/cecilia.sh export. Change marks.inl there, not this file. Centimetres, floor height.\n");
-    auto list = [&](const char* n, const vector<Mark>& m) { fprintf(f, "inline const FMark %s[]={", n); for (size_t i = 0; i < m.size(); i++) fprintf(f, "%s{%.0f,%.0f,%.0f,%.0f,%d,%d}", i ? (i % 6 ? "," : ",\n    ") : "\n    ", m[i].at.x * 100, m[i].at.y * 100, m[i].at.z * 100, m[i].yaw, m[i].a, m[i].b); fprintf(f, "};\n"); }; list("Starts", starts); list("Ways", outs); list("Relays", relays); list("Hatches", hatches); list("Caches", caches); list("Guards", guards); list("Tales", tales);
+    auto list = [&](const char* n, const vector<Mark>& m) { fprintf(f, "inline const FMark %s[]={", n); for (size_t i = 0; i < m.size(); i++) fprintf(f, "%s{%.0f,%.0f,%.0f,%.0f,%d,%d}", i ? (i % 6 ? "," : ",\n    ") : "\n    ", m[i].at.x * 100, m[i].at.y * 100, m[i].at.z * 100, m[i].yaw, m[i].a, m[i].b); fprintf(f, "};\n"); }; list("Starts", starts); list("Ways", outs); list("Relays", relays); list("Hatches", hatches); list("Caches", caches); list("Guards", guards); list("Perches", perches); list("Rounds", rounds); list("Tales", tales);
     fprintf(f, "inline const FRoom Rooms[]={"); for (size_t i = 0; i < rooms.size(); i++) { auto& r = rooms[i]; int kind = r.roofless ? 0 : r.style == STACKS ? 3 : r.style == SORTING || r.style == HALL || r.style == CHAPEL || r.style == FURNACE ? 2 : r.style == CORRIDOR || r.style == DARKWAY || r.style == UPSTAIRS || r.style == PASSAGE ? 4 : 1; float light = 0; for (auto& l : lights) if (room_at(l.at) == int(i)) light += max(l.power.x, max(l.power.y, l.power.z)); const bool dark = !r.roofless && light / ((r.hi.x - r.lo.x) * (r.hi.y - r.lo.y) * 1e-4f) < .12f;
         fprintf(f, "%s{TEXT(\"%s\"),%.0f,%.0f,%.0f,%.0f,%.0f,%.0f,%d,%d,%d}", i ? ",\n    " : "\n    ", r.name.c_str(), r.lo.x, r.lo.y, r.lo.z, r.hi.x, r.hi.y, r.hi.z, kind, r.style, int(dark)); } fprintf(f, "};\n"); 
     // What crunches under a boot, and what makes a noise by itself. The game asks these tables, because nothing of the litter can be bumped into.

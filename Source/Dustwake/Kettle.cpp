@@ -58,7 +58,7 @@ bool AKettle::Menaces(const ARunner* Who,FVector& Aside) const{
     if(Act==Lifts){Aside=FVector::ZeroVector;return !Torn&&Off.Size2D()<Ring;}                // nowhere to go: jump
     const double Along=Off|F,Over=Off.X*-F.Y+Off.Y*F.X;
     if(Along<0||Along>Sworn+70||FMath::Abs(Over)>125)return false;                 // earlier it would only follow
-    Aside=FVector(-F.Y,F.X,0)*(Over<0?-1:1);return true;
+    Aside=FVector(-F.Y,F.X,0)*((Over<0?-1:1)*FMath::Max(50.,116-FMath::Abs(Over)));return true;     // half of it, half of a courier, and a hand's width
 }
 // ---------------------------------------------------------------------------------------------- the server's side
 void AKettle::Turn(EAct New,float For){
@@ -140,9 +140,11 @@ void AKettle::Pursue(float D){
             ARunner* Doubtful=nullptr;float Gap=0;ARunner* Victim=LookOut(D,Gap,Doubtful);
             if(Victim){
                 Prey=Victim;TargetPoint=Victim->GetActorLocation();HasMark=false;const FVector Floor=TargetPoint-FVector(0,0,90);
-                if(Wait<=0&&Gap<Reach*.92f&&Free(Floor)){Turn(Warns);Charge=Warning;Rung.Reset();Spark(GetActorLocation(),TargetPoint,2);}
+                // Somebody in a corner it does not fit into: it stays where it is and beats the floor. A corner is no shelter.
+                const bool Close=Gap<340&&FMath::Abs(Floor.Z-Feet().Z)<60;
+                if(Wait<=0&&(Close||(Gap<Reach*.92f&&Free(Floor)))){Turn(Warns);Charge=Warning;Rung.Reset();Spark(GetActorLocation(),TargetPoint,2);}
                 // Too far, or something is in the way. It comes closer, around it.
-                else if(Gap>Reach*.8f||Wait<=0)Go(Floor,Torn?200:245,D);
+                else if(!Close&&(Gap>Reach*.8f||Wait<=0))Go(Floor,Torn?200:245,D);
                 else{Face(TargetPoint,120,D);Drift=FMath::Lerp(Drift,FVector::ZeroVector,1-FMath::Exp(-D*4.));Shift(Drift*D,D);}
             }else if(Doubtful){Face(Doubtful->GetActorLocation(),80,D);Drift=FMath::Lerp(Drift,FVector::ZeroVector,1-FMath::Exp(-D*5.));Shift(Drift*D,D);}
             else Wander(D);
@@ -153,7 +155,7 @@ void AKettle::Pursue(float D){
             // For the last fifth of a second it does not aim any more.
             if(Sees&&Clock<Warning-.2f){TargetPoint=P->GetActorLocation()+P->GetVelocity()*.25;Face(TargetPoint,170,D);}
             if(Lost>.5f&&Clock<Warning*.75f){NoisePoint=TargetPoint;Seek=17;Looks=3;Heard=4;HasMark=false;Turn(Rolls);Wait=.5f;break;}
-            if(Clock>=Warning){Fast=240;Turn(Comes);}
+            if(Clock>=Warning){Fast=240;Turn(Sees&&FVector::Dist2D(P->GetActorLocation(),GetActorLocation())<360&&!Free(P->GetActorLocation()-FVector(0,0,90))?Lifts:Comes);}
             break;}
         case Comes:Run(D);break;
         case Lifts:
@@ -244,7 +246,7 @@ void AKettle::Tell_Implementation(uint8 What,FVector At,float Force){
     switch(What){
         case Blow:
             Body->Slam(1);Shake(1.5f,1700);
-            if(Town){Town->Emit(Floor,Floor+F,8,0);Town->LightAt(GetActorLocation(),DW::C(0xFF6A2A),210000,900,.18f);}
+            if(Town){Town->Emit(Floor,Floor+F,8,1);Town->LightAt(GetActorLocation(),DW::C(0xFF6A2A),210000,900,.18f);}
             break;
         case Clonk:Body->Slam(.6f);Shake(.3f,600);if(Town)Town->Emit(At-F*20,At,10,0);break;
         case Ripped:Body->Slam(.5f);if(Town)Town->Emit(At,At+FVector(0,0,30),10,2);break;
@@ -347,5 +349,5 @@ void UKettleRig::Show(){
     }
     if(Ink){Ink->SetScalarParameterValue(TEXT("Power"),.35f+.75f*Lit);Ink->SetScalarParameterValue(TEXT("Heat"),Lit);}
     Coal->SetWorldLocation(Pot.TransformPosition(FVector(0,0,-33)));Coal->SetIntensity(5200*Lit*Site::Glow());
-    Bulb->SetWorldLocation(Pot.TransformPosition(FVector(58,0,-1)));Bulb->SetIntensity(3600*Glow*Site::Glow());
+    Bulb->SetWorldLocation(Pot.TransformPosition(FVector(55,-20,-1)));Bulb->SetIntensity(3600*Glow*Site::Glow());
 }

@@ -6,7 +6,7 @@
 #include "Mind.h"
 #include "Strain.h"
 using namespace Stage;
-static double Feet_(const UWalkMap* Map,const FVector& A,const FVector& B){TArray<FVector> W;if(!Map->Route(A,B,40,W))return -1;double L=0;for(int i=1;i<W.Num();i++)L+=FVector::Dist(W[i-1],W[i]);return L;}
+static double Feet_(const UWalkMap* Map,const FVector& A,const FVector& B){TArray<FVector> W;if(!Map->Route(A,B,40,W))return -1;double L=FVector::Dist(A,W[0]);for(int i=1;i<W.Num();i++)L+=FVector::Dist(W[i-1],W[i]);return L;}
 TEST(exits_two_pairs_far_apart){
     Raid R(NM_ListenServer,true,TEXT("?Bots=0"));R.Join(true);R.Run(.4);auto* Map=UWalkMap::Of(R.Mode);Stage::Paths(Map);auto* S=ARaidState::Of(R.Mode);
     EXPECT(DW::Louds()==4);EXPECT(DW::Exits()==6);EXPECT(DW::Hatch(5)&&DW::Hatch(6)&&!DW::Hatch(4));

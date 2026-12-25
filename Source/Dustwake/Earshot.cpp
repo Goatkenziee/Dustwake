@@ -11,6 +11,8 @@
 #include "Raid.h"
 #include "Walk.h"
 #include "Vielle.h"
+#include "Diapason.h"
+#include "Kettle.h"
 #include "Story.h"
 #include "VielleRig.h"
 #include "Kismet/GameplayStatics.h"
@@ -26,6 +28,7 @@ struct FSounds
     struct FRope{uint32 Run=0,Volt=0,Winch=0;bool Hung=false;};TMap<TWeakObjectPtr<const ARunner>,FRope> Ropes;
     TMap<TWeakObjectPtr<const ASentry>,float> Next;TMap<TWeakObjectPtr<const ASentry>,int32> Health;
     struct FHunter{uint32 Drone=0,Hum=0,Wheel=0,Note=0,String[6]={};double Next=0,Scratch=0;int32 At=0;uint8 Act=255;};TMap<TWeakObjectPtr<const ASentry>,FHunter> Songs;
+    struct FEngine{uint32 Roll=0,Rush=0,Talk=0;uint8 Act=255;};TMap<TWeakObjectPtr<const ASentry>,FEngine> Engines;
     struct FHands{const void* Box=nullptr;double Next=0;};TMap<TWeakObjectPtr<const ARunner>,FHands> Hands;
     double Now=0,Slow=0,Life=6,Fear=95,Bell=0,Loud=-99,Puff=0,Cry=0,Alarm=0,Song=0,Ouch=0;float Under=0;bool Eyed=false;
     bool Wheel=false;                                   // the hand wheel of the RIPSAW-9 still turns after a burst
@@ -34,6 +37,7 @@ struct FSounds
     uint32 Tape=0,Organ=0,Machine=0;double Typed=0;     // the letters: what runs while one listens, and until when the machine types
     bool Reads=false;
     bool Inside=false;
+    int32 Went=0;                                       // the way out that was moving last, with oneself on it
 };
 namespace Ear {
 UHearing* Of(const UObject* Any){
@@ -227,7 +231,10 @@ bool Move(ARunner* Who,EMove What,float Force){
         case SlideIn:H->Any(Foundry::Slide,&P,T(1.1f));H->Any(Gear,&P,T(.8f));break;
         case SlideOut:H->Any(Scuff,&P,T(.7f));break;
         case SlideOn:H->Any(Scuff,&P,T(.8f,.80f));break;
-        case Grab:H->Any(HitCloth,&P,T(.42f,.86f));H->Any(Scuff,&P,T(.8f,.9f,.05f));H->Any(Gear,&P,T(.9f));H->Any(Foundry::Breath,&P,T(.5f,1.05f,.10f));break;
+        case Grab:
+            // Up onto something: both palms on the edge, cloth, one boot against the wall, and the other stands on top when the climb is over. Across something: a hand on it and gone.
+            if(Force<1){H->Any(Foundry::Mantle,&P,T(1.1f,FMath::Clamp(.67f/FMath::Max(Who->ReelSpan,.3f),.8f,1.35f)));H->Any(Gear,&P,T(.7f));H->Any(Foundry::Breath,&P,T(.45f,1.05f,.18f));break;}
+            H->Any(HitCloth,&P,T(.42f,.86f));H->Any(Scuff,&P,T(.8f,.9f,.05f));H->Any(Gear,&P,T(.9f));H->Any(Foundry::Breath,&P,T(.5f,1.05f,.10f));break;
         case Breath:H->Any(Foundry::Breath,&P,T(.85f));break;
         case Lamp:H->Any(Foundry::Tick,&P,T(2.2f,1.1f));H->Any(MagTap,&P,T(.3f,1.5f));break;
         case Holster:H->Any(Lower,&P,T(.9f));H->Any(Gear,&P,T(.9f,1,.06f));H->Any(Rattle,&P,T(.5f,.92f,.16f));break;
@@ -439,6 +446,14 @@ static float Voice(const ASentry* S){return .90f+.045f*float(S->GetUniqueID()%5)
 bool Spark(ASentry* Who,int32 Type,const FVector& From,const FVector& To){
     auto* H=Of(Who);if(!H)return false;
     const bool Big=Who->Grade>=2;const float V=Voice(Who);auto T=[&](float Gain,float Reach,float Pitch=1,float Later=0,FTone::EBus Bus=FTone::World){return FTone(Gain,Reach,Pitch,Later,Bus).From(Who);};
+    if(Who->Grade==5){                                       // it says what it thinks with two fingers on its own hide. The roll that warns is in Tick
+        if(Type==3)for(int32 k=0;k<3;k++)H->Any(KettleTap,&From,T(1.1f+.22f*k,2500,1.14f+.05f*k,.115f*k));else if(Type==6)H->Any(KettleTap,&From,T(.9f,1700,1.08f));
+        return true;
+    }
+    if(Who->Grade==6){                                       // the iris shuts and the pipe tries its voice
+        if(Type==3)H->Any(PipeFind,&From,T(1.f,4300));else if(Type==6)H->Any(PipeStep,&From,T(.8f,1300,1.6f));
+        return true;
+    }
     if(Type==5){H->Any(BellToll,&From,T(Who->Grade==3?.66f:.52f,4200,Who->Grade==3?.80f:.96f));H->Any(BellStep,&From,T(1.f,3000,.8f));return true;}
     if(Type==2){                                             // it is going to shoot. The bolt goes home, then the fire catches: half a second to get out of the way
         if(Big)H->Any(BellServo,&From,T(1.15f,2600,.8f));else H->Any(BoltHome,&From,T(1.05f,1700,.66f));
@@ -501,7 +516,10 @@ bool Ui(const UObject* Any,EUi What){
         case Deny:H->Any(UiDeny,nullptr,T(.8f));break;
         case Money:H->Any(UiMoney,nullptr,T(.9f));break;
         case Stamp:H->Any(BadgeStamp,nullptr,T(.55f));break;
-        case Good:H->Any(LiftStop,nullptr,T(.55f));H->Any(FarBell,nullptr,T(1.2f,1,.6f));break;
+        case Good:{
+            // The last thing one hears of the building is the way one took: a hoist that bumps into its stop, the car on its rope, a wooden cabin, or a hatch that falls shut.
+            auto* PC=Cast<ARelayPilot>(UGameplayStatics::GetPlayerController(Any,0));int32 Way=0;if(PC&&PC->Sounds.IsValid()){Way=PC->Sounds->Went;PC->Sounds->Went=0;}
+            H->Any(Way==2?RopeStop:Way==3?PaterStop:Way>4?HatchShut:LiftStop,nullptr,T(Way>4?.75f:.55f));H->Any(FarBell,nullptr,T(1.2f,1,.6f));break;}
         case Bad:H->Any(BellToll,nullptr,T(.42f,.6f));H->Any(Wheelchair,nullptr,T(.5f,.7f,1.2f));break;
     }
     return true;
@@ -541,7 +559,41 @@ TArrayView<const FNote> Tune(){
         {9,1},{9,1},{7,1},{8,2},{5,1},{7,1},{7,1},{6,1},{5,3},{0,1},{5,1},{2,1},{3,2},{1,1},{4,2},{1,1},{0,3}};
     return TArrayView<const FNote>(Air,UE_ARRAY_COUNT(Air));
 }
-bool Kettle(ASentry*,uint8,const FVector&,float){return false;}
+// The roller. What sounds for as long as it rolls, warns and comes is in Tick. Here is what happens once.
+bool Kettle(ASentry* Who,uint8 What,const FVector& At,float Force){
+    auto* H=Of(Who);if(!H)return false;if(Far(H,At)>9000)return true;
+    auto Out=[&](const FSet& Set,float Gain,float Reach,float Pitch=1,float Wait=0){H->Any(Set,&At,FTone(Gain,Reach,Pitch*Vary(.025f),Wait).From(Who));};
+    switch(What){
+        case 64:Out(KettleTap,.52f+.012f*Force,1650);break;
+        case AKettle::Blow:Out(KettleBlow,1.1f,5600);Out(KettleTip,.62f,1800,1,.52f);break;
+        case AKettle::Clonk:Out(KettleClonk,1.2f,2100);Out(KettleTip,.5f,1500,1.06f,.34f);break;
+        case AKettle::Ripped:Out(KettleRip,1.05f,2800);break;
+        case AKettle::Rammed:Out(KettleRam,1.15f,2600);break;
+        case AKettle::Crashed:Out(KettleCrash,.55f+.55f*Force,4200);Out(KettleTip,.6f,1800,.94f,.46f);break;
+        case AKettle::Cold:Out(KettleCold,1,3200);break;
+        default:break;
+    }
+    return true;
+}
+// The pipe with the lamp. One note in the room, one in the house, one at the other end of it, and for whoever stands beside the line the air that goes past.
+bool Diapason(ASentry* Who,uint8 What,const FVector& From,const FVector& To){
+    auto* H=Of(Who);if(!H)return false;const double Off=Far(H,From);if(Off>14000)return true;
+    auto Out=[&](const FSet& Set,const FVector& At,float Gain,float Reach,float Pitch=1,float Wait=0,FTone::EBus Bus=FTone::World){H->Any(Set,&At,FTone(Gain,Reach,Pitch,Wait,Bus).From(Who));};
+    switch(What){
+        case ADiapason::Note:{
+            Out(PipeNote,From,1.1f,3000,Vary(.012f),0,FTone::Guns);Out(PipeNoteHall,From,.85f,8000,1,.006f,FTone::Guns);if(Off>2200)Out(PipeNoteFar,From,1.3f,14000,1,.02f,FTone::Guns);
+            const FVector Way=(To-From).GetSafeNormal(),E=H->Ear();const double Along=(E-From)|Way,Long=FVector::Dist(From,To);
+            if(Along>300&&Along<Long+80){const FVector Close=From+Way*FMath::Min(Along,Long);const double Gap=FVector::Dist(Close,E);if(Gap<480&&Gap>12)H->Any(Whizz,&Close,FTone(2.4f,900,.40f,float(Along/40000)).From(Who));}
+            if(Long<ADiapason::Far-10){Hit(H,Who,To,Way,1,false,float(Long/40000));Out(HitWood,To,.62f,2000,.55f,float(Long/40000));}
+            break;}
+        case ADiapason::Ripped:Out(PipeTorn,From,1,2800);break;
+        case ADiapason::Blinded:Out(PipeBlind,From,1.05f,3200);break;
+        case ADiapason::Cold:Out(PipeFall,From,1,3400);break;
+        case ADiapason::Planted:Out(PipeStep,From,Who->Drift.Size2D()>60?1.05f:.7f,1500,Vary(.05f));break;
+        default:break;
+    }
+    return true;
+}
 bool Hunter(AVielle* Who,EHunter What,const FVector& At,float Force){
     auto* H=Of(Who);if(!H)return false;
     const float Off=Far(H,At);if(Off>9000)return true;
@@ -565,8 +617,9 @@ void Tick(ARelayPilot* Me,float D){
     auto& S=*Me->Sounds;S.Now+=D;Me->Hearing->Listen(Me,D);
     auto* R=Cast<ARunner>(Me->GetPawn());const bool In=H&&R&&R->Active&&(Me->Screen==0||Me->Screen==5||Me->Screen==10);
     Me->Hearing->Shut=!In;
-    if(In!=S.Inside){S.Inside=In;S.Life=S.Now+5;S.Fear=S.Now+45;S.Bell=S.Now+30;if(!In){Me->Hearing->Clear(.7f);const double Now=S.Now;S=FSounds();S.Now=Now;Me->Hearing->Dull=0;return;}}
+    if(In!=S.Inside){S.Inside=In;S.Life=S.Now+5;S.Fear=S.Now+45;S.Bell=S.Now+30;if(!In){Me->Hearing->Clear(.7f);const double Now=S.Now;const int32 Went=S.Went;S=FSounds();S.Now=Now;S.Went=Went;Me->Hearing->Dull=0;return;}}
     if(!In)return;
+    S.Went=Site::Hospital&&R->Lift>0?R->LiftHere():0;
     const FVector Eye=H->Ear(),Feet=R->GetActorLocation();const auto* Room=H->Room();const bool Roof=H->Roofed();
     const auto* World=Me->GetWorld();const auto* Clock=ARaidState::Of(World);
     // ---- the air of the place, four tones that slide into each other
@@ -668,6 +721,39 @@ void Tick(ARelayPilot* Me,float D){
         Hold(Q.Wheel,VielleShred.First,Act==AVielle::Shred,V->Body?V->Body->Teeth():At,.92f,2600,1,.05f,.16f);
     }
     for(auto It=S.Songs.CreateIterator();It;++It)if(!It.Key().IsValid()){auto& Q=It.Value();for(uint32 Id:{Q.Drone,Q.Hum,Q.Wheel,Q.Note,Q.String[0],Q.String[1],Q.String[2],Q.String[3],Q.String[4],Q.String[5]})if(Id)H->End(Id,.2f);It.RemoveCurrent();}
+    // ---- the drum on wheels, and the pipe with the lamp
+    for(TActorIterator<ASentry> I(World);I;++I){
+        ASentry* M=*I;if(M->Grade<5)continue;auto& Q=S.Engines.FindOrAdd(M);
+        auto Hold=[&](uint32& Id,int32 Take,bool On,const FVector& P,float Gain,float Reach,float Pitch,float In,float Fade){
+            if(On&&!H->Runs(Id)){FTone T(FMath::Max(.0001f,Gain),Reach,Pitch);T.Loop=true;T.In=In;Id=H->Play(Take,&P,T.From(M));}
+            else if(On){H->Move(Id,P);H->Set(Id,FMath::Max(.0001f,Gain),Pitch);}
+            else if(Id){H->End(Id,Fade);Id=0;}
+        };
+        if(auto* K=Cast<AKettle>(M);K&&K->Body){
+            const bool Lives=K->Hull>0;const uint8 Act=Lives?K->Act:uint8(AKettle::Swung);const FVector At=K->GetActorLocation();const float Fast=float(FMath::Abs(K->Body->Speed));
+            if(Q.Act!=Act){
+                if(Q.Talk&&Act!=AKettle::Comes){H->End(Q.Talk,.06f);Q.Talk=0;}
+                if(Act==AKettle::Warns){if(K->Torn)H->Any(KettleClonk,&At,FTone(1.f,2400,1.25f).From(K));else Q.Talk=H->Any(KettleWind,&At,FTone(1.05f,4600).From(K));}
+                if(Act==AKettle::Rights)H->Any(KettleTip,&At,FTone(.5f,1700,1.12f).From(K));
+                Q.Act=Act;
+            }
+            if(Q.Talk&&H->Runs(Q.Talk))H->Move(Q.Talk,At);
+            Hold(Q.Roll,KettleRoll.First,Lives&&Fast>14,At,.30f+.75f*FMath::Min(1.f,Fast/420),Fast>300?3400:1900,FMath::Clamp(FMath::Pow(FMath::Max(Fast,1.f)/128,.42f),.55f,2.1f),.12f,.16f);
+            Hold(Q.Rush,KettleRush.First,Act==AKettle::Comes&&!K->Torn,At,1,4600,1,.02f,.06f);
+        }else if(auto* N=Cast<ADiapason>(M);N&&N->Body){
+            const bool Lives=N->Hull>0;const uint8 Act=Lives?N->Act:uint8(9);const FVector Bag=N->Body->Bellows(),Lens=N->Body->Eye();
+            if(Q.Act!=Act){
+                if(Q.Talk&&Act!=ADiapason::Holds){H->End(Q.Talk,.05f);Q.Talk=0;}
+                if(Act==ADiapason::Draws)Q.Talk=H->Any(PipeBreath,&Bag,FTone(1.05f,4200,N->Torn?.62f:1.f).From(N));
+                if(Act==ADiapason::Spent)H->Any(PipeSag,&Bag,FTone(.9f,1800,N->Torn?.8f:1.f,.12f).From(N));
+                Q.Act=Act;
+            }
+            if(Q.Talk&&H->Runs(Q.Talk))H->Move(Q.Talk,Bag);
+            const bool Tight=Act==ADiapason::Draws||Act==ADiapason::Holds;
+            Hold(Q.Roll,PipeHum.First,Lives&&N->Jam<=0,Lens,Tight?1.35f:.85f,Tight?2300:1350,N->Dark?.82f:Act==ADiapason::Holds?1.16f:1.f,.5f,.2f);
+        }
+    }
+    for(auto It=S.Engines.CreateIterator();It;++It)if(!It.Key().IsValid()){auto& Q=It.Value();for(uint32 Id:{Q.Roll,Q.Rush,Q.Talk})if(Id)H->End(Id,.2f);It.RemoveCurrent();}
     if(S.Now<S.Slow)return;
     S.Slow=S.Now+.1;
     // ---- the machines: a song when nobody is about, breath and fire, a cry when they are hit

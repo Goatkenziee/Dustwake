@@ -180,7 +180,7 @@ void FFront::Title(const FString& Text,const FLinearColor& C,const FString& Unde
 }
 void FFront::Foot(){
     // What the thing under the hand does. It is typed, so it arrives letter by letter.
-    if(Hot!=Face.Hot){Face.Hot=Hot;Face.HotAge=0;if(Hot>=0&&Face.Age>.25f&&(Hot<130||Hot>=170)&&Face.Held<0)Ear::Ui(Me,Ear::Over);}else Face.HotAge+=D;
+    if(Hot!=Face.Hot){Face.Hot=Hot;Face.HotAge=0;if(Hot>=0&&Face.Age>.25f&&Hot<Ear::Stands&&Face.Held<0)Ear::Ui(Me,Ear::Over);}else Face.HotAge+=D;
     const float Y=H-34;
     if(Me->SaveTrouble||!Me->SaveNote.IsEmpty())Pen.Say(Me->SaveTrouble?FString(TEXT("Your progress is not being saved. Check the free space on your disk.")):Me->SaveNote,M,Y,18,Tone(Red),Typed);
     else if(Me->NoticeTime>0&&!Me->Notice.IsEmpty())Pen.Say(Me->Notice,M,Y,19,Tone(Amber),Typed);
@@ -404,12 +404,12 @@ void FFront::Sounds(){
     }
     Y+=Tall?56:42;
     const float Foot_=H-(Tall?126:96),Meter=Tall?54:0;                    // where the last line of buttons lies
-    const float Top=Y+(Tall?30:25),St=FMath::Min(Tall?44.f:33.f,(Foot_-(Tall?40:26)-Meter-Top)/Arsenal::Count),Ph=St-(Tall?6:4);      // the guns are the longest of the five lists
+    const float Top=Y+(Tall?30:25),St=FMath::Min(Tall?44.f:33.f,(Foot_-(Tall?40:26)-Meter-Top)/(Arsenal::Count+1)),Ph=St-(Tall?6:4);      // the guns are the longest of the five lists
     const double Now=U->GetWorld()->GetRealTimeSeconds();int32 Line[Ear::Rows]={};
     for(int32 k=0;k<Ear::Rows;k++){const float X=M+k*(C+Gap);Head(Ear::Row(k),X,Y,In(2+k));Rule(X,Y+(Tall?14:12),C,In(2+k));}
     for(int32 i=0;i<List.Num();i++){
         const int32 k=List[i].Row,n=Line[k]++;const float X=M+k*(C+Gap),V=Top+n*St+Ph*.5f,A=In(2+k+n/2)*(Works?1.f:.4f);
-        const bool On=Works&&Me->Playing==i&&Now<Me->PlayedTo;const float G=Glow(130+i,Over(130+i,X,V-Ph*.5f,C,Ph,List[i].Says)||On);
+        const bool On=Works&&Me->Playing==i&&Now<Me->PlayedTo;const float G=Glow(Ear::Stands+i,Over(Ear::Stands+i,X,V-Ph*.5f,C,Ph,List[i].Says)||On);
         Pen.Bar(X,V-Ph*.5f,C,Ph,Tone(Dark,.55f*A));if(G>.01f)Pen.Fade(X,V-Ph*.5f,C,Ph,Tone(On?Verdigris:Amber,.42f*G*A),Tone(On?Verdigris:Amber,.10f*G*A));
         Pen.Bar(X,V-Ph*.5f,3,Ph,FMath::Lerp(Tone(Bone,.35f*A),Tone(On?Verdigris:Amber,A),G));
         Pen.Say(List[i].Name,X+14,V,Tall?20:18,Tone(Bone,A),Strong,-1,.03f);

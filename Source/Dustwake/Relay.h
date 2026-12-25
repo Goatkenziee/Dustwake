@@ -125,6 +125,7 @@ public:
     void Ambush(int32 Way,const FVector& Caller);       // two guards come for whoever called the lift
     void Rings(ARunner* Who);void Offends(int32 By,int32 Whom);void PeaceTick(float D);     // Parley.cpp: the bell, whoever breaks its word, and the clocks of both
     void Reinforce(float D);                            // the Choir sends new ones for those that fell, more of them as the run gets later
+    int32 Rolling=0;float DrumClock=0;void Perch();void Drums(float D);     // the two that came after the guards: Kettle.h, Diapason.h
     float SendClock=12;TArray<float> Stood;                    // per post of the building: the age of the run at which somebody last held it
     int32 FirstGate=-1;                                 // ?Gate=0 to 5: where the first crew of the first run starts
     bool EveryGun=false;                                // ?Guns=1: the whole rack is open, nobody chooses two
@@ -252,7 +253,7 @@ public:
     virtual void Touch(const FHitResult& Hit,float Power) {}       // where a bullet went in, before the damage is counted
     virtual FVector Heart() const;                                      // where to aim at it
     virtual FVector Sight() const;                                      // where it looks from
-    virtual bool Menaces(const ARunner* Who,FVector& Aside) const {return false;}   // something is coming that Who can still get out of the way of. Aside: where to, or nothing if only a jump helps
+    virtual bool Menaces(const ARunner* Who,FVector& Aside) const {return false;}   // something is coming that Who can still get out of the way of. Aside: where to and how far, or nothing if only a jump helps
     void Wreck(TArray<uint8> Parts);                            // what is left of it can be taken apart
     ARunner* LookOut(float Delta,float& Gap,ARunner*& Doubtful); // ten times a second: whom does it see, and is it sure
     FVector SweepPoint() const;                                 // where it is shouting at this moment
@@ -588,7 +589,7 @@ public:
     bool LampWas=false;
     void LampTick(float D);
     void Astray(float D);                                        // back from behind a wall or under a floor, Astray.cpp
-    FVector Firm=FVector::ZeroVector;float AstrayClock=0,Adrift=0;
+    FVector Firm=FVector::ZeroVector,Midair=FVector::ZeroVector;float AstrayClock=0,Adrift=0;
     UPROPERTY(Replicated) bool FastRun=false;
     UPROPERTY(Replicated) bool Aiming=false;
     UPROPERTY(Replicated) float TimeLeft=360;

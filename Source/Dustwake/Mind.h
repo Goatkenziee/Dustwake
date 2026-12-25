@@ -22,6 +22,7 @@ public:
     static const TCHAR* Name(int32 Alias);
     void Hear(const FVector& At,float Radius,const ARunner* Who);
     void Hurt(const AActor* By);
+    bool Shuns() const {return Job==Cover&&Shun>0;}         // it is on its way behind something, because of the machine with the lamp
 
     enum EJob : uint8 {Idle,Follow,Search,Fight,Cover,Mend,Rescue,Leave,Down,Flee,Guide};
     struct FSight {
@@ -42,6 +43,7 @@ public:
     float Pace=0;                                           // 0 stand, .6 walk, 1 jog, 2 run
     const FSight* Eye(const AActor* Who) const;
 private:
+    float Dazzled=0,Shun=0;      // how long the light of the pipe has been on them, and how much longer they stay behind something because of it
     float Next=0,Since=0,React=0,Settle=1,Rest=0,Side=1,SideClock=0,Hiding=0,Curious=0,Opening=0,Roam=0,Stuck=0,Quiet=9,DodgeClock=0,Phase=0,Pain=99,Rested=0,Loose=0,LampWait=1,Wary=0,Swing=4,Halt=0;
     FVector Out=FVector::ZeroVector,Anchor=FVector::ZeroVector;     // the way it takes for a moment when nothing else helps, and where it last got on
     float Pinned=0,Made=400,Thin=0;int32 Tries=0;FVector Stood=FVector::ZeroVector,Gap=FVector::ZeroVector;
@@ -58,7 +60,7 @@ private:
     void Aim(ARunner* R,float D);
     void Shoot(ARunner* R,float D);
     void Pick(ARunner* R,ARelayMode* Mode,const UWalkMap& Map);
-    bool Hide(ARunner* R,const UWalkMap& Map);
+    bool Hide(ARunner* R,const UWalkMap& Map,const AActor* From=nullptr);      // from this one, or from whom it is fighting
     bool Blocked(const FVector& A,const FVector& B,const AActor* Self,const AActor* Other) const;
     int32 Burst(double Range);
     static FVector Heart(const AActor* A);

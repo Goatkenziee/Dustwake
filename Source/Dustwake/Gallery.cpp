@@ -15,7 +15,11 @@ static const FExhibit Things[]={
     {TEXT("STONE"),TEXT("The court."),3},{TEXT("TILE"),TEXT("Clinics, laundry, the dead house."),3},{TEXT("METAL"),TEXT("Lifts and catwalks."),3},{TEXT("GRATE"),TEXT("The walks above the jars."),3},{TEXT("GLASS"),TEXT("Everybody hears you on this one."),3},{TEXT("WATER"),TEXT("Where the pipes gave up."),3},{TEXT("SNOW"),TEXT("Where the roof did."),3},{TEXT("SAND"),TEXT("Dust and plaster."),3},
     {TEXT("LIFT"),TEXT("The way home, and everybody knows it is moving."),4},{TEXT("JAR"),TEXT("Somebody is in there."),4},{TEXT("LAMP"),TEXT("A tube that is about to die."),4},{TEXT("TUBE POST"),TEXT("It still delivers."),4},{TEXT("PIANO"),TEXT("In the day room. Nobody sits there."),4},{TEXT("RADIO"),TEXT("A dead relay wakes up."),4},{TEXT("DARK"),TEXT("What a room without light has to say."),4},
     {TEXT("HITS"),TEXT("A plate that holds, a plate that breaks, the person behind it. Then the same from the other side."),0},
+    {TEXT("KETTLE"),TEXT("It drums before it comes. Count, and step aside."),2},{TEXT("DIAPASON"),TEXT("It draws breath. Then comes one note."),2},
+    {TEXT("ROPEWAY"),TEXT("The coal car, over the roofs."),4},{TEXT("PATERNOSTER"),TEXT("The cabins that never stop. Until you call them."),4},{TEXT("HATCH"),TEXT("A key, four seconds, and nobody has heard you."),4},{TEXT("THE BELL"),TEXT("I will not shoot, if you will not."),4},
 };
+static constexpr int32 Hits=Arsenal::Count+23;                // the seven that came later stand behind it
+static_assert(UE_ARRAY_COUNT(Things)==Hits+7,"the sound room counts its stands");
 TArrayView<const FExhibit> Shelf(){return MakeArrayView(Things,UE_ARRAY_COUNT(Things));}
 const TCHAR* Row(int32 i){static const TCHAR* N[]={TEXT("GUNS"),TEXT("CHAIN"),TEXT("WHAT WALKS IN THERE"),TEXT("FLOORS"),TEXT("THE HOUSE")};return N[FMath::Clamp(i,0,4)];}
 const TCHAR* Place(int32 i){static const TCHAR* N[]={TEXT("OUTSIDE"),TEXT("CORRIDOR"),TEXT("WARD"),TEXT("WAREHOUSE"),TEXT("PADDED CELL")};return N[FMath::Clamp(i,0,4)];}
@@ -37,7 +41,7 @@ float Show(ARelayPilot* Me,int32 Which){
     auto Loop=[&](int32 Take,const FVector* P,float When,float Long,float Gain,float Pitch=1,float In=.05f,float Reach=1500){FTone T(Gain,Reach,Pitch,When);T.Loop=true;T.Long=Long;T.In=In;H->Play(Take,P,T);};
     const bool Open=!H->Roofed();const auto* Room=H->Room();const bool Great=Room&&(Room->Kind==2||Room->Style==17);
 
-    if(Things[Which].Row==0){
+    if(Which<Arsenal::Count){
         struct FAct{const FSet &Shot,&Air,&Hall,&Nave;float Loud,Tail,Gap;int32 Many;};
         static const FAct Guns[]={{CinderShot,CinderAir,CinderHall,CinderNave,.80f,.74f,.128f,4},{VespersShot,VespersAir,VespersHall,VespersNave,.97f,1.f,.74f,2},{KnellShot,KnellAir,KnellHall,KnellNave,1.f,1.f,1.2f,1},
             {TimmyShot,TimmyAir,TimmyHall,TimmyNave,.76f,.66f,.097f,8},{WrenShot,WrenAir,WrenHall,WrenNave,.76f,.62f,.072f,10},{RushShot,RushAir,RushHall,RushNave,.74f,.60f,.052f,15},{OxideShot,OxideAir,OxideHall,OxideNave,.96f,.95f,.62f,2},
@@ -69,7 +73,7 @@ float Show(ARelayPilot* Me,int32 Which){
         if(Which==7)Hand(ShrikeRun,Last+.10f,.55f);if(Which==9)Hand(LitanyDrum,R+1.26f,.6f);
         return R+2.f;
     }
-    if(Which==UE_ARRAY_COUNT(Things)-1){
+    if(Which==Hits){
         // As the game plays them: three rounds into the plate, the one that breaks it, two into the coat, the head, down. Then my own plate, twice held and once gone.
         auto* R=Cast<ARunner>(Me->GetPawn());if(!R)return 0;static constexpr int32 Say[]={13,13,13,12,14,14,14,17,11,15,15,16};static constexpr float When[]={.05f,.17f,.29f,.41f,.75f,.87f,.99f,.99f,1.35f,2.7f,3.1f,3.6f};
         for(int32 i=0;i<12;i++)Ear::Note(R,Say[i],When[i]);
@@ -104,6 +108,17 @@ float Show(ARelayPilot* Me,int32 Which){
         case 20:{const FVector P=At(620,-260,-60);static const float When[]={.1f,.62f,1.14f,1.6f,2.9f,3.5f},Pitch[]={1,1.122f,1.189f,1.498f,.749f,.707f};for(int i=0;i<6;i++)H->Play(PianoNote.First,&P,FTone(1.3f,1700,Pitch[i],When[i]));return 7.f;}
         case 21:{const FVector P=At(120,-20,-30);Out(RadioOpen,P,.05f,1.2f,700);Loop(RadioBed.First,&P,.3f,3.8f,1.1f,1,.2f,700);Out(RadioClose,P,4.2f,1.2f,700);return 5.f;}
         case 22:{Out(Creak,At(800,-700,200),.2f,.95f,1150);Out(Drip,At(360,280,-140),1.4f,1.7f,560);Out(Wheelchair,At(900,300,-120),2.3f,1.2f,1100);Out(Drip,At(360,280,-140),3.5f,1.6f,560,1.05f);Out(Whisper,At(-70,40),4.9f,1.f,420);Out(Creak,At(-500,400,200),6.6f,.8f,1150,.9f);return 8.5f;}
+        case 24:{ // It rolls past far away. Then it has seen somebody: the sticks, the rush, the blow, and it lies there open.
+            const FVector Far=At(1400,-900,-60),Mid=At(900,-200,-60),Close=At(230,40,-90);Loop(KettleRoll.First,&Far,.05f,2.6f,.9f,1,.4f,1700);
+            Out(KettleTap,Far,.9f,.8f,1700);Out(KettleTap,Far,1.7f,.8f,1700,Vary(.05f));Out(KettleWind,Mid,2.9f,1.f,3400);Loop(KettleRush.First,&Close,4.05f,.95f,1.1f,1,.25f,2800);Out(KettleTip,Close,5.f,.8f,2200);Out(KettleBlow,Close,5.42f,1.f,4600);
+            Out(KettleClonk,Close,7.6f,.6f,1400);return 9.4f;}
+        case 25:{ // A lamp goes along the wall. It stops. One breath, half a second of nothing, and the note, and the room answers.
+            const FVector P=At(1900,-120,20);Loop(PipeHum.First,&P,.05f,2.2f,.9f,1,.4f,1900);Out(PipeStep,At(1900,-120,-140),.7f,.9f,1300);Out(PipeFind,P,2.1f,1.f,3000);Out(PipeBreath,P,3.f,1.f,3600);
+            Out(PipeNote,P,5.12f,1.f,6000);Out(Great?PipeNoteHall:PipeNoteFar,P,5.14f,.7f,7000);Out(PipeSag,P,6.4f,.8f,2000);return 9.f;}
+        case 26:{const FVector P=At(420,-60,260);Out(RopeCall,P,.05f,1.f,5200);Loop(RopeRun.First,&P,1.2f,4.6f,1.f,1,.8f,2600);Out(RopeStop,At(260,0,40),5.6f,1.f,2800);return 9.6f;}
+        case 27:{const FVector P=At(380,40,-20);Out(PaterCall,P,.05f,1.f,5000);Loop(PaterRun.First,&P,1.2f,4.6f,1.f,1,.8f,2400);Out(PaterStop,P,5.6f,1.f,2600);return 9.4f;}
+        case 28:{const FVector P=At(120,20,-150);Out(HatchOpen,P,.05f,1.1f,700);Out(HatchShut,P,4.4f,1.1f,800);return 6.4f;}
+        case 29:{Hand(BikeBell,.05f,.9f);Hand(BikeBell,.55f,.9f);Out(BikeBell,At(900,-500,0),2.2f,1.f,2600,1.06f);Out(BikeBell,At(900,-500,0),2.7f,1.f,2600,1.06f);return 5.f;}
         default:{                                             // eight steps, the last ones at a run
             static const FSet* Soles[]={&StepStone,&StepTile,&StepMetal,&StepGrate,&StepGlass,&StepWater,&StepSnow,&StepSand};const FSet& S=*Soles[FMath::Clamp(Which-Arsenal::Count-8,0,7)];
             float T=.05f;for(int i=0;i<9;i++){const FVector P=At(12,i%2?14:-14,-155);const bool Run=i>4;FTone N(Run?1.6f:1.1f,500,Vary(.035f),T);N.Wet=.8f;H->Any(S,&P,N);if(i%3==2)Hand(Gear,T+.02f,.35f,Vary(.05f));T+=Run?.31f:.5f;}

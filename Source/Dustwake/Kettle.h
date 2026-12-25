@@ -74,7 +74,7 @@ public:
     EPlace Struck(const UPrimitiveComponent* Part) const;
     bool Barred(const FVector& At,const FVector& Ray) const;                // a hoop was in the way
     FVector Ember() const {return Pot.TransformPosition(FVector(0,0,-24));}
-    FVector Lamp() const {return Pot.TransformPosition(FVector(44,0,-1.6));}
+    FVector Lamp() const {return Pot.TransformPosition(FVector(41,-13.5,-1.6));}
     FVector Drum() const {return Pot.TransformPosition(FVector(0,0,14));}
     double Swing() const {return Tilt;}                                     // degrees the pot has swung over. 118: the fire is on top
     double Rolled=0,Speed=0;                                                // degrees the cage has turned, and how fast it goes
