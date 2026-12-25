@@ -2,6 +2,7 @@
 #include "Ember.h"
 #include "ChoirMix.h"
 #include "Earshot.h"
+#include "Parley.h"
 #include "NiagaraFunctionLibrary.h"
 #include "NiagaraSystem.h"
 
@@ -16,6 +17,12 @@ void ARunner::Shatter(FVector Point,float Size){
 }
 void ARunner::RelayCue_Implementation(int32 Event,FVector Point){
     if(GetNetMode()==NM_DedicatedServer)return;
+    if(Event==7){
+        BellTime=Parley::Wave;Ear::Rings(this,Point);
+        // Whoever hears it also sees where it came from: on the strip at the top, for a few seconds.
+        for(TActorIterator<ARunner> I(GetWorld());I;++I)if(I->Mine()&&*I!=this&&(I->CrewId!=CrewId||!CrewId)&&Parley::Hears(GetWorld(),Point,I->GetActorLocation()))if(auto* PC=Cast<ARelayPilot>(I->GetController())){PC->BellPoint=Point;PC->BellShow=6;}
+        return;
+    }
     if(Event>=5){Ear::Sings(this,Event==5,Point);return;}     // the organ in the chapel, and somebody who lets go of it
     const bool Local=Mine();
     const bool Heard=Ear::Relay(this,Event,Point);if(Heard&&Local)if(auto* PC=Cast<ARelayPilot>(GetController()))PC->MixDip=.47f;

@@ -19,6 +19,8 @@ ONE RUN
 3.  Search furniture, crates and bags (hold E). Heavy bags make you slow.
 4.  Two ways lead out. They open later in the run, hold M to see them.
     Call the lift with E and stay close until it leaves. Everybody hears it.
+    And there is a third way: a PORTER'S KEY opens one of two hatches in the
+    floor. Four seconds on your knees, no noise, and nobody comes.
 5.  At home: sell or keep what you found, build your guns in the ARMOURY,
     try them on the SHOOTING RANGE.
 
@@ -43,6 +45,7 @@ F             tap: mend yourself        D-pad up
 X             chain: pulls what you see  D-pad left
               held: you hang there
 L             lamp                      D-pad right
+N             bell: I mean no harm      hold D-pad right
 Q             echo, stops machines      left shoulder
 Tab, M        bag, map                  M: view button
 B, V          shoulder, view            right shoulder, D-pad down
@@ -57,6 +60,11 @@ Shield      Blue marks and splinters: a plate holds. Orange and a crack: it
 Red arc     Shows where a hit came from. The thicker, the harder.
 Breath      Running, sliding, rolling, climbing and the chain cost breath.
             Without it you can neither run nor slide until you have it back.
+Peace       Ring your bell. If the other crew rings back, nobody shoots
+            first for 45 seconds. Whoever shoots anyway is never believed
+            again. Some of them lie.
+Lining      One small thing is sewn into your coat. The best of what fits
+            comes home even if you do not.
 Noise       Everything you do can be heard. Creeping hardly, running far.
 Falls       Up to about three and a half metres nothing happens. Roll when you
             land and it hurts less.

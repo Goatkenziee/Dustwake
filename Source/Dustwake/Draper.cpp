@@ -1,4 +1,5 @@
 #include "Nurse.h"
+#include "Parley.h"
 #include "Foundry.h"
 #include "Crew.h"
 #include "Carry.h"
@@ -200,6 +201,11 @@ void ARunner::PoseArms(const FVector& Eye,const FQuat& View){
             auto Here=[&](const FVector& E){return Space.InverseTransformVectorNoScale(Flat.RotateVector(E));};
             const FTransform Fist(Carry::Open(true,Here(FVector(.86,.22,.46)).GetSafeNormal(),Here(FVector(-.2,-1,.1)).GetSafeNormal()),Space.InverseTransformPosition(Eye+Flat.RotateVector(FVector(37,-17+Rocks,17))));
             Goal.BlendWith(Fist,FMath::SmoothStep(0.f,1.f,Cling));
+        }
+        if(const double Up=k&&Cling<.1f?Parley::Raised(*this):0.f;Up>.001){
+            // The bell on the wrist: the open hand goes up at the left edge of the picture and turns twice.
+            const FQuat Wave=FQuat(To(FVector::ForwardVector),FMath::DegreesToRadians(-22*Parley::Flick(*this)))*Carry::Open(true,To(FVector(.16,.12,1)).GetSafeNormal(),To(FVector(-1,.25,.15)).GetSafeNormal());
+            Goal.BlendWith(FTransform(Wave,FVector(0,8,163)+To(FVector(39,-21,-3.5))),Up);
         }
         const float Nursed=Mending&&(k||Nurse->Slung())?FMath::SmoothStep(0.f,1.f,Feel.Tend):0.f;
         if(Nursed>0)Goal.BlendWith((k?Nurse->Left(true,Mine_.InverseTransformPosition(P[Bone[0]].GetLocation()),Mine_.InverseTransformPosition(P[Bone[1]].GetLocation())):Nurse->Right(true))*Mine_,Nursed);

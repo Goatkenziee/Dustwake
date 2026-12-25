@@ -92,7 +92,7 @@ bool ARunner::Fits(const ABoxCache* C) const{
     return C->Open.Num()&&(Room()||C->Open.Contains(uint8(Haul::Archive))||Better(C));
 }
 // Whoever can still take something wants that. With a full pack they want to go home, and once the lift is called there is time to look.
-bool ARunner::LiftFirst(const ABoxCache* C) const{return LiftHere()&&Lift<=0&&!(Fits(C)&&(C->Person()||Room()||C->Open.Contains(uint8(Haul::Archive))));}
+bool ARunner::LiftFirst(const ABoxCache* C) const{const int32 Way=LiftHere();return Way&&Lift<=0&&!(Way>2&&C&&!HasKey())&&!(Fits(C)&&(C->Person()||Room()||C->Open.Contains(uint8(Haul::Archive))));}
 ABoxCache* ARunner::Near() const{
     if(Roped())return nullptr;
     const FVector Here=GetActorLocation(),Eye=ViewOrigin(),Look=GetBaseAimRotation().Vector();

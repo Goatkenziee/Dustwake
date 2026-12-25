@@ -35,6 +35,7 @@ A courier in detail:
 | Medicine, going down, helping | `Physic.h/.cpp`, `Recovery.cpp`, `Nurse.cpp` (the hands), `Ember.cpp` (red flare) |
 | Rounds in flight, verdicts, the picture the shooter saw | `Rounds.h/.cpp` |
 | The chain: what it catches, the pull, hanging, its look | `Chain.h/.cpp`, `Reel.inl`, `ChainRig.cpp`, `Kitbag.cpp` |
+| The bell that means peace, who believes it | `Parley.h/.cpp`, clocks in `FCrewPlan` (`Raid.h`) |
 | Moving parts of guns, kick and sway in the hand | `Works.h/.cpp`, `Weight.h/.cpp`, `Dynamo.cpp`, `Prism.cpp` |
 | Clothes, first-person arms, lamp | `Draper.cpp`, `Lamp.cpp`, `Forged.h/.cpp` |
 | The story | `Story.h/.cpp`, `FieldStory.inl`, `FrontStory.inl` |
@@ -83,7 +84,7 @@ The generator checks itself: doors without a wall, crews or loot that would stan
 
 `.kit` file: three-detail static mesh, `int32 {magic, vertices, triangles, used slots}`, 48-byte vertices (position, normal, colour, uv in metres), 16-byte triangles with a material slot. `.room` adds the light-map coordinates. `.fmd` and `.fms` are the Forge's hard and soft parts (`FORGE.md`).
 
-**Sound** (`Art/Milestone1/Sound`, `build.sh all`): cuts recordings into layers (`shelf.py`, `tool_cut.cpp`), builds 757 takes in 238 groups, sets them by measured loudness, packs them into `Content/FieldTakes/Foundry.dwr`, and writes their names into `Takes.h`. `judge.py` asks a sound recogniser (YAMNet) what it hears; it is a help, not an ear.
+**Sound** (`Art/Milestone1/Sound`, `build.sh all`): cuts recordings into layers (`shelf.py`, `tool_cut.cpp`), builds 764 takes in 241 groups, sets them by measured loudness, packs them into `Content/FieldTakes/Foundry.dwr`, and writes their names into `Takes.h`. `judge.py` asks a sound recogniser (YAMNet) what it hears; it is a help, not an ear.
 
 **Bench** (`Bench`): the game without Unreal, the rehearsal of the import scripts, and the browser preview. See its own page.
 

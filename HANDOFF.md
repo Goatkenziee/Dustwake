@@ -30,7 +30,7 @@ Send every fix back as its own commit, so the stand-in can learn from it (`Bench
 | Movement, breath, weight, falls, noise | Bench |
 | Health, plate, medicine, going down | Bench |
 | Story in twelve letters | Bench |
-| Sound: 757 takes, rooms, walls, doors | Bench, judged by measurements only |
+| Sound: 764 takes, rooms, walls, doors | Bench, judged by measurements only |
 
 ## What is missing
 

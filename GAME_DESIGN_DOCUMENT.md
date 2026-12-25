@@ -48,6 +48,27 @@ Guards come in through the doors when it gets loud. The later it is, the more th
 
 **Free kit for ever.** TIMMY II, WREN and a small satchel are lent, not bought. Progress of the story and what was read stays, even after a defeat.
 
+## Ways out
+
+| | Where | Opens | Costs |
+|---|---|---|---|
+| The two lifts | Boiler house, end of the Stacks | 6 and 11 to 12 minutes into the raid | Ten seconds in the circle, everybody hears it, two guards come |
+| The porters' hatches | Porters' Lodge, Stacks | Always | A porter's key and four seconds on one's knees. Heard for 5.6 m, nobody comes. One key takes the whole crew |
+
+Keys lie in desks, filing cabinets, nurses' stations and post bags. One from the locker can be taken along; if it was not needed it comes home again. Crews of the computer use theirs too.
+
+**The lining.** One small thing (up to 0.85 kg, not a relic, not a gun) is sewn into the coat and comes home even if its owner does not: always the best one that fits, marked SEWN IN in the pack. Whoever gives up keeps nothing.
+
+## The bell
+
+Our own way of saying "do not shoot". A bicycle bell on a strap round the left wrist, key N: the hand goes up, the wrist turns twice, and people within 26 metres hear it, muffled by walls like everything else.
+
+- A crew that rings back keeps the peace with you for 45 seconds, and so do your own mates. A small bell over their heads shows it. Another ring keeps it going.
+- Careful crews ring by themselves when they see you. RING BACK appears, and it is your choice.
+- Three of four careful crews answer, not half of the bold ones, and some of those lie: they only mean the next few seconds.
+- A shot ends it. Those who were shot at never believe that crew again.
+- The Choir hears it too, but only from nine metres.
+
 ## The live chain
 
 Our own answer to every grappling hook. It bites whatever it hits within 22 metres:
@@ -76,9 +97,6 @@ They do not know at once what they see. A guard notices, turns, comes closer, an
 
 ## Planned next
 
-- **Quiet way out:** two porters' hatches. One person, one key, no noise, nobody comes.
-- **Sewn pocket:** one small thing survives your death.
-- **The courier's bell:** ring it, and the others know that you do not want to fight. Most answer. Not all.
 - **Open microphone:** whoever is near hears you, muffled by walls; the crew has a radio.
 - A machine that rolls, a machine that shoots from far, mail that drops in the middle of the raid, three small requests a day.
 

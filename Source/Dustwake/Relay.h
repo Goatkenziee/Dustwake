@@ -63,6 +63,7 @@ public:
     UPROPERTY() int32 Music=1;
     UPROPERTY() bool First=true;
     UPROPERTY() int32 TimmyRank=0;
+    UPROPERTY() bool TakesKey=true;                      // a porter's key from the locker goes along into the raid
     UPROPERTY() TArray<int32> Store;                     // how many of each thing lie in the locker. Bank counts their worth and the pay from the relays
     UPROPERTY() int64 Shelf=0;                           // which things ever came home, one bit each
     UPROPERTY() bool OldSound=false;                            // the recordings from before, for whoever likes them better
@@ -122,6 +123,7 @@ public:
     void Fill(float D);
     static constexpr int32 Crowd=38;                    // so many guards at once at the most, however many lifts are called
     void Ambush(int32 Way,const FVector& Caller);       // two guards come for whoever called the lift
+    void Rings(ARunner* Who);void Offends(int32 By,int32 Whom);void PeaceTick(float D);     // Parley.cpp: the bell, whoever breaks its word, and the clocks of both
     void Reinforce(float D);                            // the Choir sends new ones for those that fell, more of them as the run gets later
     float SendClock=12;
     int32 FirstGate=-1;                                 // ?Gate=0 to 5: where the first crew of the first run starts
@@ -390,7 +392,8 @@ public:
     void ActivateLift();
     void StartFire();
     void DoInteract();
-    int32 LiftHere() const;
+    int32 LiftHere() const;                          // 1 and 2: in the circle of a lift. 3 and 4: at a porters' hatch
+    bool HasKey() const;
     void Depart();                                      // the lift goes, with everybody of the crew who stands in it
     bool Person() const;                                // somebody at a keyboard, not the computer. Only the server can tell
     bool Mine() const;                                  // the courier of whoever sits at this machine
@@ -543,7 +546,7 @@ public:
     UFUNCTION(Client,Reliable) void Message(const FString& Text,int32 Cue);
     UFUNCTION(Client,Unreliable) void Struck(FVector From,uint8 Weight);  // so that the screen can point at whoever did it
     TArray<FBlow> Blows;
-    UFUNCTION(Client,Reliable) void Debrief(bool Survived,int32 Worth,int32 Count,int32 Frags,bool Job,int32 Signals,int32 People,const TArray<uint8>& Brought);
+    UFUNCTION(Client,Reliable) void Debrief(bool Survived,int32 Worth,int32 Count,int32 Frags,bool Job,int32 Signals,int32 People,const TArray<uint8>& Brought,int32 Sewn);
     UFUNCTION(Server,Unreliable) void Radio(const TArray<uint8>& Data);
     UFUNCTION(Client,Unreliable) void Receive(ARunner* Sender,const TArray<uint8>& Data);
     UFUNCTION() void OnRep_Active();
@@ -586,6 +589,12 @@ public:
     UPROPERTY(Replicated) float TimeLeft=360;
     UPROPERTY(Replicated) float Reload=0;
     UPROPERTY(Replicated) float Lift=0;
+    bool Quiet=false;                                // what opens is a hatch, not a lift
+    // The bell. Truce: crews with which this one keeps the peace, a bit each. Calls: crews that rang and wait for an answer.
+    UPROPERTY(Replicated) uint8 Truce=0;
+    UPROPERTY(Replicated) uint8 Calls=0;
+    void Ring();float BellRest=0,BellTime=0;
+    bool Yields=false;                               // whoever gives up leaves everything there, the pocket in the lining too
     UPROPERTY(Replicated) float Scan=0;
     UPROPERTY(Replicated) float Pulse=0;
     UPROPERTY(Replicated) float Stamina=100;
@@ -731,6 +740,7 @@ public:
     int32 FieldGroup=0,Bench=1; FDWDesk Deck;
     FVector PingPoint=FVector::ZeroVector;
     float PingTime=0;
+    FVector BellPoint=FVector::ZeroVector;float BellShow=0,HoldBell=0;bool Belled=false;      // where the last bell rang, how long the strip at the top still shows it, and the button that rings when it stays down
     int32 BenchGun=1;
     bool WasFiring=false;
     void Pace(float D,const ARunner* R);
@@ -757,6 +767,7 @@ public:
     int32 Booth=1,Playing=-1,Nudge=0;                    // the sound room: where one stands and what is on. Nudge: a gamepad pushes a slider
     double PlayedTo=0;
     TArray<FHaulNote> Feed;                              // what the hands found last, newest first
+    int32 Sewn=-1;bool TookKey=false;                         // what the lining saved, and whether a key of one's own went along
     TArray<uint8> Brought,Gone;int64 New=0;                   // the last run: what came home, and which of it nobody had seen before
     bool Success=false,Completed=false,Talk=false,ShowMap=false,ShowBag=false,WasFast=false,WasZoom=false,Muted=false;
     FString Notice,SaveNote;

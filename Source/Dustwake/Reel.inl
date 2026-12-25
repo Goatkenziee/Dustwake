@@ -74,7 +74,7 @@ void ARunner::Reel_Implementation(bool Hook){
 void ARunner::ReelTick(float D){
     if(!Active){HookReady=false;ReelBlend=0;if(ChainKind&&HasAuthority())LetGo();return;}
     ChainTick(D);
-    ReelCooldown=FMath::Max(0.f,ReelCooldown-D);
+    BellTime=FMath::Max(0.f,BellTime-D);ReelCooldown=FMath::Max(0.f,ReelCooldown-D);
     // The arm goes out with the throw and stays out for as long as the chain holds something.
     if(ChainKind){ArmOut=true;ArmAim=ChainSpot(ViewOrigin());}else if(ReelTime>0)ArmOut=false;
     Cling=FMath::FInterpTo(Cling,Clings()?1.f:0.f,D,Clings()?7.f:12.f);HangClock=Clings()?HangClock+D:0;

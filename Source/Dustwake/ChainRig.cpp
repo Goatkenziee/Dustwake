@@ -72,6 +72,12 @@ FChainRig::FChainRig(ARunner* R){
             for(auto* M:All){M->SetFirstPersonPrimitiveType(EFirstPersonPrimitiveType::FirstPerson);M->SetCastShadow(false);M->SetForcedLodModel(1);}
         }else{for(auto* M:All)M->SetCullDistance(3400);W->SetCullDistance(7000);Reel->SetCullDistance(2600);}
         W->SetVisibility(false,true);Winch[v]=W;Drum[v]=Reel;Seat[v]=Home;
+        // The bell on its strap round the cuff. It is made in the space of the forearm and needs no seat.
+        if(auto* Cup=Forged::Of(TEXT("Meds"))?Forged::Piece(TEXT("Meds"),TEXT("Bell")):nullptr){
+            auto* Bell=Crew::Hang(v?R->GetRootComponent():static_cast<USceneComponent*>(R->GetMesh()),Cup,FTransform::Identity,v?FName(NAME_None):FName(TEXT("lowerarm_l")));
+            if(v){Bell->SetAbsolute(true,true,true);Bell->SetFirstPersonPrimitiveType(EFirstPersonPrimitiveType::FirstPerson);Bell->SetCastShadow(false);Bell->SetForcedLodModel(1);}else Bell->SetCullDistance(1800);
+            Bell->SetVisibility(false);Chime[v]=Bell;
+        }
     }
     for(int32 i=0;i<Knots;i++)P[i]=Q[i]=V[i]=FVector::ZeroVector;
     Dice.Initialize(int32(R->GetUniqueID()*7919));
@@ -292,7 +298,8 @@ void FChainRig::Tick(ARunner* R,float D){
     const bool Body=R->Active&&R->GetMesh()->IsVisible(),Own=R->Active&&!Body&&R->Arms&&R->Arms->IsVisible();
     if(!Winch[0].IsValid()||!Winch[1].IsValid())return;
     for(int v=0;v<2;v++){const bool On=v?Own:Body;if(Winch[v]->IsVisible()!=On){Winch[v]->SetVisibility(On);Drum[v]->SetVisibility(On);}const bool In=On&&Act==Rest;if(Seat[v]->IsVisible()!=In)Seat[v]->SetVisibility(In,true);}
-    if(Own)Winch[1]->SetWorldTransform(Seated(true)*R->Feel.Forearm);
+    for(int v=0;v<2;v++)if(Chime[v].IsValid()&&Chime[v]->IsVisible()!=(v?Own:Body))Chime[v]->SetVisibility(v?Own:Body);
+    if(Own){Winch[1]->SetWorldTransform(Seated(true)*R->Feel.Forearm);if(Chime[1].IsValid())Chime[1]->SetWorldTransform(R->Feel.Forearm);}
     const FTransform W=Winch[Own?1:0]->GetComponentTransform();Mouth=W.TransformPosition(Hoist().Mouth);if(Own)Mouth=R->Seen(Mouth);
     if(!Tuned){Tuned=true;Count=R->ChainCount;}
     if(!R->Active){if(Act!=Rest)Go(Rest,R);Count=R->ChainCount;return;}

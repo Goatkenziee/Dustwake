@@ -11,6 +11,9 @@ Written and tested on our own bench (`Bench/`), **not yet compiled or played in 
 - Things have names, worth and weight; furniture is searched; the fallen leave their bag.
 - Health, plate and breath are three separate things. Seven kinds of medicine with visible hands, going down, stopping the blood, getting up.
 
+- A quiet way out: two hatches in the floor, a porter's key, four seconds, nobody comes. One small thing is sewn into the coat and survives.
+- A bell on the wrist says "no harm". Crews may ring back and keep the peace, and some lie.
+
 **Guns**
 - Six new ones: RIPSAW-9, TOCSIN, LITANY, PRISM, VIGIL (lever rifle), HARROW (steam machine gun). All thirteen painted at 4096, each with moving parts.
 - Real flying rounds, checked against the picture the shooter saw. Damage works at every distance inside a gun's reach.
@@ -30,7 +33,7 @@ Written and tested on our own bench (`Bench/`), **not yet compiled or played in 
 - The Vielle, a hunter with her own body, gait and voice. Guards do not know at once what they see. Flinching, limping, falling.
 
 **Sound**
-- New player with places, walls, doors and rooms; 757 takes made from real recordings.
+- New player with places, walls, doors and rooms; 764 takes made from real recordings.
 
 **Fixed**
 - Eight of the nine open defects of the audit at `8816032`, see `DEVELOPMENT_ROADMAP.md`.

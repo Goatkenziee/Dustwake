@@ -1,5 +1,6 @@
 #include "Nurse.h"
 #include "Carry.h"
+#include "Parley.h"
 #include "Works.h"
 #include "Foundry.h"
 #include "Animation/AnimSequence.h"
@@ -240,6 +241,11 @@ void UTransitMesh::HoldGun(ARunner* R,TArray<FTransform>& P,const FReferenceSkel
         const double Far=FMath::Min(Reach(P,Lt)*FMath::Clamp(.925+F.Shove*.0125,.62,.985),FVector::Dist(Goal,P[Lt.Top].GetLocation()));
         Hand.BlendWith(FTransform(FRotationMatrix::MakeFromXY(Along,World.InverseTransformVectorNoScale(FVector::UpVector)).ToQuat(),P[Lt.Top].GetLocation()+Along*Far),FMath::Min(1.f,R->ReelBlend));
     }
+    if(const double Up=Parley::Raised(*R);Up>.001&&R->Cling<.1f){
+        // The bell: the arm goes up, the palm shows to the front, and the wrist turns twice.
+        const FQuat Wave=FQuat(Trunk.RotateVector(FVector::ForwardVector),FMath::DegreesToRadians(24*Parley::Flick(*R)))*(Trunk*Open(true,FVector(.10,-.10,1).GetSafeNormal(),FVector(-1,0,.1).GetSafeNormal()));
+        Hand.BlendWith(FTransform(Wave,P[Lt.Top].GetLocation()+Trunk.RotateVector(FVector(22,-15,31))),Up);
+    }
     if(Nursed>.001)Hand.BlendWith(Nurse->Left(false,Eyes.InverseTransformPosition(P[Rt.Mid].GetLocation()),Eyes.InverseTransformPosition(P[Rt.End].GetLocation()))*Eyes,Nursed);
     {const FVector Pole=Elbow(1);Limb(P,Sk,Lt,Hand,Let>.001?&Pole:nullptr);}
     // A hand that lets go opens first. After that it hangs half closed, is a fist on a run and flat on an edge.
@@ -249,6 +255,7 @@ void UTransitMesh::HoldGun(ARunner* R,TArray<FTransform>& P,const FReferenceSkel
     else if(Let<.5)Close(P,Sk,Digits,false,OnGrip(),1,FMath::Max3(Slip,R->Works?.55*R->Works->Bolting(*R):0.,Slung?Halfway:0.),R->Works?R->Works->Pull*(1-Let):0.);
     else Close(P,Sk,Digits,false,OnThing(0),1,Loosely);
     if(R->Cling>.4f)Close(P,Sk,Digits,true,OnThing(0),1,FMath::Lerp(.9f,.10f,R->Cling));                       // round the chain it hangs on
+    else if(Parley::Raised(*R)>.5f)Close(P,Sk,Digits,true,OnThing(0),1,1);                        // an open hand
     else if(Nursed>.5)Close(P,Sk,Digits,true,OnThing(Nurse->Thing()),1,FMath::Lerp(1.,double(Nurse->Slack(true)),Nursed*2-1));
     else if(Let<.5)Close(P,Sk,Digits,true,Shut>Firm?OnMagazine(R->GunId()):OnFore(R->GunId()),FMath::Max(Shut,Firm)*(1-Free),FMath::Max3(Free*.8,Slip,Halfway));
     else Close(P,Sk,Digits,true,OnThing(0),1,FMath::Lerp(Loosely,.8,Free));

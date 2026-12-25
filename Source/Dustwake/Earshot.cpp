@@ -22,7 +22,7 @@ using namespace Foundry;
 struct FSounds
 {
     uint32 Wind[2]={},Ward=0,Nave=0,Heart=0,Jar=0;float WindTo[2]={},WardTo=0,NaveTo=0,Level[5]={};
-    TMap<TWeakObjectPtr<const AActor>,uint32> Burn,Lift,Glass;uint32 Buzz[4]={};int32 Lamp[4]={-1,-1,-1,-1};
+    TMap<TWeakObjectPtr<const AActor>,uint32> Burn,Lift,Glass;TMap<TWeakObjectPtr<const AActor>,FVector> Hatch;uint32 Buzz[4]={};int32 Lamp[4]={-1,-1,-1,-1};
     struct FRope{uint32 Run=0,Volt=0,Winch=0;bool Hung=false;};TMap<TWeakObjectPtr<const ARunner>,FRope> Ropes;
     TMap<TWeakObjectPtr<const ASentry>,float> Next;TMap<TWeakObjectPtr<const ASentry>,int32> Health;
     struct FHunter{uint32 Drone=0,Hum=0,Wheel=0,Note=0,String[6]={};double Next=0,Scratch=0;int32 At=0;uint8 Act=255;};TMap<TWeakObjectPtr<const ASentry>,FHunter> Songs;
@@ -311,6 +311,13 @@ void Types(const UObject* Any,const FString& Text,int32 Was,int32 Now,float Gain
     if(Now>=All){if(S.Machine)H->End(S.Machine,.03f);S.Machine=0;S.Typed=0;H->Any(TypeBell,nullptr,FTone(.5f*Gain,900,1,.06f,FTone::Own));return;}
     if(Time<S.Typed&&Time>S.Typed-2)return;
     const int32 Take=TypeRun.First+FMath::RandRange(0,TypeRun.Count-1);const float Pitch=Vary(.02f);S.Machine=H->Play(Take,nullptr,FTone(.62f*Gain,900,Pitch,0,FTone::Own));S.Typed=Time+H->Seconds(Take)/Pitch*.94;
+}
+bool Rings(ARunner* Who,const FVector& At){
+    UHearing* H=Of(Who);if(!H)return false;
+    // One hears one's own at the wrist, all others from where they stand, through doors and round corners like everything else.
+    const FVector P=At+FVector(0,0,52);
+    if(Who->Mine())H->Any(BikeBell,nullptr,FTone(.50f));else H->Any(BikeBell,&P,FTone(1.35f,2600));
+    return true;
 }
 bool Sings(ARunner* Who,bool On,const FVector& At){
     auto* H=Of(Who);if(!H)return false;
@@ -691,7 +698,17 @@ void Tick(ARelayPilot* Me,float D){
             else if(S.Now>Hand.Next){Hand.Next=S.Now+(I->DigAct?FMath::FRandRange(.36f,.68f):FMath::FRandRange(.5f,.9f));Rummage(H,*I,Box,false);}
         }
         uint32& Run=S.Lift.FindOrAdd(*I);const int32 N=I->Active&&I->Lift>0?I->LiftHere():0;
-        if(N&&!H->Runs(Run)){const FVector P=DW::Exit(N)+FVector(0,0,260);FTone T(.85f,2400);T.Loop=true;T.In=.9f;Run=H->Play(LiftRun.First,&P,T);H->Any(LiftHorn,&P,FTone(.52f,5200));}
+        if(N>2){
+            // The hatch: one key, two turns, one hinge. Whoever stands in the next room hears nothing.
+            const FVector P=DW::Exit(N)+FVector(0,0,20);bool Turned=false;for(const auto& K:S.Hatch)Turned|=K.Value.Equals(P,1);
+            if(!Turned&&I->Lift>3){Run=H->Any(HatchOpen,&P,FTone(.62f,1100));S.Hatch.Add(*I,P);}
+        }
+        else if(const FVector* Shut=S.Hatch.Find(*I)){
+            const FVector P=*Shut;S.Hatch.Remove(*I);
+            if(I->Active)H->End(Run,.12f);else H->Any(HatchShut,&P,FTone(I->Mine()?.7f:.95f,1900));
+            Run=0;
+        }
+        else if(N&&!H->Runs(Run)){const FVector P=DW::Exit(N)+FVector(0,0,260);FTone T(.85f,2400);T.Loop=true;T.In=.9f;Run=H->Play(LiftRun.First,&P,T);H->Any(LiftHorn,&P,FTone(.52f,5200));}
         else if(!N&&Run){const FVector P=Feet;H->End(Run,.35f);H->Any(LiftStop,&P,FTone(I->Mine()?.8f:.0f,2600));Run=0;}
     }
     for(TActorIterator<ABoxCache> I(World);I;++I){

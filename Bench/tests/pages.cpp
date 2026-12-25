@@ -70,9 +70,11 @@ TEST(pages_do_what_they_say){
     };
     EXPECT(P->Screen==1);
     EXPECT(Click("LOCKER"));EXPECT(P->Screen==2);
-    // The pieces for the bench are not junk: they stay when everything else is sold.
-    int32 Kept=0;for(int32 i=0;i<Smith::Pieces;i++)Kept+=Haul::Worth(uint8(Smith::First+i))*P->Profile->Store[Smith::First+i];const int32 Had=P->Profile->Scrip,Pile=P->Profile->Bank-Kept;
+    // The pieces for the bench and the porter's keys are not junk: they stay when everything else is sold.
+    P->Profile->Store[Haul::Key]=FMath::Max(1,P->Profile->Store[Haul::Key]);{int32 All=0;for(int32 i=0;i<P->Profile->Store.Num();i++)All+=P->Profile->Store[i]*Haul::Worth(uint8(i));P->Profile->Bank=All;}
+    int32 Kept=Haul::Worth(uint8(Haul::Key))*P->Profile->Store[Haul::Key];for(int32 i=0;i<Smith::Pieces;i++)Kept+=Haul::Worth(uint8(Smith::First+i))*P->Profile->Store[Smith::First+i];const int32 Had=P->Profile->Scrip,Pile=P->Profile->Bank-Kept;
     EXPECT(Click("SELL EVERYTHING"));EXPECT(P->Profile->Scrip==Had+Pile);EXPECT(P->Profile->Bank==Kept);EXPECT(Kept>0);
+    {const bool Was=P->Profile->TakesKey;EXPECT(Click("PORTER'S KEY"));EXPECT(P->Profile->TakesKey!=Was);EXPECT(Click("PORTER'S KEY"));EXPECT(P->Profile->TakesKey==Was);}
     EXPECT(Click("HEAVY PLATE"));EXPECT(P->Profile->Armor==3);EXPECT(P->Profile->Scrip==Had+Pile-155);
     EXPECT(Click("BACK"));EXPECT(P->Screen==1);
     // The armoury: look at a gun, let the bench learn, screw something on, take it along.

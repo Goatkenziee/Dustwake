@@ -30,6 +30,10 @@ struct FCrewPlan
     FVector Contact=FVector::ZeroVector;                    // where one of them last saw an enemy
     float Told=99;                                          // how long ago that was
     bool Led=false;                                         // a person leads
+    // Parley.cpp. By the number of the other crew: seconds of peace, seconds they still wait for an answer, seconds they are remembered for a wound.
+    float Peace[8]={},Asked[8]={},Grudge[8]={};
+    uint8 Cross=0;                                          // these rang and shot. Nobody believes them twice
+    float Answer=0,Bell=0;bool Says=false,Lies=false;       // the leader thinks it over, how long until they ring by themselves again, what the answer is and whether it is true
 };
 UCLASS()
 class ARaidState : public AGameStateBase

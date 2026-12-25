@@ -15,10 +15,19 @@ float Strain::Floor(uint8 Below){
 }
 float Strain::Weight(uint8 Thing){
     // In tenths of a kilo, in the order of Haul.h.
-    static constexpr uint8 T[]={1,2,1,3,6,5,1,24,18,  2,1,4,2,7,1,8,9,21,  3,1,9,1,12,1,1,4,  22,26,14,3,17,2,46,28,  19,11,16,8,9,88,15,34,  2,13,17,41,  31,6,22,  9,6,5,7,9,3,2,14,4,1,4,11};
+    static constexpr uint8 T[]={1,2,1,3,6,5,1,24,18,  2,1,4,2,7,1,8,9,21,  3,1,9,1,12,1,1,4,  22,26,14,3,17,2,46,28,  19,11,16,8,9,88,15,34,  2,13,17,41,  31,6,22,  9,6,5,7,9,3,2,14,4,1,4,11,  3};
     static_assert(UE_ARRAY_COUNT(T)==Haul::Count,"one weight for every thing");
     if(Haul::IsGun(Thing))return 3.4f*Arsenal::Get(Thing-Haul::Guns).Weight;
     return Thing<Haul::Count?T[Thing]*.1f:0.f;
+}
+// The best of what fits between two layers of canvas: small, light, and nothing that the whole building is looking for.
+int32 Strain::Pocket(const TArray<uint8>& Things){
+    int32 Best=-1,Top=0;
+    for(int32 i=0;i<Things.Num();i++){
+        const uint8 T=Things[i];if(T>=Haul::Count||T==Haul::Archive||T==Haul::Reel||Haul::Things[T].Rank>3||Weight(T)>.85f)continue;
+        if(Haul::Worth(T)>Top){Top=Haul::Worth(T);Best=i;}
+    }
+    return Best;
 }
 // The pack and whoever is in a jar on one's back. The guns one went in with are part of the clothes.
 float ARunner::Load() const{

@@ -29,6 +29,7 @@ void Runs(ARunner* Who,uint32& Id,bool On,float Fast,bool Heavy=false);        /
 void Steam(ARunner* Who);                                  // the HARROW has boiled: five flaps, and then it screams
 void Hiss(AActor* Who,const FVector& At,uint32& Id,bool On);// a red flare
 // ---- the letters: a sheet that is unfolded, and the machine she writes on
+bool Rings(ARunner* Who,const FVector& At);              // the bell on the wrist
 bool Unfold(const UObject* Any,float Gain=1);
 void Types(const UObject* Any,const FString& Text,int32 Was,int32 Now,float Gain=1);    // a text that appears letter by letter: so many stood there a frame ago, so many stand there now
 bool Sings(ARunner* Who,bool On,const FVector& At);          // the organ in the chapel: everybody on the hill hears it

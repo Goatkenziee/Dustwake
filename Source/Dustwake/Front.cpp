@@ -200,7 +200,7 @@ void FFront::Home(){
     // The list gets closer together the longer it is.
     const bool Street=Solo&&!Front::Elsewhere().IsEmpty(),Hunt=Solo&&!Site::Hospital;const int32 Lines=6+int32(Site::Hospital)+int32(Solo)+int32(Street)+int32(Hunt)+int32(!Front::InPage());
     float Y=H*.52f;const float Step=FMath::Min(FMath::Clamp(H*.072f,46.f,58.f),(H-74-Y)/(float(Lines)-.78f+.5f)),Small=FMath::Min(Tall?33.f:29.f,Step*.66f);int32 i=2;
-    Word(News()&&!Late?330:0,TEXT("GO IN"),M,Y,Tall?52:44,News()&&!Late?FString(TEXT("C. has written. The letter first, then the door.")):Late?FString::Printf(TEXT("The doors are shut. The next run starts in %s."),*Clock(State->Left())):Site::Hospital?FString(TEXT("Saint Cecilia. Twenty minutes, six crews, two lifts.")):FString(TEXT("The Choir District. The street, and whatever still walks on it.")),i++,true);Y+=Step*1.22f;
+    Word(News()&&!Late?330:0,TEXT("GO IN"),M,Y,Tall?52:44,News()&&!Late?FString(TEXT("C. has written. The letter first, then the door.")):Late?FString::Printf(TEXT("The doors are shut. The next run starts in %s."),*Clock(State->Left())):Site::Hospital?P->TakesKey&&P->Store.IsValidIndex(Haul::Key)&&P->Store[Haul::Key]>0?FString(TEXT("Saint Cecilia. Six crews, two lifts, and you have the key to a third way.")):FString(TEXT("Saint Cecilia. Twenty minutes, six crews, two lifts.")):FString(TEXT("The Choir District. The street, and whatever still walks on it.")),i++,true);Y+=Step*1.22f;
     if(Site::Hospital){
         if(News())Pen.Diamond(M-20,Y,5.5f,0,Tone(Amber,(.62f+.38f*FMath::Sin(float(Face.Last)*3.4f))*A));
         Word(300,TEXT("LETTERS"),M,Y,Small,News()?FString(TEXT("A new one has come.")):FString(TEXT("What C. wrote, and what you found.")),i++);Y+=Step;
@@ -343,6 +343,7 @@ void FFront::Locker(){
     Plate(8,TEXT("SIGHT"),DW::Optic(P->Optic),X,Y,Rw,TEXT("Halo, split or needle. All three are the same glass."),n++,true,false,Tall?44:40);Y+=St;
     Plate(12,TEXT("VIEW"),P->First?TEXT("FIRST PERSON"):TEXT("OVER THE SHOULDER"),X,Y,Rw,TEXT("V changes it in there as well."),n++,true,false,Tall?44:40);Y+=St;
     Plate(52,TEXT("COAT AND COLOURS"),TEXT(""),X,Y,Rw,TEXT("Turn around in front of the mirror."),n++,true,false,Tall?44:40);Y+=St;
+    if(const int32 Keys=P->Store.IsValidIndex(Haul::Key)?P->Store[Haul::Key]:0;Keys>0){Plate(113,Keys>1?*FString::Printf(TEXT("PORTER'S KEY  x%d"),Keys):TEXT("PORTER'S KEY"),P->TakesKey?TEXT("ONE GOES WITH YOU"):TEXT("STAYS HERE"),X,Y,Rw,TEXT("Opens a hatch in the floor. No bell, no waiting, and nobody comes."),n++,true,false,Tall?44:40);Y+=St;}
     Plate(1,TEXT("BACK"),TEXT(""),X,Y,Rw,TEXT(""),n++,true,false,Tall?44:40);
 }
 void FFront::Results(){
@@ -360,6 +361,7 @@ void FFront::Results(){
     Head(TEXT("THE RUN"),X,Y,B);Y+=Tall?40:34;
     Line(TEXT("Things carried"),FString::FromInt(n),Bone);Line(Won?TEXT("Worth"):TEXT("Left behind"),Money(Me->Earned),Won?Amber:Red);Line(TEXT("Machines stopped"),FString::FromInt(Me->Fragged),Bone);
     if(R&&R->Carried)Line(Won?TEXT("Carried out"):TEXT("Lost again"),Reclaim::Names(R->Carried),Won?Verdigris:Red);
+    if(!Won&&Me->Sewn>=0&&Me->Sewn<Haul::Count)Line(TEXT("Sewn into the lining"),FString(Haul::Things[Me->Sewn].Name),Verdigris);
     if(!Won&&Me->Gone.Num()){FString Names;for(uint8 g:Me->Gone)Names+=(Names.IsEmpty()?TEXT(""):TEXT(", "))+FString(Arsenal::Name(g));Line(Me->Gone.Num()==1?TEXT("Your gun"):TEXT("Your guns"),Names,Red);}
     if(R&&R->Stations)Line(TEXT("Coils"),FString::FromInt(Airwave::Count(R->Stations)),Won?Verdigris:Red);
     if(Tale::Is(Me->Answered)){

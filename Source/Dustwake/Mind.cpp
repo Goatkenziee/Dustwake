@@ -1,4 +1,5 @@
 #include "Mind.h"
+#include "Parley.h"
 #include "Chain.h"
 #include "Vielle.h"
 #include "Haul.h"
@@ -191,8 +192,14 @@ void ACourierMind::Think(ARunner* R,ARelayMode* Mode,const UWalkMap& Map,float D
         }else if(const auto* P=Cast<ARunner>(A)){
             // Whoever lies on the ground is out of it.
             if(P->Fading>0)continue;
+            // With these they keep the peace: hands off, eyes open.
+            if(!Sore&&P->CrewId<8&&Plan.Peace[P->CrewId]>0){if(S.Clear&&Curious<=.3f){Watch=S.At;Curious=1.1f;}continue;}
             W*=1.8f;if(P->RecentShot>0)W*=1.3f;
             if(!Sore){
+                // A careful one rings before anybody has to be afraid.
+                if(!Plan.Led&&Lead==R&&Plan.Temper<.62f&&Plan.Bell<=0&&Plan.Fight<=0&&S.Clear&&L>500&&L<Parley::Reach*.9f&&P->CrewId<8&&!(Plan.Cross>>P->CrewId&1)&&Plan.Grudge[P->CrewId]<=0){
+                    Plan.Bell=Dice.FRandRange(18.f,40.f);if(Dice.FRand()<.78f-.6f*Plan.Temper)R->Ring();
+                }
                 // They keep an eye on strangers, no more. The first shot is not theirs.
                 if(!Free&&L>450){if(S.Clear&&Curious<=.3f){Watch=S.At;Curious=1.1f;}continue;}
                 // Careful crews see somebody far off and quietly go another way.
@@ -235,12 +242,12 @@ void ACourierMind::Think(ARunner* R,ARelayMode* Mode,const UWalkMap& Map,float D
         // Careful crews go home with a full bag. The bold ones stay while there is time: others may bring them something.
         const bool Stays=Site::Hospital&&Plan.Temper>=.5f&&Age<Late;
         if(Age>Late||(!Stays&&(Full||(!Loot.IsValid()&&Roam>40)))){
-            double Best=1e9;for(int32 i:{1,2})if(!State||State->Open(i)){const double L=Map.Far(Here,DW::Exit(i));if(L<Best){Best=L;Plan.Way=i;}}
+            double Best=1e9;for(int32 i:{1,2,3,4})if((i<3||(Site::Hospital&&R->HasKey()))&&(!State||State->Open(i))){const double L=Map.Far(Here,DW::Exit(i))*(i>2?.6:1);if(L<Best){Best=L;Plan.Way=i;}}       // a key is worth a detour
             if(Plan.Way)UE_LOG(LogTemp,Display,TEXT("CREW %d leaves by %d at %.0f"),R->CrewId,Plan.Way,Age);
         }
     }
     const ARunner* Boss=Plan.Lead.Get();
-    const int32 Way=Plan.Led?(Boss->Lift>0?Boss->LiftHere():0):Plan.Way;
+    const int32 Way=Plan.Led?(Boss->Lift>0||(Boss->LiftHere()>2&&Boss->HasKey())?Boss->LiftHere():0):Plan.Way;
     Hiding=FMath::Max(0.f,Hiding-D);
     if(Job==Cover&&Hiding>0&&(Health<.8f||Shield<.4f||R->Reload>0||R->Heal>0)){
         // Behind something it reloads and patches itself up.
@@ -336,7 +343,7 @@ void ACourierMind::Move(ARunner* R,ARelayMode* Mode,const UWalkMap& Map,float D)
         break;}
     case Leave:{
         const int32 N=Plan.Led&&Boss?FMath::Max(1,Boss->LiftHere()):FMath::Max(1,Plan.Way);
-        const float A=2.f*PI*(Place/3.f)+N;const FVector Spot=DW::Exit(N)+FVector(FMath::Cos(A),FMath::Sin(A),0)*230;
+        const float A=2.f*PI*(Place/3.f)+N;const FVector Spot=DW::Exit(N)+FVector(FMath::Cos(A),FMath::Sin(A),0)*(N>2?110:230);
         if(!Go(Spot,R->LiftHere()==N&&FVector::Dist2D(Here,Spot)<250?.6f:2)&&R->LiftHere()!=N)break;
         if(R->LiftHere()==N&&R->Lift<=0&&!Plan.Led)R->Act(1);
         if(Curious<=0&&!S)Watch=R->ViewOrigin()+(Spot-DW::Exit(N)).GetSafeNormal2D()*900+FVector(0,0,-40);

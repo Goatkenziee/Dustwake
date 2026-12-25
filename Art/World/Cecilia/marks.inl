@@ -6,7 +6,7 @@ inline bool stands(V p, float r) {
     for (auto& h : holes) { (void)h; } return true;
 }
 struct Mark { V at; float yaw; int a, b; };
-static vector<Mark> caches, guards, starts, outs, relays, tales;
+static vector<Mark> caches, guards, starts, outs, relays, hatches, tales;
 inline bool settle(V& p, float r) { for (int ring = 0; ring < 9; ring++) for (int k = 0; k < (ring ? 10 : 1); k++) { V q = p + V(std::cos(k * .628f), std::sin(k * .628f), 0) * (ring * .35f); int id = room_at(q * 100.f + V(0, 0, 60)); if (id < 0) continue; auto& R = rooms[id]; if (q.x * 100 < R.lo.x + r * 100 || q.x * 100 > R.hi.x - r * 100 || q.y * 100 < R.lo.y + r * 100 || q.y * 100 > R.hi.y - r * 100) continue; if (stands(q, r)) { p = q; return true; } } return false; }
 inline void loot(const char* n, int k, int tier, int seed) {  // against the walls, never in a doorway, apart from each other
     if (string(n) == "Theatre") {  // round: two in the pit, against the parapet, the third on the topmost tier. Everything between is a stair for giants
@@ -58,7 +58,7 @@ inline float outlook(V p, float yaw) {
 inline void crew(float x, float y, float z, float yaw) { float a = yaw * PI / 180; for (int i = 0; i < 4; i++) { V p = V(x, y, z) + V(-std::sin(a), std::cos(a), 0) * ((i % 2 ? 1.f : -1.f) * .65f) + V(-std::cos(a), -std::sin(a), 0) * (i / 2 * 1.2f); if (!settle(p, .38f)) printf("  crew at %.1f %.1f does not fit\n", x, y); starts.push_back({p, outlook(p, yaw), int(starts.size()) / 4, i}); } }
 inline void place_marks() {
     load_sizes(); for (auto& g : GATES) crew(g[0], g[1], g[2], g[3]);
-    outs.push_back({V(-33.5f, 36.6f, 0), 0, 1, 0}); outs.push_back({V(97, -31, 0), 0, 2, 0}); for (int i = 0; i < 3; i++) relays.push_back({RELAYS[i], 0, i, 0});
+    outs.push_back({V(-33.5f, 36.6f, 0), 0, 1, 0}); outs.push_back({V(97, -31, 0), 0, 2, 0}); for (int i = 0; i < 3; i++) relays.push_back({RELAYS[i], 0, i, 0}); for (int i = 0; i < 2; i++) hatches.push_back({V(HATCHES[i][0], HATCHES[i][1], HATCHES[i][2]), HATCHES[i][3], i, 0});
     holders();
     // people who were left here
     guard(-80, 5.5f, 0, 0, 180); guard(-57, .4f, 0, 0, 180); guard(-36, -.5f, 0, 0, 0); guard(-11, .5f, 0, 0, 180); guard(-70, -24, 0, 0, 0); guard(-31, -23.6f, 0, 0, 180); guard(-80, -31.8f, 0, 0, 90); guard(-30, -31.8f, 0, 1, 90); guard(-20, -12, 0, 0, 180); guard(-62.8f, 16.8f, 0, 0, -90); guard(-60, 24, 0, 0, 0); guard(-22, 24.3f, 0, 0, 180); guard(-53, 35.4f, 0, 0, 0); guard(-25, 33.4f, 0, 1, 180); guard(-22, 14, 0, 0, 0);
@@ -76,7 +76,7 @@ inline void place_tales() {
 inline void write_marks() {
     place_tales();
     FILE* f = fopen("Source/Dustwake/CeciliaMarks.inl", "wb"); fprintf(f, "// Written by Art/World/Cecilia/cecilia.sh export. Change marks.inl there, not this file. Centimetres, floor height.\n");
-    auto list = [&](const char* n, const vector<Mark>& m) { fprintf(f, "inline const FMark %s[]={", n); for (size_t i = 0; i < m.size(); i++) fprintf(f, "%s{%.0f,%.0f,%.0f,%.0f,%d,%d}", i ? (i % 6 ? "," : ",\n    ") : "\n    ", m[i].at.x * 100, m[i].at.y * 100, m[i].at.z * 100, m[i].yaw, m[i].a, m[i].b); fprintf(f, "};\n"); }; list("Starts", starts); list("Ways", outs); list("Relays", relays); list("Caches", caches); list("Guards", guards); list("Tales", tales);
+    auto list = [&](const char* n, const vector<Mark>& m) { fprintf(f, "inline const FMark %s[]={", n); for (size_t i = 0; i < m.size(); i++) fprintf(f, "%s{%.0f,%.0f,%.0f,%.0f,%d,%d}", i ? (i % 6 ? "," : ",\n    ") : "\n    ", m[i].at.x * 100, m[i].at.y * 100, m[i].at.z * 100, m[i].yaw, m[i].a, m[i].b); fprintf(f, "};\n"); }; list("Starts", starts); list("Ways", outs); list("Relays", relays); list("Hatches", hatches); list("Caches", caches); list("Guards", guards); list("Tales", tales);
     fprintf(f, "inline const FRoom Rooms[]={"); for (size_t i = 0; i < rooms.size(); i++) { auto& r = rooms[i]; int kind = r.roofless ? 0 : r.style == STACKS ? 3 : r.style == SORTING || r.style == HALL || r.style == CHAPEL || r.style == FURNACE ? 2 : r.style == CORRIDOR || r.style == DARKWAY || r.style == UPSTAIRS || r.style == PASSAGE ? 4 : 1; float light = 0; for (auto& l : lights) if (room_at(l.at) == int(i)) light += max(l.power.x, max(l.power.y, l.power.z)); const bool dark = !r.roofless && light / ((r.hi.x - r.lo.x) * (r.hi.y - r.lo.y) * 1e-4f) < .12f;
         fprintf(f, "%s{TEXT(\"%s\"),%.0f,%.0f,%.0f,%.0f,%.0f,%.0f,%d,%d,%d}", i ? ",\n    " : "\n    ", r.name.c_str(), r.lo.x, r.lo.y, r.lo.z, r.hi.x, r.hi.y, r.hi.z, kind, r.style, int(dark)); } fprintf(f, "};\n"); 
     // What crunches under a boot, and what makes a noise by itself. The game asks these tables, because nothing of the litter can be bumped into.

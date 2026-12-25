@@ -12,7 +12,7 @@ One map, one complete experience, before anything grows. A step is finished when
 | 6 | Movement and shooting feel | Slide, vault, climb, breath, weight, recoil, hit feedback | Bench. To do: turning on the spot, prediction for joining players |
 | 7 | Six crews | Three per crew, computer couriers fill the gaps, 20 minutes, calm start | Bench. To do: balance, 25 to 30 minutes |
 | 8 | Story | Twelve letters, places in the building, an ending that begins again | Bench. To do: voices |
-| 9 | Quiet way out | A hatch that needs a key, radio posts, sewn pocket, courier's bell as a sign of peace | Designed, two models exist |
+| 9 | Quiet way out | A hatch that needs a key, radio posts, sewn pocket, courier's bell as a sign of peace | Bench |
 | 10 | Communities and badges | A founder issues badges, badges show on shoulder and name, fallen badges can be returned | Designed |
 | 11 | Open microphone | Opus, spatial, muffled by walls, crew radio | Designed |
 | 12 | Two more machines, map events, trader | One that rolls and one that shoots from far; a mail drop; three small requests a day | Ideas |

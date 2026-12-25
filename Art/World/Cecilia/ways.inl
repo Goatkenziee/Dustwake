@@ -14,8 +14,10 @@ inline bool built(const string& p) { return starts_with(p, {"c_", "h_leaf", "h_w
 // Where the six crews come in: middle of the group, and which way it looks. Metres.
 // The ambulance bay, a cell upstairs with its window gone, the kitchen, the chapel, the dock and the coal yard: at least ninety metres on foot from one to the next.
 static const float GATES[6][4] = {{-101.5f, 0, 0, 0}, {-53.75f, -28.6f, UP, 90}, {-8.9f, -9.9f, 0, 90}, {-32.4f, 52.6f, 6.0f, 180}, {85.4f, -40.6f, 0, 180}, {6.6f, 39.4f, 0, -90}};
-// The three radio posts.
-static const V RELAYS[3] = {V(-50.7f, 10.9f, 0), V(-84.6f, 10.9f, UP), V(35.0f, 0, 0)};
+// The three radio posts: where one stands. The wireless itself has its back to the wall behind them.
+static const V RELAYS[3] = {V(-50.7f, 10.9f, 0), V(-84.6f, 10.9f, UP), V(35.0f, 1.6f, 0)};
+// The porters' own way out: two hatches in the floor that need a key. x, y, floor, and where the post with the sign stands seen from the hatch.
+static const float HATCHES[2][4] = {{-69.0f, 17.0f, 0, 180}, {30.0f, 35.0f, 0, -90}};
 
 struct Clear { V lo, hi; };  // cm, stays free
 static vector<Clear> clears;
@@ -36,7 +38,8 @@ inline void mark_ways() {
     for (auto& d : doors) { if (d.sill > 50 || (d.a < 0 && d.b < 0)) continue; float w = d.w / 2 + 20, lo = min(d.pa, d.pb) - 125, hi = max(d.pa, d.pb) + 125; clears.push_back(d.axis ? Clear{V(d.x - w, lo, d.z), V(d.x + w, hi, d.z + 200)} : Clear{V(lo, d.y - w, d.z), V(hi, d.y + w, d.z + 200)}); }
     for (auto& f : flights) for (int top = 0; top < 2; top++) { V side = cross(V(0, 0, 1), f.go) * (f.w / 2), a = f.foot + (top ? f.go * (f.n * f.run) + V(0, 0, f.n * f.rise) : V(0, 0, 0)), b = a + f.go * (top ? 130.f : -130.f), p = a - side, q = b + side; clears.push_back({V(min(p.x, q.x), min(p.y, q.y), a.z), V(max(p.x, q.x), max(p.y, q.y), a.z + 200)}); }
     for (auto& g : GATES) clears.push_back({V(g[0] - 1.6f, g[1] - 1.6f, g[2]) * 100.f, V(g[0] + 1.6f, g[1] + 1.6f, g[2] + 2) * 100.f});
-    for (auto& r : RELAYS) clears.push_back({(r - V(.7f, .7f, 0)) * 100.f, (r + V(.7f, .7f, 2)) * 100.f});
+    for (auto& r : RELAYS) clears.push_back({(r - V(.9f, .8f, 0)) * 100.f, (r + V(.9f, 1.1f, 2)) * 100.f});
+    for (auto& h : HATCHES) clears.push_back({V(h[0] - 1.7f, h[1] - 1.7f, h[2]) * 100.f, V(h[0] + 1.7f, h[1] + 1.7f, h[2] + 2) * 100.f});
 }
 // Whatever stands in the way slides along its wall until it does not. What fits nowhere is left out. Things standing on it go with it.
 inline void clear_ways() {

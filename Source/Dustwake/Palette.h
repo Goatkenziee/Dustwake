@@ -32,7 +32,8 @@ inline const TCHAR* Cue(int i){return i==0?TEXT("Cinder"):i==1?TEXT("Knell"):i==
 inline int MaxMag(int i){ return i==0?24:i==1?6:i==3?30:8; }
 inline float Period(int i){return i==0?.128f:i==1?.74f:i==3?.097f:1.05f;}
 inline const TCHAR* Optic(int i){return i==0?TEXT("HALO"):i==1?TEXT("SPLIT"):TEXT("NEEDLE");}
-inline FVector Exit(int i){if(Site::Hospital)return Site::Ways[i==1?0:1].At();return i==1?FVector(-1900,9300,0):FVector(9750,-7100,0);}
+// 1 and 2 are the lifts. 3 and 4 are the porters' hatches, and only the hospital has them.
+inline FVector Exit(int i){if(Site::Hospital)return i>2?Site::Hatches[i==3?0:1].At():Site::Ways[i==1?0:1].At();return i==1?FVector(-1900,9300,0):FVector(9750,-7100,0);}
 inline FString Job(int i){
     switch(i){
         case 6:return TEXT("Destroy Bellmother and extract");

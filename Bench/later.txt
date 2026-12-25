@@ -126,6 +126,7 @@ World/Forge/SM_Meds_Cell
 World/Forge/SM_Meds_Spike
 World/Forge/SM_Meds_Tail
 World/Forge/SM_Meds_Band
+World/Forge/SM_Meds_Bell
 World/Forge/SK_Meds_Wrap0
 World/Forge/SK_Meds_Wrap1
 World/Forge/SK_Meds_Wrap2

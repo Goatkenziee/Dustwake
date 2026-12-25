@@ -41,6 +41,7 @@ private:
     void Sparks(ARunner* R,const FVector& Eye,float D);
     void Many(int32 Which,const TArray<FTransform>& Where);
     // Hung on the arm: 0 on the body, 1 in one's own eyes. Winch, drum, and the claw at rest.
+    TWeakObjectPtr<UStaticMeshComponent> Chime[2];                         // the bell that rides on the same arm (Parley.h)
     TWeakObjectPtr<UStaticMeshComponent> Winch[2],Drum[2],Seat[2];
     TWeakObjectPtr<UStaticMeshComponent> Hook,Talon[3],Halo;        // the claw on its way, and the light around it
     TWeakObjectPtr<UStaticMeshComponent> Pack,Cord;                 // what it brings out of a box

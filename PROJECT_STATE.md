@@ -13,7 +13,7 @@ The branch `claude/hospital-chain-crews` holds four days of work that **no Unrea
 - Thirteen guns with flying rounds, honest accuracy, own sounds and own weight. The live chain bites everything, tears furniture loose, and holds its owner under the ceiling.
 - Health, plate, breath; medicine with visible hands; going down and getting up.
 - Twelve letters tell a story. Armoury, shooting range, sound room, settings.
-- 757 sounds, made from real recordings, in a new player with rooms, walls and doors.
+- 764 sounds, made from real recordings, in a new player with rooms, walls and doors.
 - Two downloads for the owner's PC (`Package/`), and a browser preview of the same game code.
 
 ## Not finished
@@ -22,7 +22,6 @@ The branch `claude/hospital-chain-crews` holds four days of work that **no Unrea
 |---|---|
 | First build in Unreal | Not done. `Package/play_new.ps1` does it on the owner's PC and writes `Dustwake report.txt` |
 | New look of Hosts and Stokers | In the workshop (`Art/Milestone1/Atelier/crew_host.cpp`), the game still uses the old bodies |
-| Way out with a key, radio posts, sewn pocket, courier's bell | Designed; the two pieces of furniture exist (`Art/World/Kit/s_ways.cpp`) |
 | Badges and Posts | Designed, no code |
 | Open microphone | Only the old push-to-talk. Opus, muffling and crew radio are not built |
 | Online play for strangers | Nothing. See `Docs/SERVICES.md` for what it needs and costs |

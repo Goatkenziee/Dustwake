@@ -162,6 +162,7 @@ static const FPart MedsParts[]={
     {TEXT("Spike"),FVector(0,96,0),FQuat(0,0,0,1),FVector(1,0,0),0.000f,0.00f},
     {TEXT("Tail"),FVector(0,118,0),FQuat(0,0,0,1),FVector(1,0,0),0.000f,0.00f},
     {TEXT("Band"),FVector(0,140,0),FQuat(0,0,0,1),FVector(1,0,0),0.000f,0.00f},
+    {TEXT("Bell"),FVector(0,170,0),FQuat(0,0,0,1),FVector(1,0,0),0.000f,0.00f},
     {TEXT("Wrap0"),FVector(0,0,0),FQuat(0,0,0,1),FVector(1,0,0),0.000f,0.00f},
     {TEXT("Wrap1"),FVector(0,0,0),FQuat(0,0,0,1),FVector(1,0,0),0.000f,0.00f},
     {TEXT("Wrap2"),FVector(0,0,0),FQuat(0,0,0,1),FVector(1,0,0),0.000f,0.00f},
@@ -181,4 +182,4 @@ static const FSet Sets[]={
     {TEXT("Vigil"),FLinearColor(0.100f,1.000f,0.360f),FVector(13.8,2.3,6.7),FVector(-.222,.889,.4),FVector(14.05,3.85,7.63),VigilParts,10},
     {TEXT("Harrow"),FLinearColor(0.100f,1.000f,0.360f),FVector(13.8,2.3,6.7),FVector(-.222,.889,.4),FVector(14.05,3.85,7.63),HarrowParts,20},
     {TEXT("Arms"),FLinearColor(1.000f,0.070f,0.030f),FVector(16,6.95,0),FVector(1,0,0),FVector(0,0,0),ArmsParts,5},
-    {TEXT("Meds"),FLinearColor(1.000f,0.045f,0.030f),FVector(0,0,0),FVector(1,0,0),FVector(0,0,0),MedsParts,12}};
+    {TEXT("Meds"),FLinearColor(1.000f,0.045f,0.030f),FVector(0,0,0),FVector(1,0,0),FVector(0,0,0),MedsParts,13}};

@@ -116,6 +116,8 @@ Walks run at 5.4 along both long walls of the Stacks, with a stair at every end 
 | Radio posts | Throat wall (-50.7, 10.9), upstairs (-84.6, 10.9), the Stacks (35, 0) |
 | The Vielle | Asleep in the Nursery (-39.9, -32.4), upstairs |
 | Places of the story | Chart in Ward 2, X-ray plates, routing card in Sorting, film in the Theatre, open book in Matron's office, blackboard in the Nursery, tape in the Quiet Room, organ in the Chapel |
+| Quiet way out | Two porters' hatches in the floor, each with a post, a sign and a red lamp: Porters' Lodge (-69, 17) and Stacks (30, 35). They need a key |
+| Wireless sets | At the three radio posts, with a handset and a frame aerial: Records (-50.7, 11.7), the room above the Lodge (-84.6, 11.7), Stacks (35, 2.5) |
 | Shooting range | The Stacks, stand at (27.6, 0). Opened from the armoury, no raid |
 | Loose furniture | 439 pieces of 45 kinds: beds, trolleys, chairs, crates, barrels, gas bottles. The chain tears them out, people push them, and they are back for the next raid |
 
@@ -127,7 +129,6 @@ A photograph of a winter graveyard (Poly Haven, CC0), turned so that its sun sta
 
 ## Still missing in the building
 
-- The quiet way out: two porters' hatches that need a key, planned in the Porters' Lodge and in the Stacks. The model exists.
 - Broken floors end in a clean cut. They need ragged slab edges with bent steel.
 - Doors do not move yet.
 - Some ceiling pipes read as gold instead of old brass.

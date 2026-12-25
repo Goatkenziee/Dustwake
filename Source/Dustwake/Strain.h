@@ -18,4 +18,5 @@ float Fall(float Drop);                                                  // what
 float Heard(float Drop);                                                 // and how far it is heard
 float Floor(uint8 Below);                                                // the floors of Earshot.h: glass tells everybody, snow nobody
 float Weight(uint8 Thing);                                               // of everything one can carry off, in kilos
+int32 Pocket(const TArray<uint8>& Things);                               // which of them is sewn into the lining and comes home whatever happens. -1: nothing is small enough
 }

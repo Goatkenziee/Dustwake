@@ -43,7 +43,7 @@ int32 ARaidState::Phase() const{
     return A>=LastCall?3:A+Woken>=Bells?2:A>=Early?1:0;
 }
 float ARaidState::OpensIn(int32 Way) const{
-    if(!Site::Hospital)return 0;
+    if(!Site::Hospital||Way>2)return 0;                      // a hatch needs a key and no current
     return FMath::Max(0.f,FMath::Min(Way==First?Early:Late,Bells-Woken)-Age());
 }
 bool ARaidState::Shut() const{return Site::Hospital&&Running()&&Age()>Doors;}
@@ -141,6 +141,7 @@ void ARelayMode::Tick(float D){
     }
     // What the crews of the computer remember fades, and they fight differently while a person can see it.
     const bool Glance=(StageClock-=D)<=0;if(Glance)StageClock=.5f;
+    PeaceTick(D);
     for(int32 i=0;i<ARaidState::Crews;i++){
         auto& P=Plans[i];P.Told+=D;P.Away=FMath::Max(0.f,P.Away-D);P.Fight=FMath::Max(0.f,P.Fight-D*.25f);P.Trail=FMath::Max(0.f,P.Trail-D);
         if(!Glance)continue;

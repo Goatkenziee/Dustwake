@@ -231,6 +231,7 @@ void ARelayPilot::Pick(int32 Item){
     if(Item>=100){
         WaitInput=.12f;
         if(Item<=106)Crew=Item-100;
+        else if(Item==113){Profile->TakesKey=!Profile->TakesKey;Commit();}
         else if(Item==110||Item==111)Upgrade(Item-109);
         else if(Item==112&&GetNetMode()==NM_Standalone){const FString There=Front::Elsewhere();if(!There.IsEmpty())UGameplayStatics::OpenLevel(this,FName(*There));}
         return;
@@ -241,7 +242,9 @@ void ARelayPilot::Pick(int32 Item){
     if((Item==0||Item==36)&&R){
         if(R->Active){Page(0);return;}
         Hunt=Item==36&&GetNetMode()==NM_Standalone;
-        if(!R->Active){Profile->TimmyRank=Deck.Rank;R->Sling(Profile->Build(Profile->GunOne),Profile->Build(Profile->GunTwo));R->Enter(Profile->Armor,Profile->Pockets,(Profile->Dye&3)|(Deck.Rank<<2)|(Deck.Pack<<4)|((Profile->RushLevel&3)<<6)|((Profile->OxideLevel&3)<<8),Crew,Site::Hospital?Tale::Next(Profile->Chapter,Profile->Runs):Profile->Story,Hunt);}
+        if(!R->Active){
+            TookKey=Site::Hospital&&!Hunt&&Profile->TakesKey&&Profile->Store.IsValidIndex(Haul::Key)&&Profile->Store[Haul::Key]>0;
+            Profile->TimmyRank=Deck.Rank;R->Sling(Profile->Build(Profile->GunOne),Profile->Build(Profile->GunTwo));R->Enter(Profile->Armor,Profile->Pockets,(Profile->Dye&3)|(Deck.Rank<<2)|(Deck.Pack<<4)|((Profile->RushLevel&3)<<6)|((Profile->OxideLevel&3)<<8)|(TookKey?1024:0),Crew,Site::Hospital?Tale::Next(Profile->Chapter,Profile->Runs):Profile->Story,Hunt);}
         R->ThirdPerson=Hunt||!Profile->First;Page(0);return;
     }
     switch(Item){
@@ -269,8 +272,8 @@ void ARelayPilot::Pick(int32 Item){
         case 7: Profile->Dye=(Profile->Dye+1)%3;break;
         case 8: Profile->Optic=(Profile->Optic+1)%3;break;
         case 9:{
-            // Everything but the pieces for the bench.
-            int32 Kept=0;for(int32 i=0;i<Profile->Store.Num();i++)if(i>=Smith::First&&i<Smith::First+Smith::Pieces)Kept+=Haul::Worth(i)*Profile->Store[i];else Profile->Store[i]=0;
+            // Everything but the pieces for the bench and the porters' keys.
+            int32 Kept=0;for(int32 i=0;i<Profile->Store.Num();i++)if((i>=Smith::First&&i<Smith::First+Smith::Pieces)||i==Haul::Key)Kept+=Haul::Worth(i)*Profile->Store[i];else Profile->Store[i]=0;
             Kept=FMath::Min(Kept,Profile->Bank);Profile->Scrip+=Profile->Bank-Kept;Profile->Bank=Kept;break;}
         case 10: if(Profile->Armor<3&&Profile->Scrip>=155){Profile->Scrip-=155;Profile->Armor++;}break;
         case 11: if(Profile->Pockets<3&&Profile->Scrip>=100){Profile->Scrip-=100;Profile->Pockets++;}break;
@@ -391,6 +394,7 @@ void ARelayPilot::PostProcessInput(float D,bool Paused){
         // The crew gathers. One can take another gun, say that one is ready, or go home again.
         if(Tap(EKeys::Escape)||Tap(EKeys::P)||Start||East){R->Act(99);Page(1);return;}
         if(South||Tap(EKeys::E)||Tap(EKeys::Enter)||Tap(EKeys::SpaceBar)||(WaitInput<=0&&Tap(EKeys::LeftMouseButton))){if(!R->SaidReady)Ear::Ui(this,Ear::Press);R->Act(20);}
+        if(Tap(EKeys::N)||Tap(EKeys::Gamepad_DPad_Right))R->Act(25);
         Rack();return;
     }
     if(Tap(EKeys::Escape)||Tap(EKeys::P)||Start){Page(5);return;}
@@ -563,7 +567,11 @@ void ARelayPilot::PostProcessInput(float D,bool Paused){
     }
     const bool Use=West&&(R->Near()||R->LiftHere()||R->PostHere()>=0||R->Disconnectable());
     if((Tap(EKeys::E)||Use||(UseBuffer>0&&R->Disconnectable()))&&!NearAlly){UseBuffer=0;R->Act(1);}
-    if(Tap(EKeys::L)||Tap(EKeys::Gamepad_DPad_Right))R->Act(6);
+    if(Tap(EKeys::L))R->Act(6);
+    if(Tap(EKeys::N))R->Act(25);
+    // On the stick one button does both: a tap is the lamp, held it is the bell.
+    if(Down(EKeys::Gamepad_DPad_Right)){if((HoldBell+=D)>.35f&&!Belled){Belled=true;R->Act(25);}}
+    else{if(HoldBell>0&&!Belled)R->Act(6);HoldBell=0;Belled=false;}
     if(Tap(EKeys::Q)||Tap(EKeys::Gamepad_LeftShoulder))R->Act(2);
     if(Tap(EKeys::R)||(West&&!Use&&!NearAlly))R->Act(4);
     R->Checking=Down(EKeys::I);
@@ -590,7 +598,7 @@ void ARelayPilot::PlayerTick(float D){
     if(PendingViewSave>0&&(PendingViewSave-=D)<=0)Commit();
     for(auto& N:Feed)N.Age+=D;
     if(!Case)Case=MakeShared<FShowcase>();Case->Tick(*this,D);
-    PingTime=FMath::Max(0.f,PingTime-D);NoticeTime-=D;WaitInput-=D;FireTimer-=D;RadioLamp-=D;MixMusic(D);Ear::Tick(this,D);
+    PingTime=FMath::Max(0.f,PingTime-D);BellShow=FMath::Max(0.f,BellShow-D);NoticeTime-=D;WaitInput-=D;FireTimer-=D;RadioLamp-=D;MixMusic(D);Ear::Tick(this,D);
     auto* R=Cast<ARunner>(GetPawn());Pace(D,R);
     if(CloseTrack&&CloseTrack->InReload&&Screen!=3&&R&&(!R->Active||R->Tool!=3||R->Reload<=0||R->Fading>0))CloseTrack->CancelReload();
 #if !UE_BUILD_SHIPPING

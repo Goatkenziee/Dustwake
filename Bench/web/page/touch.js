@@ -12,7 +12,7 @@ const Touch={
       const off=()=>{if(id===null)return;id=null;b.classList.remove('down');if(k==='gun'||b.dataset.flip!==undefined)return;if(hold)App.key(k,false);else setTimeout(()=>App.key(k,false),70);};
       b.addEventListener('pointerdown',down);b.addEventListener('pointerup',off);b.addEventListener('pointercancel',off);if(k==='LeftMouseButton')b.addEventListener('pointermove',e=>{if(e.pointerId!==id)return;App.M._dw_mouse((e.clientX-last[0])*2.2,-(e.clientY-last[1])*1.9);last=[e.clientX,e.clientY];});}
     document.addEventListener('contextmenu',e=>e.preventDefault());},
-  // Four invisible buttons exactly over the signs the game draws. The numbers are those of FSheet::Vital in Field.cpp.
+  // Five invisible buttons exactly over the signs the game draws. The numbers are those of FSheet::Vital in Field.cpp.
   fit(w,h){const V=600+210*Math.max(0,Math.min(1,(h-480)/280)),S=Math.min(h/V,w/1180),W=w/S,H=h/S,r=Math.max(20,27*S);document.querySelectorAll('#pad .zones button').forEach((b,i)=>{b.style.width=b.style.height=r*2+'px';b.style.left=(W*.30+232+42+i*58)*S-r+'px';b.style.top=(H-26-16)*S-r+'px';});},
   // a real gamepad, as Unreal names its parts
   pads(){const list=navigator.getGamepads?navigator.getGamepads():[];const g=[...list].find(p=>p&&p.mapping==='standard');if(!g)return;const A=['Gamepad_LeftX','Gamepad_LeftY','Gamepad_RightX','Gamepad_RightY'];g.axes.slice(0,4).forEach((v,i)=>App.axis(A[i],i%2?-v:v));

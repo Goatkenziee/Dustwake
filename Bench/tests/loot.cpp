@@ -1,6 +1,7 @@
 // Looking for things: what lies where, how long the hands need, and what happens to the pack of somebody who falls.
 #include "stage.h"
 #include "Haul.h"
+#include "Strain.h"
 #include "Smith.h"
 #include "Walk.h"
 #include "Reclaim.h"
@@ -51,14 +52,14 @@ TEST(loot_a_full_pack_can_swap){
 }
 TEST(loot_the_fallen_leave_a_bag){
     Raid R(NM_ListenServer);Quiet(R);auto* A=In(R,1,Yard);auto* B=In(R,2,Yard+FVector(260,0,0));
-    A->Things={25,36,7};A->Cargo=3;A->Value=Haul::Worth(A->Things)+95;A->Carried=1<<4;A->Spent=true;
+    A->Things={25,36,7};A->Cargo=3;A->Value=Haul::Worth(A->Things)+95;A->Carried=1<<4;A->Spent=true;const int32 k=Strain::Pocket(A->Things);EXPECT(k>=0);const uint8 Sewn=A->Things[FMath::Max(0,k)];      // that one stays in the lining of whoever fell
     while(A->Active)A->TakeHit(30,B);R.Run(.2);
     auto Bags=R.Find<ABoxCache>();ABoxCache *Bag=nullptr,*Jar=nullptr;for(auto* C:Bags)(C->Person()?Jar:Bag)=C;EXPECT(Bags.size()==2);EXPECT(Bag);EXPECT(Jar);if(!Bag||!Jar)return;
-    EXPECT(Bag->Kind==Haul::Bag);EXPECT(Bag->Open.Num()==3);EXPECT(Jar->Tier==10);EXPECT(FVector::Dist2D(Bag->GetActorLocation(),Yard)<30);EXPECT(Bag->GetActorLocation().Z<30);
-    // whoever comes by gets all of it, without having to look for it first
+    EXPECT(Bag->Kind==Haul::Bag);EXPECT(Bag->Open.Num()==2);EXPECT(!Bag->Open.Contains(Sewn));EXPECT(Jar->Tier==10);EXPECT(FVector::Dist2D(Bag->GetActorLocation(),Yard)<30);EXPECT(Bag->GetActorLocation().Z<30);
+    // whoever comes by gets all of the rest, without having to look for it first
     auto* C=In(R,3,Yard+FVector(900,900,0));EXPECT(C->Active);B->TeleportTo(Bag->GetActorLocation()+FVector(-90,0,96),FRotator::ZeroRotator);R.Pilots[1]->SetControlRotation(FRotator(-30,0,0));R.Run(.2);
-    for(int i=0;i<6&&(B->Cargo<3||!(B->Carried>>4&1));i++){B->Act(1);double T=0;while(B->Digging&&T<5){R.Run(.1);T+=.1;}R.Run(.1);}
-    EXPECT(B->Cargo==3);EXPECT(B->Carried==1<<4);EXPECT(Bag->Bare);EXPECT(B->Value==Haul::Worth(B->Things)+95);
+    for(int i=0;i<6&&(B->Cargo<2||!(B->Carried>>4&1));i++){B->Act(1);double T=0;while(B->Digging&&T<5){R.Run(.1);T+=.1;}R.Run(.1);}
+    EXPECT(B->Cargo==2);EXPECT(B->Carried==1<<4);EXPECT(Bag->Bare);EXPECT(B->Value==Haul::Worth(B->Things)+95);
     // whoever got out leaves nothing behind
     const size_t N=R.Find<ABoxCache>().size();B->Finish(true);R.Run(.1);EXPECT(R.Find<ABoxCache>().size()==N);
 }

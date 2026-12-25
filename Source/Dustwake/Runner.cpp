@@ -55,6 +55,8 @@ ARunner::ARunner(const FObjectInitializer& Init):Super(Init.SetDefaultSubobjectC
 void ARunner::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const{
     Super::GetLifetimeReplicatedProps(OutLifetimeProps);
     DOREPLIFETIME(ARunner,Active);
+    DOREPLIFETIME(ARunner,Truce);
+    DOREPLIFETIME(ARunner,Calls);
     DOREPLIFETIME(ARunner,CrewId);
     DOREPLIFETIME(ARunner,Alias);
     DOREPLIFETIME(ARunner,SaidReady);
@@ -575,11 +577,11 @@ void ARunner::Tick(float D){
         if(!Reload){int N=FMath::Min(MagSize()-Magazine,Reserve);Magazine+=N;Reserve-=N;}
     }
     if(Lift>0){
-        if(!LiftHere()){Lift=0;Message(TEXT("The lift stopped. Stay with it."),1);}
+        if(!LiftHere()){Lift=0;Message(Site::Hospital&&Quiet?TEXT("You let go of the lock."):TEXT("The lift stopped. Stay with it."),1);}
         else if((Lift-=D)<=0)Depart();
     }else if(CrewId&&LiftHere())for(TActorIterator<ARunner> I(GetWorld());I;++I)if(*I!=this&&I->Active&&I->CrewId==CrewId&&I->Lift>0&&I->LiftHere()==LiftHere()){
         // One of the crew has called it already: stand in the circle and it takes you along.
-        Lift=I->Lift;Message(TEXT("It is coming. So is everybody who heard it."),-1);break;
+        Lift=I->Lift;Quiet=I->Quiet;Message(Quiet?TEXT("It is open. Down you go."):TEXT("It is coming. So is everybody who heard it."),-1);break;
     }
 }
 
@@ -590,7 +592,7 @@ void ARunner::OnRep_Active(){
     if(!Active){if(Beacon){BeaconTime=0;Beacon->Quench();}Move->StopMovementImmediately();Move->DisableMovement();}
     else if(Move->MovementMode==MOVE_None)Move->SetMovementMode(MOVE_Walking);
 }
-void ARunner::TurnedAway_Implementation(){if(auto* PC=Cast<ARelayPilot>(GetController())){PC->Page(1);PC->Notice=TEXT("The doors are shut.");PC->NoticeTime=4;}}
+void ARunner::TurnedAway_Implementation(){if(auto* PC=Cast<ARelayPilot>(GetController())){PC->TookKey=false;PC->Page(1);PC->Notice=TEXT("The doors are shut.");PC->NoticeTime=4;}}
 bool ARunner::Person() const{return Cast<APlayerController>(GetController())!=nullptr;}
 bool ARunner::Mine() const{return Person()&&IsLocallyControlled();}
 bool ARunner::Waits() const{return Lineup::Left(this)>0;}
@@ -626,7 +628,9 @@ void ARunner::Enter_Implementation(int32 Suit,int32 Pack,int32 Color,int32 Crew,
     Calibre=(Color>>6)&15;Kit=Stations=Carried=0;JumpQueue=ReelSpan=ReelTime=ReelCooldown=0;CableOut=HookReady=false;
     ChainKind=0;ChainPrey=nullptr;ChainHolds=Towed=ArmOut=false;Jolt=ChainAge=0;Parcel=HookThing=-1;
     ChargeHits=8*((Color>>2)&3);RelayDrive=false;Signature=true;
-    Kills=Cargo=Value=Called=0;Things.Reset();Digging=nullptr;Dig=0;WrenHeat=0;Inspect=0;Checking=false;RecentShot=0;DrawPulse=.32f;
+    Kills=Cargo=Value=Called=0;Things.Reset();Yields=Quiet=false;Truce=Calls=0;BellRest=BellTime=0;
+    if((Color>>10&1)&&Site::Hospital&&!Drills){Things.Add(uint8(Haul::Key));Cargo=1;Value=Haul::Worth(uint8(Haul::Key));}      // from the locker
+    Digging=nullptr;Dig=0;WrenHeat=0;Inspect=0;Checking=false;RecentShot=0;DrawPulse=.32f;
     FastRun=Aiming=Archive=Boss=false;Lift=Heal=Reload=Pulse=Scan=WeaponReady=0;
     Stamina=100;Winded=Stowed=Airborne=false;Stagger=Breather=FallOwes=FallHurt=StowBlend=0;RollSpan=.83f;Skid=SlideReady=LastSkid=SlideBlend=0;Rise=SidePull=Kick=KickSpeed=StrafeLoad=StrafeSpeed=LastLateral=Brace=AimEase=0;
     const auto* State=ARaidState::Of(this);TimeLeft=Site::Hospital&&State&&State->Running()?State->Left():360;
@@ -684,9 +688,13 @@ bool ARunner::MetGoal()const{
 void ARunner::Finish(bool Won){
     if(!Active)return;
     if(Practises()){StepOut();return;}                      // nothing is lost and nothing won on the range
-    StopDigging();if(!Won&&TimeLeft>0&&Site::Within(GetActorLocation()))DropBag();
+    StopDigging();
+    // One small thing is sewn into the lining. Whoever finds the pack does not find that.
+    int32 Sewn=-1;
+    if(const int32 k=Won||Yields?-1:Strain::Pocket(Things);k>=0){Sewn=Things[k];Things.RemoveAt(k);Cargo=FMath::Max(0,Cargo-1);Value=FMath::Max(0,Value-Haul::Worth(uint8(Sewn)));}
+    if(!Won&&TimeLeft>0&&Site::Within(GetActorLocation()))DropBag();
     BreakLink();Fading=Recovery=0;Active=false;Lift=0;GetCharacterMovement()->DisableMovement();SetActorEnableCollision(false);
-    Debrief(Won,Value,Cargo,Kills,(Won||Tale::Keeps(ContractId))&&MetGoal(),Airwave::Count(Stations),Carried,Things);ForceNetUpdate();
+    Debrief(Won,Value,Cargo,Kills,(Won||Tale::Keeps(ContractId))&&MetGoal(),Airwave::Count(Stations),Carried,Things,Sewn);ForceNetUpdate();
     if(auto* Mode=GetWorld()->GetAuthGameMode<ARelayMode>();Mode&&Alias&&!Won)Mode->Fallen++;
     if(auto* State=ARaidState::Of(this);State&&Won&&State->Home.IsValidIndex(CrewId-1))State->Home[CrewId-1]++;
     UE_LOG(LogTemp,Display,TEXT("DUSTWAKE result %d cargo %d"),Won,Cargo);
@@ -694,6 +702,12 @@ void ARunner::Finish(bool Won){
 void ARunner::Depart(){
     TArray<ARunner*> All;const int32 N=LiftHere();
     for(TActorIterator<ARunner> I(GetWorld());I;++I)if(I->Active&&(*I==this||(CrewId&&I->CrewId==CrewId&&I->LiftHere()==N)))All.Add(*I);
+    if(N>2){
+        // The key stays in the lock. Whoever turned it had it, or one of those who go with them.
+        All.Sort([this](const ARunner& A,const ARunner& B){return &A==this&&&B!=this;});
+        for(auto* R:All)if(const int32 k=R->Things.IndexOfByKey(uint8(Haul::Key));k!=INDEX_NONE){R->Things.RemoveAt(k);R->Cargo=FMath::Max(0,R->Cargo-1);R->Value=FMath::Max(0,R->Value-Haul::Worth(Haul::Key));break;}
+        UE_LOG(LogTemp,Display,TEXT("HATCH way=%d people=%d"),N,All.Num());
+    }
     for(auto* R:All)R->Finish(true);                    // on their feet or carried
 }
 ARunner::FDealt ARunner::TakeHit(float Points,AActor* By,bool Bare){
@@ -711,6 +725,7 @@ ARunner::FDealt ARunner::TakeHit(float Points,AActor* By,bool Bare){
     Points=FMath::Max(0.f,Points)*(Unseen?.35f:1.f);
     if(Points<=0)return Nothing(TEXT("ZERO"));
     if(By)HurtBy=By;
+    if(From&&From!=this&&Mode)Mode->Offends(From->CrewId,CrewId);
     // The plate wears away by all of the blow that meets it, and a share of that never gets through. What is more than it still has goes into the body whole.
     const float Has=!Bare&&Fading<=0&&Buffer>0?FMath::Max(0.f,Buffer-Worn):0.f,Met=FMath::Min(Points,Has);float Felt=Met*(1-Arsenal::Plate(Coat).Share)+Points-Met;
     if(Unseen&&!Mode->MayFall()&&(Fading>0||Hp-Owed-Felt<30)){
@@ -749,16 +764,20 @@ ARunner::FDealt ARunner::TakeHit(float Points,AActor* By,bool Bare){
     }
     return Took;
 }
-void ARunner::Debrief_Implementation(bool Survived,int32 Worth,int32 Count,int32 Frags,bool Job,int32 Signals,int32 People,const TArray<uint8>& Brought){
+void ARunner::Debrief_Implementation(bool Survived,int32 Worth,int32 Count,int32 Frags,bool Job,int32 Signals,int32 People,const TArray<uint8>& Brought,int32 Sewn){
     auto* PC=Cast<ARelayPilot>(GetController());if(!PC||!PC->Profile)return;
     auto* P=PC->Profile.Get();P->Runs++;
-    Carried=People&511;PC->Gone.Reset();PC->Answered=0;
+    Carried=People&511;PC->Gone.Reset();PC->Answered=0;P->Store.SetNumZeroed(FMath::Max(P->Store.Num(),Haul::Count));
+    // The key that went along is out of the locker. If it was not needed it comes home with everything else.
+    if(PC->TookKey&&P->Store[Haul::Key]>0){P->Store[Haul::Key]--;P->Bank=FMath::Max(0,P->Bank-Haul::Worth(uint8(Haul::Key)));}
+    PC->TookKey=false;PC->Sewn=Survived?-1:Sewn;
+    if(PC->Sewn>=0&&PC->Sewn<Haul::Count){P->Store[PC->Sewn]++;P->Bank+=Haul::Worth(uint8(PC->Sewn));P->Shelf|=int64(1)<<PC->Sewn;}
     if(Survived){
         const int New=Reclaim::Count(Carried&~P->Freed);
         int32 Racked=0;for(uint8 Id:Brought)if(Haul::IsGun(Id)){Racked+=Haul::Worth(Id);if(P->Rack.IsValidIndex(Id-Haul::Guns))P->Rack[Id-Haul::Guns]++;}      // a gun goes onto the rack, not into the till
         P->Coils+=Signals+New;P->Scrip+=New*60;P->Freed|=Carried;if(New&&P->Freed==511)P->Scrip+=350;P->Bank+=FMath::Max(0,Worth-Racked);P->Exits++;
         // Into the locker, and onto the shelf if nobody here has ever seen one.
-        P->Store.SetNumZeroed(FMath::Max(P->Store.Num(),Haul::Count));PC->New=0;
+        PC->New=0;
         for(uint8 Id:Brought)if(Id<Haul::Count){P->Store[Id]++;if(!(P->Shelf>>Id&1)){P->Shelf|=int64(1)<<Id;PC->New|=int64(1)<<Id;P->Scrip+=10+15*Haul::Things[Id].Rank;}}
     }else if(ContractId!=6)for(int32 Code:Slung){          // what one had over the shoulder stays in there. Nobody loses anything in the yard of the Bellmother
         const auto B=Smith::FBuild::Of(Code);if(!Smith::Lent(B.Gun)||Code>>6)PC->Gone.Add(uint8(B.Gun));P->Loses(B.Gun);
@@ -815,10 +834,19 @@ void ARunner::Struck_Implementation(FVector From,uint8 Weight){
 int32 ARunner::LiftHere()const{
     // The chapel hangs over the first lift, so height counts too.
     for(int i:{1,2})if(DW::Flat(this,DW::Exit(i))<521&&(!Site::Hospital||FMath::Abs(GetActorLocation().Z-DW::Exit(i).Z-94)<250))return i;
+    // A hatch is as wide as two people. One kneels beside it.
+    if(Site::Hospital)for(int i:{3,4})if(DW::Flat(this,DW::Exit(i))<175&&FMath::Abs(GetActorLocation().Z-DW::Exit(i).Z-80)<110)return i;
     return 0;
 }
+bool ARunner::HasKey() const{return Things.Contains(uint8(Haul::Key));}
 void ARunner::ActivateLift(){
     int N=LiftHere();if(!N||Lift>0)return;
+    Quiet=N>2;
+    if(Quiet){
+        // No engine, no bell, and nobody comes. That is what the key is worth.
+        if(!HasKey()){Message(TEXT("It takes a porter's key."),1);return;}
+        Lift=4;Message(TEXT("The lock turns. Quietly now."),0);SendNoise(560);return;
+    }
     auto* State=ARaidState::Of(this);auto* Mode=GetWorld()->GetAuthGameMode<ARelayMode>();
     if(State&&!State->Open(N)){const int32 T=FMath::CeilToInt32(State->OpensIn(N));Message(FString::Printf(TEXT("No power for another %d:%02d."),T/60,T%60),1);return;}
     Lift=10;Message(TEXT("It is coming. So is everybody who heard it."),5);SendNoise(5100);
@@ -852,8 +880,8 @@ void ARunner::DoInteract(){
         Stations|=1<<Post;
         const int N=Airwave::Count(Stations),Pay=N==3?220:N==2?120:80;
         Value+=Pay;SendNoise(N==3?5300:2800);
-        const TCHAR* Calls[]={TEXT("Nine still breathing"),TEXT("Floodgate shut"),TEXT("Send the last train")};
-        Message(FString::Printf(TEXT("%s. %d scrip and a coil."),Calls[Post],Pay),0);
+        const TCHAR* Spoken[]={TEXT("Nine still breathing"),TEXT("Floodgate shut"),TEXT("Send the last train")};
+        Message(FString::Printf(TEXT("%s. %d scrip and a coil."),Spoken[Post],Pay),0);
         UE_LOG(LogTemp,Display,TEXT("WIRE relay=%d mask=%d reward=%d"),Post,Stations,Pay);
         ForceNetUpdate();return;
     }
@@ -872,6 +900,7 @@ void ARunner::DoInteract(){
 }
 void ARunner::Act_Implementation(int32 What){
     if(!Active)return;
+    if(What==25){Ring();return;}                                // also in the line, as a greeting
     if(What==20){if(Waits()&&!SaidReady){SaidReady=true;ForceNetUpdate();}return;}
     if(Waits()){
         // In the line one can choose the gun, or go home again. Nothing else.
@@ -917,7 +946,7 @@ void ARunner::Act_Implementation(int32 What){
         SendNoise(N?1100:3200);Message(N?TEXT("Their wire is cut. Get close and free them."):TEXT("Echo."),3);
     }
     if(What==4&&!Heal&&!Reload&&Magazine<MagSize()&&Reserve>0){Stow(false);Reload=LoadSpan();BurstLeft=0;Message(TEXT(""),7);}
-    if(What==99)Finish(false);
+    if(What==99){Yields=true;Finish(false);}
 }
 float ARunner::FireGap() const{
     const float Rate=Gear().Rate;

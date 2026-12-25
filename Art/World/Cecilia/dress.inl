@@ -96,5 +96,7 @@ inline void warehouse() {
     base = 0; put("o_gate", -104.5f, 0, 0); for (int s : {-1, 1}) { put("o_pier", -104.5f, s * 2.33f, 0); for (int i = 0; i < 2; i++) put("o_fence", -104.5f, s > 0 ? 2.66f + 3.7f * i : -6.36f - 3.7f * i, 90); } put("car", -99.3f, 7.9f, 3);
     for (int i = 0; i < 13; i++) { put("o_fence", 40.66f + 3.7f * i + .17f * (i / 2), -46.55f, 0); if (i % 4 == 0) put("o_pier", 40.33f + 3.7f * i + .17f * (i / 2), -46.55f, 0); } put("car", 11.7f, 33.4f, 87);
     base = 0; put("barrier", -99, -5, 80); put("barrier", -100.4f, 4.2f, 110); put("wheelchair", -97.4f, 3.0f, 200); for (int i = 0; i < 8; i++) put(q.pick({"d_snow_c", "d_snow_b"}), q(-104, -95), q(-9, 9), q(0, 360)); for (int i = 0; i < 6; i++) put(q.pick({"d_snow_c", "d_snow_b"}), q(-2, 12), q(30, 40), q(0, 360)); for (int i = 0; i < 5; i++) put(q.pick({"barrel_a", "barrel_c", "crate_b", "cement"}), q(-3, 0), q(33, 41), q(0, 360)); put("escape_stair", 500, 500);
+    // Two hatches the porters kept for themselves, and a wireless at each of the three posts.
+    base = 0; for (auto& h : HATCHES) put("s_hatch", h[0], h[1], h[3], h[2]); put("s_relay", -50.7f, 11.75f, -90); put("s_relay", -84.6f, 11.66f, -90, UP); put("s_relay", 35.0f, 2.5f, -90);
     vector<Spot> keep; for (auto& s : spots) if (s.at.t.x < 40000) keep.push_back(s); spots = keep; clear_ways();
 }
