@@ -21,9 +21,9 @@ static const Holder HOLDERS[] = {{"cabinet_file", 1, 1, 112, 0}, {"cabinet_glass
     {"carton", 8, 0, 0, 0}, {"h_station", 9, 1, 126, 0}, {"h_drawers", 10, 1, 124, 3}};
 struct Wants { const char* room; int least, most, tier; };  // a room without enough furniture gets cases
 static const Wants WANTS[] = {{"Bay", 1, 3, 1}, {"Admissions", 3, 6, 1}, {"Registry", 2, 5, 1}, {"Waiting", 1, 3, 1}, {"Matron", 3, 5, 3}, {"Porters", 2, 5, 1}, {"Throat", 2, 6, 1}, {"Court", 1, 2, 1},
-    {"DayRoom", 2, 4, 1}, {"Kitchen", 2, 4, 1}, {"NightOffice", 2, 4, 2}, {"NorthWay", 2, 6, 1}, {"Ward1", 2, 5, 1}, {"Ward2", 2, 5, 1}, {"Ward3", 2, 5, 2}, {"Theatre", 2, 3, 3}, {"Scrub", 1, 3, 2},
-    {"XRay", 2, 4, 2}, {"Records", 3, 9, 2}, {"Dispensary", 3, 6, 3}, {"Linen", 1, 3, 1}, {"LiftLobby", 1, 3, 1}, {"SouthWay", 2, 6, 1}, {"Mortuary", 3, 5, 2}, {"Autopsy", 1, 3, 3}, {"Laundry", 2, 4, 1},
-    {"Boiler", 2, 4, 2}, {"MiddleUp", 1, 4, 2}, {"NorthUp", 1, 4, 2}, {"SouthUp", 1, 4, 2}, {"Nursery", 1, 2, 4}, {"QuietRoom", 1, 2, 3}, {"Labs", 3, 6, 3}, {"Chapel", 2, 3, 2}, {"Terrace", 1, 1, 2},
+    {"DayRoom", 2, 4, 1}, {"Kitchen", 2, 4, 1}, {"NightOffice", 2, 4, 2}, {"NorthWay", 2, 6, 1}, {"Ward1", 4, 6, 1}, {"Ward2", 4, 6, 2}, {"Ward3", 4, 6, 2}, {"Theatre", 2, 3, 3}, {"Scrub", 1, 3, 2},
+    {"XRay", 2, 4, 2}, {"Records", 3, 9, 2}, {"Dispensary", 3, 6, 3}, {"Linen", 2, 4, 1}, {"LiftLobby", 1, 3, 1}, {"SouthWay", 2, 6, 1}, {"Mortuary", 3, 5, 2}, {"Autopsy", 1, 3, 3}, {"Laundry", 3, 5, 1},
+    {"Boiler", 3, 5, 2}, {"MiddleUp", 1, 4, 2}, {"NorthUp", 1, 4, 2}, {"SouthUp", 1, 4, 2}, {"Nursery", 1, 2, 4}, {"QuietRoom", 1, 2, 3}, {"Labs", 3, 6, 3}, {"Chapel", 2, 3, 2}, {"Terrace", 1, 1, 2},
     {"Sorting", 6, 12, 2}, {"Stacks", 16, 28, 2}, {"Dock", 4, 9, 2}, {"CoalYard", 1, 3, 1}};
 inline void holders() {
     struct Pick { V tag; float yaw; int kind, room; }; vector<Pick> all; Rnd q(4711);
@@ -58,7 +58,7 @@ inline float outlook(V p, float yaw) {
 inline void crew(float x, float y, float z, float yaw) { float a = yaw * PI / 180; for (int i = 0; i < 4; i++) { V p = V(x, y, z) + V(-std::sin(a), std::cos(a), 0) * ((i % 2 ? 1.f : -1.f) * .65f) + V(-std::cos(a), -std::sin(a), 0) * (i / 2 * 1.2f); if (!settle(p, .38f)) printf("  crew at %.1f %.1f does not fit\n", x, y); starts.push_back({p, outlook(p, yaw), int(starts.size()) / 4, i}); } }
 inline void place_marks() {
     load_sizes(); for (auto& g : GATES) crew(g[0], g[1], g[2], g[3]);
-    outs.push_back({V(-33.5f, 36.6f, 0), 0, 1, 0}); outs.push_back({V(97, -31, 0), 0, 2, 0}); for (int i = 0; i < 3; i++) relays.push_back({RELAYS[i], 0, i, 0}); for (int i = 0; i < 2; i++) hatches.push_back({V(HATCHES[i][0], HATCHES[i][1], HATCHES[i][2]), HATCHES[i][3], i, 0});
+    for (int i = 0; i < 4; i++) outs.push_back({V(LOUDS[i][0], LOUDS[i][1], LOUDS[i][2]), 0, i + 1, 0}); for (int i = 0; i < 3; i++) relays.push_back({RELAYS[i], 0, i, 0}); for (int i = 0; i < 2; i++) hatches.push_back({V(HATCHES[i][0], HATCHES[i][1], HATCHES[i][2]), HATCHES[i][3], i, 0});
     holders();
     // people who were left here
     guard(-80, 5.5f, 0, 0, 180); guard(-57, .4f, 0, 0, 180); guard(-36, -.5f, 0, 0, 0); guard(-11, .5f, 0, 0, 180); guard(-70, -24, 0, 0, 0); guard(-31, -23.6f, 0, 0, 180); guard(-80, -31.8f, 0, 0, 90); guard(-30, -31.8f, 0, 1, 90); guard(-20, -12, 0, 0, 180); guard(-62.8f, 16.8f, 0, 0, -90); guard(-60, 24, 0, 0, 0); guard(-22, 24.3f, 0, 0, 180); guard(-53, 35.4f, 0, 0, 0); guard(-25, 33.4f, 0, 1, 180); guard(-22, 14, 0, 0, 0);

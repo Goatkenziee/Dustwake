@@ -7,15 +7,17 @@ static std::map<string, Size> sizes;
 inline void load_sizes() { if (sizes.size()) return; std::ifstream f("Saved/World/sizes.txt"); string l; while (std::getline(f, l)) { std::istringstream q(l); string n; Size s; q >> n >> s.lo.x >> s.lo.y >> s.lo.z >> s.hi.x >> s.hi.y >> s.hi.z; sizes[n] = s; } }
 inline bool starts_with(const string& p, std::initializer_list<const char*> with) { for (const char* s : with) if (p.rfind(s, 0) == 0) return true; return false; }
 // Hangs above people or lies flat under their boots: nobody bumps into it.
-inline bool soft(const string& p) { return starts_with(p, {"d_", "c_lantern", "c_glass", "h_curtain", "h_tube", "tube_", "lamp_", "fan", "h_oplamp", "h_mobile", "s_truss", "s_purlin", "s_ridge", "s_lamp", "s_crane", "s_main", "s_brace", "c_rail", "s_rail", "clock", "camera", "alarm"}); }
+inline bool soft(const string& p) { return starts_with(p, {"d_", "c_lantern", "c_glass", "h_curtain", "h_tube", "tube_", "lamp_", "fan", "h_oplamp", "h_mobile", "s_truss", "s_purlin", "s_ridge", "s_lamp", "s_crane", "s_main", "s_brace", "s_ropeline", "c_rail", "s_rail", "clock", "camera", "alarm"}); }
 // Part of the house. It stays where the plan put it.
 inline bool built(const string& p) { return starts_with(p, {"c_", "h_leaf", "h_ward_", "h_cell_", "h_frame", "h_window", "h_sill", "h_lift", "h_station", "h_saint", "h_reception", "h_slab", "h_drawers", "hoist", "s_", "o_"}) && !starts_with(p, {"s_voicebox", "s_cradle", "s_scale", "s_stacker"}); }
 
 // Where the six crews come in: middle of the group, and which way it looks. Metres.
-// The ambulance bay, a cell upstairs with its window gone, the kitchen, the chapel, the dock and the coal yard: at least ninety metres on foot from one to the next.
-static const float GATES[6][4] = {{-101.5f, 0, 0, 0}, {-53.75f, -28.6f, UP, 90}, {-8.9f, -9.9f, 0, 90}, {-32.4f, 52.6f, 6.0f, 180}, {85.4f, -40.6f, 0, 180}, {6.6f, 39.4f, 0, -90}};
+// The ambulance bay, a cell upstairs, forty metres from where the Vielle sleeps, the end of Ward 3, the chapel, the dock and the coal yard: at least seventy metres on foot from one to the next.
+static const float GATES[6][4] = {{-101.5f, 0, 0, 0}, {-70.7f, -28.6f, UP, 90}, {-20.6f, -31.9f, 0, 180}, {-32.4f, 52.6f, 6.0f, 180}, {43.4f, -41.4f, 0, 0}, {6.6f, 39.4f, 0, -90}};
 // The three radio posts: where one stands. The wireless itself has its back to the wall behind them.
 static const V RELAYS[3] = {V(-50.7f, 10.9f, 0), V(-84.6f, 10.9f, UP), V(35.0f, 1.6f, 0)};
+// The four loud ways out: coal hoist, ropeway, paternoster, goods lift. They wake in pairs, 1 with 3 and 2 with 4, one at each end of the building: about 170 and 200 metres apart on foot.
+static const float LOUDS[4][3] = {{-33.5f, 36.6f, 0}, {-57.5f, -13.0f, 0}, {98.5f, 34.2f, 0}, {97, -31, 0}};
 // The porters' own way out: two hatches in the floor that need a key. x, y, floor, and where the post with the sign stands seen from the hatch.
 static const float HATCHES[2][4] = {{-69.0f, 17.0f, 0, 180}, {30.0f, 35.0f, 0, -90}};
 
@@ -39,6 +41,7 @@ inline void mark_ways() {
     for (auto& f : flights) for (int top = 0; top < 2; top++) { V side = cross(V(0, 0, 1), f.go) * (f.w / 2), a = f.foot + (top ? f.go * (f.n * f.run) + V(0, 0, f.n * f.rise) : V(0, 0, 0)), b = a + f.go * (top ? 130.f : -130.f), p = a - side, q = b + side; clears.push_back({V(min(p.x, q.x), min(p.y, q.y), a.z), V(max(p.x, q.x), max(p.y, q.y), a.z + 200)}); }
     for (auto& g : GATES) clears.push_back({V(g[0] - 1.6f, g[1] - 1.6f, g[2]) * 100.f, V(g[0] + 1.6f, g[1] + 1.6f, g[2] + 2) * 100.f});
     for (auto& r : RELAYS) clears.push_back({(r - V(.9f, .8f, 0)) * 100.f, (r + V(.9f, 1.1f, 2)) * 100.f});
+    for (int i : {1, 2}) { auto& o = LOUDS[i]; float back = i == 1 ? -6.4f : 1.6f, front = i == 1 ? 2.6f : -3.0f; clears.push_back({V(o[0] - 3.2f, o[1] + min(back, front), o[2]) * 100.f, V(o[0] + 3.2f, o[1] + max(back, front), o[2] + 3) * 100.f}); }
     for (auto& h : HATCHES) clears.push_back({V(h[0] - 1.7f, h[1] - 1.7f, h[2]) * 100.f, V(h[0] + 1.7f, h[1] + 1.7f, h[2] + 2) * 100.f});
 }
 // Whatever stands in the way slides along its wall until it does not. What fits nowhere is left out. Things standing on it go with it.

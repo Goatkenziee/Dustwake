@@ -45,29 +45,29 @@ TEST(raid_clock_and_lifts){
     EXPECT(S!=nullptr);if(!S)return;
     EXPECT(!S->Running());EXPECT(S->Phase()==0);
     R.Join();auto* M=R.Man(0);Go(M);
-    EXPECT(S->Running());EXPECT_NEAR(M->TimeLeft,1200,.1);EXPECT(!S->Open(1));EXPECT(!S->Open(2));
+    EXPECT(S->Running());EXPECT_NEAR(M->TimeLeft,ARaidState::Span,.1);EXPECT(!S->Open(1));EXPECT(!S->Open(2));
     const int F=S->First,L=3-F;
     // Too early: the lift says how long it takes.
     M->SetActorLocation(DW::Exit(F)+FVector(0,0,100));R.Run(.2);EXPECT(M->LiftHere()==F);
     M->Act(1);EXPECT(M->Lift<=0);
     M->TimeLeft=1e6;                                        // the courier only watches here
-    R.Until(400,[&]{return S->Open(F);},.1);EXPECT_NEAR(S->Age(),330,.2);EXPECT(!S->Open(L));EXPECT(S->Phase()==1);
-    R.Until(500,[&]{return S->Open(L);},.1);EXPECT_NEAR(S->Age(),690,.2);
-    R.Until(500,[&]{return S->Phase()==2;},.1);EXPECT_NEAR(S->Age(),720,.2);
-    R.Until(500,[&]{return S->Phase()==3;},.1);EXPECT_NEAR(S->Age(),1020,.2);
+    R.Until(ARaidState::Early+60,[&]{return S->Open(F);},.1);EXPECT_NEAR(S->Age(),ARaidState::Early,.2);EXPECT(!S->Open(L));EXPECT(S->Phase()==1);
+    R.Until(500,[&]{return S->Open(L);},.1);EXPECT_NEAR(S->Age(),ARaidState::Late,.2);
+    R.Until(500,[&]{return S->Phase()==2;},.1);EXPECT_NEAR(S->Age(),ARaidState::Bells,.2);
+    R.Until(500,[&]{return S->Phase()==3;},.1);EXPECT_NEAR(S->Age(),ARaidState::LastCall,.2);
     Note=Text("the first lift is %d",F);
 }
 TEST(raid_doors_shut){
     Raid R(NM_ListenServer,true);Measure(R);Hush(R);
     R.Join();Go(R.Man(0));R.Man(0)->TimeLeft=1e6;R.Join();R.Join();
-    R.Run(300,.1);Go(R.Man(1));EXPECT(R.Man(1)->Active);EXPECT_NEAR(R.Man(1)->TimeLeft,900,1);
+    R.Run(300,.1);Go(R.Man(1));EXPECT(R.Man(1)->Active);EXPECT_NEAR(R.Man(1)->TimeLeft,ARaidState::Span-300,1);
     R.Run(70,.1);Go(R.Man(2));EXPECT(!R.Man(2)->Active);EXPECT(R.Pilots[2]->Screen==1);
 }
 TEST(raid_lift_takes_the_crew){
     Raid R(NM_ListenServer,true);Measure(R);auto* S=State(R);
     for(int i=0;i<4;i++){R.Join();Go(R.Man(i),i<3?2:5);R.Man(i)->Maximum=R.Man(i)->Hp=9999;}
     Hush(R);
-    R.W->Time_+=331;const FVector E=DW::Exit(S->First);
+    R.W->Time_+=ARaidState::Early+1;const FVector E=DW::Exit(S->First);
     for(int i=0;i<4;i++)R.Man(i)->SetActorLocation(E+FVector(i*140-200,0,100));
     R.Man(1)->Hp=1;R.Man(1)->TakeHit(500,nullptr);EXPECT(R.Man(1)->Fading>0);
     R.Run(.2);R.Man(0)->Act(1);EXPECT(R.Man(0)->Lift>9);R.Run(.2);EXPECT(R.Man(2)->Lift>9);EXPECT(R.Man(3)->Lift<=0);

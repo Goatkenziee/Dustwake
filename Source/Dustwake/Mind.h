@@ -23,7 +23,7 @@ public:
     void Hear(const FVector& At,float Radius,const ARunner* Who);
     void Hurt(const AActor* By);
 
-    enum EJob : uint8 {Idle,Follow,Search,Fight,Cover,Mend,Rescue,Leave,Down};
+    enum EJob : uint8 {Idle,Follow,Search,Fight,Cover,Mend,Rescue,Leave,Down,Flee,Guide};
     struct FSight {
         TWeakObjectPtr<AActor> Who;
         FVector At=FVector::ZeroVector,Speed=FVector::ZeroVector;
@@ -34,7 +34,7 @@ public:
     float Skill=.5f,Nerve=.5f;                              // how steady the hands are, and how much it likes trouble
     TArray<FSight> Seen;
     TWeakObjectPtr<AActor> Foe;
-    TWeakObjectPtr<ABoxCache> Loot;
+    TWeakObjectPtr<ABoxCache> Loot;bool ForCrew=false;       // the place it goes to, and whether that one is for the others because its own pack is full
     TWeakObjectPtr<ARunner> Friend;
     FTrail Trail;
     FRandomStream Dice;
@@ -53,6 +53,7 @@ private:
     TArray<TWeakObjectPtr<ABoxCache>> Barred;               // things it could not get to
     void Look(ARunner* R,float D);
     void Think(ARunner* R,ARelayMode* Mode,const UWalkMap& Map,float D);
+    void Weigh(ARunner* R,struct FCrewPlan& Plan,const UWalkMap& Map);        // the leader counts heads: do they still win this?
     void Move(ARunner* R,ARelayMode* Mode,const UWalkMap& Map,float D);
     void Aim(ARunner* R,float D);
     void Shoot(ARunner* R,float D);

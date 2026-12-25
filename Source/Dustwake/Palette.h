@@ -32,8 +32,14 @@ inline const TCHAR* Cue(int i){return i==0?TEXT("Cinder"):i==1?TEXT("Knell"):i==
 inline int MaxMag(int i){ return i==0?24:i==1?6:i==3?30:8; }
 inline float Period(int i){return i==0?.128f:i==1?.74f:i==3?.097f:1.05f;}
 inline const TCHAR* Optic(int i){return i==0?TEXT("HALO"):i==1?TEXT("SPLIT"):TEXT("NEEDLE");}
-// 1 and 2 are the lifts. 3 and 4 are the porters' hatches, and only the hospital has them.
-inline FVector Exit(int i){if(Site::Hospital)return i>2?Site::Hatches[i==3?0:1].At():Site::Ways[i==1?0:1].At();return i==1?FVector(-1900,9300,0):FVector(9750,-7100,0);}
+// The ways out are counted from 1. First the loud ones: they need a current and ten seconds. Behind them the porters' hatches, and only the hospital has those.
+inline int32 Louds(){return Site::Hospital?int32(UE_ARRAY_COUNT(Site::Ways)):2;}
+inline int32 Exits(){return Site::Hospital?int32(UE_ARRAY_COUNT(Site::Ways)+UE_ARRAY_COUNT(Site::Hatches)):2;}
+inline bool Hatch(int32 i){return i>Louds();}
+inline FVector Exit(int32 i){
+    if(!Site::Hospital)return i==1?FVector(-1900,9300,0):FVector(9750,-7100,0);
+    const int32 n=FMath::Clamp(i,1,Exits())-1;return n<Louds()?Site::Ways[n].At():Site::Hatches[n-Louds()].At();
+}
 inline FString Job(int i){
     switch(i){
         case 6:return TEXT("Destroy Bellmother and extract");

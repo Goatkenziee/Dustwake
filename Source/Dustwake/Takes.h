@@ -243,7 +243,13 @@ constexpr FSet GasHiss{756,1}; // loop
 constexpr FSet HatchOpen{757,2};
 constexpr FSet HatchShut{759,2};
 constexpr FSet BikeBell{761,3};
-constexpr int Total=764;
+constexpr FSet RopeCall{764,2};
+constexpr FSet RopeRun{766,1}; // loop
+constexpr FSet RopeStop{767,2};
+constexpr FSet PaterCall{769,2};
+constexpr FSet PaterRun{771,1}; // loop
+constexpr FSet PaterStop{772,2};
+constexpr int Total=774;
 // The ms after its beginning in which a take hits hardest.
 constexpr unsigned char Lands[Total]={
     2,2,2,2,2,2,100,72,78,17,99,115,255,255,9,3,10,3,4,3,76,185,37,75,236,255,2,2,2,2,2,3,
@@ -269,5 +275,6 @@ constexpr unsigned char Lands[Total]={
     255,189,4,6,3,3,0,255,255,255,0,236,15,59,40,60,9,109,2,29,34,1,7,9,3,253,255,33,32,146,171,0,
     1,1,1,2,46,113,3,1,215,191,206,105,255,114,228,180,32,255,32,2,255,2,9,5,2,181,189,0,9,16,0,255,
     7,7,255,0,42,63,156,53,30,22,2,147,28,174,255,255,6,2,2,5,2,9,5,2,6,2,6,58,24,14,22,14,
-    2,6,255,2,4,6,5,31,2,106,86,43,63,36,0,41,46,4,18,18,0,255,255,255,255,124,99,202};
+    2,6,255,2,4,6,5,31,2,106,86,43,63,36,0,41,46,4,18,18,0,255,255,255,255,124,99,202,140,118,0,255,
+    255,255,255,0,255,255};
 }

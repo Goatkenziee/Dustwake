@@ -66,8 +66,8 @@ void AVielle::Wake(const FVector& Why,bool Called){
     if(Act!=Asleep||Hull<=0||!HasAuthority())return;
     Call=Why;Unrest=1;Turn(Waking);
     auto* S=ARaidState::Of(this);
-    // Whoever wakes her early gets the bells early, and with them the second way out.
-    if(!Called&&S&&S->Running()&&Site::Hospital&&!S->Tolling()){S->Woken=FMath::Max(S->Woken,ARaidState::Bells-S->Age());S->ForceNetUpdate();}
+    // Whoever wakes her early brings the bells over the whole house, for everybody to hear. The ways out keep their time: nobody gets away faster for it.
+    if(!Called&&S&&S->Running()&&Site::Hospital&&!S->Tolling()){S->Woken=FMath::Max(.1f,S->Age());S->ForceNetUpdate();}
     UE_LOG(LogTemp,Display,TEXT("VIELLE awake called=%d age=%.0f"),int(Called),S?S->Age():0.f);
 }
 void AVielle::Listen(FVector At,float Radius){
@@ -79,7 +79,9 @@ void AVielle::Listen(FVector At,float Radius){
         // Two crews of the computer may shoot each other next door. She only wakes for people, or while people are about.
         bool Somebody=false;for(TActorIterator<ARunner> I(GetWorld());I&&!Somebody;++I)Somebody=I->Active&&I->Person()&&FVector::Dist(I->GetActorLocation(),At)<2600;
         if(!Somebody)return;
-        Unrest+=(.06f+.43f*Much)*FMath::Clamp(Radius/3600.f,.1f,1.3f);
+        // One crew sets out next door to her. In the first minutes she turns over in her sleep, and only somebody in her own room wakes her.
+        const auto* S=ARaidState::Of(this);const auto* Hers=Site::RoomAt(GetActorLocation());const bool Deep=Site::Hospital&&S&&S->Running()&&S->Age()<ARaidState::Own&&Hers&&Site::RoomAt(At)!=Hers;
+        Unrest=FMath::Min(Deep?.7f:9.f,Unrest+(.06f+.43f*Much)*FMath::Clamp(Radius/3600.f,.1f,1.3f)*(Deep?.2f:1.f));
         if(Unrest>=1)Wake(At,false);
         return;
     }

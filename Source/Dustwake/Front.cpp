@@ -371,7 +371,7 @@ void FFront::Results(){
         Pen.Say(FString::Printf(TEXT("+%d"),L.Pays),X+Rw-10,Up+High+16,19,Tone(Amber,B),Strong,1);
     }else Pen.Wrap(P->Freed==511?TEXT("All nine are home. The last train has left."):Me->Completed?TEXT("The contract is paid. The next one is on the wire."):TEXT("The contract stays open."),X,Y+6,18,24,Rw,Tone(Me->Completed?Verdigris:Bone,.92f*B));
     Y=H-(Tall?250:206);const bool Late=State&&State->Shut();
-    Plate(0,TEXT("GO IN AGAIN"),Late?Clock(State->Left()):FString(),X,Y,Rw,Late?TEXT("The doors are shut. Wait for the next run."):TEXT("Six crews, twenty minutes."),4,true,!Late,Tall?52:46);Y+=Tall?62:52;
+    Plate(0,TEXT("GO IN AGAIN"),Late?Clock(State->Left()):FString(),X,Y,Rw,Late?TEXT("The doors are shut. Wait for the next run."):TEXT("Six crews, twenty-six minutes."),4,true,!Late,Tall?52:46);Y+=Tall?62:52;
     if(!Won&&Me->Gone.Num())Plate(220,TEXT("ARMOURY"),TEXT(""),X,Y,Rw,TEXT("Two are lent to everybody, for ever. The others you can build again."),5);else Plate(2,TEXT("LOCKER"),TEXT(""),X,Y,Rw,TEXT("What you carried home, and what it buys."),5);Y+=Tall?56:50;
     Plate(1,TEXT("HOME"),TEXT(""),X,Y,Rw,TEXT(""),6);
 }

@@ -13,12 +13,12 @@ static void Quiet(Raid& R){for(auto* G:R.Find<ASentry>())G->Destroy();for(auto* 
 TEST(loot_lies_where_it_belongs){
     // Ten thousand cabinets: only things that fit, better places pay better, and the relics stay rare.
     FRandomStream Dice(99);double Pay[5]={};int Relics=0,All=0,Guns=0;TArray<uint8> Out;
-    for(int k=0;k<Haul::Kinds;k++)for(int t=1;t<=4;t++)for(int i=0;i<2500;i++){Haul::Fill(Dice,k,t,Out);EXPECT(Out.Num()>=1&&Out.Num()<=3+Out.ContainsByPredicate([](uint8 Id){return Haul::IsGun(Id);}));
-        for(uint8 Id:Out){EXPECT(Haul::Real(Id));if(Haul::IsGun(Id)){Guns++;EXPECT(t>=2);EXPECT(k==Haul::Case||k==Haul::Crate||k==Haul::Wardrobe);EXPECT(!Smith::Lent(Id-Haul::Guns));continue;}EXPECT(Haul::Things[Id].In>>k&1);EXPECT(Id!=Haul::Archive);Pay[t]+=Haul::Worth(Id);All++;Relics+=Haul::Things[Id].Rank==4;}}
+    for(int k=0;k<Haul::Kinds;k++)for(int t=1;t<=4;t++)for(int i=0;i<2500;i++){Haul::Fill(Dice,k,t,Out);EXPECT(Out.Num()>=1&&Out.Num()<=3+Out.ContainsByPredicate([](uint8 Id){return Haul::IsGun(Id);})+Out.Contains(uint8(Haul::Key)));
+        for(uint8 Id:Out){EXPECT(Haul::Real(Id));if(Haul::IsGun(Id)){Guns++;EXPECT(t>=2);EXPECT(k==Haul::Case||k==Haul::Crate||k==Haul::Wardrobe);EXPECT(!Smith::Lent(Id-Haul::Guns));continue;}if(Id==Haul::Key){EXPECT(k==Haul::Files||k==Haul::Desk||k==Haul::Wardrobe||k==Haul::Post);continue;}EXPECT(Haul::Things[Id].In>>k&1);EXPECT(Id!=Haul::Archive);Pay[t]+=Haul::Worth(Id);All++;Relics+=Haul::Things[Id].Rank==4;}}
     const double N=2500.*Haul::Kinds;for(int t=1;t<=4;t++)Pay[t]/=N;
     EXPECT(Pay[1]>30&&Pay[1]<65);EXPECT(Pay[2]>Pay[1]*1.4);EXPECT(Pay[3]>Pay[2]*1.4);EXPECT(Pay[4]>Pay[3]*1.3);
     bool Seen[Haul::Count]={};for(int k=0;k<Haul::Kinds;k++)for(int i=0;i<Haul::Count;i++)Seen[i]|=Haul::Things[i].In>>k&1;
-    for(int i=0;i<Haul::Count;i++)EXPECT(Seen[i]!=(i==Haul::Archive||i==Haul::Tooth||i==Haul::Roll||i==Haul::Face));      // the archive has a place of its own, and three things only the hunter has
+    for(int i=0;i<Haul::Count;i++)EXPECT(Seen[i]!=(i==Haul::Archive||i==Haul::Tooth||i==Haul::Roll||i==Haul::Face||i==Haul::Key));      // the archive has a place of its own, three things only the hunter has, and the key has its own dice
     Haul::Fill(Dice,1,5,Out);EXPECT(Out.Contains(uint8(Haul::Archive)));
     Note=Text("a place of the first kind holds %.0f SC, then %.0f, %.0f and %.0f; one thing in %.0f is a relic, one place in %.0f holds a gun",Pay[1],Pay[2],Pay[3],Pay[4],double(All)/FMath::Max(1,Relics),2500.*4*Haul::Kinds/FMath::Max(1,Guns));
 }

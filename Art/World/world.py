@@ -349,7 +349,7 @@ def mesh():
 
 
 # --------------------------------------------------------------------------------------------------------------------- map
-SOFT = ('d_', 'c_lantern', 'c_glassroof', 'c_tiers', 'h_curtain', 'h_drip', 'h_mobile', 'h_oplamp', 'h_tube', 's_truss', 's_purlin', 's_ridge', 's_lamp', 's_crane', 's_main', 's_brace')
+SOFT = ('d_', 'c_lantern', 'c_glassroof', 'c_tiers', 'h_curtain', 'h_drip', 'h_mobile', 'h_oplamp', 'h_tube', 's_truss', 's_purlin', 's_ridge', 's_lamp', 's_crane', 's_main', 's_brace', 's_ropeline')
 SMALL = ('binder', 'binder_open', 'clipboard', 'books', 'radio', 'desklamp', 'microscope', 'medbox', 'tape', 'bleach', 'stool_b', 'gasmask', 'alarm', 'clock_a', 'clock_b', 'camera', 'extinguisher', 'fan', 'tube_a', 'tube_b', 'tube_c', 'lamp_cage', 'fusebox', 'switchbox_a', 'switchbox_b')
 
 

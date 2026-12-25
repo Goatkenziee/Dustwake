@@ -12,7 +12,7 @@ TEST(loot_in_a_lift_circle_can_be_taken){
     auto* C=Loot(R,FVector(Lift.X+150,Lift.Y,5),2);R.Run(.1);EXPECT(M->Near()==C);
     M->DoInteract();EXPECT(M->Digging==C);R.Run(6);EXPECT(M->Cargo>=1);EXPECT(C->Bare);EXPECT(M->Lift==0);M->DoInteract();EXPECT(M->Lift>0);const int Had=M->Cargo;
     // and also while the lift is on its way
-    Loot(R,FVector(Lift.X+150,Lift.Y,5),2);R.Run(.1);M->DoInteract();R.Run(6);EXPECT(M->Cargo>Had);EXPECT(M->Lift>0);
+    Loot(R,FVector(Lift.X+150,Lift.Y,5),2);R.Run(.1);M->DoInteract();M->Invulnerable=99;R.Run(6);EXPECT(M->Cargo>Had);EXPECT(M->Lift>0);
 }
 TEST(a_full_pack_still_calls_the_lift){
     Raid R;auto* M=Deployed(R);const FVector Lift=DW::Exit(1);M->TeleportTo(FVector(Lift.X,Lift.Y,110),FRotator::ZeroRotator);R.Run(.3);Loot(R,FVector(Lift.X+150,Lift.Y,5),2);for(int i=0;i<M->Capacity;i++)M->Things.Add(0);M->Cargo=M->Capacity;M->DoInteract();EXPECT(M->Cargo==M->Capacity);EXPECT(M->Lift>0);

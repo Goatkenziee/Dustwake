@@ -10,10 +10,10 @@ enum EKind:uint8{Case,Files,Medicine,Wardrobe,Desk,Crate,Tote,Trolley,Carton,Pos
 struct FKind{const TCHAR* Name;float Open,Loud,Rounds,Patch;};   // seconds until it is open, how far that is heard, and the chance of ammunition and of a patch
 inline const FKind& Kind(int32 K){
     static const FKind List[Kinds]={
-        {TEXT("COURIER CASE"),.55f,650,1.f,.25f},{TEXT("FILE CABINET"),.70f,740,.25f,0},{TEXT("MEDICINE CABINET"),.60f,620,0,.75f},{TEXT("WARDROBE"),.75f,560,.30f,.10f},
-        {TEXT("DESK"),.55f,480,.55f,.05f},{TEXT("CRATE"),.95f,900,1.f,.12f},{TEXT("TRANSIT TOTE"),.60f,620,.80f,.10f},{TEXT("TROLLEY"),.40f,560,.15f,.40f},
-        {TEXT("CARTON"),.45f,420,.35f,.08f},{TEXT("POST STATION"),.85f,790,0,0},{TEXT("COLD DRAWER"),1.10f,990,0,0}};
-    static const FKind Pack={TEXT("COURIER'S BAG"),.35f,380,1.f,0},Nest={TEXT("WHAT SHE KEPT"),.80f,700,1.f,0};
+        {TEXT("COURIER CASE"),1.5f,650,1.f,.25f},{TEXT("FILE CABINET"),1.9f,740,.25f,0},{TEXT("MEDICINE CABINET"),1.7f,620,0,.75f},{TEXT("WARDROBE"),2.1f,560,.30f,.10f},
+        {TEXT("DESK"),1.6f,480,.55f,.05f},{TEXT("CRATE"),2.6f,900,1.f,.12f},{TEXT("TRANSIT TOTE"),1.7f,620,.80f,.10f},{TEXT("TROLLEY"),1.1f,560,.15f,.40f},
+        {TEXT("CARTON"),1.2f,420,.35f,.08f},{TEXT("POST STATION"),2.3f,790,0,0},{TEXT("COLD DRAWER"),3.0f,990,0,0}};
+    static const FKind Pack={TEXT("COURIER'S BAG"),.9f,380,1.f,0},Nest={TEXT("WHAT SHE KEPT"),2.2f,700,1.f,0};
     return K==Bag?Pack:K==Hoard?Nest:List[FMath::Clamp(K,0,Kinds-1)];
 }
 struct FThing{const TCHAR* Name;const TCHAR* Line;uint16 Worth;uint8 Rank;uint16 In;};  // Rank 0 to 4, In: one bit for every kind of furniture
@@ -89,7 +89,7 @@ inline constexpr FThing Things[]={
     {TEXT("Felt pad"),TEXT("From the end of a prayer bench."),52,1,InWard|InBox|InCart},
     {TEXT("Saw and file"),TEXT("The stock was too long anyway."),70,1,InCrate|InTote|InCart},
     // Not worth much to anybody who does not know what it opens
-    {TEXT("Porter's key"),TEXT("For the way out nobody was shown."),145,2,InFiles|InDesk|InWard|InPost}};
+    {TEXT("Porter's key"),TEXT("For the way out nobody was shown."),145,2,0}};            // its own dice, see Fill
 inline constexpr int32 Count=UE_ARRAY_COUNT(Things),Reel=8,Archive=41,Tooth=46,Roll=47,Face=48,Key=61;
 static_assert(Count==62,"saved games count by this order, and the shelf has 63 bits");
 inline constexpr uint8 RoundsFound=250;                            // not a thing: it goes straight into the pouches. 240 to 246 is medicine, Physic.h
@@ -110,7 +110,7 @@ inline const TCHAR* Rank(int32 R){static const TCHAR* N[]={TEXT("COMMON"),TEXT("
 // Bone, paper, amber, verdigris, and the red of a live wire for the few that exist only once.
 inline int32 Colour(int32 R){static constexpr int32 C[]={0x9EA6A2,0xEFE6D2,0xF3B04F,0x74E2B6,0xFF5B3A};return C[FMath::Clamp(R,0,4)];}
 // The more there is behind it, the longer the hand needs. A slow line on the screen is good news.
-inline float Span(int32 Id){static constexpr float S[]={.42f,.52f,.72f,1.02f,1.5f};return S[Thing(Id).Rank];}
+inline float Span(int32 Id){static constexpr float S[]={.75f,.95f,1.35f,1.9f,2.8f};return S[Thing(Id).Rank];}
 // One thing that fits into this piece of furniture. The better the place, the better the odds.
 inline uint8 Draw(FRandomStream& Dice,int32 K,int32 Tier){
     static constexpr float Odds[4][5]={{.68f,.27f,.05f,0,0},{.46f,.37f,.15f,.02f,0},{.26f,.38f,.27f,.08f,.01f},{.06f,.28f,.40f,.21f,.05f}};
@@ -133,6 +133,8 @@ inline void Fill(FRandomStream& Dice,int32 K,int32 Tier,TArray<uint8>& Out){
         for(int32 k=0;k<4&&Out.Contains(Id);k++)Id=Draw(Dice,K,Tier>=5?3:Tier);
         Out.Add(Id);
     }
+    // Where people kept keys: one or two in the whole building.
+    if((1<<K&(InFiles|InDesk|InWard|InPost))&&Tier<5&&Dice.FRand()<.04f)Out.Add(uint8(Key));
     // Now and then somebody left a whole gun behind.
     if((K==Case||K==Crate||K==Wardrobe)&&Tier>=2&&Tier<5&&Dice.FRand()<.022f*Tier){static constexpr uint8 Left[]={0,1,7,8,9,5,2,6};Out.Add(uint8(Guns+Left[FMath::Min(7,int32(FMath::Pow(Dice.FRand(),1.3f)*8))]));}
     // The good ones lie at the back.

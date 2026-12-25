@@ -623,7 +623,7 @@ void ARunner::Enter_Implementation(int32 Suit,int32 Pack,int32 Color,int32 Crew,
     if(!Script&&!Drills&&Mode&&!Mode->Seat(this,Crew,Team,Start,Face)){TurnedAway();return;}
     BreakLink();Fading=0;Recovery=0;Invulnerable=0;Unpacked();Coat=uint8(FMath::Clamp(Suit,0,3));Buffer=Arsenal::Plate(Coat).Charge;Owed=Worn=0;
     Maximum=100;Hp=Maximum;
-    Capacity=6+2*FMath::Clamp(Pack,0,3);CrewId=Drills?0:Team;
+    Capacity=10+2*FMath::Clamp(Pack,0,3);CrewId=Drills?0:Team;
     SuitColor=FMath::Clamp(Color&3,0,2)+((Color&16)?3:0);ContractId=Drills?Exercise:Site::Hospital&&Tale::Is(Task)?Task:FMath::Clamp(Task,0,5);Learned=false;Reading=0;
     Calibre=(Color>>6)&15;Kit=Stations=Carried=0;JumpQueue=ReelSpan=ReelTime=ReelCooldown=0;CableOut=HookReady=false;
     ChainKind=0;ChainPrey=nullptr;ChainHolds=Towed=ArmOut=false;Jolt=ChainAge=0;Parcel=HookThing=-1;
@@ -702,7 +702,7 @@ void ARunner::Finish(bool Won){
 void ARunner::Depart(){
     TArray<ARunner*> All;const int32 N=LiftHere();
     for(TActorIterator<ARunner> I(GetWorld());I;++I)if(I->Active&&(*I==this||(CrewId&&I->CrewId==CrewId&&I->LiftHere()==N)))All.Add(*I);
-    if(N>2){
+    if(DW::Hatch(N)){
         // The key stays in the lock. Whoever turned it had it, or one of those who go with them.
         All.Sort([this](const ARunner& A,const ARunner& B){return &A==this&&&B!=this;});
         for(auto* R:All)if(const int32 k=R->Things.IndexOfByKey(uint8(Haul::Key));k!=INDEX_NONE){R->Things.RemoveAt(k);R->Cargo=FMath::Max(0,R->Cargo-1);R->Value=FMath::Max(0,R->Value-Haul::Worth(Haul::Key));break;}
@@ -832,16 +832,16 @@ void ARunner::Struck_Implementation(FVector From,uint8 Weight){
     Blows.Add(FBlow{From,float(Weight),0.f});
 }
 int32 ARunner::LiftHere()const{
-    // The chapel hangs over the first lift, so height counts too.
-    for(int i:{1,2})if(DW::Flat(this,DW::Exit(i))<521&&(!Site::Hospital||FMath::Abs(GetActorLocation().Z-DW::Exit(i).Z-94)<250))return i;
+    // The chapel hangs over the coal hoist, so height counts too.
+    for(int32 i=1;i<=DW::Louds();i++)if(DW::Flat(this,DW::Exit(i))<521&&(!Site::Hospital||FMath::Abs(GetActorLocation().Z-DW::Exit(i).Z-94)<250))return i;
     // A hatch is as wide as two people. One kneels beside it.
-    if(Site::Hospital)for(int i:{3,4})if(DW::Flat(this,DW::Exit(i))<175&&FMath::Abs(GetActorLocation().Z-DW::Exit(i).Z-80)<110)return i;
+    for(int32 i=DW::Louds()+1;i<=DW::Exits();i++)if(DW::Flat(this,DW::Exit(i))<175&&FMath::Abs(GetActorLocation().Z-DW::Exit(i).Z-80)<110)return i;
     return 0;
 }
 bool ARunner::HasKey() const{return Things.Contains(uint8(Haul::Key));}
 void ARunner::ActivateLift(){
     int N=LiftHere();if(!N||Lift>0)return;
-    Quiet=N>2;
+    Quiet=DW::Hatch(N);
     if(Quiet){
         // No engine, no bell, and nobody comes. That is what the key is worth.
         if(!HasKey()){Message(TEXT("It takes a porter's key."),1);return;}

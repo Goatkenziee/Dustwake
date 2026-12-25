@@ -8,8 +8,8 @@ static void Empty(Raid& R){R.Run(.1);Stage::Paths(UWalkMap::Of(R.Mode));for(auto
 TEST(unseen_the_budget_grows_with_the_clock){
     Raid R(NM_ListenServer,true,TEXT("?Bots=0"));Empty(R);R.Join(true);R.Man(0)->Enter(0,0,0,1,0,false);R.Run(.1);
     const double Zero=R.W->Time_;std::string S;int Last=0;
-    for(double t:{0.,100.,200.,330.,500.,690.,1020.,1190.}){R.W->Time_=Zero+t;const int n=R.Mode->MayLose();S+=Text(" %.0f:%d",t,n);EXPECT(n>=Last);Last=n;}
-    Note=S;R.W->Time_=Zero;EXPECT(R.Mode->MayLose()==0);R.W->Time_=Zero+330;EXPECT(R.Mode->MayLose()==3);R.W->Time_=Zero+1190;EXPECT(R.Mode->MayLose()>=9);EXPECT(R.Mode->MayLose()<=10);
+    for(double t:{0.,100.,200.,330.,500.,780.,1380.,1550.}){R.W->Time_=Zero+t;const int n=R.Mode->MayLose();S+=Text(" %.0f:%d",t,n);EXPECT(n>=Last);Last=n;}
+    Note=S;R.W->Time_=Zero;EXPECT(R.Mode->MayLose()==0);R.W->Time_=Zero+330;EXPECT(R.Mode->MayLose()==3);R.W->Time_=Zero+1550;EXPECT(R.Mode->MayLose()>=9);EXPECT(R.Mode->MayLose()<=10);
 }
 // Two crews in the same room. Far from every person nobody dies in the first minutes, and they let go of each other.
 static void Meet(bool Watched,double Age,int& Dead,int& Shots,float& Low){

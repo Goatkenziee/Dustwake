@@ -40,11 +40,11 @@ float ARaidState::Left() const{return FMath::Max(0.f,Span-Age());}
 int32 ARaidState::Phase() const{
     if(!Site::Hospital||!Running())return 0;
     const float A=Age();
-    return A>=LastCall?3:A+Woken>=Bells?2:A>=Early?1:0;
+    return A>=LastCall?3:A>=Bells||(Woken>0&&A>=Woken&&A<Woken+Toll)?2:A>=Early?1:0;
 }
 float ARaidState::OpensIn(int32 Way) const{
-    if(!Site::Hospital||Way>2)return 0;                      // a hatch needs a key and no current
-    return FMath::Max(0.f,FMath::Min(Way==First?Early:Late,Bells-Woken)-Age());
+    if(!Site::Hospital||DW::Hatch(Way))return 0;             // a hatch needs a key and no current
+    return FMath::Max(0.f,(Soon(Way)?Early:Late)-Age());
 }
 bool ARaidState::Shut() const{return Site::Hospital&&Running()&&Age()>Doors;}
 
@@ -56,7 +56,7 @@ bool ARelayMode::Seat(ARunner* R,int32 Wish,int32& Crew,FVector& Start,FRotator&
     int32 In[ARaidState::Crews]={},Humans[ARaidState::Crews]={};
     for(TActorIterator<ARunner> I(GetWorld());I;++I)if(*I!=R&&I->Active&&I->CrewId>=1&&I->CrewId<=ARaidState::Crews){In[I->CrewId-1]++;Humans[I->CrewId-1]+=I->Person();}
     if(!S->Running()){
-        S->Clear();Fallen=0;if(!Site::Hospital)Came=false;S->Began=S->GetServerWorldTimeSeconds();S->First=uint8(FMath::RandRange(1,2));S->Shift=!Site::Hospital?0:uint8(FirstGate>=0?FirstGate%ARaidState::Crews:FMath::RandRange(0,ARaidState::Crews-1));FirstGate=-1;
+        S->Clear();Fallen=0;Stood.Reset();if(!Site::Hospital)Came=false;S->Began=S->GetServerWorldTimeSeconds();S->First=uint8(FMath::RandRange(1,2));S->Shift=!Site::Hospital?0:uint8(FirstGate>=0?FirstGate%ARaidState::Crews:FMath::RandRange(0,ARaidState::Crews-1));FirstGate=-1;
         // The clock starts when the crew has gathered, not while they still shake hands.
         if(Person&&Gather>0)S->Start(S->Began+Gather);
         UE_LOG(LogTemp,Display,TEXT("RAID began first=%d shift=%d"),S->First,S->Shift);
@@ -120,7 +120,7 @@ void ARelayMode::CallCrews(int32 Ahead){
     TArray<float> Kinds={.05f,.2f,.4f,.55f,.8f,.95f};
     for(int32 i=0;i<ARaidState::Crews;i++){
         const int32 k=FMath::RandRange(0,Kinds.Num()-1);Plans[i]=FCrewPlan();
-        Plans[i].Temper=Kinds[k];Plans[i].Patience=FMath::Lerp(420.f,1080.f,Kinds[k])+FMath::FRandRange(0.f,60.f);Kinds.RemoveAt(k);
+        Plans[i].Temper=Kinds[k];Plans[i].Patience=FMath::Lerp(420.f,1380.f,Kinds[k])+FMath::FRandRange(0.f,60.f);Kinds.RemoveAt(k);
     }
 }
 void ARelayMode::Fill(float D){
@@ -143,7 +143,8 @@ void ARelayMode::Tick(float D){
     const bool Glance=(StageClock-=D)<=0;if(Glance)StageClock=.5f;
     PeaceTick(D);
     for(int32 i=0;i<ARaidState::Crews;i++){
-        auto& P=Plans[i];P.Told+=D;P.Away=FMath::Max(0.f,P.Away-D);P.Fight=FMath::Max(0.f,P.Fight-D*.25f);P.Trail=FMath::Max(0.f,P.Trail-D);
+        auto& P=Plans[i];P.Told+=D;P.Away=FMath::Max(0.f,P.Away-D);P.Fight=FMath::Max(0.f,P.Fight-D*.25f);P.Trail=FMath::Max(0.f,P.Trail-D);P.Alarm=FMath::Max(0.f,P.Alarm-D);
+        P.Break=FMath::Max(0.f,P.Break-D);P.Shaken=FMath::Max(0.f,P.Shaken-D);P.Sure=FMath::Max(0.f,P.Sure-D);
         if(!Glance)continue;
         P.Stage=Raw;
         for(TActorIterator<ARunner> I(GetWorld());I&&!P.Stage;++I)if(I->Active&&I->CrewId==i+1)
@@ -181,8 +182,8 @@ bool ARelayMode::Attended(const FVector& P) const{
     return false;
 }
 int32 ARelayMode::MayLose() const{
-    static constexpr float At[]={120,330,690,1020,1200};static constexpr int32 Many[]={0,3,6,9,10};
-    const auto* S=ARaidState::Of(this);const float Age=!S?0:Site::Hospital?S->Age():S->Age()/.3f;    // the street is over in six minutes
+    static constexpr float At[]={120,ARaidState::Early,ARaidState::Late,ARaidState::LastCall,ARaidState::Span};static constexpr int32 Many[]={0,3,6,9,10};
+    const auto* S=ARaidState::Of(this);const float Age=!S?0:Site::Hospital?S->Age():S->Age()*ARaidState::Span/360;    // the street is over in six minutes
     if(Age<=At[0])return 0;
     for(int32 i=1;i<5;i++)if(Age<At[i])return Many[i-1]+FMath::FloorToInt32((Many[i]-Many[i-1])*(Age-At[i-1])/(At[i]-At[i-1])+.001f);
     return Many[4];
@@ -233,9 +234,13 @@ void ARelayMode::Loose(){
 void ARelayMode::Reinforce(float D){
     const auto* S=ARaidState::Of(this);const auto* Map=UWalkMap::Of(this);
     if(!Site::Hospital||!S||!S->Running()||S->Age()<75||!Map||!Map->Ready()||(SendClock-=D)>0)return;
-    static constexpr int32 Many[]={24,26,32,38};static constexpr float Pause[]={14,12,7,5};
+    static constexpr int32 Many[]={24,26,32,38};static constexpr float Pause[]={30,24,16,11},Rests=130;
     const int32 Phase=S->Phase();SendClock=Pause[Phase]*FMath::FRandRange(.7f,1.3f);
     TArray<FVector> Held;for(TActorIterator<ASentry> I(GetWorld());I;++I)if(I->Hull>0&&I->Grade<4)Held.Add(I->Beat.IsZero()?I->GetActorLocation():I->Beat);
+    // Whoever breaks a machine has a while without it: nobody new is sent to that post for two minutes. So a crew can clear a part of the building and search it.
+    const int32 Posts=UE_ARRAY_COUNT(Site::Guards);if(Stood.Num()!=Posts)Stood.Init(S->Age(),Posts);
+    auto Kept=[&](const Site::FMark& P){for(const auto& H:Held)if(FVector::Dist(H,P.At(90))<=900)return true;return false;};
+    for(int32 i=0;i<Posts;i++)if(Kept(Site::Guards[i]))Stood[i]=S->Age();
     if(Held.Num()>=Many[Phase])return;
     // It comes in somewhere out of sight and walks to a post nobody holds any more. Late in the run that is where the people are.
     const Site::FMark *From=nullptr,*To=nullptr;double Best=-1e9;
@@ -246,16 +251,15 @@ void ARelayMode::Reinforce(float D){
     }
     if(!From)return;
     Best=1e9;
-    for(const auto& P:Site::Guards){
-        if(P.A==3||&P==From)continue;
-        bool Free=true;for(const auto& H:Held)Free&=FVector::Dist(H,P.At(90))>900;
-        if(!Free)continue;
+    for(int32 i=0;i<Posts;i++){
+        const auto& P=Site::Guards[i];if(P.A==3||&P==From||S->Age()-Stood[i]<Rests)continue;
         bool Seen=false;const double L=FMath::FRandRange(0.f,3000.f)+(Phase>=2?Lonely(GetWorld(),*Map,P.At(4),Seen):FVector::Dist(P.At(),From->At())*.4);
         if(L<Best){Best=L;To=&P;}
     }
+    if(!To)return;
     const int32 Grade=FMath::FRand()<(Phase>=2?.12f:.05f)?2:FMath::FRand()<.3f?1:0;
     const int32 n=Map->At(From->At(4),Grade>=2?90:39);if(n<0)return;
-    if(auto* B=Post(Map->Spot(n),From->Yaw,Grade,FMath::RandRange(0,7),true))if(To)B->Beat=To->At(4);
+    if(auto* B=Post(Map->Spot(n),From->Yaw,Grade,FMath::RandRange(0,7),true))B->Beat=To->At(4);
 }
 // Calling the lift wakes two of them. They come from around a corner, never out of thin air in front of somebody.
 void ARelayMode::Ambush(int32 Way,const FVector& Caller){

@@ -42,7 +42,16 @@ struct FFieldFace
 namespace {
 FLinearColor Tone(int32 Hex,float Alpha=1){return DW::C(uint32(Hex),FMath::Clamp(Alpha,0.f,1.f));}
 FString Clock(float Seconds){const int32 T=FMath::Max(0,FMath::CeilToInt32(Seconds));return FString::Printf(TEXT("%d:%02d"),T/60,T%60);}
-FString Way(int32 i){return i>2?i==3?TEXT("LODGE HATCH"):TEXT("STACKS HATCH"):Site::Hospital?i==1?TEXT("COAL HOIST"):TEXT("GOODS LIFT"):i==1?TEXT("EAST LIFT"):TEXT("WEST LIFT");}
+// What is painted over each way out, what one does there, and what happens then. In the order of DW::Exit.
+struct FWayOut{const TCHAR *Name,*Call,*Runs;};
+const FWayOut& Out(int32 i){
+    static const FWayOut House[]={{TEXT("COAL HOIST"),TEXT("CALL THE HOIST"),TEXT("THE HOIST IS COMING UP")},{TEXT("ROPEWAY"),TEXT("CALL THE CAR"),TEXT("THE CAR IS COMING DOWN")},{TEXT("PATERNOSTER"),TEXT("START THE CHAIN"),TEXT("THE CABINS ARE TURNING")},
+        {TEXT("GOODS LIFT"),TEXT("CALL THE LIFT"),TEXT("THE LIFT IS COMING")},{TEXT("LODGE HATCH"),TEXT("OPEN THE HATCH"),TEXT("TURNING THE LOCK")},{TEXT("STACKS HATCH"),TEXT("OPEN THE HATCH"),TEXT("TURNING THE LOCK")}};
+    static_assert(UE_ARRAY_COUNT(House)==UE_ARRAY_COUNT(Site::Ways)+UE_ARRAY_COUNT(Site::Hatches),"every way out has a name");
+    static const FWayOut Quay[]={{TEXT("EAST LIFT"),TEXT("CALL THE LIFT"),TEXT("THE LIFT IS COMING")},{TEXT("WEST LIFT"),TEXT("CALL THE LIFT"),TEXT("THE LIFT IS COMING")}};
+    return Site::Hospital?House[FMath::Clamp(i,1,DW::Exits())-1]:Quay[i==1?0:1];
+}
+FString Way(int32 i){return Out(i).Name;}
 float Ease(float X){X=FMath::Clamp(X,0.f,1.f);return 1-(1-X)*(1-X)*(1-X);}
 struct FSheet
 {
@@ -108,16 +117,19 @@ void FSheet::Start(){
     if(Face.Who!=R||R->TimeLeft>1199.4f){Face=FFieldFace();Face.Who=R;}
     // The first words, and later one line whenever something in the building changes for everybody.
     if(!State||!Site::Hospital||!State->Running())return;
-    const int32 Now=State->Phase();int32 Lifts=0;for(int32 i:{1,2})if(State->Open(i))Lifts|=i;
+    const int32 Now=State->Phase();int32 Lifts=0,Run=0;for(int32 i=1;i<=DW::Louds();i++)if(State->Open(i)){Lifts|=1<<i;Run++;}
     auto Say=[&](const TCHAR* Head,const FString& Line){Face.Head=Head;Face.Line=Line;Face.Banner=0;};
     if(Face.Stage<0){
         const auto* In=Site::RoomAt(At);const float T=State->OpensIn(State->First);
         Face.Head=In?Nice(In->Name).ToUpper():FString(TEXT("SAINT CECILIA"));Face.Banner=0;
-        Face.Line=T>0?FString::Printf(TEXT("The lifts sleep for another %s. Fill your pack."),*Clock(T)):FString(TEXT("The lifts are awake, and so is everybody else."));
-    }else if(Lifts!=Face.Awake)Say(Lifts==3?TEXT("BOTH LIFTS HAVE POWER"):TEXT("A LIFT HAS POWER"),FString::Printf(TEXT("%s. Whoever calls it is heard far away."),*Way(Lifts&~Face.Awake&1?1:2)));
-    else if(Now!=Face.Stage&&Now==2)Say(TEXT("THE BELLS ARE RINGING"),TEXT("Something in the nursery has opened its eyes."));
-    else if(Now!=Face.Stage&&Now==3)Say(TEXT("LAST CALL"),TEXT("Three minutes. After that the building keeps you."));
-    else return;
+        Face.Line=T>0?FString::Printf(TEXT("The ways out sleep for another %s. Fill your pack."),*Clock(T)):FString(TEXT("The ways out are awake, and so is everybody else."));
+    }else if(Lifts!=Face.Awake){
+        FString New;for(int32 i=1;i<=DW::Louds();i++)if((Lifts&~Face.Awake)>>i&1)New+=(New.IsEmpty()?FString():FString(TEXT(" and ")))+Way(i);
+        Say(Run>=DW::Louds()?TEXT("ALL FOUR WAYS OUT HAVE POWER"):TEXT("TWO WAYS OUT HAVE POWER"),New+TEXT(". Whoever calls one is heard far away."));
+    }
+    else if(Now>Face.Stage&&Now==2)Say(TEXT("THE BELLS ARE RINGING"),State->Woken>0&&State->Age()>State->Woken+9?TEXT("Eight minutes are left. She has been up for a while."):TEXT("Something in the nursery has opened its eyes."));
+    else if(Now>Face.Stage&&Now==3)Say(TEXT("LAST CALL"),TEXT("Three minutes. After that the building keeps you."));
+    else{Face.Stage=Now;return;}
     Face.Stage=Now;Face.Awake=Lifts;
 }
 void FSheet::Edges(){
@@ -134,7 +146,7 @@ void FSheet::Edges(){
     Pen.Fade(0,0,W,96,Tone(Dark,.44f),Tone(Dark,0),true);Pen.Fade(0,H-150,W,150,Tone(Dark,0),Tone(Dark,.46f),true);
 }
 void FSheet::Lift(int32 i,float U,float V,float Size,float Alpha){
-    if(i>2){
+    if(DW::Hatch(i)){
         // A hatch: two leaves that open downwards. Bright for whoever has the key.
         const bool Mine_=R->HasKey();const FLinearColor K=Tone(Mine_?Amber:Muted,Alpha*(Mine_?1.f:.8f));const float T=FMath::Max(1.2f,Size*.1f);
         Pen.Frame(U-Size*.62f,V-Size*.5f,Size*1.24f,Size,T,K);Pen.Bar(U-T*.5f,V-Size*.5f,T,Size,K);for(float s:{-1.f,1.f})Pen.Disc(U+s*Size*.2f,V,FMath::Max(1.f,Size*.09f),K);
@@ -164,7 +176,7 @@ void FSheet::Compass(float Alpha){
     auto Pin=[&](const FVector& Where,auto Sign){
         const float Rel=float(FRotator::NormalizeAxis((Where-At).Rotation().Yaw-Eye.Yaw)),A=FMath::Max(.0f,Fade(Rel))*Alpha;if(A>.02f&&FVector::Dist2D(Where,At)>300)Sign(X+Rel*Per,Y+25,A);
     };
-    for(int32 i:{1,2,3,4})if(i<3||(Site::Hospital&&R->HasKey()))Pin(DW::Exit(i),[&](float U,float V,float A){Lift(i,U,V,12,A);});
+    for(int32 i=1;i<=DW::Exits();i++)if(!DW::Hatch(i)||R->HasKey())Pin(DW::Exit(i),[&](float U,float V,float A){Lift(i,U,V,12,A);});
     if(FVector Told;!R->Learned&&R->TaleSpot(Told))Pin(Told,[&](float U,float V,float A){Pen.Diamond(U,V,5.5f,0,Tone(Amber,A));});
     for(TActorIterator<ARunner> I(R->GetWorld());I;++I)if(*I!=R&&I->Active&&R->CrewId&&I->CrewId==R->CrewId)
         Pin(I->GetActorLocation(),[&](float U,float V,float A){if(I->Fading>0)Pen.Diamond(U,V,6,0,Tone(Red,A));else Pen.Disc(U,V,3.6f,Tone(Amber,A));});
@@ -186,12 +198,14 @@ void FSheet::Times(){
     Pen.Count(Clock(Left),Rx,34,32,Tone(Late?Red:Bone),Strong,1);
     if(!Raid)return;
     float Y=61;
-    for(int32 i:{State->First==2?2:1,State->First==2?1:2}){
-        const bool Up=State->Open(i);const FString Word=Up?FString(TEXT("OPEN")):Clock(State->OpensIn(i));      // once a lift has power it runs until the end
-        const FLinearColor C=Up?Tone(Amber):Tone(Muted,.9f);
-        const float Long=Pen.Say(Word,Rx,Y,17,C,Up?Strong:Plain,1);Pen.Say(Way(i),Rx-FMath::Max(Long,34.f)-10,Y,17,Tone(Bone,Up?.95f:.62f),Plain,1);
-        Y+=21;
-    }
+    // Once a way out has power it runs until the end. The first pair by name, the other one as a number, and when all of them run one line is enough.
+    auto Row=[&](const FString& Name,float Wait){
+        const bool Up=Wait<=0;const FLinearColor C=Up?Tone(Amber):Tone(Muted,.9f);
+        const float Long=Pen.Say(Up?FString(TEXT("OPEN")):Clock(Wait),Rx,Y,17,C,Up?Strong:Plain,1);Pen.Say(Name,Rx-FMath::Max(Long,34.f)-10,Y,17,Tone(Bone,Up?.95f:.62f),Plain,1);Y+=21;
+    };
+    const float One=State->OpensIn(State->First),Two=State->OpensIn(3-State->First);
+    if(One<=0&&Two<=0)Row(TEXT("FOUR WAYS OUT"),0);
+    else{for(int32 i=1;i<=DW::Louds();i++)if(State->Soon(i))Row(Way(i),One);if(One<=0)Row(TEXT("TWO MORE"),Two);}
     if(State->Tolling()){const float A=.55f+.45f*FMath::Sin(float(Face.Last)*3.1f);Pen.Say(Late?TEXT("LAST CALL"):TEXT("THE BELLS"),Rx,Y+1,17,Tone(Red,A),Strong,1,.04f);}
 }
 void FSheet::Contract(){
@@ -206,7 +220,7 @@ void FSheet::Contract(){
     Pen.Say(Met?TEXT("DONE. GET OUT."):Tale::Is(R->ContractId)?TEXT("A LETTER FROM C."):TEXT("CONTRACT"),X+14,Y+7,15,Tone(Met?Verdigris:Amber,A),Strong,-1,.06f);
     Pen.Bar(X,Y,3,18+23*n,Tone(Met?Verdigris:Amber,A));
 }
-// Sign: 0 diamond, 1 and 2 the lifts, 3 a mate, 4 a mate on the ground, 5 the hook, 6 danger
+// Sign: 0 diamond, 20 and the number of a way out, 3 a mate, 4 a mate on the ground, 5 the hook, 6 danger
 void FSheet::Mark(const FVector& Where,int32 Sign,const FString& Name,const FString& Small,const FLinearColor& C,bool Edge){
     float U,V;const bool In=Spot(Where,U,V);if(!In&&!Edge)return;
     const float Off=FVector2D(U-W*.5f,V-H*.5f).Size();FLinearColor K=C;
@@ -216,8 +230,7 @@ void FSheet::Mark(const FVector& Where,int32 Sign,const FString& Name,const FStr
         if(R->Zoom)K.A*=.45f;K.A*=FMath::Lerp(.35f,1.f,FMath::SmoothStep(26.f,90.f,Off));        // never in the way of the shot
         Taken.Emplace(U,V);
     }
-    if(Sign==1||Sign==2)Lift(Sign,U,V,16,K.A);
-    else if(Sign==11||Sign==12)Lift(Sign-8,U,V,13,K.A);
+    if(Sign>20)Lift(Sign-20,U,V,DW::Hatch(Sign-20)?13:16,K.A);
     else if(Sign==9)Bell(U,V,15,K);
     else if(Sign==3)Pen.Disc(U,V,3.4f,K);
     else if(Sign==7){                                       // the sign that beats, and a ring that runs out
@@ -229,7 +242,7 @@ void FSheet::Mark(const FVector& Where,int32 Sign,const FString& Name,const FStr
     else if(Sign==6){const FVector2D P[3]={{U-6.,V-5.},{U+6.,V-5.},{U,V+6.}};Pen.Shape(P,3,K);}
     else{Pen.Diamond(U,V,7,3.6f,FLinearColor(0,0,0,.45f*K.A));Pen.Diamond(U,V,7,1.7f,K);}
     // The name in the colour of the thing, and how far it is next to it. One line, so that two marks need little room.
-    const float A=Name.IsEmpty()?0:Wide(Name,16,Strong),B=Small.IsEmpty()?0:Wide(Small,15,Plain)+(A>0?7:0),X=U-(A+B)*.5f,Y=V-(Sign==7?28:Sign==1||Sign==2||Sign>10?21:17);
+    const float A=Name.IsEmpty()?0:Wide(Name,16,Strong),B=Small.IsEmpty()?0:Wide(Small,15,Plain)+(A>0?7:0),X=U-(A+B)*.5f,Y=V-(Sign==7?28:Sign>20?21:17);
     if(A>0)Pen.Say(Name,X,Y,16,K,Strong);
     if(B>0)Pen.Say(Small,X+(A>0?A+7:0),Y,15,Tone(Bone,.85f*K.A),Plain);
     if(!In){const FVector2D Way2=FVector2D(U-W*.5f,V-H*.5f).GetSafeNormal(),N(-Way2.Y,Way2.X),T(U+Way2.X*26,V+Way2.Y*26);const FVector2D P[3]={T+Way2*7,T-N*6,T+N*6};Pen.Shape(P,3,K);}
@@ -252,14 +265,16 @@ void FSheet::World(){
     if(FVector Told;!R->Learned&&R->Reading<=0&&R->TaleSpot(Told)){const double L=FVector::Dist(Told,At);if(L>190&&(L<700||R->Scan>0||(Face.Room&&Site::RoomAt(Told)==Face.Room)))Mark(Told+FVector(0,0,34),0,FString(Tale::Of(R->ContractId).Thing).ToUpper(),Far(Told),Tone(Amber));}
     if(Me->PingTime>0)Mark(Me->PingPoint+FVector(0,0,30),0,FString(),Far(Me->PingPoint),Tone(Verdigris,FMath::Min(1.f,Me->PingTime)),true);
     const bool Leaving=R->MetGoal()||R->Cargo>=R->Capacity-1||(State&&State->Phase()>=2);
-    for(int32 i:{1,2}){
+    // Going home one sees the two nearest that run, not all of them.
+    double Next[2]={1e9,1e9};for(int32 i=1;i<=DW::Louds();i++)if(!State||State->Open(i)){const double L=DW::Flat(R,DW::Exit(i));if(L<Next[0]){Next[1]=Next[0];Next[0]=L;}else Next[1]=FMath::Min(Next[1],L);}
+    for(int32 i=1;i<=DW::Louds();i++){
         const FVector P=DW::Exit(i)+FVector(0,0,Site::Hospital?230:700);const double L=DW::Flat(R,DW::Exit(i));if(L<700||R->Lift>0)continue;
         const bool Up=!State||State->Open(i);
-        if(R->Scan>0||L<4200||(Leaving&&Up))Mark(P,i,Way(i),Up?Far(P):Clock(State->OpensIn(i)),Tone(Up?Amber:Muted,.95f));
+        if(R->Scan>0||L<4200||(Leaving&&Up&&L<=Next[1]))Mark(P,20+i,Way(i),Up?Far(P):Clock(State->OpensIn(i)),Tone(Up?Amber:Muted,.95f));
     }
-    if(Site::Hospital&&R->Lift<=0)for(int32 i:{3,4}){
+    if(R->Lift<=0)for(int32 i=DW::Louds()+1;i<=DW::Exits();i++){
         const FVector P=DW::Exit(i)+FVector(0,0,120);const double L=DW::Flat(R,DW::Exit(i));if(L<240)continue;
-        if(R->HasKey()?R->Scan>0||L<4200||Leaving:R->Scan>0&&L<3000)Mark(P,8+i,Way(i),R->HasKey()?Far(P):FString(TEXT("key only")),Tone(R->HasKey()?Amber:Muted,.95f));
+        if(R->HasKey()?R->Scan>0||L<4200||Leaving:R->Scan>0&&L<3000)Mark(P,20+i,Way(i),R->HasKey()?Far(P):FString(TEXT("key only")),Tone(R->HasKey()?Amber:Muted,.95f));
     }
     for(TActorIterator<ABoxCache> I(R->GetWorld());I;++I){
         if(I->Bare)continue;
@@ -594,18 +609,18 @@ void FSheet::Prompt(){
         Button=Key(TEXT("SPACE"),TEXT("A"));Verb=TEXT("LEAP OFF");What=R->Magazine>0?TEXT("open the hand and you drop"):TEXT("no hand free to load");Part=R->Stamina/100;C=R->Stamina<30?Red:Amber;
     }
     else if(R->ChainKind==Claw::Wall){Button=Key(TEXT("X"),TEXT("LEFT"));Verb=TEXT("KEEP HOLDING IT AND YOU HANG THERE");C=Amber;}
-    else if(R->Lift>0&&R->LiftHere()>2){Verb=TEXT("TURNING THE LOCK");What=TEXT("stay on your knees");Part=1-R->Lift/4;C=Amber;}
-    else if(R->Lift>0){Verb=TEXT("HOLD THE LIFT");What=FString::Printf(TEXT("%.1f"),R->Lift);Part=1-R->Lift/10;C=Amber;}
+    else if(R->Lift>0&&DW::Hatch(R->LiftHere())){Verb=Out(R->LiftHere()).Runs;What=TEXT("stay on your knees");Part=1-R->Lift/4;C=Amber;}
+    else if(R->Lift>0){Verb=Out(R->LiftHere()).Runs;What=FString::Printf(TEXT("%.1f"),R->Lift);Part=1-R->Lift/10;C=Amber;}
     else if(R->Digging)return;
     else if(auto* Host=R->Disconnectable()){Button=E;Verb=TEXT("CUT THE WIRE");What=Room(Reclaim::Identity(Host->Mind));C=Verdigris;}
     else if(R->PostHere()>=0){Button=E;Verb=TEXT("TUNE THE DISTRESS CALL");What=TEXT("1 coil");}
     else if(R->TaleHere()){const auto& L=Tale::Of(R->ContractId);if(R->Reading>0)Part=R->Reading;else Button=E;Verb=L.Verb;What=L.Thing;C=Amber;}
     else if(R->LiftFirst(Box)){
         const int32 i=R->LiftHere();
-        if(i>2&&!R->HasKey()){Verb=TEXT("LOCKED");What=TEXT("it takes a porter's key");C=Muted;}
-        else if(i>2){Button=E;Verb=TEXT("OPEN THE HATCH");What=TEXT("four seconds, one key, no noise");C=Amber;}
+        if(DW::Hatch(i)&&!R->HasKey()){Verb=TEXT("LOCKED");What=TEXT("it takes a porter's key");C=Muted;}
+        else if(DW::Hatch(i)){Button=E;Verb=Out(i).Call;What=TEXT("four seconds, one key, no noise");C=Amber;}
         else if(State&&!State->Open(i)){Verb=TEXT("NO POWER");What=Clock(State->OpensIn(i));C=Muted;}
-        else{Button=E;Verb=TEXT("CALL THE LIFT");What=TEXT("ten seconds, and loud");C=Amber;}
+        else{Button=E;Verb=Out(i).Call;What=TEXT("ten seconds, and loud");C=Amber;}
     }
     else if(Box&&Eye.Pitch<40&&!R->Zoom&&!R->Tending&&R->Inspect<.1f&&R->Reload<=0&&R->RecentShot<=0){
         const FString Name=Room(Box->Label());
@@ -735,7 +750,7 @@ void FSheet::Plan(){
         for(const auto& Q:Site::Rooms)if(Floor(Q)){
             const FString Name=Nice(Q.Name);auto O=P(FVector((Q.X0+Q.X1)*.5,(Q.Y0+Q.Y1)*.5,0));const float Dx=float((Q.X1-Q.X0)*K)-6,Dy=float((Q.Y1-Q.Y0)*K);
             // A sign in the same room pushes the name to the side that is free.
-            for(int32 i=0;i<7;i++){const FVector T=i<2?DW::Exit(i+1):i<5?Airwave::Tower(i-2):DW::Exit(i-2);if(T.X<Q.X0||T.X>Q.X1||T.Y<Q.Y0||T.Y>Q.Y1||(i>1&&i<5&&(R->Stations&(1<<(i-2)))))continue;const auto Z=P(T);if(FMath::Abs(Z.Y-O.Y)<30&&FMath::Abs(Z.X-O.X)<90)O.Y+=(Z.Y<O.Y?1:-1)*FMath::Min(Dy*.5-12,34.);}
+            for(int32 i=0,n=DW::Exits();i<n+3;i++){const FVector T=i<n?DW::Exit(i+1):Airwave::Tower(i-n);if(T.X<Q.X0||T.X>Q.X1||T.Y<Q.Y0||T.Y>Q.Y1||(i>=n&&(R->Stations&(1<<(i-n)))))continue;const auto Z=P(T);if(FMath::Abs(Z.Y-O.Y)<30&&FMath::Abs(Z.X-O.X)<90)O.Y+=(Z.Y<O.Y?1:-1)*FMath::Min(Dy*.5-12,34.);}
             for(float Size:{15.f,13.f,11.f})if(Wide(Name,Size,Plain)<Dx&&Dy>Size+2){Pen.Say(Name,float(O.X),float(O.Y),Size,Tone(Bone,&Q==Face.Room?.95f:.55f),Plain,0);break;}
         }
     }else for(int32 i=-5;i<=5;i++){const double C=i*2100*K,E=10500*K;Pen.Line(float(Cx+C),float(Cy-E),float(Cx+C),float(Cy+E),1,Tone(Bone,.14f));Pen.Line(float(Cx-E),float(Cy+C),float(Cx+E),float(Cy+C),1,Tone(Bone,.14f));}
@@ -744,12 +759,12 @@ void FSheet::Plan(){
         for(TActorIterator<ABoxCache> I(R->GetWorld());I;++I)if(!I->Bare){const auto O=P(I->GetActorLocation());Pen.Diamond(float(O.X),float(O.Y),3.2f,0,Tone(Amber,.8f));}
         for(TActorIterator<ASentry> I(R->GetWorld());I;++I)if(I->Hull>0&&(R->Scan>0||I->Grade==2||I->Grade==3)){const auto O=P(I->GetActorLocation());Pen.Disc(float(O.X),float(O.Y),I->Grade==3?7.f:4.f,Tone(Red));}
     }
-    for(int32 i:{1,2}){
+    for(int32 i=1;i<=DW::Louds();i++){
         const auto O=P(DW::Exit(i));const bool Up=!State||State->Open(i);
         Lift(i,float(O.X),float(O.Y),17,1);Pen.Say(Way(i),float(O.X)+16,float(O.Y)-6,17,Tone(Up?Amber:Bone,Up?1.f:.7f),Strong);
         Pen.Say(Up?FString(TEXT("has power")):FString(TEXT("wakes in "))+Clock(State->OpensIn(i)),float(O.X)+16,float(O.Y)+11,15,Tone(Up?Amber:Muted),Typed);
     }
-    if(Site::Hospital)for(int32 i:{3,4}){
+    for(int32 i=DW::Louds()+1;i<=DW::Exits();i++){
         const auto O=P(DW::Exit(i));const bool Can=R->HasKey();Lift(i,float(O.X),float(O.Y),13,Upper?.45f:1.f);
         Pen.Say(Way(i),float(O.X)+14,float(O.Y)-(Can?6:0),14,Tone(Can?Amber:Bone,(Can?1.f:.55f)*(Upper?.5f:1.f)),Strong);if(Can)Pen.Say(TEXT("you have the key"),float(O.X)+14,float(O.Y)+9,14,Tone(Amber,Upper?.5f:1.f),Typed);
     }

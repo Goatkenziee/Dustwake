@@ -33,8 +33,13 @@ TEST(vielle_a_shot_wakes_her_and_the_bells){
     Raid R(NM_ListenServer,true);auto* M=Alone(R);auto* V=AVielle::Of(R.W);if(!V){EXPECT(V);return;}
     auto* S=ARaidState::Of(R.Mode);EXPECT(!S->Tolling());Put(R,M,V->Feet()+FVector(420,60,0));R.Run(.4);
     int n=0;while(V->Act==AVielle::Asleep&&n<12){M->SendNoise(3600);n++;R.Run(.2);}
-    EXPECT(n>=1&&n<=4);R.Run(.5);EXPECT(S->Tolling());EXPECT(S->Open(1)&&S->Open(2));
-    Note=Text("woke after %d shots, the bells came %.0f s early",n,S->Woken);
+    EXPECT(n>=1&&n<=4);R.Run(.5);EXPECT(S->Tolling());const float Came=S->Age();
+    // Everybody hears it, and nobody gets out sooner for it. After a minute the house is quiet again and she is still up.
+    for(int32 i=1;i<=DW::Louds();i++){EXPECT(!S->Open(i));EXPECT_NEAR(S->OpensIn(i)+S->Age(),S->Soon(i)?ARaidState::Early:ARaidState::Late,.2);}
+    for(auto* G:R.Find<ASentry>())G->Destroy();Put(R,M,FVector(-9200,120,0));M->Crouch();
+    double Quiet=0;while(Quiet<120&&S->Tolling()){R.Run(1);Quiet+=1;}
+    EXPECT_NEAR(Quiet,ARaidState::Toll,3);EXPECT(V->Act!=AVielle::Asleep);EXPECT(S->Phase()==0);
+    Note=Text("woke after %d shots at %.0f s, the house tolls for %.0f s, the first ways out still wake at %.0f s",n,Came,Quiet,S->Age()+FMath::Min(S->OpensIn(1),S->OpensIn(2)));
 }
 TEST(vielle_wakes_with_the_bells){
     Raid R(NM_ListenServer,true);auto* M=Alone(R);auto* V=AVielle::Of(R.W);if(!V){EXPECT(V);return;}Put(R,M,FVector(-9200,120,0));

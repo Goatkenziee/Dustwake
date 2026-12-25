@@ -40,5 +40,5 @@ void FFront::Letters(){
     // What one can do with it.
     const float Low=H-(Tall?100.f:84.f);
     if(Last&&Asked)Plate(320,TEXT("OPEN THE JARS"),TEXT("+1,500"),M,Low-54,Lw,TEXT("All nine go home, for good. Everything else you have stays yours, and there are always nine more."),4,true,true,46);
-    Plate(0,TEXT("GO IN"),Late?Clock(State->Left()):FString(),M,Low,Lw*.62f,Late?TEXT("The doors are shut. Wait for the next run."):TEXT("Six crews, twenty minutes."),5,true,!Late&&!(Last&&Asked),46);Plate(1,TEXT("HOME"),TEXT(""),M+Lw*.62f+8,Low,Lw*.38f-8,TEXT(""),6);
+    Plate(0,TEXT("GO IN"),Late?Clock(State->Left()):FString(),M,Low,Lw*.62f,Late?TEXT("The doors are shut. Wait for the next run."):TEXT("Six crews, twenty-six minutes."),5,true,!Late&&!(Last&&Asked),46);Plate(1,TEXT("HOME"),TEXT(""),M+Lw*.62f+8,Low,Lw*.38f-8,TEXT(""),6);
 }

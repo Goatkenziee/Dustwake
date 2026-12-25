@@ -14,10 +14,10 @@ TEST(ways_the_screen_tells_the_truth){
     for(double Age:{100.,340.,400.,700.,900.,1100.}){
         Raid R(NM_ListenServer,true,TEXT("?Bots=0"));auto* P=R.Join(true);R.Run(.4);Stage::Paths(UWalkMap::Of(R.Mode));P->Pick(0);R.Run(.5);auto* M=R.Man(0);for(auto* G:R.Find<ASentry>())G->Destroy();auto* S=ARaidState::Of(M);
         R.W->Time_+=Age-S->Age();M->TimeLeft=1e6;M->Landed=9;for(auto* G:R.Find<ASentry>())G->Destroy();
-        for(int N:{1,2}){
+        for(int N:{1,2,3,4}){
             M->SetActorLocation(DW::Exit(N)+FVector(0,0,100));M->Invulnerable=99;R.Run(.4,1/60.);Words(P);const auto W=Words(P);const bool Runs=S->Open(N);
             if(M->LiftHere()!=N)All+=Text("not at lift %d; ",N);
-            EXPECT(M->LiftHere()==N);EXPECT(Says(W,"ten seconds, and loud")==Runs);EXPECT(!Says(W,"SHUT"));EXPECT(!Says(W,"Nobody gets out"));EXPECT(Says(W,"OPEN")==(S->Open(1)||S->Open(2)));
+            EXPECT(M->LiftHere()==N);EXPECT(Says(W,"ten seconds, and loud")==Runs);EXPECT(!Says(W,"SHUT"));EXPECT(!Says(W,"Nobody gets out"));EXPECT(Says(W,"OPEN")==(S->Open(1)||S->Open(2)));EXPECT(Says(W,"TWO MORE")==(S->Open(1)!=S->Open(2)));
             if(Runs){M->Act(1);EXPECT(M->Lift>9);M->Lift=0;}
         }
         All+=Text("%.0f s: %d %d; ",Age,int(S->Open(1)),int(S->Open(2)));

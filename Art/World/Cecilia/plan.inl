@@ -1,4 +1,4 @@
-// plan.inl: the building, in metres. x east, y south, z up. The map and its reasons are in LEVEL_SAINT_CECILIA.md
+// plan.inl: the building, in metres. x east, y south, z up. The map and its reasons are in MAP_BIBLE.md
 #pragma once
 const float UP = 4.8f;    // upper floor
 const float ROOF = 6.0f;  // the terrace over the laundry, and the chapel behind it

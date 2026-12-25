@@ -74,5 +74,5 @@ TEST(soak_street_b){Soak(false,2,300);}
 TEST(soak_hospital_c){Soak(true,3,420);}
 TEST(soak_hospital_d){Soak(true,4,420);}
 // The whole twenty minutes with the rules a real run has.
-TEST(soak_full_a){Soak(true,5,1200,false);}
-TEST(soak_full_b){Soak(true,6,1200,false);}
+TEST(soak_full_a){Soak(true,5,ARaidState::Span,false);}
+TEST(soak_full_b){Soak(true,6,ARaidState::Span,false);}

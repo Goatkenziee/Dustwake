@@ -125,7 +125,7 @@ public:
     void Ambush(int32 Way,const FVector& Caller);       // two guards come for whoever called the lift
     void Rings(ARunner* Who);void Offends(int32 By,int32 Whom);void PeaceTick(float D);     // Parley.cpp: the bell, whoever breaks its word, and the clocks of both
     void Reinforce(float D);                            // the Choir sends new ones for those that fell, more of them as the run gets later
-    float SendClock=12;
+    float SendClock=12;TArray<float> Stood;                    // per post of the building: the age of the run at which somebody last held it
     int32 FirstGate=-1;                                 // ?Gate=0 to 5: where the first crew of the first run starts
     bool EveryGun=false;                                // ?Guns=1: the whole rack is open, nobody chooses two
     // Range.cpp: the warehouse as a shooting range, for one person alone.
@@ -392,7 +392,7 @@ public:
     void ActivateLift();
     void StartFire();
     void DoInteract();
-    int32 LiftHere() const;                          // 1 and 2: in the circle of a lift. 3 and 4: at a porters' hatch
+    int32 LiftHere() const;                          // in the circle of which way out, see DW::Exit. 0 for none
     bool HasKey() const;
     void Depart();                                      // the lift goes, with everybody of the crew who stands in it
     bool Person() const;                                // somebody at a keyboard, not the computer. Only the server can tell
