@@ -57,7 +57,7 @@ SHELVES = {
             'plastic-and-rubber', 'stone', 'textiles-and-leather', 'textiles-and-leather-2', 'textiles-and-leather-3', 'wood', 'wood-2', 'wood-3', 'wood-4', 'ground-and-terrain', 'ground-and-terrain-2', 'ground-and-terrain-3'],
     'mod': ['apparel-and-personal-items', 'architecture', 'containers-and-storage', 'decor-and-art', 'electronics-and-appliances', 'food-and-kitchen', 'furniture', 'industrial-and-infrastructure', 'leisure', 'lighting',
             'office-and-stationery', 'tools-and-equipment', 'vehicles-and-transport', 'weapons'],
-    'sky': ['pure-skies', 'interiors', 'interiors-2', 'abandoned-and-ruins', 'industrial', 'studio']}
+    'sky': ['pure-skies', 'interiors', 'interiors-2', 'abandoned-and-ruins', 'industrial', 'studio', 'parks-and-gardens']}
 SHELVES['amb'] = ['metal', 'metal-2', 'metal-3', 'leather', 'leather-2', 'fabric', 'fabric-2', 'fabric-3', 'fabric-4', 'painted-metal', 'rust', 'snow', 'surface-imperfections']
 KIND = {'tex': 'polyhaven-textures-', 'mod': 'polyhaven-models-', 'sky': 'polyhaven-hdris-', 'amb': 'ambientcg-materials-'}
 PLAIN = {'Color': 'C', 'NormalDX': 'N', 'Roughness': 'R', 'Displacement': 'H', 'Metalness': 'M', 'AmbientOcclusion': 'AO', 'Opacity': 'O'}
@@ -87,7 +87,7 @@ def mirrored(want):
             continue
         ask = want[kind][name]
         have = sizes[kind, name]
-        take = ask if ask in have else '2k' if '2k' in have else '1k'
+        take = ask if ask in have or kind == 'sky' else '2k' if '2k' in have else '1k'
         if '..' in path or (step != take and rest):
             continue
         e = {'url': MIRROR + repo + '/main/' + urllib.request.quote(path), 'size': size, 'sha256': sha}

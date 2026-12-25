@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Bench: packs the hospital as its generator built it, so that the tests can walk through the real walls, stairs and furniture.
 Reads Saved/World/cecilia.json, the rooms in Saved/World/shell and the pieces in Saved/Kit. Writes Saved/Bench/cecilia.soup.
-Rooms and pieces collide with their own triangles, as they do in the Unreal map (Art/World/world.py)."""
+Rooms and pieces collide with their own triangles, as they do in the Unreal map (Art/World/world.py). Scanned furniture takes the middle one of the
+three levels the page draws (Bench/web/scans.py); without the scans a box stands there."""
 import array,json,pathlib,re,struct,sys
 root=pathlib.Path(__file__).resolve().parents[1];saved=root/'Saved';out=saved/'Bench/cecilia.soup'
 level=saved/'World/cecilia.json'
@@ -29,12 +30,12 @@ d=json.loads(level.read_text('utf-8'));boxes=json.loads((root/'Art/World/Cecilia
 meshes=[];index={};stand=[];missing={}
 for r in d['rooms']:
     meshes.append((r['name'],triangles(mesh(saved/'World/shell'/f"{r['name']}.room",14))));stand.append((len(meshes)-1,1,(0,0,0),(0,0,0,1)))
-cache={}
+cache={};real=json.loads((saved/'World/scan/pieces.json').read_text('utf-8')) if (saved/'World/scan/pieces.json').exists() else {}
 for s in d['spots']:
     piece,at,q,scale,on=s[0],s[2:5],s[5:9],tuple(round(v,3) for v in s[9:12]),s[12]
     key=(piece,scale)
     if key not in index:
-        kit=[p for p in (saved/'Kit'/f'{piece}_{k}.kit' for k in range(3)) if p.exists()]
+        scan=saved/'Web/slim'/f'{piece}_1.kit';kit=[scan] if scan.exists() and piece in real else [p for p in (saved/'Kit'/f'{piece}_{k}.kit' for k in range(3)) if p.exists()]
         if kit:
             if piece not in cache:cache[piece]=mesh(kit[min(1,len(kit)-1)],12)
             t=triangles(cache[piece],scale)

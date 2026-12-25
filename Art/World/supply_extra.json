@@ -51,7 +51,8 @@
   "garden_gloves_01": "2k",
   "rubber_boots": "2k",
   "fishermans_hat": "2k",
-  "life_jacket": "2k"
+  "life_jacket": "2k",
+  "covered_car": "2k"
  },
  "sky": {
   "abandoned_tiled_room": "1k",
@@ -63,7 +64,8 @@
   "empty_warehouse_01": "1k",
   "hangar_interior": "1k",
   "childrens_hospital": "1k",
-  "large_corridor": "1k"
+  "large_corridor": "1k",
+  "snowy_cemetery": "2k"
  },
  "amb": {
   "Metal046B": "2K",

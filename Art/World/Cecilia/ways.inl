@@ -9,7 +9,7 @@ inline bool starts_with(const string& p, std::initializer_list<const char*> with
 // Hangs above people or lies flat under their boots: nobody bumps into it.
 inline bool soft(const string& p) { return starts_with(p, {"d_", "c_lantern", "c_glass", "h_curtain", "h_tube", "tube_", "lamp_", "fan", "h_oplamp", "h_mobile", "s_truss", "s_purlin", "s_ridge", "s_lamp", "s_crane", "s_main", "s_brace", "c_rail", "s_rail", "clock", "camera", "alarm"}); }
 // Part of the house. It stays where the plan put it.
-inline bool built(const string& p) { return starts_with(p, {"c_", "h_leaf", "h_ward_", "h_cell_", "h_frame", "h_window", "h_sill", "h_lift", "h_station", "h_saint", "h_reception", "h_slab", "h_drawers", "hoist", "s_"}) && !starts_with(p, {"s_voicebox", "s_cradle", "s_scale", "s_stacker"}); }
+inline bool built(const string& p) { return starts_with(p, {"c_", "h_leaf", "h_ward_", "h_cell_", "h_frame", "h_window", "h_sill", "h_lift", "h_station", "h_saint", "h_reception", "h_slab", "h_drawers", "hoist", "s_", "o_"}) && !starts_with(p, {"s_voicebox", "s_cradle", "s_scale", "s_stacker"}); }
 
 // Where the six crews come in: middle of the group, and which way it looks. Metres.
 // The ambulance bay, a cell upstairs with its window gone, the kitchen, the chapel, the dock and the coal yard: at least ninety metres on foot from one to the next.
@@ -51,5 +51,7 @@ inline void clear_ways() {
             for (float d = 15; d < 420 && !found; d += 15) for (auto& w : ways) for (float g : {-1.f, 1.f}) { if (found) break; V by = w * (g * d); Print q = print_of(spots[i], z, by); bool ok = true; for (auto& c : q.c) ok = ok && c.x > R.lo.x - 3 && c.x < R.hi.x + 3 && c.y > R.lo.y - 3 && c.y < R.hi.y + 3; for (auto& c : C) ok = ok && !meet(q, c); for (int j = 0; j < n && ok; j++) if (j != i && on[j] && !out[j] && std::find(riders.begin(), riders.end(), j) == riders.end() && std::fabs(spots[j].at.t.x - at.x) < 1700 && std::fabs(spots[j].at.t.y - at.y) < 1700) ok = !meet(q, P[j], 4); if (ok) { found = true; go = by; } } }
         riders.push_back(i); for (int j : riders) { if (found) { spots[j].at.t = spots[j].at.t + go; if (on[j]) P[j] = print_of(spots[j], sizes[spots[j].piece]); } else out[j] = 1, on[j] = 0; } (found ? moved : gone)++;
     }
+    // Nobody lines up knee-deep in snow, and the camera that looks at them does not stand in it either.
+    for (int i = 0; i < n; i++) if (!out[i] && starts_with(spots[i].piece, {"d_snow", "d_rubble"})) { auto it = sizes.find(spots[i].piece); if (it == sizes.end()) continue; Print q = print_of(spots[i], it->second); for (auto& g : GATES) if (meet(q, print_of(Clear{V(g[0] - 2.6f, g[1] - 2.6f, g[2]) * 100.f, V(g[0] + 2.6f, g[1] + 2.6f, g[2] + 2) * 100.f}))) { out[i] = 1; gone++; break; } }
     vector<Spot> keep; for (int i = 0; i < n; i++) if (!out[i]) keep.push_back(spots[i]); spots = keep; printf("ways: %zu places kept free, %d pieces moved aside, %d left out\n", clears.size(), moved, gone);
 }
