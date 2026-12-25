@@ -1,6 +1,8 @@
-# DUSTWAKE: what the game is
+# DUSTWAKE: the game bible
 
-First-person extraction shooter. Six crews of three go into the abandoned hospital of Saint Cecilia and the giant warehouse behind it at the same time. Find the minds, take what you can carry, get out on a lift. What you lose, somebody else can bring home.
+What the game is, its rules and its numbers. The building has its own page, `MAP_BIBLE.md`.
+
+First-person extraction shooter. Six crews of three go into the abandoned hospital of Saint Cecilia and the giant warehouse behind it at the same time. Find the minds, take what you can carry, get out. What you lose, somebody else can bring home.
 
 "Built" below means: runs in the game's code, tested on our bench and playable in the browser preview. Unreal has not built this version yet.
 
@@ -15,14 +17,22 @@ First-person extraction shooter. Six crews of three go into the abandoned hospit
 
 | Minute | What happens |
 |---|---|
-| before | Your crew stands together at one of six gates. Everybody says READY, then the chain on the gate falls |
-| 0 to 6 | Loot, listen. The Choir patrols. Both lifts sleep |
-| 6 | The first lift has power |
-| 11 to 12 | The second lift. The bells ring, and something in the nursery opens its eyes |
-| 17 | Last call |
-| 20 | The building keeps who is still inside |
+| before | Your crew stands together at one of six entrances, 75 metres or more on foot from the next crew. Everybody says READY, then the chain falls |
+| 0 to 5 | Quiet. Everybody searches around their own entrance. Few machines, all ways out asleep |
+| 5 to 7 | The crews spread through the building and meet |
+| 7 | Two ways out have power, one at each end of the building. Whoever wants to be home early can be |
+| 13 | The other two as well |
+| 18 | The bells ring, and something in the nursery opens its eyes |
+| 23 | Last call |
+| 26 | The building keeps who is still inside |
 
-Guards come in through the doors when it gets loud. The later it is, the more there are, never more than 38. Empty places in crews are filled by couriers of the computer who want the same things you do. 25 to 30 minutes are planned.
+**The curve.** 19 machines stand in the building at the start. Twice as many come in later, faster with every phase, never more than 38 at once: nothing new in the first minute, then room by room. A machine that was broken stays away for a while.
+
+**Waking her early.** Whoever fires next to the nursery wakes the Vielle before her time. The bells toll for 75 seconds over the whole house, everybody knows, and she stays up. The ways out keep their time: nobody gets away faster for it.
+
+**The others.** Empty places in crews are filled by couriers of the computer who want the same things you do. They loot, listen, ring for peace, and run when a fight is lost: a careful crew at the first sign of it, a bold one much later. After that they lie low for a minute or two. All three of them search, the one with the full pack leads the others on and keeps watch, and with three full packs they go where the better things lie and change the poorest for the best. They go home when it was worth the walk, when somebody is gone for good, or when their time is up.
+
+**Searching takes time.** One to three seconds until it is open, then one thing after the other: the rarer it is, the longer the hand needs. It takes standing still and both hands, people hear it, and a hit ends it.
 
 ## Rules
 
@@ -52,7 +62,8 @@ Guards come in through the doors when it gets loud. The later it is, the more th
 
 | | Where | Opens | Costs |
 |---|---|---|---|
-| The two lifts | Boiler house, end of the Stacks | 6 and 11 to 12 minutes into the raid | Ten seconds in the circle, everybody hears it, two guards come |
+| **Coal hoist** and **paternoster** | Boiler house; east end of the Stacks | As a pair, at 7:00 or at 13:00 | Ten seconds in the circle, everybody hears it, two machines come |
+| **Ropeway** and **goods lift** | The court under the open sky; end of the Stacks | The other pair | The same |
 | The porters' hatches | Porters' Lodge, Stacks | Always | A porter's key and four seconds on one's knees. Heard for 5.6 m, nobody comes. One key takes the whole crew |
 
 Keys lie in desks, filing cabinets, nurses' stations and post bags. One from the locker can be taken along; if it was not needed it comes home again. Crews of the computer use theirs too.
@@ -91,7 +102,7 @@ Each has one job, one sound and one shape: see `ART_DIRECTION.md` for the thirte
 | Stoker | Fire, slow, armoured | Bellows, furnace draught |
 | Carillon | Walking bell, holds an area | A toll you feel from far away. Weak at the mouth and the lamp |
 | Queen Carillon | The boss, in the warehouse | The whole building rings |
-| Vielle | One fast hunter, asleep in the nursery until the bells ring | A nursery tune. Worse: when it stops |
+| Vielle | One fast hunter, asleep in the nursery until the bells ring or somebody is loud there | A nursery tune. Worse: when it stops |
 
 They do not know at once what they see. A guard notices, turns, comes closer, and only then is sure. One can step back.
 

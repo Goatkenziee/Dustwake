@@ -6,7 +6,7 @@ Dystopian, heavy, believable, and ours. The feel to match is ARC Raiders (weight
 
 The hospital of Saint Cecilia took people's voices out, kept them in glass and sent them through brass tubes into a warehouse the size of a cathedral. When the staff left, the voices taught themselves to sing: that was the Choir, machines built from instruments and hospital equipment. The minds of the people they took still sit there in jars. Couriers of a dead postal service go in, bring minds home, and take whatever else still works.
 
-The place itself is a real building first and a nightmare second: glazed tile, peeling cream paint, chequered floors, iron beds, snow light through tall windows, one tube lamp in three still working. The full plan is in `LEVEL_SAINT_CECILIA.md`.
+The place itself is a real building first and a nightmare second: glazed tile, peeling cream paint, chequered floors, iron beds, snow light through tall windows, one tube lamp in three still working. The full plan is in `MAP_BIBLE.md`.
 
 So every made thing belongs to one of two families.
 

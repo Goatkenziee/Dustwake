@@ -30,9 +30,9 @@ A first-person extraction shooter in Unreal Engine 5.8, made with C++ and our ow
 |---|---|
 | [HANDOFF.md](HANDOFF.md) | **Read first.** Where everything is, how to work, what to do next |
 | [PROJECT_STATE.md](PROJECT_STATE.md) | What was done last and what is open right now |
-| [GAME_DESIGN_DOCUMENT.md](GAME_DESIGN_DOCUMENT.md) | What the game is and why anybody plays it |
+| [GAME_BIBLE.md](GAME_BIBLE.md) | What the game is and why anybody plays it |
 | [ART_DIRECTION.md](ART_DIRECTION.md) | How it should look, the guns, the machines |
-| [LEVEL_SAINT_CECILIA.md](LEVEL_SAINT_CECILIA.md) | The hospital and the warehouse, room by room |
+| [MAP_BIBLE.md](MAP_BIBLE.md) | The hospital and the warehouse, room by room |
 | [TECHNICAL_ARCHITECTURE.md](TECHNICAL_ARCHITECTURE.md) | How the code and the asset tools fit together |
 | [DEVELOPMENT_ROADMAP.md](DEVELOPMENT_ROADMAP.md) | Order of work, known defects |
 | [TEST_RESULTS.md](TEST_RESULTS.md) | What was measured, on which build |
