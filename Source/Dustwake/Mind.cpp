@@ -529,15 +529,19 @@ void ACourierMind::Gather(ARunner* R,const UWalkMap& Map,float D){
         else if(Off>70)Walk=Trail.Steer(Map,Here,To,34,D);
         else Walk=(To-Here).GetSafeNormal2D()*FMath::Clamp(Off/46,.34,1.);
         if(Off>70&&Walk.IsNearlyZero())Walk=(To-Here).GetSafeNormal2D();
-        // Around the others, not through them.
-        const double Much=Walk.Size2D();
+        // Around the others, not through them. Where it is really walking counts: behind a door the straight line to its place says nothing.
+        double Much=Walk.Size2D();const FVector Ahead_=Walk.GetSafeNormal2D();FVector Back=FVector::ZeroVector;bool After=false;
         for(TActorIterator<ARunner> I(GetWorld());I;++I)if(*I!=R&&I->Active&&I->CrewId==R->CrewId){
             // Only whoever really stands between it and its place, not whoever it is going to stand beside.
-            const FVector Way=(To-Here)*FVector(1,1,0),Off_=(Feet(*I)-Here)*FVector(1,1,0);const double Ahead=FMath::Clamp((Off_|Way)/FMath::Max(1.,Way.SizeSquared()),0.,1.);
+            const FVector Way=Off>70?Ahead_*FMath::Min(Off,190.):(To-Here)*FVector(1,1,0),Off_=(Feet(*I)-Here)*FVector(1,1,0);const double Ahead=FMath::Clamp((Off_|Way)/FMath::Max(1.,Way.SizeSquared()),0.,1.);
+            // Two want through one door: whoever stands nearer the middle later goes first, the other makes room. Without this they stand chest to chest for ever.
+            const auto* Mate=Cast<ACourierMind>(I->GetController());
+            if(Mate&&!Mate->There&&I->LinePlace<R->LinePlace&&Off_.Size()<165&&(Off_|Ahead_)>0){After=true;if(Off_.Size()<125)Back-=Off_.GetSafeNormal2D();continue;}
             const FVector Past=Off_-Way*Ahead;if(Ahead<=0||Off_.Size()>190||Past.Size()>82)continue;
             const FVector Along=FVector(-Way.Y,Way.X,0).GetSafeNormal();Walk+=Along*((Along|Off_)>0?-1.5:1.5);
         }
-        if(!There)R->AddMovementInput(Walk.GetSafeNormal2D(),float(.5*FMath::Min(1.,Much)));
+        if(After){Walk=Back.GetSafeNormal2D();Much=Map.Straight(Here,Here+Walk*70,34)?.8:0;}
+        if(!There&&Much>0)R->AddMovementInput(Walk.GetSafeNormal2D(),float(.5*FMath::Min(1.,Much)));
     }else if((InLine+=D)>Wavers)R->SaidReady=true;
     // On the way it looks ahead. In the line it looks into the picture, and now and then at whoever stands beside it.
     const float Straight=Lineup::Gate(this,R->CrewId).Look,Inner=R->LinePlace==2?1.f:-1.f;

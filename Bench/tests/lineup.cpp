@@ -22,7 +22,7 @@ static bool InPicture(Raid& R,const ARunner* Who,const FVector& Eye,const FRotat
 }
 struct FGather{
     Raid R;ARelayPilot* P;ARunner* M;
-    explicit FGather(int Gate=0,bool Hospital=true):R(NM_ListenServer,Hospital,*FString::Printf(TEXT("?Bots=1?Muster=11?Gate=%d"),Gate)){P=R.Join(true);Stage::Paths(UWalkMap::Of(R.Mode));R.Run(.6);P->Pick(0);R.Run(.1);M=R.Man(0);}
+    explicit FGather(int Gate=0,bool Hospital=true):R(NM_ListenServer,Hospital,*FString::Printf(TEXT("?Bots=1?Muster=11?Gate=%d"),Gate)){P=R.Join(true);Stage::Paths(UWalkMap::Of(R.Mode));R.Run(.6);if(!Hospital)P->Crew=Gate+1;P->Pick(0);R.Run(.1);M=R.Man(0);}
 };
 static void Together(int Gate,std::string& Note){
     {
@@ -46,10 +46,17 @@ TEST(lineup_gate_c){Together(2,Note);}
 TEST(lineup_gate_d){Together(3,Note);}
 TEST(lineup_gate_e){Together(4,Note);}
 TEST(lineup_gate_f){Together(5,Note);}
-TEST(lineup_on_the_street){
-    FGather G(0,false);G.R.Run(8);const auto L=Crew(G.R,G.M->CrewId);FVector Eye;FRotator Turn;float Lens;Lineup::Shot(G.M,Eye,Turn,Lens);int In=0;for(auto* C:L)In+=InPicture(G.R,C,Eye,Turn,Lens);
-    Note=Text("%d stand there, %d in the picture",int(L.size()),In);EXPECT(L.size()==3);EXPECT(In==3);EXPECT(G.M->Waits());EXPECT(G.M->TimeLeft>359);G.R.Run(4);EXPECT(!G.M->Waits());EXPECT(G.M->TimeLeft<360);
+static void Corner(int Gate,std::string& Note){
+    FGather G(Gate,false);G.R.Run(8);const auto L=Crew(G.R,G.M->CrewId);FVector Eye;FRotator Turn;float Lens;Lineup::Shot(G.M,Eye,Turn,Lens);int In=0;for(auto* C:L)In+=InPicture(G.R,C,Eye,Turn,Lens);
+    int Set=0;double Off=0;for(auto* C:L)if(C!=G.M){Set+=C->SaidReady;double D=1e9;for(int i=1;i<3;i++)D=FMath::Min(D,FVector::Dist2D(Feet(C),Lineup::Mark(G.R.Mode,G.M->CrewId,i)));Off=FMath::Max(Off,D);}
+    EXPECT(G.M->CrewId==Gate+1);Note=Text("corner %d: %d stand there, %d in the picture, %d ready, %.0f cm off",Gate,int(L.size()),In,Set,Off);EXPECT(L.size()==3);EXPECT(In==3);EXPECT(Set==2);EXPECT(Off<45);EXPECT(G.M->Waits());EXPECT(G.M->TimeLeft>359);G.R.Run(4);EXPECT(!G.M->Waits());EXPECT(G.M->TimeLeft<360);
 }
+TEST(lineup_street_a){Corner(0,Note);}
+TEST(lineup_street_b){Corner(1,Note);}
+TEST(lineup_street_c){Corner(2,Note);}
+TEST(lineup_street_d){Corner(3,Note);}
+TEST(lineup_street_e){Corner(4,Note);}
+TEST(lineup_street_f){Corner(5,Note);}
 TEST(lineup_ready_means_ready){
     // Whoever does not want to wait says so. Then it goes as soon as the others stand there.
     FGather G;G.R.Run(1);G.M->Act(20);EXPECT(G.M->SaidReady);double t=1.1;while(G.M->Waits()&&t<12){G.R.Run(.1);t+=.1;}

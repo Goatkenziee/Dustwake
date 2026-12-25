@@ -117,13 +117,20 @@ bool Lineup::Wing(const UObject* Asker,int32 Crew,int32 Place,FVector& Out){
         }
         return false;
     };
-    FRandomStream Dice(Crew*977+Place*131+7);double Best=1e9;const FVector Right=FRotator(0,Gate(Asker,Crew).Look,0).RotateVector(FVector::RightVector);
+    FRandomStream Dice(Crew*977+Place*131+7);TArray<FVector4> Tries;const FVector Right=FRotator(0,Gate(Asker,Crew).Look,0).RotateVector(FVector::RightVector);
     for(int32 i=0;i<90;i++){
         FVector P;if(!Map->Stroll(To,820,38,Dice,P)||FMath::Abs(P.Z-To.Z)>90)continue;
         const double L=Map->Far(To,P);if(L<190||L>860||FVector::Dist2D(P,Eye)<95||Shows(P))continue;
         // From one's own side if there is a way, so that nobody walks through the others.
         const double Score=FMath::Abs(L-360)+(((P-To)|Right)*Aside[Place]<0?220:0)+FMath::Max(0.,240-FVector::Dist2D(P,Eye));
-        if(Score<Best){Best=Score;Out=P;}
+        Tries.Add(FVector4(P.X,P.Y,P.Z,Score));
     }
-    return Best<1e8;
+    // The map's quick distance looks through a fence, and behind it somebody would walk round the whole block. So the way itself is measured, the best place first.
+    Tries.Sort([](const FVector4& A,const FVector4& B){return A.W<B.W;});
+    for(int32 i=0;i<FMath::Min(Tries.Num(),14);i++){
+        const FVector P(Tries[i].X,Tries[i].Y,Tries[i].Z);TArray<FVector> Way;if(!Map->Route(P,To,34,Way))continue;
+        double L=0;FVector Was=P;for(const FVector& W:Way){L+=FVector::Dist2D(Was,W);Was=W;}
+        if(L<930){Out=P;return true;}
+    }
+    return false;
 }
