@@ -78,9 +78,26 @@ if($Build -or $Package){
 }
 # 5. What the workshops made outside of Unreal. Without it the game still runs, with the older guns.
 if(($Build -or $Package) -and (Test-Path 'Saved\Forge\*\info.json')){
-  if(-not (Import-Work 'Milestone1/forge.py' 'Bringing in the new guns and the hunter (5 to 20 minutes the first time)')){Say '  The game will show the older guns instead. Nothing else is affected.' Yellow}
+  if(-not (Import-Work 'Milestone1/forge.py' 'Bringing in the new guns, the courier and the hunter (5 to 20 minutes the first time)')){Say '  The game will show the older guns instead. Nothing else is affected.' Yellow}
 }
-# Packs the game. The names of materials that did not compile end up in $script:sick.
+# The hospital. Its light is already calculated and lies in the pictures, so there is no lighting pass. Without it the game starts on the street, as before.
+$hospital=$false;$level='Content\Cecilia\Cecilia.umap'
+if(($Build -or $Package) -and (Test-Path 'Saved\World\cecilia.json') -and (Test-Path 'Saved\World\light\out\rooms.json')){
+  if(Import-Work 'Milestone1/suits.py' 'Teaching clothes and machines the light of the hospital (2 to 5 minutes)'){
+    $hospital=(Import-Work 'World/world.py' 'Building the hospital: 60 rooms, 3850 pieces (15 to 40 minutes the first time)') -and (Test-Path $level)
+  }else{git checkout -- Content/World 2>$null}   # half of new clothes would be worse than the old ones
+  if(-not $hospital){Say '  The hospital could not be built. The game will start on the street instead. Please send the report, then it gets fixed.' Yellow}
+}
+# Which places are packed. The game opens with the first one.
+function Set-Places([string[]]$maps){
+  $f="$root\Config\DefaultEngine.ini";$t=[IO.File]::ReadAllText($f);$n=$t -replace '(?m)^(GameDefaultMap|ServerDefaultMap)=[^\r\n]*',"`$1=$($maps[0])"
+  if($n -ne $t){[IO.File]::WriteAllText($f,$n)}
+  $f="$root\Config\DefaultGame.ini";$t=[IO.File]::ReadAllText($f);$list=($maps|ForEach-Object{"+MapsToCook=(FilePath=`"$_`")"}) -join "`r`n"
+  $n=[regex]::Replace($t,'(?m)^\+MapsToCook=[^\r\n]*(\r?\n\+MapsToCook=[^\r\n]*)*',$list)
+  if($n -ne $t){[IO.File]::WriteAllText($f,$n)}
+  Say "Places: $($maps -join ', ')"
+}
+# Packs the game with the places it has. The names of materials that did not compile end up in $script:sick.
 function Pack-Game{
   $script:sick=@()
   Run-Raw "$env:ComSpec" "/c `"`"$Engine\Engine\Build\BatchFiles\RunUAT.bat`" BuildCookRun `"-project=$root\Dustwake.uproject`" -noP4 -platform=Win64 -clientconfig=Development -skipbuild -cook -stage -pak -archive `"-archivedirectory=$root\Builds`" -unattended -utf8output -nocompileeditor -skipbuildeditor -installed -NoDebugInfo`""|ForEach-Object{
@@ -92,7 +109,14 @@ function Pack-Game{
 if($Package){
   & "$Engine\Engine\Build\BatchFiles\Build.bat" Dustwake Win64 Development "-Project=$root\Dustwake.uproject" -WaitMutex -NoUnity -NoEngineChanges
   if($LASTEXITCODE -ne 0){exit 1}
+  $street='/Game/Choir';$house='/Game/Cecilia/Cecilia'
+  Set-Places $(if($hospital){@($house,$street)}else{@($street)})
   $code=Pack-Game
+  # The hospital is only worth opening when its walls can be drawn. If it stands in the way, the street alone is packed.
+  if($hospital -and ($code -ne 0 -or @($script:sick -match '/Game/Cecilia/').Count)){
+    Say 'The hospital could not be packed on this computer. Packing again with the street alone ...' Yellow
+    $hospital=$false;Set-Places @($street);$code=Pack-Game
+  }
   if($code -eq 0 -and @($script:sick -match 'M_Forge').Count -and (Test-Path 'Content\World\Forge')){
     # A gun that cannot be drawn would be a grey chequerboard. The older guns are better than that.
     Say 'The new gun skins did not compile on this computer. Packing again with the older guns ...' Yellow

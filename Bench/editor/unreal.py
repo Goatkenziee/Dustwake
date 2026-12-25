@@ -31,17 +31,19 @@ class Names:
         raise Unknown(f'{self.kind_} has no {n} (that this stand-in knows of)')
 
 
-BlendMode = Names('BlendMode', 'BLEND_OPAQUE BLEND_MASKED BLEND_TRANSLUCENT BLEND_ADDITIVE')
+BlendMode = Names('BlendMode', 'BLEND_OPAQUE BLEND_MASKED BLEND_TRANSLUCENT BLEND_ADDITIVE BLEND_MODULATE')
 MaterialShadingModel = Names('MaterialShadingModel', 'MSM_UNLIT MSM_DEFAULT_LIT')
 TranslucencyLightingMode = Names('TranslucencyLightingMode', 'TLM_VOLUMETRIC_NON_DIRECTIONAL TLM_SURFACE TLM_SURFACE_PER_PIXEL_LIGHTING')
 TextureGroup = Names('TextureGroup', 'TEXTUREGROUP_WORLD TEXTUREGROUP_WORLD_NORMAL_MAP')
-TextureCompressionSettings = Names('TextureCompressionSettings', 'TC_DEFAULT TC_BC7 TC_NORMALMAP TC_MASKS TC_HDR TC_HDR_COMPRESSED')
+TextureCompressionSettings = Names('TextureCompressionSettings', 'TC_DEFAULT TC_BC7 TC_NORMALMAP TC_MASKS TC_HDR TC_HDR_COMPRESSED TC_VECTOR_DISPLACEMENTMAP')
+TextureMipGenSettings = Names('TextureMipGenSettings', 'TMGS_NO_MIPMAPS TMGS_FROM_TEXTURE_GROUP')
+TextureAddress = Names('TextureAddress', 'TA_CLAMP TA_WRAP')
 CompositeTextureMode = Names('CompositeTextureMode', 'CTM_DISABLED CTM_NORMAL_ROUGHNESS_TO_GREEN')
 MaterialSamplerType = Names('MaterialSamplerType', 'SAMPLERTYPE_COLOR SAMPLERTYPE_LINEAR_COLOR SAMPLERTYPE_NORMAL SAMPLERTYPE_MASKS')
 CustomMaterialOutputType = Names('CustomMaterialOutputType', 'CMOT_FLOAT1 CMOT_FLOAT2 CMOT_FLOAT3 CMOT_FLOAT4')
 MaterialProperty = Names('MaterialProperty', 'MP_BASE_COLOR MP_NORMAL MP_ROUGHNESS MP_METALLIC MP_AMBIENT_OCCLUSION MP_EMISSIVE_COLOR MP_OPACITY_MASK MP_OPACITY MP_SPECULAR MP_WORLD_POSITION_OFFSET')
 MaterialUsage = Names('MaterialUsage', 'MATUSAGE_SKELETAL_MESH MATUSAGE_INSTANCED_STATIC_MESHES MATUSAGE_STATIC_LIGHTING')
-MaterialVectorCoordTransformSource = Names('MaterialVectorCoordTransformSource', 'TRANSFORMSOURCE_LOCAL TRANSFORMSOURCE_INSTANCE')
+MaterialVectorCoordTransformSource = Names('MaterialVectorCoordTransformSource', 'TRANSFORMSOURCE_LOCAL TRANSFORMSOURCE_INSTANCE TRANSFORMSOURCE_TANGENT')
 MaterialVectorCoordTransform = Names('MaterialVectorCoordTransform', 'TRANSFORM_WORLD')
 LocalPositionOrigin = Names('LocalPositionOrigin', 'INSTANCE')
 WorldPositionIncludedOffsets = Names('WorldPositionIncludedOffsets', 'WPT_CAMERA_RELATIVE')
@@ -49,25 +51,32 @@ ComponentMobility = Names('ComponentMobility', 'STATIC STATIONARY MOVABLE')
 LightmapType = Names('LightmapType', 'FORCE_SURFACE FORCE_VOLUMETRIC')
 LightUnits = Names('LightUnits', 'CANDELAS')
 AutoExposureMethod = Names('AutoExposureMethod', 'AEM_HISTOGRAM AEM_MANUAL')
+DynamicGlobalIlluminationMethod = Names('DynamicGlobalIlluminationMethod', 'NONE LUMEN SCREEN_SPACE PLUGIN')
 
 # what each kind of object lets a script set
 LETS = {
     'AssetImportTask': 'filename destination_path destination_name automated save replace_existing',
-    'Texture2D': 'srgb never_stream compression_settings lod_group max_texture_size compression_no_alpha flip_green_channel composite_texture composite_texture_mode',
+    'Texture2D': 'srgb never_stream compression_settings lod_group max_texture_size compression_no_alpha flip_green_channel composite_texture composite_texture_mode mip_gen_settings address_x address_y',
     'Material': 'tangent_space_normal blend_mode shading_model two_sided translucency_lighting_mode opacity_mask_clip_value dithered_lod_transition',
     'CustomInput': 'input_name', 'CustomOutput': 'output_name output_type',
     'MaterialExpressionCustom': 'code output_type description inputs additional_outputs',
-    'MaterialExpressionScalarParameter': 'parameter_name default_value', 'MaterialExpressionVectorParameter': 'parameter_name default_value',
+    'MaterialExpressionScalarParameter': 'parameter_name default_value', 'MaterialExpressionVectorParameter': 'parameter_name default_value use_custom_primitive_data primitive_data_index',
     'MaterialExpressionTextureObjectParameter': 'parameter_name texture sampler_type', 'MaterialExpressionTextureSampleParameter2D': 'parameter_name texture sampler_type',
     'MaterialExpressionConstant3Vector': 'constant', 'MaterialExpressionTextureCoordinate': 'coordinate_index', 'MaterialExpressionTransform': 'transform_source_type transform_type',
     'MaterialExpressionLocalPosition': 'local_origin', 'MaterialExpressionWorldPosition': 'world_position_shader_offset',
+    'StaticMeshComponent': 'mobility cast_shadow_as_two_sided cast_shadow component_tags lightmap_type',
+    'RectLightComponent': 'mobility intensity_units intensity source_width source_height attenuation_radius cast_shadows component_tags barn_door_angle barn_door_length',
+    'ExponentialHeightFogComponent': 'fog_density fog_height_falloff start_distance fog_max_opacity enable_volumetric_fog volumetric_fog_extinction_scale volumetric_fog_scattering_distribution volumetric_fog_distance',
+    'PostProcessVolume': 'unbound priority settings',
+    'PostProcessSettings': ' '.join(f'{k} override_{k}' for k in 'auto_exposure_method auto_exposure_bias auto_exposure_apply_physical_camera_exposure bloom_intensity vignette_intensity film_grain_intensity ambient_occlusion_intensity '
+                                    'ambient_occlusion_radius scene_fringe_intensity screen_space_reflection_intensity dynamic_global_illumination_method'.split()),
 }
 # outputs of each kind of node: name -> width; None: decided by the node itself
 GIVES = {
     'TextureCoordinate': {'': 2}, 'VertexColor': {'': 3, 'RGB': 3, 'R': 1, 'G': 1, 'B': 1, 'A': 1, 'RGBA': 4}, 'WorldPosition': {'': 3}, 'VertexNormalWS': {'': 3}, 'PixelNormalWS': {'': 3},
     'CameraVectorWS': {'': 3}, 'Time': {'': 1}, 'EyeAdaptation': {'': 1}, 'ScalarParameter': {'': 1}, 'VectorParameter': {'': 3, 'RGB': 3, 'RGBA': 4, 'R': 1, 'G': 1, 'B': 1, 'A': 1},
     'TextureObjectParameter': {'': 'T'}, 'TextureSampleParameter2D': {'RGB': 3, 'R': 1, 'G': 1, 'B': 1, 'A': 1, 'RGBA': 4, '': 3}, 'PreSkinnedPosition': {'': 3}, 'PreSkinnedNormal': {'': 3},
-    'Constant3Vector': {'': 3}, 'Transform': {'': 3}, 'LocalPosition': {'': 3}, 'VertexInterpolator': None, 'AppendVector': None, 'Multiply': None, 'Custom': None,
+    'Constant3Vector': {'': 3}, 'Transform': {'': 3}, 'LocalPosition': {'': 3}, 'VertexInterpolator': None, 'AppendVector': None, 'Multiply': None, 'Custom': None, 'PerInstanceRandom': {'': 1},
 }
 TAKES = {'TextureSampleParameter2D': ['UVs'], 'AppendVector': ['A', 'B'], 'Multiply': ['A', 'B'], 'VertexInterpolator': [''], 'Transform': ['']}
 
@@ -110,6 +119,95 @@ class Thing:
         if kind == 'Multiply':
             return max(self.wires['A'], self.wires['B'])
         return GIVES[kind].get(pin)
+
+
+class Component(Thing):
+    """A part of a thing in the level. It remembers what a check may want to know."""
+    def __init__(self, kind):
+        super().__init__(kind)
+        self.mesh, self.own, self.skins, self.spots, self.component_tags = None, {}, {}, 1, []
+
+    def set_static_mesh(self, m):
+        if m is None or m.kind not in ('StaticMesh', 'BasicShape'):
+            raise Unknown('no mesh for a component')
+        self.mesh = m
+
+    def set_default_custom_primitive_data_vector4(self, k, v):
+        if not isinstance(v, Vector4) or not 0 <= k <= 32:
+            raise Unknown(f'custom data {k}: {v}')
+        self.own.update({k + i: v[i] for i in range(4)})
+
+    def set_material(self, i, m):
+        if m is None:
+            raise Unknown(f'no material for slot {i} of {self.mesh.path}')
+        self.skins[i] = m
+
+    def get_material_index(self, name):
+        return next((i for i, s in enumerate(self.mesh.static_materials) if s.material_slot_name == name), -1)
+
+    def set_collision_profile_name(self, name):
+        if name not in ('NoCollision', 'BlockAll'):
+            raise Unknown(f'no collision profile {name}')
+
+    def set_light_color(self, c, srgb=True):
+        if not isinstance(c, LinearColor):
+            raise Unknown('a light wants a LinearColor')
+    set_fog_inscattering_color = set_directional_inscattering_color = set_light_color
+
+
+class Actor(Thing):
+    HAS = {'StaticMeshActor': 'StaticMeshComponent', 'RectLight': 'RectLightComponent', 'ExponentialHeightFog': 'ExponentialHeightFogComponent'}
+
+    def __init__(self, kind='Actor'):
+        super().__init__(kind)
+        self.parts = [Component(self.HAS[kind])] if kind in self.HAS else []
+        if kind == 'StaticMeshActor':
+            self.static_mesh_component = self.parts[0]
+        if kind == 'PostProcessVolume':
+            self.settings = Thing('PostProcessSettings')
+        LEVEL.append(self)
+
+    def set_actor_label(self, s):
+        self.label = s
+
+    def set_folder_path(self, s):
+        self.folder = s
+
+    def set_actor_scale3d(self, v):
+        self.scale = v
+
+    def get_component_by_class(self, cls):
+        return next((p for p in self.parts if p.kind == cls), None)
+
+
+LEVEL = []
+StaticMeshActor, RectLight, ExponentialHeightFog, PostProcessVolume = 'StaticMeshActor', 'RectLight', 'ExponentialHeightFog', 'PostProcessVolume'
+StaticMeshComponent, RectLightComponent, ExponentialHeightFogComponent = 'StaticMeshComponent', 'RectLightComponent', 'ExponentialHeightFogComponent'
+
+
+class EditorActorSubsystem:
+    @staticmethod
+    def spawn_actor_from_class(cls, at, rot=None, transient=False):
+        if not isinstance(at, Vector) or not isinstance(rot, Rotator):
+            raise Unknown('a place and a turn are wanted')
+        a = Actor(cls if isinstance(cls, str) else 'Actor')
+        a.at, a.rot = at, rot
+        return a
+
+
+get_editor_subsystem = staticmethod(lambda cls: cls)
+
+
+class EditorLoadingAndSavingUtils:
+    @staticmethod
+    def new_blank_map(save):
+        LEVEL.clear()
+        return Thing('World')
+
+    @staticmethod
+    def save_map(world, path):
+        LOG.append(('map', path, len(LEVEL)))
+        return world is not None and path.startswith('/Game/')
 
 
 def new(kind):
@@ -273,6 +371,9 @@ class MaterialEditingLibrary:
 
     @staticmethod
     def recompile_material(m):
+        many = sum('Texture' in n.kind and 'Coordinate' not in n.kind for n in m.nodes)
+        if many > 13:   # of the 16 a D3D11 shader may have, light maps and shadows take the rest
+            raise Unknown(f'{m.path}: {many} pictures in one material')
         for n in m.nodes:
             if n.kind == 'MaterialExpressionCustom':
                 compile_(n, f'{m.get_name()}:{n.set.get("description")}')
@@ -336,8 +437,23 @@ class WorldKit:
         if len(sizes) < len(files) or any(a <= b for a, b in zip(sizes, sizes[1:])):
             raise Unknown(f'{package}: screen sizes {sizes}')
         m = ASSETS[package] = Thing('StaticMesh', package)
+        step = WorldKit.STEP[struct.unpack_from('<i', pathlib.Path(files[0][:-2] if files[0].endswith('|L') else files[0]).read_bytes(), 0)[0]]
+        raw = pathlib.Path(files[0][:-2] if files[0].endswith('|L') else files[0]).read_bytes()
+        spots = [struct.unpack_from('<3f', raw, 16 + i * step * 4) for i in range(0, struct.unpack_from('<i', raw, 4)[0], 7)]
+        half = [(max(p[k] for p in spots) - min(p[k] for p in spots)) / 2 for k in range(3)]
+        m.get_bounds = lambda: type('Bounds', (), {'box_extent': Vector(*half)})
+        m.static_materials = [type('Slot', (), {'material_interface': slots[s], 'material_slot_name': f'S{s}'}) for s in sorted(used)]
         LOG.append(('mesh', package, len(files), sorted(used)))
         return m
+
+    @staticmethod
+    def stand(owner, mesh, at, solid, shadow, far):
+        if owner.kind != 'Actor' or mesh.kind != 'StaticMesh' or not at or not all(isinstance(t, Transform) for t in at):
+            raise Unknown('WorldKit.stand: wrong things')
+        c = Component('StaticMeshComponent')
+        c.mesh, c.spots, c.solid = mesh, len(at), solid
+        owner.parts.append(c)
+        return c
 
 
 class Vector(tuple):
@@ -359,9 +475,30 @@ class IntVector(Vector):
     pass
 
 
+class Vector4(Vector):
+    SIZE = 4
+    w = property(lambda self: self[3])
+
+
+class Rotator(Vector):
+    def __new__(cls, *a):
+        return super().__new__(cls, *(a or (0, 0, 0)))
+
+
 class Quat(Vector):
     SIZE = 4
     w = property(lambda self: self[3])
+
+    def rotator(self):
+        if abs(sum(q * q for q in self) - 1) > .01:
+            raise Unknown(f'a crooked turn {self}')
+        return Rotator()
+
+
+class Transform:
+    """Place, turn and size."""
+    def __init__(self):
+        self.translation, self.rotation, self.scale3d = Vector(0, 0, 0), Quat(0, 0, 0, 1), Vector(1, 1, 1)
 
 
 class Struct:
@@ -491,6 +628,10 @@ class GeometryScript_NewAssetUtils:
         return ASSETS[path], 'SUCCESS'
 
 
+# pictures of the project that lie in Git as finished assets
+for _f in sorted((PROJECT / 'Content/World/Maps').glob('T_*.uasset')):
+    ASSETS['/Game/World/Maps/' + _f.stem] = Thing('Texture2D', '/Game/World/Maps/' + _f.stem)
+ASSETS['/Engine/BasicShapes/Sphere'] = Thing('BasicShape', '/Engine/BasicShapes/Sphere')
 ASSETS['/Game/Characters/Mannequins/Meshes/SK_Mannequin'] = Thing('Skeleton', '/Game/Characters/Mannequins/Meshes/SK_Mannequin')
 
 

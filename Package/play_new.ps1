@@ -86,7 +86,7 @@ if(-not (Test-Path (Join-Path $To '.git'))){
   }
 }else{
   $dirty=@(Ask-Git -C $To status --porcelain|Where-Object{$_})
-  if($dirty.Count){Say 'You changed something in the new folder. Those changes are kept aside (git stash).' Yellow;[void](Ask-Git -C $To stash push -u -m 'before the update')}
+  if($dirty.Count){Say 'Files that were changed since the last time are kept aside (git stash).';[void](Ask-Git -C $To stash push -u -m 'before the update')}
 }
 $env:GIT_LFS_SKIP_SMUDGE='1'
 [void](Ask-Git -C $To cat-file -e "$base^{commit}");if($script:gitCode -ne 0){[void](Ask-Git -C $To fetch origin main);[void](Ask-Git -C $To cat-file -e "$base^{commit}");if($script:gitCode -ne 0){Fail 'This copy does not know the version the new work starts from.'}}
@@ -100,6 +100,17 @@ $sounds=Join-Path $here 'Foundry.dwr';$shelf=Join-Path $To 'Content/FieldTakes'
 if(Test-Path $sounds){New-Item -ItemType Directory -Force $shelf|Out-Null;Copy-Item -LiteralPath $sounds -Destination (Join-Path $shelf 'Foundry.dwr') -Force;Say 'Sounds:   the new ones are in' Green}
 $forge=Join-Path $here 'Forge';$bench=Join-Path $To 'Saved/Forge'
 if(Test-Path $forge){New-Item -ItemType Directory -Force $bench|Out-Null;Copy-Item -Path (Join-Path $forge '*') -Destination $bench -Recurse -Force;Say "Guns:     $(@(Get-ChildItem $forge -Directory).Count) new sets are in" Green}
+# The hospital: rooms, furniture, pictures and the finished light. It lies beside this script, or in a second download.
+$house=Join-Path $here 'Hospital'
+if(-not (Test-Path $house)){
+  $extra=Get-ChildItem -Path @((Split-Path $here),(Split-Path (Split-Path $here)),(Join-Path $home_ 'Downloads')) -Filter '*ustwake hospital*.zip' -ErrorAction SilentlyContinue|Sort-Object LastWriteTime -Descending|Select-Object -First 1
+  if($extra){Say 'Hospital: unpacking the second download ...';try{Expand-Archive -LiteralPath $extra.FullName -DestinationPath $house -Force}catch{Say "  It could not be unpacked: $_" Yellow}}
+}
+if(Test-Path (Join-Path $house 'World')){
+  foreach($d in 'World','Kit'){New-Item -ItemType Directory -Force (Join-Path $To "Saved/$d")|Out-Null;Copy-Item -Path (Join-Path $house "$d/*") -Destination (Join-Path $To "Saved/$d") -Recurse -Force}
+  $lamp=Join-Path $To 'Content/Light';New-Item -ItemType Directory -Force $lamp|Out-Null;Copy-Item -Path (Join-Path $house 'Light/*') -Destination $lamp -Force -ErrorAction SilentlyContinue
+  Say "Hospital: $(@(Get-ChildItem (Join-Path $house 'World/shell') -File).Count) rooms are in" Green
+}else{Say 'Hospital: not in this download. The game starts on the street.' Yellow}
 # What Unreal makes out of them in this folder is not a change of yours.
 $quiet=Join-Path $To '.git/info/exclude';if(-not (Select-String -Path $quiet -SimpleMatch 'Content/World/Forge/' -Quiet -ErrorAction SilentlyContinue)){Add-Content -Path $quiet -Value 'Content/World/Forge/'}
 if($OnlyCopy){exit 0}
@@ -118,22 +129,34 @@ try{$s=(New-Object -ComObject WScript.Shell).CreateShortcut((Join-Path ([Environ
 if($NoPlay){Say "Ready: $exe" Green;exit 0}
 
 # 5. Play, and write down how the game ran
-function Report($played){
-  $text=@(if(Test-Path $played){Get-Content $played|Where-Object{$_ -notmatch $private}|ForEach-Object{(Scrub $_) -replace '^\[[^\]]*\]\[[^\]]*\]',''}})
-  $crash=@($text|Where-Object{$_ -match 'Fatal error|Assertion failed|Unhandled Exception|EXCEPTION_|appError'})
-  $out=@('DUSTWAKE PLAY REPORT',"Version $new",$(if($crash.Count){'THE GAME CRASHED'}else{'The game was closed normally'}),'','THIS COMPUTER')
+$fatal='Fatal error|Assertion failed|Unhandled Exception|EXCEPTION_|appError'
+function Lines($file){if(Test-Path $file){Get-Content $file|Where-Object{$_ -notmatch $private}|ForEach-Object{(Scrub $_) -replace '^\[[^\]]*\]\[[^\]]*\]',''}}}
+function Report([string[]]$played,$head){
+  $text=@();$ends=@();$crashes=0
+  foreach($f in $played){
+    $own=@(Lines $f);$text+=$own
+    if(@($own|Where-Object{$_ -match $fatal}).Count){$crashes++;$ends+=@('',"THE LAST 200 LINES OF $(Split-Path $f -Leaf)")+@($own|Select-Object -Last 200)}
+  }
+  $out=@('DUSTWAKE PLAY REPORT',"Version $new",$(if($head){$head}elseif($crashes){'THE GAME CRASHED'}else{'The game was closed normally'}),'','THIS COMPUTER')
   $out+=@($text|Where-Object{$_ -match 'LogD3D11RHI:.*(Adapter|Memory|Driver)|LogRHI:.*(Adapter|Driver)|LogInit: (CPU|Memory total|OS)|LogMemory: Platform Memory|SystemResolution'}|Select-Object -Unique -First 30)
   $out+=@('','SPEED')+@($text|Where-Object{$_ -match 'PACE fps='}|Select-Object -Last 90)
-  $out+=@('','WHAT THE GAME SAID ABOUT ITSELF')+@($text|Where-Object{$_ -match 'WORKS |ASTRAY|VIELLE (act|awake|dead|pieces)|EAR |KITBAG|WALK |district ready'}|Select-Object -Unique -First 80)
+  $out+=@('','WHAT THE GAME SAID ABOUT ITSELF')+@($text|Where-Object{$_ -match 'WORKS |LIGHT |ASTRAY|VIELLE (act|awake|dead|pieces)|EAR |KITBAG|WALK |district ready'}|Select-Object -Unique -First 80)
   $out+=@('','PROBLEMS')+@($text|Where-Object{$_ -match 'Error:|Warning:|Ensure condition failed'}|Select-Object -Unique -First 150)
-  if($crash.Count){$out+=@('','THE LAST 200 LINES')+@($text|Select-Object -Last 200)}
-  [IO.File]::WriteAllLines($log,[string[]]$out);$crash.Count
+  [IO.File]::WriteAllLines($log,[string[]]($out+$ends));$crashes
 }
 Say 'Starting the game. Have fun!' Green
 Say 'Please leave this window open while you play. When you close the game it writes a short report.'
-$played=Join-Path $To 'Saved/play.log';if(Test-Path $played){Remove-Item $played -Force}
-$p=Start-Process -FilePath $exe -ArgumentList "-abslog=`"$played`"" -WorkingDirectory (Split-Path $exe) -PassThru;$null=$p.Handle;$p.WaitForExit();Start-Sleep 2
-if((Report $played) -gt 0){Say 'The game stopped by itself. Sorry about that!' Red}else{Say 'Thanks for playing!' Green}
+function Play($name,$map){
+  $file=Join-Path $To "Saved/$name.log";if(Test-Path $file){Remove-Item $file -Force}
+  $p=Start-Process -FilePath $exe -ArgumentList "$map -abslog=`"$file`"" -WorkingDirectory (Split-Path $exe) -PassThru;$null=$p.Handle;$p.WaitForExit();Start-Sleep 2
+  $file
+}
+$first=Play 'play' '';$fell=Report @($first) ''
+if($fell -gt 0 -and (Select-String -Path $first -SimpleMatch '/Game/Cecilia/Cecilia' -Quiet -ErrorAction SilentlyContinue)){
+  # The hospital is new and has never run on a PC. The street has.
+  Say 'The game stopped by itself in the hospital. Sorry about that! It starts once more, on the street map.' Yellow
+  $second=Play 'play street' '/Game/Choir';[void](Report @($first,$second) 'THE GAME CRASHED IN THE HOSPITAL. It was started again on the street map; both runs are below, one after the other.')
+}elseif($fell -gt 0){Say 'The game stopped by itself. Sorry about that!' Red}else{Say 'Thanks for playing!' Green}
 Say 'How it ran on your PC (speed, warnings, graphics card, no names) is in this file on your desktop:' Yellow
 Say "  $log" Yellow
 Say 'Send it to Claude in the chat. That is how the next version gets faster and better on your PC.' Yellow

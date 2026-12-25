@@ -9,6 +9,10 @@ it type-checked and tested the code on a stand-in (Bench/ in the project), so th
 2. Run it:   powershell -NoProfile -ExecutionPolicy Bypass -File files\play_new.ps1 -NoPlay
    Unreal needs an hour or more the first time, so run it in the background and look at its output now and then.
    Options: -Old FOLDER, -To FOLDER, -Engine FOLDER, -OnlyCopy (stop before the build).
+   The hospital (files\Hospital, or a second zip "Dustwake hospital.zip" beside this one) is imported by Art\World\world.py, run by setup.ps1:
+   60 rooms, about 3,850 pieces and their finished light as pictures. No Lightmass and no static lights: the materials read the light themselves.
+   If that import fails, setup.ps1 goes on with the street map alone. What to look at first in the hospital: the log line "LIGHT rooms=60",
+   whether it is much too dark or too bright (a text file with the lines Hospital.Exposure=.16 and Hospital.Mist=.00012, started with -Look=FILE, changes both), and the frame rate.
 3. If the compiler or the cook complains, fix it in Dustwake-new on that branch, commit, and run   setup.ps1 -Package   there again.
    House rules are in AGENTS.md and HANDOFF.md: local variables that hide class members are errors, no Epic files in Git,
    run   python Docs/publish_check.py   before every push.

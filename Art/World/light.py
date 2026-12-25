@@ -80,19 +80,26 @@ DIRS = {n: fold(n).reshape(-1, 3) for n in (128, 64, 32, 16)}
 AREA = {n: area(n).reshape(-1) for n in (64, 32)}
 
 
+LOBE = {}
+
+
+def lobe(rough, n):
+    """What every direction of the small view gives to every pixel of the dull one (GGX, seen head on). The same for all balls."""
+    if (rough, n) not in LOBE:
+        src = 64 if rough < .6 else 32
+        a2 = max(rough * rough, .02) ** 2
+        c = np.clip(DIRS[n] @ DIRS[src].T, -1, 1)                       # view = mirror direction, so the half vector lies half way
+        w = np.where(c > 0, a2 / ((1 + c) / 2 * (a2 - 1) + 1) ** 2, 0) * np.maximum(c, 0) * AREA[src]
+        LOBE[rough, n] = src, (w / w.sum(1, keepdims=True)).astype(np.float32)
+    return LOBE[rough, n]
+
+
 def dull(img, rough, n):
-    """The same view in a rougher mirror: every direction gathers what lies in its lobe (GGX, seen head on)."""
-    src = 64 if rough < .6 else 32
+    """The same view in a rougher mirror: every direction gathers what lies in its lobe."""
+    src, w = lobe(rough, n)
     k = 128 // src
-    small = img.reshape(src, k, src, k, 3).mean((1, 3)).reshape(-1, 3)
-    a2 = max(rough * rough, .02) ** 2
-    out = np.empty((n * n, 3))
-    for i in range(0, n * n, 256):
-        c = np.clip(DIRS[n][i:i + 256] @ DIRS[src].T, -1, 1)           # view = mirror direction, so the half vector lies half way
-        h2 = (1 + c) / 2
-        w = np.where(c > 0, a2 / (h2 * (a2 - 1) + 1) ** 2, 0) * np.maximum(c, 0) * AREA[src]
-        out[i:i + 256] = w @ small / w.sum(1, keepdims=True)
-    return out.reshape(n, n, 3)
+    small = img.reshape(src, k, src, k, 3).mean((1, 3)).reshape(-1, 3).astype(np.float32)
+    return (w @ small).reshape(n, n, 3).astype(float)
 
 
 def framed(img):
@@ -148,7 +155,7 @@ def main():
     print(f'light maps {W} x {H}, {sum(s * s for s in size.values()) / W / H:.0%} used')
     # ------------------------------------------------------------------------------------------------ points in the air
     air = {r['name']: read_air(r['name']) for r in table}
-    W, x, y, high, at = 2048, 0, 0, 0, {}
+    W, x, y, high, at = 4096, 0, 0, 0, {}
     for n in sorted(air, key=lambda k: -air[k][0][1]):
         (nx, ny, nz), _, _ = air[n]
         if nx * nz > W:
@@ -158,6 +165,7 @@ def main():
         at[n] = (x, y)
         x, high = x + nx * nz, max(high, ny)
     PART = -(-(y + high) // 4) * 4
+    AIR = W
     pic = np.zeros((PART * 4, W, 4), np.uint8)
     pic[..., 3] = 255
     blob, book = [], []
@@ -201,7 +209,7 @@ def main():
     print(f'{first} mirror balls, {W} x {H}')
     # ------------------------------------------------------------------------------------------------ the table
     LW, LH = big.shape[1], big.shape[0]
-    sizes = {'Light': [1 / LW, 1 / LH, 0, 0], 'Air': [1 / 2048, 1 / (PART * 4), PART, 0], 'Ball': [1 / W, 1 / H, 0, 0]}
+    sizes = {'Light': [1 / LW, 1 / LH, 0, 0], 'Air': [1 / AIR, 1 / (PART * 4), PART, 0], 'Ball': [1 / W, 1 / H, 0, 0]}
     for r in table:
         x, y, nx, ny, nz = r['air']
         r['own'] = [x, y, nx, ny, nz, *r['map'], 0, 0, 0, 0, *r['lo'], r['ball'][0], *r['hi'], r['ball'][1], r['ball'][2], 600. if r['open'] else 0., 0, 1]

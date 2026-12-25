@@ -1,8 +1,8 @@
 // Floors, walls and ceilings. Layer A is the skin (tile, paint), layer B what shows where it has come off.
 // UV in metres. V: R wear, G grime, B wet, A shade. ToneA/ToneB: average colour the layer ends up with, w = how much of the scan's own colour stays.
-// Mean: brightness of A and B, their width in metres. Turn swaps u and v of A.
+// Mean: brightness of A and B, their width in metres. Turn swaps u and v of A. S: normal x, normal y, roughness; H: height. The browser preview draws the same (Bench/web/page/glsl.js, roomF).
 float2 a=(Turn>.5?UV.yx:UV)/Mean.z,b=UV/Mean.w+float2(.37,.11);
-float4 As=Texture2DSample(A_S,A_SSampler,a),Bs=Texture2DSample(B_S,B_SSampler,b);
+float4 As=float4(Texture2DSample(A_S,A_SSampler,a).rgb,Texture2DSample(A_H,A_HSampler,a).r),Bs=float4(Texture2DSample(B_S,B_SSampler,b).rgb,Texture2DSample(B_H,B_HSampler,b).r);
 float3 Ac=Texture2DSample(A_C,A_CSampler,a).rgb,Bc=Texture2DSample(B_C,B_CSampler,b).rgb;
 float4 big=Texture2DSample(Cloud,CloudSampler,UV/9.3),mid=Texture2DSample(Cloud,CloudSampler,UV.yx/2.3+.31);
 float e=(big.r-.5)*.85+(mid.g-.5)*.55;

@@ -8,6 +8,10 @@ HOW TO START IT
   If Windows does not let you start it at all: open your old Dustwake chat with Claude on this PC (the one that built the game before)
   and write:   Install the new version from the Dustwake zip in my Downloads folder and start the game.
 
+IF THERE ARE TWO ZIPS
+  "Dustwake hospital" is the second map, Saint Cecilia. Leave it in Downloads next to "Dustwake PC" and do not open it.
+  PLAY finds it there. Without it the game has only the street map.
+
 WHAT HAPPENS THEN
   It makes a NEW folder "Dustwake-new" next to your old one, builds the game with your Unreal Engine 5.8 and starts it.
   The first time takes an hour or more, because Unreal builds everything. Leave the window open; the game opens by itself.
@@ -15,6 +19,11 @@ WHAT HAPPENS THEN
 
 TO PLAY AGAIN
   Double-click "Dustwake NEW" on your desktop.
+
+IN THE GAME
+  LETTERS on the first page is the story: twelve letters, one for each run. They only come in the hospital.
+  On the first page you can also change the map, if both are there.
+  If the hospital stops the game, it starts once more on the street, and the report says what happened.
 
 IF SOMETHING GOES WRONG
   There is a file "Dustwake report.txt" on your desktop. Send it to Claude in the chat. There are no names in it.
