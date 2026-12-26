@@ -256,17 +256,17 @@ Eighteen couriers of the computer play for eighteen people, six crews of three, 
 |---|---|---|---|---|
 | Get out alive | 21 % | 60 % (87 of 144) | **63 % (91 of 144)** | 45 to 60 % |
 | Dead within 90 seconds at their own gate | 0 | 0 | **0** | under 2 % |
-| Typical death | 7:15 | 10:41 | **8:49** | 8:00 or later |
-| Typical way out | not noted | 8:44 | **9:49** | |
-| First shots between two crews | 2:58 | 3:18 | **2:56** | 2:30 to 5:00 |
+| Typical death | 7:22 | 10:40 | **8:49** | 8:00 or later |
+| Typical way out | 3:13 | 8:43 | **9:49** | |
+| First shots between two crews | 3:02 | 3:17 | **2:56** | 2:30 to 5:00 |
 | Killed by couriers / by machines | 24 / 33 | 40 / 16 (28 % machines) | **33 / 20 (38 % machines)** | machines 30 to 45 % |
 | Fights a raid, how long, how far | 5, 60 s, 11 m | 9, 21 s, 11 m | **10, 13 s, 12 m** | |
 | A third crew joins a fight | 35 % | 48 % | **33 %** | |
 | Waiting beside a way out | 3 % of the time | 0.8 % of the time | **1.1 % of the time** | under 5 % |
-| Inside at minute 5, 7, 10, 14 | not noted | 16.9, 14.9, 8.4, 2.9 | **16.9, 15.5, 7.2, 3.4** | 9 or more at minute 10 |
-| Worth of what one brings home | not noted | 858 scrip | **1,018 scrip** | |
+| Inside at minute 5, 7, 10, 14 | 12.8, 8.0, 3.5, 0.8 | 16.9, 14.9, 8.4, 2.9 | **16.9, 15.5, 7.2, 3.4** | 9 or more at minute 10 |
+| Worth of what one brings home | 246 scrip | 858 scrip | **1,018 scrip** | |
 
-(The first map: four raids.) Between the last two columns no number of the rules was changed, only faults of the computer couriers were repaired (empty guns, steps, squeezing). The difference is what eight throws of the dice can make: crews live and die together, and eight raids are only 48 crews. **All sixteen together:** 62 % get out (178 of 288), machines 33 % of all deaths, 7.8 inside at minute 10.
+(The first map: four raids, counted again on 26 December with the same tool as the others. Before, 7:15 and 2:58 stood here, from an older version of the tool. The rows of steps 1 to 9 below were counted at their time and can be a few seconds off for the same reason.) Between the last two columns no number of the rules was changed, only faults of the computer couriers were repaired (empty guns, steps, squeezing). The difference is what eight throws of the dice can make: crews live and die together, and eight raids are only 48 crews. **All sixteen together:** 62 % get out (178 of 288), machines 33 % of all deaths, 7.8 inside at minute 10.
 
 **Not reached:** nine people inside at minute 10 (7.2, in sixteen raids 7.8). A few more get out than wanted (63 %, at most 60). In the last eight raids nobody took the stacks hatch, so only five of the six ways out were used; in the eight before it were six couriers. The ropeway carries half of all exits (52 %, in sixteen raids 49 %).
 
@@ -286,7 +286,7 @@ What each step changed, eight raids each (the first two: four and six):
 
 | Step | What was changed | Get out | Typical death |
 |---|---|---|---|
-| 0 | Two lifts, one of them asleep until minute 11 | 21 % | 7:15 |
+| 0 | Two lifts, one of them asleep until minute 11 | 21 % | 7:22 |
 | 1 | Four loud ways out that wake in pairs, slower reinforcements, bigger packs | 29 % | 5:50 |
 | 2 | Crews that are losing run away | 54 % | 7:27 |
 | 3 | 26 minutes instead of 20, bells warn before the end | 50 % | 6:39 |
@@ -296,7 +296,7 @@ What each step changed, eight raids each (the first two: four and six):
 | 7 | KETTLE and DIAPASON | 41 % | 8:07 |
 | 8 | A case in every open cell, two cells that could not be reached opened up | 39 % | 8:41 |
 | 9 | The sixth entrance moved from the cells to the south side of the warehouse | 47 % | 8:21 |
-| 10 | Coal hoist built, more to search near four gates, boxes no longer given up, the ride out, twenty repairs in the multiplayer code | 60 % | 10:41 |
+| 10 | Coal hoist built, more to search near four gates, boxes no longer given up, the ride out, twenty repairs in the multiplayer code | 60 % | 10:40 |
 | 11 | Only repairs: couriers with empty guns, on steps, squeezed in | 63 % | 8:49 |
 
 The entrance in Cell 7 was unfair: over 32 raids 18 % of its crews came out, against 34 to 52 % from the other five. From the ramp that replaced it 10 of 24 came out.
