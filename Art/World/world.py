@@ -236,10 +236,8 @@ def panes():
     variant('K_Jar', p, {}, {}, {'Power': 3.2})
     # lamps: as bright as the calculated light says they are
     g = Graph('W_Bulb', shading_model=SHADE.MSM_UNLIT)
-    a, b, m = g.vector('Tone', (.82, 1., .76, 1.)), g.scalar('Power', 13.4), g.node('Multiply')
-    g.link(*a, m, 'A')
-    g.link(*b, m, 'B')
-    g.out(m, '', 'GLOW')
+    c = g.code('bulb.hlsl', {'Tone': g.vector('Tone', (.82, 1., .76, 1.)), 'Power': g.scalar('Power', 13.4), 'V': four(g)}, 3)
+    g.out(c, '', 'GLOW')
     p = g.finish('INSTANCED_STATIC_MESHES')
     for n, tone, power in (('Bulb', (.82, 1., .76), 13.4), ('BulbWarm', (1., .66, .34), 13.4), ('BulbCold', (.78, .95, 1.), 11.), ('BulbRed', (1., .06, .03), 7.), ('BulbOff', (.6, .62, .6), .05)):
         variant('K_' + n, p, {}, {'Tone': tone}, {'Power': power})

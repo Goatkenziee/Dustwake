@@ -46,7 +46,9 @@ void ARelayPilot::BeginPlay(){
     SaveNote=Kept==Vault::Restored?TEXT("Your last save was damaged. The one before it is loaded."):Kept==Vault::Broken?TEXT("Your save cannot be read. It is kept in Saved/SaveGames."):TEXT("");
     Deck.Load(ProfileName(),Testing);
     // The starting tier was paid for, so it belongs to the progress as well.
-    Profile->TimmyRank=FMath::Clamp(FMath::Max<int32>(Profile->TimmyRank,Deck.Rank),0,3);Deck.Rank=uint8(Profile->TimmyRank);Profile->Unpack();const bool Broke=Profile->Vanished();if(Broke)Commit();
+    Profile->TimmyRank=FMath::Clamp(FMath::Max<int32>(Profile->TimmyRank,Deck.Rank),0,3);Deck.Rank=uint8(Profile->TimmyRank);Profile->Unpack();
+    // A run on somebody else's computer goes on without us. Knock there first; at home the first page asks.
+    const bool Away=Profile->MayGoBack(),Asks=Away&&GetNetMode()==NM_Client,Broke=!Away&&Profile->Vanished();if(Broke)Commit();
     if(GetWorld()->GetAudioDevice().IsValid()){
         CloseTrack=NewObject<UWrenTrack>(this);
         if(CloseTrack->OpenBank()){
@@ -60,6 +62,7 @@ void ARelayPilot::BeginPlay(){
     Profile->SignalTone=FMath::Clamp(Profile->SignalTone,0,2);
     Profile->BootTone=FMath::Clamp(Profile->BootTone,0,2);
     Page(1);LoadTheme(0);if(Broke){Notice=TEXT("Your last raid broke off. What you had with you was found on the tracks: LOCKER, LOST PROPERTY.");NoticeTime=14;}
+    if(Asks){Knocks(Profile->Raid,Profile->Pass);Notice=TEXT("Looking for your courier.");NoticeTime=6;}
     UE_LOG(LogTemp,Display,TEXT("DUSTWAKE pilot ready. NetMode %d"),(int)GetNetMode());
 }
 void ARelayPilot::Picture(){Pictures=GetWorld()->GetTimeSeconds();}
@@ -243,6 +246,8 @@ void ARelayPilot::Pick(int32 Item){
         if(Item<=106)Crew=Item-100;
         else if(Item==113){Profile->TakesKey=!Profile->TakesKey;Commit();}
         else if(Item==110||Item==111)Upgrade(Item-109);
+        else if(Item==115&&GetNetMode()==NM_Standalone&&Profile->MayGoBack()){UE_LOG(LogTemp,Display,TEXT("LINE again raid=%d"),Profile->Raid);Notice=TEXT("Calling them.");NoticeTime=9;ClientTravel(Profile->House,TRAVEL_Absolute);}
+        else if(Item==116&&Profile->House.Len()&&!(Cast<ARunner>(GetPawn())&&Cast<ARunner>(GetPawn())->Active)){if(Profile->Vanished())Commit();Page(1);Notice=TEXT("Given up. What is found on the tracks lies at the counter.");NoticeTime=6;}
         else if(Item==112&&GetNetMode()==NM_Standalone){const FString There=Front::Elsewhere();if(!There.IsEmpty())UGameplayStatics::OpenLevel(this,FName(*There));}
         return;
     }
@@ -256,12 +261,13 @@ void ARelayPilot::Pick(int32 Item){
             // The book is open already: the server has been asked and has not answered yet. A second click on a slow line must not give the first pair of guns up for lost.
             // Whoever never got an answer has not been anywhere, and everything is back where it was.
             const double Now=GetWorld()->GetRealTimeSeconds();
-            if(Profile->Raid){if(Now-WentAt<8){Page(0);return;}Profile->TurnsBack(Profile->Raid);}
+            // Whoever has been in there and goes in somewhere else gives that courier up, and what they had with them.
+            if(Profile->Raid){if(Now-WentAt<8){Page(0);return;}if(Profile->House.Len())Profile->Vanished();else Profile->TurnsBack(Profile->Raid);}
             WentAt=Now;
             // What goes in with them leaves the locker now, and that is on the disk before the door falls shut. Whoever pulls the plug in there has not saved anything.
             const bool Key=Site::Hospital&&!Hunt&&Profile->TakesKey&&Profile->Store.IsValidIndex(Haul::Key)&&Profile->Store[Haul::Key]>0;Profile->TimmyRank=Deck.Rank;
             const int32 One=Profile->Build(Profile->GunOne),Two=Profile->Build(Profile->GunTwo);int32 Packed=0;if(!Hunt){Profile->Leaves(Key);Packed=Profile->AlongToo>>1&63;Commit();}
-            R->Sling(One,Two);R->Books(Profile->Raid);R->Enter(Profile->Armor,Profile->Pockets,(Profile->Dye&3)|(Deck.Rank<<2)|(Deck.Pack<<4)|((Profile->RushLevel&3)<<6)|((Profile->OxideLevel&3)<<8)|(Key?1024:0)|(Packed<<11),Crew,Site::Hospital?Tale::Next(Profile->Chapter,Profile->Runs):Profile->Story,Hunt);
+            R->Sling(One,Two);R->Books(Profile->Raid,Profile->Pass);R->Enter(Profile->Armor,Profile->Pockets,(Profile->Dye&3)|(Deck.Rank<<2)|(Deck.Pack<<4)|((Profile->RushLevel&3)<<6)|((Profile->OxideLevel&3)<<8)|(Key?1024:0)|(Packed<<11),Crew,Site::Hospital?Tale::Next(Profile->Chapter,Profile->Runs):Profile->Story,Hunt);
             if(R->HasAuthority()&&!R->Active)return;}          // the doors were shut, and the page says so
         R->ThirdPerson=Hunt||!Profile->First;Page(0);return;
     }
@@ -617,7 +623,7 @@ void ARelayPilot::PlayerTick(float D){
     for(auto& N:Feed)N.Age+=D;
     if(!Case)Case=MakeShared<FShowcase>();Case->Tick(*this,D);
     PingTime=FMath::Max(0.f,PingTime-D);BellShow=FMath::Max(0.f,BellShow-D);NoticeTime-=D;WaitInput-=D;FireTimer-=D;RadioLamp-=D;MixMusic(D);Ear::Tick(this,D);
-    auto* R=Cast<ARunner>(GetPawn());Pace(D,R);
+    auto* R=Cast<ARunner>(GetPawn());Pace(D,R);Inside(R);
     if(CloseTrack&&CloseTrack->InReload&&Screen!=3&&R&&(!R->Active||R->Tool!=3||R->Reload<=0||R->Fading>0))CloseTrack->CancelReload();
 #if !UE_BUILD_SHIPPING
     // Isolated test playback using the ordinary controller input path. Run with -DustwakeTest.

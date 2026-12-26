@@ -139,13 +139,13 @@ int32 URelayProfile::Leaves(bool Locks){
     Along.Reset();for(const int32 G:{GunOne,GunTwo}){Along.Add(Build(G));Loses(G);}
     Locks=Locks&&Store[Haul::Key]>0;if(Locks){Store[Haul::Key]--;Bank=FMath::Max(0,Bank-Haul::Worth(Haul::Key));}
     AlongToo=int32(Locks)|(Extra&63)<<1;Extra=0;
-    Numbers=FMath::Max(Numbers,0)+1;Raid=Numbers;
+    Numbers=FMath::Max(Numbers,0)+1;Raid=Numbers;Forget();Pass=FGuid::NewGuid().ToString();Since=FDateTime::UtcNow().ToUnixTimestamp();
     UE_LOG(LogTemp,Display,TEXT("BOOK raid=%d out guns=%d,%d key=%d extra=%d"),Raid,Along[0]&15,Along[1]&15,int32(Locks),AlongToo>>1);
     return Raid;
 }
 bool URelayProfile::Returns(int32 Number,bool Alive){
     if(!Number||Number!=Raid){UE_LOG(LogTemp,Warning,TEXT("BOOK raid=%d is not open (open=%d): nothing is paid twice"),Number,Raid);return false;}
-    Raid=0;AlongToo=0;NextDay();
+    Raid=0;AlongToo=0;Forget();NextDay();
     for(const int32 Code:Along)if(Alive)Back(Code);else Away(Code,0);
     Along.Reset();Settle();
     UE_LOG(LogTemp,Display,TEXT("BOOK raid=%d back alive=%d"),Number,int32(Alive));
@@ -185,13 +185,13 @@ void URelayProfile::TurnsBack(int32 Number){
     if(!Number||Number!=Raid)return;
     for(const int32 Code:Along)Back(Code);
     if(AlongToo&1){Store[Haul::Key]++;Bank+=Haul::Worth(Haul::Key);}
-    Extra=AlongToo>>1&63;Raid=0;AlongToo=0;Along.Reset();Settle();
+    Extra=AlongToo>>1&63;Raid=0;AlongToo=0;Forget();Along.Reset();Settle();
     UE_LOG(LogTemp,Display,TEXT("BOOK raid=%d never began, everything is back"),Number);
 }
 bool URelayProfile::Vanished(){
     // The game ended in the middle of a raid. What they had with them was found on the tracks: it lies at the counter today, for the usual fee.
     if(!Raid)return false;
-    const int32 Was=Raid;Runs++;Raid=0;AlongToo=0;NextDay();for(const int32 Code:Along)Away(Code,1);
+    const int32 Was=Raid;Runs++;Raid=0;AlongToo=0;Forget();NextDay();for(const int32 Code:Along)Away(Code,1);
     Along.Reset();Settle();
     UE_LOG(LogTemp,Display,TEXT("BOOK raid=%d broke off, %d guns at the counter"),Was,Kept.Num());
     return true;

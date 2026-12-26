@@ -64,15 +64,20 @@ def soft(p):
     v = np.frombuffer(b, '<f4', h[1] * 24, at).reshape(-1, 24)
     return v, np.frombuffer(b, '<i4', h[2] * 4, at + h[1] * 96).reshape(-1, 4), names
 
-def bent(folder, part, number, pool, joints, box16, tight):
+def bent(folder, part, number, pool, joints, box16, tight, own=None):
+    """A body with bones. The finest mesh goes into 'own' when there is one: a file that is fetched when somebody of this kind comes close."""
     levels = [soft(p) for p in (folder / f'{part}_{k}.fms' for k in range(3)) if p.exists()]
     all_ = np.concatenate([l[0][:, :3] for l in levels]); lo, hi = all_.min(0), all_.max(0); lod = []; order = {n: i for i, n in enumerate(joints)}
-    for v, t, names in levels:
+    fine = None
+    for k, (v, t, names) in enumerate(levels):
         keep, I = tight(t[:, :3], len(v)); v = v[keep]; a = np.zeros(len(v), B); m = np.array([order[n] for n in names])
         a['p'] = box16(v[:, :3], lo, hi); a['n'] = ten(v[:, 3:6], np.ones(len(v))); a['t'] = ten(v[:, 6:9], v[:, 9]); a['u'] = np.clip(np.round(v[:, 10:12] * 65535), 0, 65535)
         a['b'] = m[v[:, 16:20].astype(int)]; w = np.round(v[:, 20:24] / np.maximum(v[:, 20:24].sum(1, keepdims=True), 1e-6) * 255).astype(int); w[:, 0] += 255 - w.sum(1); a['w'] = np.clip(w, 0, 255)
-        at = pool.add(a, I); lod.append([at[0], at[1], int(I.size), 0])
-    return {'set': number, 'soft': 1, 'lo': [round(float(x), 3) for x in lo], 'hi': [round(float(x), 3) for x in hi], 'lod': lod}
+        apart = own is not None and k == 0 and len(levels) > 1; at = (own if apart else pool).add(a, I); one = [at[0], at[1], int(I.size), 0]
+        if apart: fine = one
+        else: lod.append(one)
+    if fine: lod.insert(0, lod[0])
+    return {'set': number, 'soft': 1, 'lo': [round(float(x), 3) for x in lo], 'hi': [round(float(x), 3) for x in hi], 'lod': lod, **({'fine': fine} if fine else {})}
 
 def pack(saved, out, Pool, box16, tight, joints=()):
     pool, limbs, models, sets = Pool(), Pool(), {}, []
@@ -83,7 +88,7 @@ def pack(saved, out, Pool, box16, tight, joints=()):
         sets.append([name] + pictures(folder, out, name) + [info.get('flame', [1, .4, .07])]); own = Pool()
         for part in info['parts']:
             if (folder / f'{part}_0.fms').exists():
-                models[f'SK_{name.capitalize()}_{part.capitalize()}'] = bent(folder, part, number, limbs, joints, box16, tight); continue
+                models[f'SK_{name.capitalize()}_{part.capitalize()}'] = bent(folder, part, number, limbs, joints, box16, tight, None if name in FIRST else own); continue
             levels = [read(p) for p in (folder / f'{part}_{k}.fmd' for k in range(3)) if p.exists()]
             levels = [l for l in levels if len(l[1])]
             if not levels: continue
@@ -103,7 +108,7 @@ def pack(saved, out, Pool, box16, tight, joints=()):
             one = {'set': number, 'lo': [round(float(x), 3) for x in lo], 'hi': [round(float(x), 3) for x in hi], 'lod': lod, **({'fine': fine} if fine else {})}
             models[title] = one
             if name == 'vielle': models[title + '_L'] = {**one, 'flip': 1}
-        if name not in FIRST: own.save(f'forge_{name}_m')
+        if own.nv: own.save(f'forge_{name}_m')
     if models: print('forged', pool.save('forged') >> 10, 'kB raw,', len(models), 'parts of', len(sets), 'sets')
     if any(m.get('soft') for m in models.values()): print('soft', limbs.save('forged_b') >> 10, 'kB raw')
     return models, sets

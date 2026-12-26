@@ -201,9 +201,15 @@ void FFront::Home(){
 
     const bool Late=State&&State->Shut(),Solo=U->GetNetMode()==NM_Standalone;
     // The list gets closer together the longer it is.
-    const bool Street=Solo&&!Front::Elsewhere().IsEmpty(),Hunt=Solo&&!Site::Hospital;const int32 Lines=6+int32(Site::Hospital)+int32(Solo)+int32(Street)+int32(Hunt)+int32(!Front::InPage());
+    const bool Street=Solo&&!Front::Elsewhere().IsEmpty(),Hunt=Solo&&!Site::Hospital;const bool Lost=Solo&&P->MayGoBack();const int32 Lines=6+2*int32(Lost)+int32(Site::Hospital)+int32(Solo)+int32(Street)+int32(Hunt)+int32(!Front::InPage());
     float Y=H*.52f;const float Step=FMath::Min(FMath::Clamp(H*.072f,46.f,58.f),(H-74-Y)/(float(Lines)-.78f+.5f)),Small=FMath::Min(Tall?33.f:29.f,Step*.66f);int32 i=2;
-    Word(News()&&!Late?330:0,TEXT("GO IN"),M,Y,Tall?52:44,News()&&!Late?FString(TEXT("C. has written. The letter first, then the door.")):Late?FString::Printf(TEXT("The doors are shut. The next run starts in %s."),*Clock(State->Left())):Site::Hospital?P->TakesKey&&P->Store.IsValidIndex(Haul::Key)&&P->Store[Haul::Key]>0?FString(TEXT("Saint Cecilia. Six crews, four ways out, and you have the key to another one.")):FString(TEXT("Saint Cecilia. Twenty-six minutes, six crews, four ways out.")):FString(TEXT("The Choir District. The street, and whatever still walks on it.")),i++,true);Y+=Step*1.22f;
+    // The line broke in the middle of a run: the courier is still in there, and the way back stands above everything else.
+    if(Lost){
+        const int64 Gone=FDateTime::UtcNow().ToUnixTimestamp()-P->Since;Pen.Diamond(M-20,Y,5.5f,0,Tone(Amber,(.62f+.38f*FMath::Sin(float(Face.Last)*3.4f))*A));
+        Word(115,TEXT("GO BACK IN"),M,Y,Tall?52:44,FString::Printf(TEXT("Your line broke. Your courier is still in there with the crew, %s left at the most."),*Clock(float(int64(ARaidState::Span)-Gone))),i++,true);Y+=Step*1.22f;
+        Word(116,TEXT("GIVE THEM UP"),M,Y,Small,FString(TEXT("What they carry stays in there. Their guns may turn up at the counter.")),i++);Y+=Step;
+    }
+    Word(News()&&!Late?330:0,TEXT("GO IN"),M,Y,Lost?Small:Tall?52:44,News()&&!Late?FString(TEXT("C. has written. The letter first, then the door.")):Late?FString::Printf(TEXT("The doors are shut. The next run starts in %s."),*Clock(State->Left())):Site::Hospital?P->TakesKey&&P->Store.IsValidIndex(Haul::Key)&&P->Store[Haul::Key]>0?FString(TEXT("Saint Cecilia. Six crews, four ways out, and you have the key to another one.")):FString(TEXT("Saint Cecilia. Twenty-six minutes, six crews, four ways out.")):FString(TEXT("The Choir District. The street, and whatever still walks on it.")),i++,true);Y+=Step*1.22f;
     if(Site::Hospital){
         if(News())Pen.Diamond(M-20,Y,5.5f,0,Tone(Amber,(.62f+.38f*FMath::Sin(float(Face.Last)*3.4f))*A));
         Word(300,TEXT("LETTERS"),M,Y,Small,News()?FString(TEXT("A new one has come.")):FString(TEXT("What C. wrote, and what you found.")),i++);Y+=Step;

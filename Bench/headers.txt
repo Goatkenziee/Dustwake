@@ -15,6 +15,7 @@ Misc/Parse.h = FParse
 Misc/Paths.h = FPaths
 Misc/App.h = FApp
 Misc/ScopeLock.h = FScopeLock
+Misc/DateTime.h = FDateTime FTimespan
 Misc/PackageName.h = FPackageName
 Misc/DelayedAutoRegister.h = FDelayedAutoRegisterHelper EDelayedRegisterRunPhase
 Misc/Crc.h = FCrc

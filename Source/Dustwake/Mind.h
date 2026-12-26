@@ -18,6 +18,7 @@ public:
     ACourierMind();
     void Tick(float D) override;
     static ACourierMind* Send(UWorld* World,int32 Crew,int32 Place);
+    static ACourierMind* Lead(ARunner* R);                   // takes a courier over whose player is gone for the moment. Comeback.cpp
     void Pack(ARunner* R);
     static const TCHAR* Name(int32 Alias);
     void Hear(const FVector& At,float Radius,const ARunner* Who);

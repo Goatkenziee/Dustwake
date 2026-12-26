@@ -90,6 +90,12 @@ public:
     UPROPERTY() int32 Numbers=0;                                // how many numbers were given out so far
     UPROPERTY() TArray<int32> Along;                            // the guns that went along, with everything on them. Meanwhile they are not in the locker
     UPROPERTY() int32 AlongToo=0;                               // and what else: 1 a porter's key, above that the bought medicine
+    // Comeback.cpp: the way back into a run after the line broke.
+    UPROPERTY() FString Pass;                                   // a word that only this book and the host know
+    UPROPERTY() FString House;                                  // where it runs, if it runs on somebody else's computer and this courier has really been in there
+    UPROPERTY() int64 Since=0;                                  // when it began, in seconds since 1970
+    bool MayGoBack() const;
+    void Forget();
     UPROPERTY() int32 Luck=0;                                   // what lies behind the window is drawn from this number. After every raid it is another one
     UPROPERTY() int32 Sold=0;                                   // what of it is gone, one bit each
     UPROPERTY() int32 Extra=0;                                  // medicine bought for the next raid: two places of three bits, the kind and one
@@ -152,6 +158,11 @@ public:
     void Fill(float D);
     static constexpr int32 Crowd=38;                    // so many guards at once at the most, however many lifts are called
     void Ambush(int32 Way,const FVector& Caller);       // two guards come for whoever called the lift
+    // Comeback.cpp: couriers whose player has lost the line, and the sums of those who came to an end meanwhile.
+    struct FSum{FString Pass;TSharedPtr<Counter::FHome> Home;};
+    TArray<FSum> Sums;
+    bool Leads(ARunner* Who);                           // false: there is nothing to come back to
+    void Knock(class ARelayPilot* Who,int32 Number,const FString& Word);
     void Rings(ARunner* Who);void Offends(int32 By,int32 Whom);void PeaceTick(float D);     // Parley.cpp: the bell, whoever breaks its word, and the clocks of both
     void Reinforce(float D);                            // the Choir sends new ones for those that fell, more of them as the run gets later
     int32 Rolling=0;float DrumClock=0;void Perch();void Drums(float D);     // the two that came after the guards: Kettle.h, Diapason.h
@@ -584,8 +595,10 @@ public:
     UFUNCTION(Client,Unreliable) void Struck(FVector From,uint8 Weight);  // so that the screen can point at whoever did it
     TArray<FBlow> Blows;
     UFUNCTION(Client,Reliable) void Debrief(bool Survived,int32 Worth,int32 Count,int32 Frags,bool Job,int32 Signals,int32 People,const TArray<uint8>& Brought,int32 Sewn,int32 Number,int32 Deeds);
-    UFUNCTION(Server,Reliable) void Books(int32 Number);         // the number this raid has in the courier's own book. It comes back with the result, and only once
+    UFUNCTION(Server,Reliable) void Books(int32 Number,const FString& Word);     // the number this raid has in the courier's own book. It comes back with the result, and only once
     int32 Booked=0,Loosed=0;                             // server only: that number, and how many shots they fired since
+    FString Pass;double LineLost=0;                      // server only: the word their player can say, and since when nobody holds the line
+    static constexpr uint8 Lineless=255;                 // Alias of a courier whose player is gone for the moment
     UFUNCTION(Server,Unreliable) void Radio(const TArray<uint8>& Data);
     UFUNCTION(Client,Unreliable) void Receive(ARunner* Sender,const TArray<uint8>& Data);
     UFUNCTION() void OnRep_Active();
@@ -752,6 +765,14 @@ class ARelayPilot : public APlayerController
 public:
     void BeginPlay() override;
     void EndPlay(const EEndPlayReason::Type Reason) override;
+    // Comeback.cpp
+    void PawnLeavingGame() override;
+    UFUNCTION(Server,Reliable) void Knocks(int32 Number,const FString& Word);     // is my courier still in there?
+    UFUNCTION(Client,Reliable) void Opens(int32 What);                            // 0 nobody knows them, 1 back in their boots, 2 it is over and the sum has come
+    UFUNCTION(Client,Reliable) void Later(bool Alive,int32 Worth,int32 Count,int32 Frags,bool Job,int32 Signals,int32 People,const TArray<uint8>& Things,int32 Lining,int32 Number,int32 Deeds,int32 Contract);
+    void Inside(const ARunner* R);
+    bool Report(const Counter::FHome& H,int32 Count);                             // the end of a run in the book and on the page
+    double Knocked=-1e9;
     void PostProcessInput(float D,bool Paused) override;
     void PlayerTick(float D) override;
     void Commit();

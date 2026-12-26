@@ -703,8 +703,14 @@ void ARunner::Finish(bool Won){
     // Which way out it was, whether they ever fired, and whether anything was at stake: with the whole rack open nobody brought a gun of their own.
     const auto* House=GetWorld()->GetAuthGameMode<ARelayMode>();const int32 Deeds=(Won?LiftHere()&7:0)|(Loosed?0:Counter::Quiet)|(House&&House->EveryGun?Counter::Free:0);
     BreakLink();Fading=Recovery=0;Active=false;Lift=0;GetCharacterMovement()->DisableMovement();SetActorEnableCollision(false);
-    Debrief(Won,Value,Cargo,Kills,(Won||Tale::Keeps(ContractId))&&MetGoal(),Airwave::Count(Stations),Carried,Things,Sewn,Booked,Deeds);Booked=0;ForceNetUpdate();
-    if(auto* Mode=GetWorld()->GetAuthGameMode<ARelayMode>();Mode&&Alias&&!Won)Mode->Fallen++;
+    const bool Job=(Won||Tale::Keeps(ContractId))&&MetGoal();auto* Mode=GetWorld()->GetAuthGameMode<ARelayMode>();
+    if(Alias==Lineless&&Mode&&Pass.Len()){
+        // Nobody is there to hear it. The host keeps the sum until they knock.
+        ARelayMode::FSum Sum;Sum.Pass=Pass;Sum.Home=MakeShared<Counter::FHome>();auto& H=*Sum.Home;H.Number=Booked;H.Contract=ContractId;H.Alive=Won;H.Job=Job;H.Worth=Value;H.Broken=Kills;H.Signals=Airwave::Count(Stations);H.People=Carried;H.Sewn=Sewn;H.Deeds=Deeds;H.Brought=Things;
+        Mode->Sums.Add(Sum);if(Mode->Sums.Num()>64)Mode->Sums.RemoveAt(0);
+    }else Debrief(Won,Value,Cargo,Kills,Job,Airwave::Count(Stations),Carried,Things,Sewn,Booked,Deeds);
+    Booked=0;Pass.Empty();ForceNetUpdate();
+    if(Mode&&Alias&&!Won)Mode->Fallen++;
     if(auto* State=ARaidState::Of(this);State&&Won&&State->Home.IsValidIndex(CrewId-1))State->Home[CrewId-1]++;
     UE_LOG(LogTemp,Display,TEXT("DUSTWAKE result %d cargo %d"),Won,Cargo);
 }
@@ -773,21 +779,26 @@ ARunner::FDealt ARunner::TakeHit(float Points,AActor* By,bool Bare){
     }
     return Took;
 }
-void ARunner::Books_Implementation(int32 Number){if(!Active)Booked=FMath::Max(0,Number);}
+void ARunner::Books_Implementation(int32 Number,const FString& Word){if(!Active){Booked=FMath::Max(0,Number);Pass=Booked&&Word.Len()>=16&&Word.Len()<=64?Word:FString();LineLost=0;}}
 void ARunner::Debrief_Implementation(bool Survived,int32 Worth,int32 Count,int32 Frags,bool Job,int32 Signals,int32 People,const TArray<uint8>& Brought,int32 Sewn,int32 Number,int32 Deeds){
-    auto* PC=Cast<ARelayPilot>(GetController());if(!PC||!PC->Profile)return;auto* P=PC->Profile.Get();
-    if(Number!=P->Raid){UE_LOG(LogTemp,Warning,TEXT("BOOK raid=%d is not open (open=%d): nothing is paid twice"),Number,P->Raid);return;}
+    auto* PC=Cast<ARelayPilot>(GetController());if(!PC)return;
     Counter::FHome H;H.Number=Number;H.Contract=ContractId;H.Alive=Survived;H.Job=Job;H.Worth=Worth;H.Broken=Frags;H.Signals=Signals;H.People=People;H.Sewn=Sewn;H.Deeds=Deeds;H.Brought=Brought;
-    Counter::FPaid Paid;Carried=People&511;
+    if(PC->Report(H,Count))Carried=People&511;
+}
+bool ARelayPilot::Report(const Counter::FHome& H,int32 Count){
+    auto* P=Profile.Get();if(!P)return false;
+    if(H.Number!=P->Raid){UE_LOG(LogTemp,Warning,TEXT("BOOK raid=%d is not open (open=%d): nothing is paid twice"),H.Number,P->Raid);return false;}
+    Counter::FPaid Paid;
     // A run that is in nobody's book, as the scripts of the workshop make them, ends like any other. It pays nothing and costs nothing.
     if(P->Pays(H,Paid)){
-        if(Paid.Letter)PC->Letter=-1;
-        UE_LOG(LogTemp,Display,TEXT("RECLAIM outcome won=%d people=%d saved=%d coils=%d"),int(Survived),People,P->Freed,P->Coils);
-        PC->Commit();
+        if(Paid.Letter)Letter=-1;
+        UE_LOG(LogTemp,Display,TEXT("RECLAIM outcome won=%d people=%d saved=%d coils=%d"),int(H.Alive),H.People,P->Freed,P->Coils);
+        Commit();
     }else Paid.Job=false;
-    PC->Filled=Paid.Filled;PC->Gone=Paid.Gone;PC->New=Paid.New;PC->Sewn=Paid.Sewn;PC->Answered=Paid.Letter;PC->Completed=Paid.Job;
-    PC->Brought=Brought;PC->Feed.Reset();PC->Earned=Worth;PC->Recovered=Count;PC->Fragged=Frags;PC->Success=Survived;
-    PC->Page(4);if(!Ear::Ui(this,Survived?Ear::Good:Ear::Bad))PC->PlayLocal(Survived?TEXT("Win"):TEXT("Lost"),.39f);
+    Filled=Paid.Filled;Gone=Paid.Gone;New=Paid.New;Sewn=Paid.Sewn;Answered=Paid.Letter;Completed=Paid.Job;
+    Brought=H.Brought;Feed.Reset();Earned=H.Worth;Recovered=Count;Fragged=H.Broken;Success=H.Alive;
+    Page(4);if(!Ear::Ui(this,H.Alive?Ear::Good:Ear::Bad))PlayLocal(H.Alive?TEXT("Win"):TEXT("Lost"),.39f);
+    return true;
 }
 void ARunner::Message_Implementation(const FString& Text,int32 CueId){
     if(auto* PC=Cast<ARelayPilot>(GetController())){

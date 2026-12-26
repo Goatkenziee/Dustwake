@@ -15,7 +15,7 @@
 
 static const TCHAR* Names[]={TEXT("MARLOW"),TEXT("QUILL"),TEXT("SABLE"),TEXT("TAMSIN"),TEXT("ORIEL"),TEXT("BRANDT"),TEXT("IVES"),TEXT("CORDA"),TEXT("PETRA"),TEXT("HOLLIS"),TEXT("WICK"),TEXT("MAREN"),
     TEXT("DOV"),TEXT("LARK"),TEXT("OSRIC"),TEXT("FENN"),TEXT("GREER"),TEXT("JUNO"),TEXT("ANSELM"),TEXT("VESNA"),TEXT("ROOK"),TEXT("HALE"),TEXT("ISOLDE"),TEXT("CRANE")};
-const TCHAR* ACourierMind::Name(int32 Alias){return Alias>0?Names[(Alias-1)%UE_ARRAY_COUNT(Names)]:TEXT("COURIER");}
+const TCHAR* ACourierMind::Name(int32 Alias){return Alias==ARunner::Lineless?TEXT("NO LINE"):Alias>0?Names[(Alias-1)%UE_ARRAY_COUNT(Names)]:TEXT("COURIER");}
 static double Half(const ARunner* R){return R->GetCapsuleComponent()->GetScaledCapsuleHalfHeight();}
 static FVector Feet(const ARunner* R){return R->GetActorLocation()-FVector(0,0,Half(R)-2);}
 
@@ -47,6 +47,18 @@ ACourierMind* ACourierMind::Send(UWorld* World,int32 Crew,int32 Place){
     if(!R->Active){R->Destroy();M->Destroy();return nullptr;}
     M->LastMag=R->Magazine;
     M->Goal=Feet(R);M->Watch=R->ViewOrigin()+R->GetActorForwardVector()*900;
+    return M;
+}
+ACourierMind* ACourierMind::Lead(ARunner* R){
+    // Steady hands, no wish for trouble: it is somebody else's skin.
+    FActorSpawnParameters Free;Free.SpawnCollisionHandlingOverride=ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+    auto* M=R?R->GetWorld()->SpawnActor<ACourierMind>(FVector::ZeroVector,FRotator::ZeroRotator,Free):nullptr;if(!M)return nullptr;
+    M->Dice.Initialize(FMath::Rand()*31+7);M->Skill=.55f;M->Nerve=.15f;M->Phase=M->Dice.FRandRange(0.f,90.f);M->Next=.2f;M->Wavers=.5f;
+    for(TActorIterator<ARunner> I(R->GetWorld());I;++I)M->Place+=I->Active&&*I!=R&&I->CrewId==R->CrewId;
+    const FRotator View=R->GetControlRotation();
+    if(auto* Before=R->GetController())Before->UnPossess();
+    M->Possess(R);M->SetControlRotation(View);R->Alias=ARunner::Lineless;R->FastRun=R->Aiming=false;
+    M->LastMag=R->Magazine;M->Goal=Feet(R);M->Watch=R->ViewOrigin()+R->GetActorForwardVector()*900;
     return M;
 }
 FVector ACourierMind::Heart(const AActor* A){

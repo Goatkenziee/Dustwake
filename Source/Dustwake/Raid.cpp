@@ -138,7 +138,8 @@ void ARelayMode::Tick(float D){
     int32 All=0,Persons=0;uint8 In[ARaidState::Crews]={},Humans[ARaidState::Crews]={};
     for(TActorIterator<ARunner> I(GetWorld());I;++I){
         if(!I->Active)continue;
-        const bool Person=I->Person();All++;Persons+=Person;
+        // Somebody who has lost the line may be back in a moment. For three minutes the run waits for them as if they were here.
+        const bool Person=I->Person()||(I->LineLost>0&&GetWorld()->GetTimeSeconds()-I->LineLost<180);All++;Persons+=Person;
         if(I->CrewId>=1&&I->CrewId<=ARaidState::Crews){In[I->CrewId-1]++;Humans[I->CrewId-1]+=Person;}
     }
     // What the crews of the computer remember fades, and they fight differently while a person can see it.
