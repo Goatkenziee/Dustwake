@@ -225,33 +225,37 @@ In the eight raids below neither of them brought anybody down. They may be too e
 
 ### Greybox: whole raids with computer couriers
 
-Eighteen couriers of the computer play for eighteen people, six crews of three, on the bare building, with no protection for anybody. Eight raids with fixed seeds for every step, all of them before the changes of 26 December (coal hoist, more to search near four gates, boxes no longer given up). **They are not people**: they show where the map is broken, not whether it is fun. How to repeat it: `CLAUDE.md`, "Commands".
+Eighteen couriers of the computer play for eighteen people, six crews of three, on the bare building, with no protection for anybody. Eight raids with fixed seeds for every step. **They are not people**: they show where the map is broken, not whether it is fun. How to repeat it: `CLAUDE.md`, "Commands".
 
 | | The first map | Now | Goal |
 |---|---|---|---|
-| Get out alive | 21 % | 47 % | 45 to 60 % |
+| Get out alive | 21 % | 60 % (87 of 144) | 45 to 60 % |
 | Dead within 90 seconds at their own gate | 0 | 0 | under 2 % |
-| Typical death | 7:15 | 8:21 | 8:00 or later |
-| Typical way out | not noted | 8:53 | |
-| First shots between two crews | 2:58 | 3:01 | 2:30 to 5:00 |
-| Killed by couriers / by machines | 24 / 33 | 42 / 34 (45 % machines) | machines 30 to 45 % |
-| Fights a raid, how long, how far | 5, 60 s, 11 m | 8, 30 s, 12 m | |
-| A third crew joins a fight | 35 % | 50 % | |
-| Waiting beside a way out | 3 % of the time | 2.8 % of the time | under 5 % |
-| Inside at minute 5, 7, 10, 14 | not noted | 17.4, 14.6, 6.4, 2.8 | 9 or more at minute 10 |
-| Worth of what one brings home | not noted | 938 scrip | |
+| Typical death | 7:15 | 10:41 | 8:00 or later |
+| Typical way out | not noted | 8:44 | |
+| First shots between two crews | 2:58 | 3:18 | 2:30 to 5:00 |
+| Killed by couriers / by machines | 24 / 33 | 40 / 16 (28 % machines) | machines 30 to 45 % |
+| Fights a raid, how long, how far | 5, 60 s, 11 m | 9, 21 s, 11 m | |
+| A third crew joins a fight | 35 % | 48 % | |
+| Waiting beside a way out | 3 % of the time | 0.8 % of the time | under 5 % |
+| Inside at minute 5, 7, 10, 14 | not noted | 16.9, 14.9, 8.4, 2.9 | 9 or more at minute 10 |
+| Worth of what one brings home | not noted | 858 scrip | |
 
 (The first map: four raids. Now: eight.) Two results closer than about ten points can be the same: crews live and die together, and eight raids are only 48 crews.
 
-**Not reached:** nine people inside at minute 10 (6.4), no way out with more than half of all exits (ropeway 57 %).
+**Not reached:** nine people inside at minute 10 (8.4). Machines 28 % of all deaths instead of 30 or more. The gates are uneven in these eight raids: 22 of 24 get out from the Bay, 7 of 24 from Ward 3, where 14 of 17 were shot by other crews. Whether that is the map or eight throws of the dice, more raids have to show.
 
-By gate: Ward 3 13 of 24, Bay 12, Coal yard 12, Dock 11, Ramp 10, Chapel 10.
+**Reached for the first time:** no way out has more than half of all exits (ropeway 46 %), and all six were used.
 
-By way out: ropeway 39, goods lift 12, coal hoist 11, hatches 6, paternoster 0. In seven of the eight raids the dice opened the ropeway and the goods lift first; where the other pair opened first (steps 7 and 8, ten raids) the paternoster was used 22 times.
+A mistake of the recorder on the way: the first run of this step said that 1 of 144 got out. The ride home is new, and the recorder took everybody who rode away for dead. It now looks at who sat in the machine. The same eight raids were recorded again; everything else in them came out the same.
 
-Machines: stoker 13, Vielle 9, host 7, carillon 5, the two new ones nobody.
+By gate: Bay 22 of 24, Ramp 18, Dock 14, Coal yard 13, Chapel 13, Ward 3 7. By nature of the crew: the two careful ones 38 of 48, the two in the middle 31, the two bold ones 18.
 
-Never entered by anybody: Cells 3, 4, 5, 8 and 10, five of 60 rooms.
+By way out: ropeway 40, coal hoist 21, lodge hatch 11, paternoster 8, stacks hatch 6, goods lift 1.
+
+Machines: stoker 7, carillon 5, host 2, Vielle 2, the two new ones nobody. The KETTLE and the DIAPASON have now caught nobody in sixteen raids: probably too easy, or too far from where people walk.
+
+Never entered by anybody: Cells 4, 7, 8, 10 and 12, the nursery and the north-west stairs, seven of 60 rooms.
 
 What each step changed, eight raids each (the first two: four and six):
 
@@ -267,6 +271,7 @@ What each step changed, eight raids each (the first two: four and six):
 | 7 | KETTLE and DIAPASON | 41 % | 8:07 |
 | 8 | A case in every open cell, two cells that could not be reached opened up | 39 % | 8:41 |
 | 9 | The sixth entrance moved from the cells to the south side of the warehouse | 47 % | 8:21 |
+| 10 | Coal hoist built, more to search near four gates, boxes no longer given up, the ride out, twenty repairs in the multiplayer code | 60 % | 10:41 |
 
 The entrance in Cell 7 was unfair: over 32 raids 18 % of its crews came out, against 34 to 52 % from the other five. From the ramp that replaced it 10 of 24 came out.
 

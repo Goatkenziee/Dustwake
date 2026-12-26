@@ -32,7 +32,7 @@ The branch `claude/hospital-chain-crews` holds five days of work that **no Unrea
 | Open microphone | Only the old push-to-talk. Opus, muffling and crew radio are not built |
 | Online play for strangers | The online locker exists (`Backend/`), the game does not use it yet. No dedicated server, no matchmaking. See `Docs/SERVICES.md` for what it needs and costs |
 | Joining players | Their hits count by their own picture. Slides, climbs and chain pulls of a remote player begin only after the round trip; prediction is missing |
-| Balance | Eight whole raids of computer couriers: 47 % get out, half of the losses before 8:21. No people have played one yet |
+| Balance | Eight whole raids of computer couriers: 60 % get out, half of the losses before 10:41. No people have played one yet |
 | Numbers of the owner's plan | Extract rate, spawn deaths, waiting near ways out: measured with computer couriers (`TEST_RESULTS.md`, "Greybox"). Second-raid rate, queue time, frames, ping, crashes: need people and a PC |
 
 ## Decisions

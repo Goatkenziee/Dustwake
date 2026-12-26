@@ -11,7 +11,7 @@ static void Soak(bool Hospital,int Seed,double Length,bool Raw=true){
     R.Run(.1);Stage::Paths(UWalkMap::Of(R.Mode));R.Mode->Raw=Raw;
     R.Join(true);auto* P=R.Man(0);P->Enter(0,0,0,0,0,false);P->Maximum=P->Hp=2000000000;R.Run(6);
     auto* S=ARaidState::Of(R.Mode);const auto* Map=UWalkMap::Of(R.Mode);
-    struct Track{FVector At,Was;double Still=0,Longest=0,Walked=0,Off=0;int Crew=0,Cargo=0,Kills=0,Downs=0,Life=-1;bool Down=false;double Out=-1;int Hp=0;ACourierMind::EJob Job;double Jobs[9]={};FVector Way[12];std::string How[12];int Steps=0,Low=0;FVector StuckAt;ACourierMind::EJob StuckIn=ACourierMind::Idle;};
+    struct Track{FVector At,Was;double Still=0,Longest=0,Walked=0,Off=0;int Crew=0,Cargo=0,Kills=0,Downs=0,Life=-1;bool Down=false,Rode=false;double Out=-1;int Hp=0;ACourierMind::EJob Job;double Jobs[9]={};FVector Way[12];std::string How[12];int Steps=0,Low=0;FVector StuckAt;ACourierMind::EJob StuckIn=ACourierMind::Idle;};
     std::map<ARunner*,Track> All;for(auto* M:R.Find<ARunner>())if(M->Active&&M!=P){auto& T=All[M];T.At=T.Was=M->GetActorLocation();T.Crew=M->CrewId;}
     const size_t Guards=R.Find<ASentry>().size();
     int Out=0,Lost=0,Cargo=0,ByMen=0,ByGuards=0;double Clock=0,Wall=Bench::Edge?0:0;
@@ -24,6 +24,7 @@ static void Soak(bool Hospital,int Seed,double Length,bool Raw=true){
         for(int k=0;k<10;k++){
             R.Run(.1,.05);
             for(auto& [M,T]:All)if(T.Out<0&&M->Active){
+                if(M->Rides){T.Rode=true;continue;}                       // on the way out: the shaft is no floor, and nothing can happen to them any more
                 const FVector F=M->GetActorLocation()-FVector(0,0,M->GetCapsuleComponent()->GetScaledCapsuleHalfHeight());const int32 n=Map->At(F);auto* C=M->GetCharacterMovement();auto* Mind=Cast<ACourierMind>(M->GetController());
                 const int s=T.Steps++%12;T.Way[s]=F;T.How[s]=Text("m%d v%.0f/%.0f thin%.1f loose%.1f job%d%s%s reel%.2f chain%d tumble%.2f skid%.2f half%.0f near%.0f",int(C->MovementMode),M->GetVelocity().Size2D(),M->GetVelocity().Z,Mind?Mind->Thin:0.f,Mind?Mind->Loose:0.f,Mind?int(Mind->Job):-1,M->bIsCrouched?" low":"",M->Towed?" TOWED":"",M->ReelTime,int(M->ChainKind),M->Tumble,M->Skid,M->GetCapsuleComponent()->GetScaledCapsuleHalfHeight(),[&]{double Q=999;for(auto& [O,U]:All)if(O!=M&&O->Active)Q=std::min(Q,FVector::Dist(O->GetActorLocation(),M->GetActorLocation()));return Q;}());
                 {FHitResult H;if(R.W->SweepSingleByChannel(H,M->GetActorLocation(),M->GetActorLocation()+FVector(0,0,.5),FQuat::Identity,ECC_Pawn,FCollisionShape::MakeCapsule(M->GetCapsuleComponent()->GetScaledCapsuleRadius(),M->GetCapsuleComponent()->GetScaledCapsuleHalfHeight()),FCollisionQueryParams(NAME_None,false,M))&&H.bStartPenetrating){
@@ -36,7 +37,7 @@ static void Soak(bool Hospital,int Seed,double Length,bool Raw=true){
         int In=0;
         for(auto& [M,T]:All){
             if(T.Out>=0)continue;
-            if(M->Dead_||!M->Active){T.Out=Clock;const bool Won=M->Lift<=0&&!M->Dead_&&T.Hp>0&&M->LiftHere();(Won?Out:Lost)++;if(Won){Cargo+=T.Cargo;}
+            if(M->Dead_||!M->Active){T.Out=Clock;const bool Won=T.Rode||(M->Lift<=0&&!M->Dead_&&T.Hp>0&&M->LiftHere());(Won?Out:Lost)++;if(Won){Cargo+=T.Cargo;}
                 Trace+=Text("%4.0f crew %d %s with %d things, stood still %.0f s at most\n",Clock,T.Crew,Won?"got out":"LOST",T.Cargo,T.Longest);continue;}
             In++;
             const int Life=M->Hp+M->Buffer;if(T.Life>Life)(Cast<ARunner>(M->HurtBy.Get())?ByMen:ByGuards)+=T.Life-Life;T.Life=Life;

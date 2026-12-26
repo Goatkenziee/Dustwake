@@ -199,17 +199,17 @@ A computer crew keeps to its own corner for the first five minutes, and careful 
 
 ## What the raids say
 
-Eight raids with eighteen couriers of the computer each, 25 December 2026, before the coal hoist got its model and before Chapel, Terrace, Dock and coal yard got more to search. The table with goals and all steps is in `TEST_RESULTS.md`, "Greybox".
+Eight raids with eighteen couriers of the computer each, 26 December 2026, on the building as it is now. The table with goals and all steps is in `TEST_RESULTS.md`, "Greybox".
 
 | | |
 |---|---|
-| Get out | 47 %. By gate, of 24 each: Ward 3 13, Bay 12, Coal yard 12, Dock 11, Ramp 10, Chapel 10 |
-| Ways out | Ropeway 39, goods lift 12, coal hoist 11, the two hatches 6, paternoster 0 (its pair opened first in one raid of eight) |
-| Where people spend their time | Stacks 22 %, Sorting Hall 9, Admissions 6, Throat 6, the two long corridors 5 each, Chapel, Records, Court, Ward 3, Bay 4 each |
-| Where they fall | Court 17, Admissions 9, Throat 9, Boiler House 7, Stacks 6, South corridor 6, Sorting Hall 5 |
-| Never entered | Cells 3, 4, 5, 8 and 10 |
+| Get out | 60 %. By gate, of 24 each: Bay 22, Ramp 18, Dock 14, Coal yard 13, Chapel 13, Ward 3 7 |
+| Ways out | Ropeway 40, coal hoist 21, lodge hatch 11, paternoster 8, stacks hatch 6, goods lift 1. The hoist and the paternoster opened first in three of the eight raids |
+| Where people spend their time | Stacks 21 %, Sorting Hall 8, Admissions 6, Throat 6, the two long corridors 5 each, Chapel, coal yard, Dock 4 each, Bay and Ward 3 3 each |
+| Where they fall | Throat 10, Stacks 10, South corridor 7, Admissions 5, Court 4, Sorting Hall 4, Records 3, Boiler House 3 |
+| Never entered | Cells 4, 7, 8, 10 and 12, the nursery, the north-west stairs |
 
-The Court is the deadliest place on purpose: it is the short way between the two halves, open to the sky, with the ropeway beside it.
+The Throat is the deadliest place on purpose: it is the shortest way between the two halves and offers little cover. The Court took 17 lives in the eight raids before and 4 in these: whoever boards the ropeway there is out of reach now, instead of standing in the open until the time is up.
 
 ## Where things are
 

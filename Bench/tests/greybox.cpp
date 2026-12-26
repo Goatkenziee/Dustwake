@@ -16,7 +16,7 @@ using namespace Stage;
 static FILE* Open(const std::string& Name){std::filesystem::create_directories("Saved/Flow");return std::fopen(("Saved/Flow/"+Name+".txt").c_str(),"w");}
 struct FTape
 {
-    struct FMan{int Id=0,Crew=0,Life=-1,Mag=-1,Gun=-1,Worth=0,Things=0,Way=0;float Lift=0;bool Down=false,Gone=false,Reel=false,Open=false;uint8 Truce=0;FVector At=FVector::ZeroVector;double In=0;};
+    struct FMan{int Id=0,Crew=0,Life=-1,Mag=-1,Gun=-1,Worth=0,Things=0,Way=0,Ride=0;float Lift=0;bool Down=false,Gone=false,Reel=false,Open=false;uint8 Truce=0;FVector At=FVector::ZeroVector;double In=0;};
     struct FBeast{int Id=0,Hull=0;bool Dead=false;};
     Raid& R;ARunner* Ghost;FILE* F;double T=0;std::map<ARunner*,FMan> Men;std::map<ASentry*,FBeast> Beasts;int Nm=0,Ng=0,Shots=0,Hits=0,Falls=0,Deaths=0,Outs=0;
     FTape(Raid& Of,ARunner* G,FILE* Into):R(Of),Ghost(G),F(Into){}
@@ -36,8 +36,8 @@ struct FTape
         for(auto& [M,X]:Men){
             if(X.Gone)continue;
             if(M->Dead_||!M->Active){
-                // Home or dead? Whoever stood in a way out while it ran is home.
-                X.Gone=true;const bool Won=X.Lift>0&&X.Lift<1.2f&&X.Way;if(Won){Outs++;std::fprintf(F,"E %.1f out m%d %d %d %d\n",T,X.Id,X.Way,X.Worth,X.Things);}
+                // Home or dead? Whoever sat in a way out is home, nothing can touch them there. On the street nobody rides: there it is whoever stood in one while it ran.
+                X.Gone=true;const bool Won=X.Ride||(X.Lift>0&&X.Lift<1.2f&&X.Way);if(X.Ride)X.Way=X.Ride;if(Won){Outs++;std::fprintf(F,"E %.1f out m%d %d %d %d\n",T,X.Id,X.Way,X.Worth,X.Things);}
                 else{Deaths++;char K='-';const int By=M->Dead_?-1:Who(M->HurtBy.Get(),K);std::fprintf(F,"E %.1f dead m%d %c%d %.0f %.0f %.0f %d\n",T,X.Id,K,By,X.At.X,X.At.Y,X.At.Z,X.Worth);}
                 continue;
             }
@@ -51,7 +51,7 @@ struct FTape
             const bool Open=M->Digging!=nullptr;if(Open&&!X.Open)std::fprintf(F,"E %.1f search m%d %.0f %.0f %.0f %d\n",T,X.Id,A.X,A.Y,A.Z,int(M->Digging->Tier));X.Open=Open;
             const bool Reel=M->ReelTime>0;if(Reel&&!X.Reel)std::fprintf(F,"E %.1f hook m%d %.0f %.0f %.0f %.0f %.0f %.0f\n",T,X.Id,M->ReelOrigin.X,M->ReelOrigin.Y,M->ReelOrigin.Z,M->ReelGoal.X,M->ReelGoal.Y,M->ReelGoal.Z);X.Reel=Reel;
             if(M->Truce&~X.Truce)std::fprintf(F,"E %.1f peace m%d %d\n",T,X.Id,int(M->Truce));X.Truce=M->Truce;
-            if(M->Lift>0){if(X.Lift<=0){X.Way=M->LiftHere();std::fprintf(F,"E %.1f lift m%d %d\n",T,X.Id,X.Way);}}X.Lift=M->Lift;
+            if(M->Lift>0){if(X.Lift<=0){X.Way=M->LiftHere();std::fprintf(F,"E %.1f lift m%d %d\n",T,X.Id,X.Way);}}X.Lift=M->Lift;if(M->Rides)X.Ride=M->Rides&7;
         }
     }
     int Ran[8]={},Goes[8]={};
