@@ -14,7 +14,7 @@
 // The skin of clothes from the new workshop, or nothing if these are the older ones.
 static UMaterialInstanceDynamic* Sewn(USkinnedMeshComponent* On){
     const auto* Cut=On?On->GetSkinnedAsset():nullptr;
-    return Cut&&Cut->GetName().StartsWith(TEXT("SK_"))&&(Cut->GetName()==TEXT("SK_Arms_Skin")||Cut->GetName()==TEXT("SK_Courier_Body"))?Forged::Skin(On):nullptr;
+    return Cut&&(Cut->GetName()==TEXT("SK_Arms_Skin")||Cut->GetName().StartsWith(TEXT("SK_Courier_")))?Forged::Skin(On):nullptr;
 }
 // Six uniforms. The far three are the night shift's: darker cloth, same harness.
 void ARunner::OutfitColors(){

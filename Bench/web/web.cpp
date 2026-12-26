@@ -100,7 +100,7 @@ WEB int dw_walk_load(){return WalkFile::Load(UWalkMap::Of(Game->Mode),"Saved/wal
 WEB int dw_room(const char* Name){int n=0;for(const auto& r:Site::Rooms){if(Bench::Narrow(r.Name)==Name)return n;n++;}return -1;}
 WEB uint8* dw_sees(int n){Wide=n;Sees.assign(size_t(n)*size_t(n),0);return Sees.data();}
 WEB int dw_draw(){
-    Draws.clear();Bones.clear();Looks.clear();Lamps.clear();Holes.clear();if(!Game)return 0;
+    Draws.clear();Bones.clear();Looks.clear();Lamps.clear();Holes.clear();if(!Game)return 0;std::map<const USkinnedMeshComponent*,int> Posed;
     for(TActorIterator<ALoose> I(Game->W);I;++I)for(double v:{I->HomeAt.X,I->HomeAt.Y,I->HomeAt.Z})Holes.push_back(float(v));   // where furniture is missing, because the chain took it
     const auto* Lifts=ULifts::Of(Game->Mode);const int Yard=int(Holes.size()/3);if(Lifts)for(const FVector& P:Lifts->Holes())for(double v:{P.X,P.Y,P.Z})Holes.push_back(float(v));      // and where a cage or a cabin stood that moves now
     if(Me)Me->Picture();Bench::Lines_=4000;                      // this is the picture whoever plays sees when they pull the trigger
@@ -114,7 +114,10 @@ WEB int dw_draw(){
             const bool Hand=P->FirstPersonPrimitiveType==EFirstPersonPrimitiveType::FirstPerson;const float Flag=(Hand?1:0)+(P->CastShadow?0:2);
             auto Add=[&](int Name,int Look,float F,int B0,int Bn,const FTransform& T){Draws.push_back(float(Name));Draws.push_back(float(Look));Draws.push_back(F);Draws.push_back(float(B0));Draws.push_back(float(Bn));Draws.push_back(Rides?float(Yard+k):0.f);Draws.push_back(0);Draws.push_back(0);Put(Draws,T);};      // a machine of a way out belongs to the room it was built into, wherever it is now: the number of its hole, from 1
 
-            if(auto* S=Cast<USkinnedMeshComponent>(P)){auto* K=S->GetSkinnedAsset();if(!K)continue;const FTransform W=S->GetComponentTransform();if(!Hand&&FVector::Dist(W.GetLocation(),From)>9000)continue;S->Drawn_=Now;if(S->GetComponentSpaceTransforms().Num()!=K->R_.B.Num())continue;const int B0=int(Bones.size()/12);const auto& In=Bench::Unbind(K);for(int i=0;i<S->GetComponentSpaceTransforms().Num();i++)Put(Bones,In[size_t(i)]*S->GetComponentSpaceTransforms()[i]*W);Add(Asset(K),Paint(S),Flag+4,B0,S->GetComponentSpaceTransforms().Num(),W);continue;}
+            if(auto* S=Cast<USkinnedMeshComponent>(P)){auto* K=S->GetSkinnedAsset();if(!K)continue;const FTransform W=S->GetComponentTransform();if(!Hand&&FVector::Dist(W.GetLocation(),From)>9000)continue;S->Drawn_=Now;const auto* Lead=S->Bones_();const auto& Pose=Lead->GetComponentSpaceTransforms();if(Pose.Num()!=K->R_.B.Num())continue;
+                // The parts of one body share one set of bones: it goes over to the graphics card once.
+                auto Have=Posed.find(Lead);if(Have==Posed.end()){Have=Posed.emplace(Lead,int(Bones.size()/12)).first;const auto& In=Bench::Unbind(K);for(int i=0;i<Pose.Num();i++)Put(Bones,In[size_t(i)]*Pose[i]*W);}
+                Add(Asset(K),Paint(S),Flag+4,Have->second,Pose.Num(),W);continue;}
             if(auto* I=Cast<UInstancedStaticMeshComponent>(P)){if(!I->GetStaticMesh()||!I->Each_.Num())continue;const FTransform W=I->GetComponentTransform();const int Look=Paint(I);const int N=Asset(I->GetStaticMesh());for(auto& e:I->Each_)Add(N,Look,Flag+8,0,0,e*W);continue;}
             if(auto* S=Cast<UStaticMeshComponent>(P)){if(!S->GetStaticMesh())continue;const FTransform W=S->GetComponentTransform();if(!Hand&&FVector::Dist(W.GetLocation(),From)>12000)continue;Add(Asset(S->GetStaticMesh()),Paint(S),Flag,0,0,W);}
         }}

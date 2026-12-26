@@ -98,7 +98,7 @@ static void ShootPlates(ARelayPilot* P,ARunner* R,float D){
         if(P->GetViewTarget()!=Cam)P->SetViewTarget(Cam);
         if(V.Kind==2){
             R->Feel.BodyShown=true;
-            R->GetMesh()->SetVisibility(true,false);
+            R->Reveal(true);
             if(R->Held)R->Held->SetVisibility(true,true);
             if(R->ViewGear)R->ViewGear->SetVisibility(false,true);
             if(R->Arms)R->Arms->SetVisibility(false);

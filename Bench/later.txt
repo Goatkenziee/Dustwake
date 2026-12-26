@@ -139,7 +139,16 @@ World/Forge/SK_Meds_Wrap0
 World/Forge/SK_Meds_Wrap1
 World/Forge/SK_Meds_Wrap2
 World/Forge/SK_Meds_Wrap3
-World/Forge/SK_Courier_Body
+World/Forge/SK_Courier_Torso
+World/Forge/SK_Courier_Head
+World/Forge/SK_Courier_Sleeves
+World/Forge/SK_Courier_Trousers
+World/Forge/SK_Courier_Boots
+World/Forge/SK_Courier_Harness
+World/Forge/SK_Courier_Pack
+World/Forge/SK_Courier_Pockets
+World/Forge/SK_Courier_Roll
+World/Forge/SK_Courier_Wireless
 World/Forge/SK_Host_Body
 World/Forge/SK_Stoker_Body
 World/Forge/SM_Vielle_Box

@@ -123,8 +123,7 @@ void ARunner::BeginPlay(){
     Super::BeginPlay();
     OnRep_Active();
     if(GetNetMode()!=NM_DedicatedServer){
-        auto* Body=Forged::Body(TEXT("Courier"),TEXT("Body"));if(!Body)Body=Crew::Body(TEXT("Courier"));
-        GetMesh()->SetSkeletalMeshAsset(Body);
+        PutOn();
         GetMesh()->SetAnimationMode(EAnimationMode::AnimationSingleNode);
         GetMesh()->VisibilityBasedAnimTickOption=EVisibilityBasedAnimTickOption::AlwaysTickPoseAndRefreshBones;
         for(const TCHAR* Name:{TEXT("MF_Rifle_Idle_ADS"),TEXT("Jog/MF_Rifle_Jog_Fwd"),TEXT("Jog/MF_Rifle_Jog_Bwd"),TEXT("Jog/MF_Rifle_Jog_Left"),TEXT("Jog/MF_Rifle_Jog_Right"),TEXT("Jump/MM_Rifle_Jump_Fall_Loop"),TEXT("Walk/MF_Rifle_Walk_Fwd"),TEXT("MM_Rifle_Reload"),TEXT("../Death/MM_Death_Front_01")}){
@@ -216,7 +215,7 @@ void ARunner::CalcCamera(float Dt,FMinimalViewInfo& View){
         auto& Fit=Viewer->Deck;
         const int Look=Fit.Style+Fit.Carry*3;
         if(SuitColor!=Look){SuitColor=Look;Appearance();}
-        GetMesh()->SetVisibility(true,false);
+        Reveal(true);
         Held->SetVisibility(true,true);ViewGear->SetVisibility(false,true);Arms->SetVisibility(false);
         Fit.Focus=FMath::FInterpTo(Fit.Focus,Fit.Spin,Dt,8.f);
         const FVector Axis=FRotator(0,Fit.Focus,0).Vector();
@@ -238,7 +237,7 @@ void ARunner::CalcCamera(float Dt,FMinimalViewInfo& View){
     // The crew stands at its gate and waits: one sees the people one goes in with, and oneself among them.
     if(Viewer&&Waits()){
         Lineup::Shot(this,View.Location,View.Rotation,View.FOV);View.bUseFirstPersonParameters=false;Feel.Camera=-1;
-        GetMesh()->SetVisibility(true,false);if(Held)Held->SetVisibility(true,true);
+        Reveal(true);if(Held)Held->SetVisibility(true,true);
         if(ViewGear&&Arms){ViewGear->SetVisibility(false,true);Arms->SetVisibility(false);}
         return;
     }
@@ -341,7 +340,7 @@ void ARunner::CalcCamera(float Dt,FMinimalViewInfo& View){
     if(Body!=Feel.BodyShown&&FParse::Param(FCommandLine::Get(),TEXT("DistrictLine")))
         UE_LOG(LogTemp,Display,TEXT("SQUALL view body=%d arm=%.2f blend=%.3f"),int(Body),FVector::Dist(P,EyePos),Blend);
     Feel.BodyShown=Body;
-    GetMesh()->SetVisibility(Body&&Active,false);
+    Reveal(Body&&Active);
     if(Held)Held->SetVisibility(Body&&Active&&!Fading,true);
 #if !UE_BUILD_SHIPPING
     // A separate tracking camera for inspecting hand placement, ground contact and the clip.
@@ -524,7 +523,7 @@ void ARunner::Tick(float D){
         if(Works)Works->Tick(*this,D);
         if(Timmy())SignalDrive();
         if(!Mine()){
-            GetMesh()->SetVisibility(Active,false);
+            Reveal(Active);
             Held->SetVisibility(Active&&!Fading,true);ViewGear->SetVisibility(false,true);Arms->SetVisibility(false);
         }
         // Gear follows the final post-IK skeleton in Transit.cpp.

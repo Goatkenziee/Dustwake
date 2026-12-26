@@ -670,6 +670,10 @@ public:
     void SuitLights();
     int32 OldLights=-1;
     void OutfitColors();
+    // What is worn, in parts that follow the coat (GetMesh). Garb.cpp
+    UPROPERTY() TArray<TObjectPtr<USkeletalMeshComponent>> Garb;
+    void PutOn();
+    void Reveal(bool On);
     float LandingClock=0, TakeoffClock=0, TurnLoad=0, Drape=0, LastBodyYaw=0, Backlag=0;
     bool WasAir=false, HasYaw=false;
     int32 CompassSlot=0;

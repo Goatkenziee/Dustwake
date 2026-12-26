@@ -3,7 +3,8 @@ The numbers come from the data sheets the workshop leaves beside its models (Sav
 A part that sits on the gun more than once, like the vents of the OXIDE, gets a line for every seat.
 Bench/later.txt gets the names of all the models, so that the bench and the browser know what the PC will have.
     python3 Art/Milestone1/forged.py"""
-import json,pathlib
+import json,pathlib,sys
+sys.path.insert(0,str(pathlib.Path(__file__).resolve().parent));import tailor
 root=pathlib.Path(__file__).resolve().parents[2]
 SETS=['cinder','vespers','knell','timmy','wren','rush','oxide','shrike','tocsin','litany','prism','vigil','harrow','compline','arms','meds']     # arms: the winch on the forearm. Its chain leaves at Eject. meds: what is in the satchel
 def quat(x,y,z):
@@ -26,6 +27,7 @@ for s in SETS:
     out.append('static const FPart %sParts[]={\n    %s};'%(name,',\n    '.join(parts)))
     rows.append('{TEXT("%s"),FLinearColor(%sf),FVector(%s),FVector(%s),FVector(%s),%sParts,%d}'%(name,'f,'.join('%.3f'%c for c in d.get('flame',[1,.4,.07])),f(d.get('eject_at') or d['mouth']),f(d.get('eject_toward') or [1,0,0]),f(d.get('bolt_knob') or [0,0,0]),name,len(parts)))
 out.append('static const FSet Sets[]={\n    %s};\n'%',\n    '.join(rows));(root/'Source/Dustwake/ForgedMarks.inl').write_text('\n'.join(out),'utf-8',newline='\n');print(len(rows),'sets')
+tailor.cut('courier')                                         # one body out of the workshop, ten parts in the game
 later=root/'Bench/later.txt';keep=[l for l in later.read_text('utf-8').splitlines() if not l.startswith('World/Forge/')]
 for s in SETS+['courier','host','stoker','vielle','kettle','diapason']:         # people are all cloth: nothing in them moves by itself. The machines hang themselves together
     p=root/'Saved/Forge'/s/'info.json'
