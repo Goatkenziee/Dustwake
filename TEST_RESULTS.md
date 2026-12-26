@@ -4,7 +4,7 @@
 
 ## Bench, 26 December 2026
 
-484 tests, about six minutes on four cores: `bash Bench/bench.sh run`. The rows below are what they print.
+485 tests, about six minutes on four cores: `bash Bench/bench.sh run`. The rows below are what they print.
 
 ### Damage at a distance
 
@@ -167,6 +167,13 @@ The courier is made of parts on one skeleton (`Garb.cpp`). Seven tests (`dress_*
 | 4 | Mattress, a folded stretcher, a wireless | The same, and a pale pole that ends 4 pixels above the head, from every side |
 
 Measured in the browser preview: the nave of the warehouse, one place, one light, somebody who stands still, only pixels that hang together with the body. Before the mattress and the stretcher existed all four sizes had the same outline from behind. Of the four plates only the ward sign is readable at fifty metres, a white spot on the chest; the ivory shoulder of the heavy plate, the apron and the bell are signs for twenty metres and less. Not done: people judging it, movement, darkness, Unreal.
+
+### The light on people, and the eye
+
+| Test | Result |
+|---|---|
+| What the eye sets itself to (`light_nobody_turns_white`) | From the same spot in the ambulance bay -0.6 stops when one looks into the hall, -2.2 when one looks out into the yard. Before, both were the light at one's own place: all fifteen measuring rays ended in the own body at 0 cm. In Unreal the hall would have been nearly black from the bright bay |
+| The own crew in the open door | 9.3 times the light of the picture falls on them, 3.1 times is shown. Looking out: 0.85 of what falls. In a corridor: 0.96. Most change in one frame while turning round: 6 % |
 
 ### Raids and rules
 
