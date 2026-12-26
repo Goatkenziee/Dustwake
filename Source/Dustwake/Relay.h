@@ -258,6 +258,7 @@ public:
     UPROPERTY() TArray<TObjectPtr<UAnimSequence>> Strides;
     UPROPERTY() TObjectPtr<UStaticMeshComponent> Cannon;
     UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> Coals[2];
+    bool Robed=false;                                           // wears a body from the Forge
     FVector LastFoot=FVector::ZeroVector;
     float RecoilTime=0,StepPhase=0,Pace=0,DeathAge=0,FootClock=0;
     int32 StrideId=-1,StepCount=0;

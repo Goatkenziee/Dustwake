@@ -1,5 +1,6 @@
 #include "Foundry.h"
 #include "Crew.h"
+#include "Forged.h"
 #include "Carry.h"
 #include "Carillon.h"
 #include "ChoirMix.h"

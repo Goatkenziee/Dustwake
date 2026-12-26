@@ -118,7 +118,7 @@ Walks run at 5.4 along both long walls of the Stacks, with a stair at every end 
 
 ## Lanes, sight and height
 
-Measured on the walk map of the game: 62,172 squares of half a metre, 72 looks from every fifth of them at the height of the eyes (`Saved/Bench/dustwake -only greybox_shape`).
+Measured on the walk map of the game: 61,843 squares of half a metre, 72 looks from every fifth of them at the height of the eyes (`Saved/Bench/dustwake -only greybox_shape`).
 
 | Lane | From gate to gate | What it asks for |
 |---|---|---|

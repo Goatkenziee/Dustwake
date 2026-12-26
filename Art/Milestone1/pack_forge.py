@@ -13,7 +13,7 @@ from PIL import Image
 
 Image.MAX_IMAGE_PIXELS = None
 FORGE = pathlib.Path(__file__).resolve().parents[2] / 'Saved' / 'Forge'
-SETS = 'timmy arms courier meds cinder vespers knell wren rush oxide shrike tocsin litany prism vigil harrow compline vielle kettle diapason'.split()
+SETS = 'timmy arms courier meds cinder vespers knell wren rush oxide shrike tocsin litany prism vigil harrow compline vielle kettle diapason host stoker'.split()
 
 
 def one(job):

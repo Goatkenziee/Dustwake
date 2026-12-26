@@ -139,6 +139,8 @@ World/Forge/SK_Meds_Wrap1
 World/Forge/SK_Meds_Wrap2
 World/Forge/SK_Meds_Wrap3
 World/Forge/SK_Courier_Body
+World/Forge/SK_Host_Body
+World/Forge/SK_Stoker_Body
 World/Forge/SM_Vielle_Box
 World/Forge/SM_Vielle_Box_L
 World/Forge/SM_Vielle_Rump

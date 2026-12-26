@@ -85,7 +85,7 @@ def quoted(s):
 def forge_sets():
     a = re.search(r'^SETS=(\[.*?\])', text('Art/Milestone1/forged.py'), re.M)
     b = re.search(r"^SETS = os\.environ\.get\('SETS', '([^']+)'", text('Art/Milestone1/forge.py'), re.M)
-    found = (ast.literal_eval(a[1]) if a else []) + (b[1].split() if b else []) + ['courier', 'vielle']
+    found = (ast.literal_eval(a[1]) if a else []) + (b[1].split() if b else []) + ['courier', 'host', 'stoker', 'vielle']
     return list(dict.fromkeys(found))
 
 
@@ -130,7 +130,7 @@ def sound_uses():
 
 # ------------------------------------------------------------------------------------------------ one function per origin
 def forge():
-    maker = {'courier': 'crew_courier.cpp', 'vielle': 'vielle.cpp', 'meds': 'meds.cpp', 'arms': 'crew_arms.cpp'}
+    maker = {'courier': 'crew_courier.cpp', 'host': 'crew_host.cpp', 'stoker': 'crew_host.cpp', 'vielle': 'vielle.cpp', 'meds': 'meds.cpp', 'arms': 'crew_arms.cpp'}
     for s in forge_sets():
         d = ROOT / 'Saved/Forge' / s
         if not (d / 'info.json').exists():
@@ -139,7 +139,7 @@ def forge():
         prog = 'Art/Milestone1/Atelier/' + maker.get(s, f'arms_{s}.cpp')
         pics = sorted(p for p in d.iterdir() if p.suffix in ('.png', '.jpg'))
         tex = ','.join(p.stem for p in pics) + ' ' + '/'.join(map(str, sorted({pixels(p) for p in pics}))) + 'px (shared by the set)'
-        base = ', MakeHuman CC0 body under it' if s in ('courier', 'arms') else ''
+        base = ', MakeHuman CC0 body under it' if s in ('courier', 'arms', 'host', 'stoker') else ''
         parts = collections.defaultdict(list)
         for f in sorted(d.glob('*.fmd')):
             parts[f.stem.rsplit('_', 1)[0]].append(f)

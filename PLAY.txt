@@ -24,7 +24,8 @@ ONE RUN
     floor. Four seconds on your knees, no noise, and nobody comes.
     After 18 minutes the bells toll, after 26 the house is shut.
 5.  At home: sell or keep what you found, build your guns in the ARMOURY,
-    try them on the SHOOTING RANGE.
+    try them on the SHOOTING RANGE. LOST PROPERTY in the LOCKER trades, pays
+    for things it is looking for, and sometimes has your own lost gun.
 
 Two places: the hospital and the street. The home page offers the other one.
 
@@ -98,8 +99,10 @@ OXIDE       copper rifle, green line     RIPSAW-9    very fast, near only
 TOCSIN      heavy clockwork rifle        LITANY      revolving shotgun
 PRISM       squeeze it: from a wide flash of light to one narrow line
 VIGIL       lever rifle, green           HARROW      steam gun, green, heavy
+COMPLINE    pistol behind a tin of felt: at 15 metres nobody hears it
 TIMMY II and WREN are lent to you for ever. The others you find, build or buy.
-A gun you fall with stays there.
+A gun you fall with stays there. Three times out of five somebody hands it in,
+and it waits for you at LOST PROPERTY for three runs. The fee is small.
 
 
 FRIENDS

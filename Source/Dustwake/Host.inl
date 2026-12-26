@@ -72,7 +72,7 @@ void ASentry::BodyTick(float D){
     const float Power=Hull<=0?.8f*FMath::Exp(-3.4f*DeathAge)*(.6f+.4f*FMath::Sin(DeathAge*47.f)):
         Hot?1.05f+.3f*FMath::Sin(Phase*33.f):Cut?.45f+.35f*FMath::Sin(Phase*23.f)*FMath::Sin(Phase*7.f):.17f+.045f*FMath::Sin(Phase*4.f);
     for(auto& Coal:Coals)if(Coal){
-        Coal->SetVectorParameterValue(TEXT("Core"),Core);Coal->SetVectorParameterValue(TEXT("Rim"),Rim);Coal->SetScalarParameterValue(TEXT("Power"),Power);
+        Coal->SetVectorParameterValue(TEXT("Core"),Core);Coal->SetVectorParameterValue(TEXT("Rim"),Rim);Coal->SetScalarParameterValue(TEXT("Power"),Power*(Robed&&Coal==Coals[0]?1.5f:1.f));
     }
     if(Eye){
         Eye->SetWorldLocation(HostBody->GetSocketLocation(TEXT("head"))+(GetActorForwardVector()*17.+FVector(0,0,8))*Height());

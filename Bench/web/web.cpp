@@ -77,11 +77,16 @@ WEB void dw_mouse(float x,float y){if(Me){Me->MX_+=x;Me->MY_+=y;}}
 WEB void dw_cursor(float x,float y){if(Me){Me->Cursor_[0]=x;Me->Cursor_[1]=y;}}
 // The preview is there to try things out: a gun that falls in a raid hangs on its rack again afterwards, with everything that was screwed onto it, and the same two are ready.
 namespace {
-struct FKept{TArray<int32> Rack,Fitted;int32 One=-1,Two=-1;}Kept;
+struct FKept{TArray<int32> Rack,Fitted;int32 One=-1,Two=-1;bool Out=false;}Kept;
 void Refill(){
-    auto* L=Me?Me->Profile.Get():nullptr;if(!L)return;const auto* R=Cast<ARunner>(Me->GetPawn());const bool In=R&&R->Active;
-    if(In&&Kept.One<0){Kept.Rack=L->Rack;Kept.Fitted=L->Smithed;Kept.One=L->GunOne;Kept.Two=L->GunTwo;}
-    if(!In&&Kept.One>=0){if(Me->Gone.Num()){L->Rack=Kept.Rack;L->Smithed=Kept.Fitted;L->GunOne=Kept.One;L->GunTwo=Kept.Two;Me->Commit();}Kept=FKept();}
+    auto* L=Me?Me->Profile.Get():nullptr;if(!L)return;
+    if(L->Raid){Kept.Out=Kept.One>=0;return;}                   // a run is open in the book: both guns are in the building
+    if(Kept.Out&&!(L->Has(Kept.One)&&L->Has(Kept.Two))){
+        // Nobody gets them twice: what hangs on the rack again is not handed in at the counter as well.
+        for(const int32 G:{Kept.One,Kept.Two})for(int32 i=L->Kept.Num()-1;i>=0;i--)if((L->Kept[i]&15)==G&&!L->Has(G)){L->Kept.RemoveAt(i);if(L->KeptFor.IsValidIndex(i))L->KeptFor.RemoveAt(i);break;}
+        L->Rack=Kept.Rack;L->Smithed=Kept.Fitted;L->GunOne=Kept.One;L->GunTwo=Kept.Two;Me->Commit();
+    }
+    Kept.Out=false;Kept.Rack=L->Rack;Kept.Fitted=L->Smithed;Kept.One=L->GunOne;Kept.Two=L->GunTwo;
 }
 }
 WEB int dw_tick(float D){if(!Game)return 0;try{Game->W->Tick_(D);Refill();return 1;}catch(const std::exception& e){std::printf("tick: %s\n",e.what());return 0;}}
