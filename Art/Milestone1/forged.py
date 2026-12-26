@@ -29,7 +29,7 @@ for s in SETS:
 out.append('static const FSet Sets[]={\n    %s};\n'%',\n    '.join(rows));(root/'Source/Dustwake/ForgedMarks.inl').write_text('\n'.join(out),'utf-8',newline='\n');print(len(rows),'sets')
 tailor.cut('courier')                                         # one body out of the workshop, ten parts in the game
 later=root/'Bench/later.txt';keep=[l for l in later.read_text('utf-8').splitlines() if not l.startswith('World/Forge/')]
-for s in SETS+['courier','host','stoker','vielle','kettle','diapason']:         # people are all cloth: nothing in them moves by itself. The machines hang themselves together
+for s in SETS+['courier','plates','host','stoker','vielle','kettle','diapason']:         # people are all cloth: nothing in them moves by itself. The machines hang themselves together
     p=root/'Saved/Forge'/s/'info.json'
     if not p.exists():continue
     for k,a in json.loads(p.read_text())['parts'].items():

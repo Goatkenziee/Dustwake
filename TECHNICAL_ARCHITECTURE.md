@@ -41,6 +41,7 @@ A courier in detail:
 | The bell that means peace, who believes it | `Parley.h/.cpp`, clocks in `FCrewPlan` (`Raid.h`) |
 | Moving parts of guns, kick and sway in the hand | `Works.h/.cpp`, `Weight.h/.cpp`, `Dynamo.cpp`, `Prism.cpp` |
 | Clothes, first-person arms, lamp | `Draper.cpp`, `Lamp.cpp`, `Forged.h/.cpp` |
+| The courier in parts: coat first, ten other meshes follow its bones (leader pose), pack sizes and plates | `Garb.cpp`, cut by `Art/Milestone1/tailor.py`, plates from `crew_plates.cpp` |
 | The story | `Story.h/.cpp`, `FieldStory.inl`, `FrontStory.inl` |
 
 Tables worth knowing: `Arsenal.h` (every number of every gun), `Smith.h` (parts and prices), `Strain.h` (what costs breath and how far it is heard), `Physic.h` (medicine), `Haul.h` (61 things), `Site.h` with `CeciliaMarks.inl` (positions per map, written by a tool), `Look.h` (light and colour values, overridable with `-Look=file`).

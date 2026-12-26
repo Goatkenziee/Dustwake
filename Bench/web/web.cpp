@@ -178,6 +178,12 @@ WEB float dw_steer(float x,float y,float z){auto* R=Hero();auto* Map=Game?UWalkM
 // The nearest guard that still stands: its heart, how far away, what it has left, its grade, its feet. Distance -1: there is none.
 WEB const float* dw_near(){auto* R=Hero();std::fill(Near.begin(),Near.end(),0.f);Near[3]=-1;double Best=1e18;if(R)for(TActorIterator<ASentry> I(Game->W);I;++I)if(I->Hull>0)if(const double d=FVector::DistSquared(I->GetActorLocation(),R->GetActorLocation());d<Best){Best=d;const FVector H=I->Heart(),L=I->GetActorLocation();Near={float(H.X),float(H.Y),float(H.Z),float(std::sqrt(d)),float(I->Hull),float(I->Grade),float(L.X),float(L.Y),float(L.Z),0,0,0};}return Near.data();}
 WEB void dw_post(float x,float y,float z,float Yaw,int Grade){if(Game)Game->Mode->Post(FVector(x,y,z),Yaw,Grade,0,false);}
+// A courier who only stands there and shows what they wear, for pictures.
+WEB void dw_model(float x,float y,float z,float Yaw,int Plate,int Pack,int Colour,int Crew){
+    if(!Game)return;FActorSpawnParameters Free;Free.SpawnCollisionHandlingOverride=ESpawnActorCollisionHandlingMethod::AlwaysSpawn;auto* R=Game->W->SpawnActor<ARunner>(FVector(x,y,z),FRotator(0,Yaw,0),Free);if(!R)return;
+    R->Enter(uint8(Plate),uint8(Pack),Colour,uint8(Crew),0,false);R->Landed=9;R->SetActorLocation(FVector(x,y,z));R->SetActorRotation(FRotator(0,Yaw,0));R->GetCharacterMovement()->Velocity=FVector::ZeroVector;
+}
+WEB void dw_alone(){if(Game)for(TActorIterator<ARunner> I(Game->W);I;++I)if(!I->GetController())I->Destroy();}      // and away with them again
 WEB void dw_clear(){if(Game)for(TActorIterator<ASentry> I(Game->W);I;++I)I->Destroy();}
 WEB void dw_emit(double ax,double ay,double az,double bx,double by,double bz,int Effect,int Surface){if(Game)for(TActorIterator<ADistrict> I(Game->W);I;++I){I->Emit(FVector(ax,ay,az),FVector(bx,by,bz),Effect,Surface);break;}}
 WEB float dw_hp(){auto* R=Hero();return R?float(R->Hp):0;}

@@ -85,7 +85,7 @@ def quoted(s):
 def forge_sets():
     a = re.search(r'^SETS=(\[.*?\])', text('Art/Milestone1/forged.py'), re.M)
     b = re.search(r"^SETS = os\.environ\.get\('SETS', '([^']+)'", text('Art/Milestone1/forge.py'), re.M)
-    found = (ast.literal_eval(a[1]) if a else []) + (b[1].split() if b else []) + ['courier', 'host', 'stoker', 'vielle']
+    found = (ast.literal_eval(a[1]) if a else []) + (b[1].split() if b else []) + ['courier', 'plates', 'host', 'stoker', 'vielle']
     return list(dict.fromkeys(found))
 
 
@@ -130,7 +130,7 @@ def sound_uses():
 
 # ------------------------------------------------------------------------------------------------ one function per origin
 def forge():
-    maker = {'courier': 'crew_courier.cpp', 'host': 'crew_host.cpp', 'stoker': 'crew_host.cpp', 'vielle': 'vielle.cpp', 'meds': 'meds.cpp', 'arms': 'crew_arms.cpp'}
+    maker = {'courier': 'crew_courier.cpp', 'plates': 'crew_plates.cpp', 'host': 'crew_host.cpp', 'stoker': 'crew_host.cpp', 'vielle': 'vielle.cpp', 'meds': 'meds.cpp', 'arms': 'crew_arms.cpp'}
     for s in forge_sets():
         d = ROOT / 'Saved/Forge' / s
         if not (d / 'info.json').exists():
@@ -141,14 +141,16 @@ def forge():
         tex = ','.join(p.stem for p in pics) + ' ' + '/'.join(map(str, sorted({pixels(p) for p in pics}))) + 'px (shared by the set)'
         base = ', MakeHuman CC0 body under it' if s in ('courier', 'arms', 'host', 'stoker') else ''
         parts = collections.defaultdict(list)
-        for f in sorted(d.glob('*.fmd')):
-            parts[f.stem.rsplit('_', 1)[0]].append(f)
+        for f in sorted(d.glob('*.fm[ds]')):                            # a soft part cut out of a larger one by tailor.py has no stiff twin
+            if f.suffix == '.fmd' or not f.with_suffix('.fmd').exists():
+                parts[f.stem.rsplit('_', 1)[0]].append(f)
         for part, files in sorted(parts.items()):
-            _, nv, _, _ = head(files[0])
-            v = np.fromfile(files[0], '<f4', nv * 16, offset=16).reshape(nv, 16)[:, :3]
+            _, nv, _, _, *bones = np.fromfile(files[0], '<i4', 5) if files[0].suffix == '.fms' else head(files[0])
+            wide, at = (24, 20 + 32 * int(bones[0])) if files[0].suffix == '.fms' else (16, 16)
+            v = np.fromfile(files[0], '<f4', int(nv) * wide, offset=at).reshape(int(nv), wide)[:, :3]
             joint = info['parts'].get(part)
             soft = (d / f'{part}_0.fms').exists()
-            yield row(f'{s}/{part}', 'forge', f'Saved/Forge/{s}/{part}_0.fmd', f'the Forge, {prog}{base}', 'own work', plan='own tool', date=date(prog),
+            yield row(f'{s}/{part}', 'forge', f'Saved/Forge/{s}/{files[0].name}', f'the Forge, {prog}{base}', 'own work', plan='own tool', date=date(prog),
                       size_cm='x'.join(f'{x:.1f}' for x in np.ptp(v, 0)), pivot='joint at ' + nums(joint['at']) if joint else '-',
                       triangles_L0_L1_L2='/'.join(str(head(f)[2]) for f in files), textures=tex, lods=len(files), used_as='skinned mesh' if soft else 'mesh')
     if (ROOT / 'Saved/Forge/Torch.ies').exists():

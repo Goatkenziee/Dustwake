@@ -149,6 +149,10 @@ World/Forge/SK_Courier_Pack
 World/Forge/SK_Courier_Pockets
 World/Forge/SK_Courier_Roll
 World/Forge/SK_Courier_Wireless
+World/Forge/SK_Plates_Light
+World/Forge/SK_Plates_Middle
+World/Forge/SK_Plates_Heavy
+World/Forge/SK_Plates_Bell
 World/Forge/SK_Host_Body
 World/Forge/SK_Stoker_Body
 World/Forge/SM_Vielle_Box

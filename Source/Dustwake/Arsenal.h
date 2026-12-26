@@ -63,10 +63,10 @@ inline float Steel(int Slot){static constexpr float S[]={1,1,1.25f,1,1,.8f,1.25f
 struct FPlate{const TCHAR* Name;int32 Charge;float Share,Slow;const TCHAR* Says;};
 inline const FPlate& Plate(int32 Coat){
     static const FPlate T[]={
-        {TEXT("LIGHT PLATE"), 40,.40f, 0.f, TEXT("Forty points. Two of every five stay in the plate.")},
-        {TEXT("MIDDLE PLATE"),70,.425f,.05f,TEXT("Seventy points, and a twentieth slower on your feet.")},
-        {TEXT("HEAVY PLATE"), 90,.525f,.10f,TEXT("Ninety points. Half of every blow stays in it. A tenth slower.")},
-        {TEXT("BELL PLATE"),  90,.525f,.05f,TEXT("Cast from a cracked bell. As thick as the heavy one, at half the weight.")}};
+        {TEXT("LIGHT PLATE"), 40,.40f, 0.f, TEXT("The lead apron of an X-ray nurse. Forty points. Two of every five stay in it.")},
+        {TEXT("MIDDLE PLATE"),70,.425f,.05f,TEXT("The enamel sign of Ward 2. Seventy points, and a twentieth slower.")},
+        {TEXT("HEAVY PLATE"), 90,.525f,.10f,TEXT("The door of a boiler called Agnes. Ninety points, and a tenth slower.")},
+        {TEXT("BELL PLATE"),  90,.525f,.05f,TEXT("Sawn from a cracked bell. As thick as the heavy one, at half the weight.")}};
     return T[FMath::Clamp(Coat,0,3)];
 }
 // Where the rounds go. A cone is given as its half angle in degrees, and the crosshair draws exactly this cone. Over the sights the first round of

@@ -26,14 +26,15 @@ void ARunner::PutOn(){
     }
     for(int32 i=1;i<Main->GetLODNum();i++)if(auto* Level=Main->GetLODInfo(i))Level->ScreenSize=FPerPlatformFloat((i==1?.42f:.16f)*Finer);
     Lead->SetSkeletalMeshAsset(Main);Lead->SetBoundsScale(Roomy);
-    auto* Skin=Forged::Skin(Lead);int32 Found=0;
+    auto* Skin=Forged::Skin(Lead);UMaterialInstanceDynamic* Iron=nullptr;int32 Found=0;
     for(const FRag& Rag:Rags){
         auto* Model=Forged::Body(Rag.Set,Rag.Name);USkeletalMeshComponent* Part=nullptr;
         if(Model){
             Part=NewObject<USkeletalMeshComponent>(this);Part->SetupAttachment(Lead);Part->SetSkeletalMeshAsset(Model);
             Part->bUseAttachParentBound=true;Part->SetCollisionEnabled(ECollisionEnabled::NoCollision);Part->SetGenerateOverlapEvents(false);Part->SetCanEverAffectNavigation(false);
             Part->RegisterComponent();Part->SetLeaderPoseComponent(Lead);Found++;
-            if(Skin&&!FCString::Strcmp(Rag.Set,TEXT("Courier")))Part->SetMaterial(0,Skin);      // one skin for all of them: colour of the crew, lamp, dirt
+            if(!FCString::Strcmp(Rag.Set,TEXT("Courier"))){if(Skin)Part->SetMaterial(0,Skin);}      // one skin for all of them: colour of the crew, lamp, dirt
+            else if(Iron)Part->SetMaterial(0,Iron);else Iron=Forged::Skin(Part);                    // and one for the four plates
         }
         Garb.Add(Part);
     }

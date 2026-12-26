@@ -54,7 +54,7 @@ Lettering: `Mark` holds text, lines, rings and frames; use it as `cut_in(field, 
 The three-level meshes share the texture layout. Level 1 and 2 drop whole small pieces when that is the cheapest way down. The log's `folded`, `dead` numbers must be 0.
 
 ## People, cloth and soft parts
-A set may hold parts with bones (`.fms`: like `.fmd`, plus bone names and four weights a corner). Used by `crew_arms.cpp` (first-person arms), `crew_courier.cpp`, `crew_host.cpp`.
+A set may hold parts with bones (`.fms`: like `.fmd`, plus bone names and four weights a corner). Used by `crew_arms.cpp` (first-person arms), `crew_courier.cpp`, `crew_plates.cpp`, `crew_host.cpp`. `tailor.py` cuts the finished courier into ten parts; `crew_plates.cpp` builds on that courier, so make it again after the courier changed.
 - `crew.inl` loads the CC0 body (`Art/Milestone1/person.py`) and takes a pose: `stand`, `aimed`, `run`, `rest`, or `hold_<gun>` written by `Bench/tests/pose.cpp`.
 - `crew_cloth.inl` sews: a `Pattern` says which layer lies under the cloth, where it is cut, where it is pinned and how much air it has; `Robe::sew` hangs it with a cloth simulation and keeps the result in `Saved/Crew`. Delete that file when the body or the pattern changes.
 - `Piece::sewn` takes a finished mesh instead of a field, `Piece::apart(group)` a piece in a place of its own.

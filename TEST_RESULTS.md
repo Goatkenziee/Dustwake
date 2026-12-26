@@ -98,7 +98,7 @@ Nine tests with a guest whose connection is cut: the body stays and goes along w
 
 ### What a changed program, a bad line or bad manners can do to the others
 
-On 26 December somebody fresh read the whole multiplayer code and found twenty weak spots. Each one got a test that failed first (`trust_*`, 24 tests, one of them makes sure that nothing changed for honest players), then the repair.
+On 26 December somebody fresh read the whole multiplayer code and found twenty weak spots. Each one got a test (`trust_*`, 24 tests), then the repair. The finished tests were run once more against the code as it was before: 22 of them fail there. Two pass there too, because they only make sure that nothing changes for honest players: a second gun is still faster than loading, and a friend who comes late still finds the crew in the line-up. (The second run was needed: four of the tests had failed the first time through mistakes of their own.)
 
 | What could happen | Before | After |
 |---|---|---|

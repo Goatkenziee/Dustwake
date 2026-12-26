@@ -38,11 +38,14 @@ First-person extraction shooter. Six crews of three go into the abandoned hospit
 
 **Three separate things keep you alive.** Health (100), a plate that swallows 40 to 53 % until it breaks, and breath for everything your legs and the chain do.
 
-| Plate | Points | Swallows | Slower by |
-|---|---|---|---|
-| Light | 40 | 40 % | 0 |
-| Middle | 70 | 42.5 % | 5 % |
-| Heavy | 90 | 52.5 % | 10 % |
+| Plate | What it is, and what others see on your chest | Points | Swallows | Slower by |
+|---|---|---|---|---|
+| Light | The lead apron of an X-ray nurse, cut short | 40 | 40 % | 0 |
+| Middle | The enamel sign of Ward 2, bent over a knee | 70 | 42.5 % | 5 % |
+| Heavy | A door of the boiler AGNES, with a cap of boiler plate on the right shoulder | 90 | 52.5 % | 10 % |
+| Bell | A piece sawn out of a cracked bell | 90 | 52.5 % | 5 % |
+
+**What somebody owns can be seen.** The plate on the chest with a strip of paint in the colour of the crew, and the pack: side bags from the second size on, a blanket roll from the third, a wireless with its aerial with the fourth. Nobody has to guess what a fight would bring, or cost.
 
 **A fight lasts 1.5 to 3 seconds** at a gun's own distance. Flat numbers, no hidden help, the crosshair shows exactly where rounds can go.
 
