@@ -17,6 +17,9 @@ Unreal Engine 5.8.3, Windows, one C++ runtime module (`Source/Dustwake`, about 2
 | `AVielle` | The hunter: brain, seventeen joints, strings one can cut | `Vielle.cpp`, `VielleForm.cpp`, `VielleRig.cpp` |
 | `ABoxCache` | Everything one can search: furniture, cases, bags of the fallen, freed minds | `Haul.h/.cpp`, `Sentries.cpp` |
 | `ALoose` | A piece of furniture that has been torn loose | `Loose.h/.cpp`, `Tumble.h/.cpp` |
+| `ULifts` | The ways out that move: cage, car, cabins, platform, gates, hatch leaves. Only a picture, every computer draws its own | `Lifts.h/.cpp` |
+| `AKettle`, `ADiapason` | The rolling drum and the organ pipe that shoots a note: brains, weak spots, moving parts | `Kettle.h/.cpp`, `Diapason.h/.cpp` |
+| `Counter` | The lost property office: slips, goods, the book of raids that pays every raid once | `Counter.h/.cpp`, `FrontCounter.inl` |
 | `UWalkMap` | Walkable squares measured from the real collision at load, 3 ms a frame. Routes for machines and couriers, and how far sound has to travel | `Walk.h/.cpp`, `Astray.cpp` |
 | `URoomLight` | Gives moving things the light of the room they are in, and sets the eye's exposure | `RoomLight.h/.cpp` |
 | `ARelayHUD` | Everything drawn on screen | `Field.cpp` (in the raid), `Front.cpp` (menus), `Press.cpp` (type and shapes), `Gallery.cpp` (sound room), `Showcase.cpp` (gun on the page) |
@@ -47,10 +50,10 @@ Tables worth knowing: `Arsenal.h` (every number of every gun), `Smith.h` (parts 
 1. The map loads. `UWalkMap::Initialize` recognises the hospital by its name, `ARelayMode::InitGame` creates the starts, `Furnish()` puts loot, guards and the sleeping hunter in their places.
 2. **Go in** calls `ARunner::Enter` on the server with suit, pack, task and crew. `Seat()` finds a crew and a place in the line at its gate; free places go to couriers of the computer after a moment. When everybody is ready, the raid clock starts.
 3. Firing: the client sends its own line, time and gun (`Fired`). `Judge` checks rate, rounds, angle and state, and answers with a reason. `UWakes` rewinds bodies to the picture the shooter saw (at most .30 s), `FFlight` flies the round, `TakeHit` or `Strike` applies the damage. Every step can be logged: `LogWeaponDamage`.
-4. **E** at a lift starts ten seconds and wakes the neighbourhood; `Depart()` pays out through `Debrief` on the owning client, which writes the save file.
+4. **E** at a lift starts ten seconds and wakes the neighbourhood. `ULifts` moves the machine on every computer for itself, from two clocks that travel anyway: how long ago the lift was called (`Lift`) and how long ago the crew stepped in (`Rides`). `Depart()` puts everybody aboard (`Boards`); during the ride of two to six seconds nobody can do anything, or have anything done to them. At the end `Finish(true)` pays out through `Debrief` on the owning client, which writes the save file. Where nothing can move (the street) they are out at once.
 5. When the last person has left, the building is swept, furniture goes back to its place, and it is filled again.
 
-**Network:** listen server, standard Unreal replication, server-authoritative hits, breath, loot and medicine. Loadout and payout still trust the client. Slides, climbs and chain pulls of a joining player have no prediction yet. Voice is raw 16 kHz audio over push-to-talk and will be replaced.
+**Network:** listen server, standard Unreal replication, server-authoritative hits, breath, loot and medicine. Loadout and payout still trust the client. Slides, climbs and chain pulls of a joining player have no prediction yet. Whoever loses the line leaves their courier behind for three minutes: `Comeback.cpp` hands the body to an `ACourierMind` that stays with its crew, and whoever comes back with the number and the secret word of that raid gets the same body again (`ARelayMode::Knock`), or the sum if it is over by then. Voice is raw 16 kHz audio over push-to-talk and will be replaced.
 
 ## Rendering
 

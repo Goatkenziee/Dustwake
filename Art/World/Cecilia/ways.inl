@@ -7,7 +7,7 @@ static std::map<string, Size> sizes;
 inline void load_sizes() { if (sizes.size()) return; std::ifstream f("Saved/World/sizes.txt"); string l; while (std::getline(f, l)) { std::istringstream q(l); string n; Size s; q >> n >> s.lo.x >> s.lo.y >> s.lo.z >> s.hi.x >> s.hi.y >> s.hi.z; sizes[n] = s; } }
 inline bool starts_with(const string& p, std::initializer_list<const char*> with) { for (const char* s : with) if (p.rfind(s, 0) == 0) return true; return false; }
 // Hangs above people or lies flat under their boots: nobody bumps into it.
-inline bool soft(const string& p) { return starts_with(p, {"d_", "c_lantern", "c_glass", "h_curtain", "h_tube", "tube_", "lamp_", "fan", "h_oplamp", "h_mobile", "s_truss", "s_purlin", "s_ridge", "s_lamp", "s_crane", "s_main", "s_brace", "s_ropeline", "c_rail", "s_rail", "clock", "camera", "alarm"}); }
+inline bool soft(const string& p) { return starts_with(p, {"d_", "c_lantern", "c_glass", "h_curtain", "h_tube", "tube_", "lamp_", "fan", "h_oplamp", "h_mobile", "s_truss", "s_purlin", "s_ridge", "s_lamp", "s_crane", "s_main", "s_brace", "s_ropeline", "s_ropecar", "s_hoistcage", "s_liftcage", "s_patercab", "s_hatchleaf", "c_rail", "s_rail", "clock", "camera", "alarm"}); }
 // Part of the house. It stays where the plan put it.
 inline bool built(const string& p) { return starts_with(p, {"c_", "h_leaf", "h_ward_", "h_cell_", "h_frame", "h_window", "h_sill", "h_lift", "h_station", "h_saint", "h_reception", "h_slab", "h_drawers", "hoist", "s_", "o_"}) && !starts_with(p, {"s_voicebox", "s_cradle", "s_scale", "s_stacker"}); }
 

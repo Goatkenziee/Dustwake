@@ -84,6 +84,7 @@ void ARunner::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeP
     DOREPLIFETIME(ARunner,LampOn);DOREPLIFETIME(ARunner,FastRun);
     DOREPLIFETIME(ARunner,Aiming);
     DOREPLIFETIME(ARunner,TimeLeft);
+    DOREPLIFETIME(ARunner,Rides);
     DOREPLIFETIME(ARunner,Reload);
     DOREPLIFETIME(ARunner,Lift);
     DOREPLIFETIME(ARunner,Scan);
@@ -430,7 +431,7 @@ void ARunner::Tick(float D){
     Super::Tick(D);
     // A body nobody sees keeps its last pose: eighteen couriers in fifty rooms, and mostly none of them is in the picture. One's own always moves.
     GetMesh()->VisibilityBasedAnimTickOption=Mine()?EVisibilityBasedAnimTickOption::AlwaysTickPoseAndRefreshBones:EVisibilityBasedAnimTickOption::OnlyTickPoseWhenRendered;
-    ReelTick(D);Kinetics(D);FallTick(D);LampTick(D);Astray(D);
+    RideTick(D);ReelTick(D);Kinetics(D);FallTick(D);LampTick(D);if(!Rides)Astray(D);
     if(Flight){if(HasAuthority())Flight->Fly(*this,D);Flight->Settle(*this,D);}
     // One's own chain is drawn after the camera has found its place, see CalcCamera. Everybody else's here.
     if(Chain&&GFrameCounter>ChainFrame+1)Chain->Tick(this,D);
@@ -563,7 +564,7 @@ void ARunner::Tick(float D){
     }
     if(!HasAuthority())return;
     SignalBudget=FMath::Max(0.f,SignalBudget-D*38000.f);
-    if(!Active||Waits())return;
+    if(!Active||Bound())return;
     GlideTick(D);
     BurstTick(D);
     TimeLeft-=D;WeaponReady=FMath::Max(0.f,WeaponReady-D);Pulse=FMath::Max(0.f,Pulse-D);Scan=FMath::Max(0.f,Scan-D);
@@ -628,7 +629,7 @@ void ARunner::Enter_Implementation(int32 Suit,int32 Pack,int32 Color,int32 Crew,
     auto* Mode=GetWorld()->GetAuthGameMode<ARelayMode>();
     const bool Drills=Task==Exercise&&Mode&&Mode->OpenRange(this,Start,Face);
     if(!Script&&!Drills&&Mode&&!Mode->Seat(this,Crew,Team,Start,Face)){Booked=0;TurnedAway(true);return;}
-    BreakLink();Fading=0;Recovery=0;Invulnerable=0;Loosed=0;Unpacked();for(const int32 k:{Color>>11&7,Color>>14&7})if(k)Satchel[k-1]=uint8(FMath::Min<int32>(Physic::Of(k-1).Most,Satchel[k-1]+1));Coat=uint8(FMath::Clamp(Suit,0,3));Buffer=Arsenal::Plate(Coat).Charge;Owed=Worn=0;
+    BreakLink();Fading=0;Recovery=0;Invulnerable=0;Loosed=0;Rides=0;RideAge=0;Unpacked();for(const int32 k:{Color>>11&7,Color>>14&7})if(k)Satchel[k-1]=uint8(FMath::Min<int32>(Physic::Of(k-1).Most,Satchel[k-1]+1));Coat=uint8(FMath::Clamp(Suit,0,3));Buffer=Arsenal::Plate(Coat).Charge;Owed=Worn=0;
     Maximum=100;Hp=Maximum;
     Capacity=10+2*FMath::Clamp(Pack,0,3);CrewId=Drills?0:Team;
     SuitColor=FMath::Clamp(Color&3,0,2)+((Color&16)?3:0);ContractId=Drills?Exercise:Site::Hospital&&Tale::Is(Task)?Task:FMath::Clamp(Task,0,5);Learned=false;Reading=0;
@@ -673,7 +674,7 @@ void ARunner::Enter_Implementation(int32 Suit,int32 Pack,int32 Color,int32 Crew,
     UE_LOG(LogTemp,Display,TEXT("DUSTWAKE entered, active couriers %d"),Occupied+1);
 }
 void ARunner::MovementFlags_Implementation(bool Fast,bool Sights){
-    if((Roped()&&!Clings())||Waits())return;
+    if((Roped()&&!Clings())||Bound())return;
     FastRun=Active&&!Roped()&&!Fading&&!IsRolling()&&Skid<=0&&Jolt<=0&&Fast&&!Sights&&!Winded&&Stamina>2&&Heal<=0;Aiming=Sights&&Active&&!Fading&&!IsRolling()&&Heal<=0;if(Aiming)Stow(false);
 }
 void ARunner::SendNoise(float Radius,bool Steps){
@@ -702,7 +703,7 @@ void ARunner::Finish(bool Won){
     if(!Won&&TimeLeft>0&&Site::Within(GetActorLocation()))DropBag();
     // Which way out it was, whether they ever fired, and whether anything was at stake: with the whole rack open nobody brought a gun of their own.
     const auto* House=GetWorld()->GetAuthGameMode<ARelayMode>();const int32 Deeds=(Won?LiftHere()&7:0)|(Loosed?0:Counter::Quiet)|(House&&House->EveryGun?Counter::Free:0);
-    BreakLink();Fading=Recovery=0;Active=false;Lift=0;GetCharacterMovement()->DisableMovement();SetActorEnableCollision(false);
+    BreakLink();Fading=Recovery=0;Active=false;Lift=0;if(Rides){Rides=0;SetReplicateMovement(true);}GetCharacterMovement()->DisableMovement();SetActorEnableCollision(false);
     const bool Job=(Won||Tale::Keeps(ContractId))&&MetGoal();auto* Mode=GetWorld()->GetAuthGameMode<ARelayMode>();
     if(Alias==Lineless&&Mode&&Pass.Len()){
         // Nobody is there to hear it. The host keeps the sum until they knock.
@@ -723,7 +724,7 @@ void ARunner::Depart(){
         for(auto* R:All)if(const int32 k=R->Things.IndexOfByKey(uint8(Haul::Key));k!=INDEX_NONE){R->Things.RemoveAt(k);R->Cargo=FMath::Max(0,R->Cargo-1);R->Value=FMath::Max(0,R->Value-Haul::Worth(Haul::Key));break;}
         UE_LOG(LogTemp,Display,TEXT("HATCH way=%d people=%d"),N,All.Num());
     }
-    for(auto* R:All)R->Finish(true);                    // on their feet or carried
+    int32 Seat=0;for(auto* R:All)R->Boards(N,Seat++);   // on their feet or carried
 }
 ARunner::FDealt ARunner::TakeHit(float Points,AActor* By,bool Bare){
     FDealt Took;Took.PlateWas=Took.Plate=Buffer;Took.HealthWas=Took.Health=Hp;
@@ -731,6 +732,7 @@ ARunner::FDealt ARunner::TakeHit(float Points,AActor* By,bool Bare){
     if(!Active)return Nothing(TEXT("NOT_IN_THE_RAID"));
     if(!HasAuthority())return Nothing(TEXT("NOT_THE_SERVER"));
     if(Waits())return Nothing(TEXT("LINE_UP"));
+    if(Rides)return Nothing(TEXT("ON_THE_WAY_OUT"));
     if(Invulnerable>0)return Nothing(TEXT("INVULNERABLE"));
     auto* From=Cast<ARunner>(By);
     if(From&&From!=this&&From->CrewId!=0&&From->CrewId==CrewId)return Nothing(TEXT("SAME_CREW"));
@@ -838,6 +840,7 @@ void ARunner::Struck_Implementation(FVector From,uint8 Weight){
     Blows.Add(FBlow{From,float(Weight),0.f});
 }
 int32 ARunner::LiftHere()const{
+    if(Rides)return Rides&7;
     // The chapel hangs over the coal hoist, so height counts too.
     for(int32 i=1;i<=DW::Louds();i++)if(DW::Flat(this,DW::Exit(i))<521&&(!Site::Hospital||FMath::Abs(GetActorLocation().Z-DW::Exit(i).Z-94)<250))return i;
     // A hatch is as wide as two people. One kneels beside it.
@@ -855,7 +858,7 @@ void ARunner::ActivateLift(){
     }
     auto* State=ARaidState::Of(this);auto* Mode=GetWorld()->GetAuthGameMode<ARelayMode>();
     if(State&&!State->Open(N)){const int32 T=FMath::CeilToInt32(State->OpensIn(N));Message(FString::Printf(TEXT("No power for another %d:%02d."),T/60,T%60),1);return;}
-    Lift=10;Message(TEXT("It is coming. So is everybody who heard it."),5);SendNoise(5100);
+    Lift=10;Message(Site::Hospital&&N==4?TEXT("The engine warms up. Everybody can hear it."):TEXT("It is coming. So is everybody who heard it."),5);SendNoise(5100);
     if(!(Called&(1<<N))){
         Called|=1<<N;
         if(Site::Hospital){if(Mode)Mode->Ambush(N,GetActorLocation());return;}
@@ -905,7 +908,7 @@ void ARunner::DoInteract(){
     StartDigging(C);
 }
 void ARunner::Act_Implementation(int32 What){
-    if(!Active)return;
+    if(!Active||Rides)return;
     if(What==25){Ring();return;}                                // also in the line, as a greeting
     if(What==20){if(Waits()&&!SaidReady){SaidReady=true;ForceNetUpdate();}return;}
     if(Waits()){
@@ -1005,7 +1008,7 @@ void ARunner::Trigger(const FRotator& Facing,bool Shoulder,bool OnLeft){
     Fired(Facing,Eye,float(Seen),Id,uint8((Shoulder?1:0)|(OnLeft?2:0)|(Prism()?FMath::RoundToInt32(Focus*63)<<2:0)));
 }
 EVerdict ARunner::Judge(const FRotator& Facing,double Now) const{
-    if(!Active)return EVerdict::NotIn;
+    if(!Active||Rides)return EVerdict::NotIn;
     if(Waits())return EVerdict::LineUp;
     if(Fading>0)return EVerdict::Down;
     if(IsRolling())return EVerdict::Rolling;

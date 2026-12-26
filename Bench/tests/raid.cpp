@@ -71,7 +71,7 @@ TEST(raid_lift_takes_the_crew){
     for(int i=0;i<4;i++)R.Man(i)->SetActorLocation(E+FVector(i*140-200,0,100));
     R.Man(1)->Hp=1;R.Man(1)->TakeHit(500,nullptr);EXPECT(R.Man(1)->Fading>0);
     R.Run(.2);R.Man(0)->Act(1);EXPECT(R.Man(0)->Lift>9);R.Run(.2);EXPECT(R.Man(2)->Lift>9);EXPECT(R.Man(3)->Lift<=0);
-    R.Run(10.5);
+    R.Run(16.4);                                            // ten seconds until it is there, and then the ride
     for(int i=0;i<3;i++)EXPECT(!R.Man(i)->Active);
     EXPECT(R.Man(3)->Active);                               // another crew stays where it is
     EXPECT(S->Home[1]==3);

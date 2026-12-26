@@ -4,11 +4,13 @@ What was done last, and what is open right now. How to work with the project: [H
 
 ## The most important sentence
 
-The branch `claude/hospital-chain-crews` holds five days of work that **no Unreal has compiled yet**. It was written in a cloud session without Unreal. It compiles with two compilers against our own stand-in, passes 411 tests there, and its import scripts were rehearsed. The first real build on a PC is the next step, and something will come up.
+The branch `claude/hospital-chain-crews` holds five days of work that **no Unreal has compiled yet**. It was written in a cloud session without Unreal. It compiles with two compilers against our own stand-in, passes 447 tests there, and its import scripts were rehearsed. The first real build on a PC is the next step, and something will come up.
 
 ## Newest
 
 - The hospital and its warehouse are furnished, lit (by our own calculation, no Lightmass), and playable in code: six gates, four loud ways out that wake in two pairs, two quiet hatches, 181 places to search, guards, a sniper made of an organ pipe, a roller made of a kettledrum, the Vielle asleep in the nursery.
+- Hosts and Stokers wear their new bodies: cracked masks with fire behind them, organ pipes on the back. The ways out move: cage, car, cabin and platform come when somebody calls, and the crew rides out before the results.
+- Whoever loses the line to the host finds their own courier again for three minutes.
 - Six crews of three with computer couriers that search, share, fight, run away and ring for peace, a calm line-up before the start, a raid of 26 minutes.
 - Fourteen guns with flying rounds, honest accuracy, own sounds and own weight. The live chain bites everything, tears furniture loose, and holds its owner under the ceiling.
 - Health, plate, breath; medicine with visible hands; going down and getting up.
@@ -22,7 +24,7 @@ The branch `claude/hospital-chain-crews` holds five days of work that **no Unrea
 | Part | Where it stands |
 |---|---|
 | First build in Unreal | Not done. `Package/play_new.ps1` does it on the owner's PC and writes `Dustwake report.txt` |
-| New look of Hosts and Stokers | In the workshop (`Art/Milestone1/Atelier/crew_host.cpp`), the game still uses the old bodies |
+| Guns of Hosts and Stokers | Still the old models. The bodies are new |
 | Badges and Posts | Designed, no code |
 | Open microphone | Only the old push-to-talk. Opus, muffling and crew radio are not built |
 | Online play for strangers | Nothing. See `Docs/SERVICES.md` for what it needs and costs |

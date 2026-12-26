@@ -103,6 +103,7 @@ void ARunner::LampTick(float D){
     static uint64 Frame=0;static int32 Others=0;if(Frame!=GFrameCounter){Frame=GFrameCounter;Others=0;}
     const bool Sharp=Mine()||(Far<2300&&Others++<1);if(bool(Beam->CastShadows)!=Sharp)Beam->SetCastShadows(Sharp);
     if(!Beam->IsVisible())Beam->SetVisibility(true);
+    if(Mine()&&Site::Hospital)for(TActorIterator<ADistrict> I(GetWorld());I;++I){I->Dust(At,Aimed.GetForwardVector(),Power);break;}
     static uint64 Then=0;static int32 Walls=0;if(Then!=GFrameCounter){Then=GFrameCounter;Walls=0;}
     const float Glow=84.f*Torch->Give*(.15f+.85f*Spared)*Power;const bool Lit=Glow>.15f&&(Mine()||(Far<1800&&Walls++<2));
     if(Lit){Bounce->SetWorldLocationAndRotation(Torch->Seat,Torch->Face.Rotation());Bounce->SetLightColor(Torch->Tint*FLinearColor(DW::C(0xFFF4E4)));Bounce->SetIntensity(Glow*Site::Glow());}

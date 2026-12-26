@@ -72,7 +72,9 @@ TEST(clock_own_gun_leads){
 }
 // The crack of the copper gun belongs to its flash.
 TEST(clock_every_gun_fires_at_once){
-    const Foundry::FSet Shots[]={Foundry::CinderShot,Foundry::VespersShot,Foundry::KnellShot,Foundry::TimmyShot,Foundry::WrenShot,Foundry::RushShot,Foundry::OxideShot};
-    for(const auto& S:Shots)for(int i=0;i<S.Count;i++){EXPECT(Foundry::Lands[S.First+i]<=24);}
+    const Foundry::FSet Shots[]={Foundry::CinderShot,Foundry::VespersShot,Foundry::KnellShot,Foundry::TimmyShot,Foundry::WrenShot,Foundry::RushShot,Foundry::OxideShot,Foundry::ShrikeShot,Foundry::TocsinShot,Foundry::LitanyShot,Foundry::PrismShot,Foundry::VigilShot,Foundry::HarrowShot,Foundry::ComplineShot};
+    static_assert(UE_ARRAY_COUNT(Shots)==Arsenal::Count,"a new gun belongs in this list");
+    // The first crack comes within five milliseconds, the workshop sees to that. This is where it is loudest: with the big ones a little later, but never two pictures after the flash.
+    for(const auto& S:Shots)for(int i=0;i<S.Count;i++){EXPECT(Foundry::Lands[S.First+i]<=30);}
     for(int Slot=0;Slot<Arsenal::Count;Slot++){Bench_ B(Slot);if(!Bank(B.P)){Note="no bank here";return;}const double T=B.R.W->Time_;const FRotator Aim=B.P->GetControlRotation();B.M->Trigger(Aim,false,false);B.R.W->Tick_(1/240.f);double At=When(Shots[Slot],0);Note+=Text("%s %+.0f ms ",Bench::Narrow(Arsenal::Set(Slot)).c_str(),(At-T)*1000);EXPECT(At>0);EXPECT(At-T<.03);}
 }

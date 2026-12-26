@@ -1,4 +1,5 @@
 #include "Earshot.h"
+#include "Lifts.h"
 #include "Lineup.h"
 #include "Loose.h"
 #include "Chain.h"
@@ -24,7 +25,7 @@ using namespace Foundry;
 struct FSounds
 {
     uint32 Wind[2]={},Ward=0,Nave=0,Heart=0,Jar=0;float WindTo[2]={},WardTo=0,NaveTo=0,Level[5]={};
-    TMap<TWeakObjectPtr<const AActor>,uint32> Burn,Lift,Glass;TMap<TWeakObjectPtr<const AActor>,FVector> Hatch;TMap<TWeakObjectPtr<const AActor>,int32> Door;uint32 Buzz[4]={};int32 Lamp[4]={-1,-1,-1,-1};
+    TMap<TWeakObjectPtr<const AActor>,uint32> Burn,Lift,Glass;TMap<TWeakObjectPtr<const AActor>,FVector> Hatch;TMap<TWeakObjectPtr<const AActor>,int32> Door;TMap<TWeakObjectPtr<const AActor>,float> Since;uint32 Buzz[4]={};int32 Lamp[4]={-1,-1,-1,-1};
     struct FRope{uint32 Run=0,Volt=0,Winch=0;bool Hung=false;};TMap<TWeakObjectPtr<const ARunner>,FRope> Ropes;
     TMap<TWeakObjectPtr<const ASentry>,float> Next;TMap<TWeakObjectPtr<const ASentry>,int32> Health;
     struct FHunter{uint32 Drone=0,Hum=0,Wheel=0,Note=0,String[6]={};double Next=0,Scratch=0;int32 At=0;uint8 Act=255;};TMap<TWeakObjectPtr<const ASentry>,FHunter> Songs;
@@ -784,11 +785,11 @@ void Tick(ARelayPilot* Me,float D){
             if(Hand.Box!=Box){Hand.Box=Box;Hand.Next=S.Now+.2;Rummage(H,*I,Box,true);}
             else if(S.Now>Hand.Next){Hand.Next=S.Now+(I->DigAct?FMath::FRandRange(.36f,.68f):FMath::FRandRange(.5f,.9f));Rummage(H,*I,Box,false);}
         }
-        uint32& Run=S.Lift.FindOrAdd(*I);int32& Door=S.Door.FindOrAdd(*I);const int32 N=I->Active&&I->Lift>0?I->LiftHere():0;
+        uint32& Run=S.Lift.FindOrAdd(*I);int32& Door=S.Door.FindOrAdd(*I);const int32 N=I->Active&&(I->Lift>0||I->Rides)?I->LiftHere():0;
         if(DW::Hatch(N)){
             // The hatch: one key, two turns, one hinge. Whoever stands in the next room hears nothing.
             const FVector P=DW::Exit(N)+FVector(0,0,20);bool Turned=false;for(const auto& K:S.Hatch)Turned|=K.Value.Equals(P,1);
-            if(!Turned&&I->Lift>3){Run=H->Any(HatchOpen,&P,FTone(.62f,1100));S.Hatch.Add(*I,P);}
+            if(!Turned&&I->Lift>3&&!I->Rides){Run=H->Any(HatchOpen,&P,FTone(.62f,1100));S.Hatch.Add(*I,P);}
         }
         else if(const FVector* Shut=S.Hatch.Find(*I)){
             const FVector P=*Shut;S.Hatch.Remove(*I);
@@ -804,6 +805,13 @@ void Tick(ARelayPilot* Me,float D){
             const FVector P=I->Mine()||!Site::Hospital?Feet:DW::Exit(Door)+FVector(0,0,120);H->End(Run,.35f);
             H->Any(Door==2?RopeStop:Door==3?PaterStop:LiftStop,&P,FTone(I->Mine()?.8f:Site::Hospital?.6f:.0f,2600));Run=0;
         }
+        float& Told=S.Since.FindOrAdd(*I);const float Since=N?I->Rides?10+I->RideAge:10-I->Lift:0;
+        if(Site::Hospital&&N&&!DW::Hatch(N)&&H->Runs(Run)){
+            // The cage and the car of the ropeway have landed: the brake bites, and the engine only hums until they are all in.
+            const FVector P=DW::Exit(N)+FVector(0,0,200);if(N<3&&Told<Ferry::Lands&&Since>=Ferry::Lands){H->Any(N==2?RopeStop:LiftStop,&P,FTone(.6f,2600));H->Set(Run,.36f,1);}
+            if(Told<10.9f&&Since>=10.9f)H->Set(Run,.85f,N==4?1.06f:1);
+        }
+        Told=Since;
     }
     for(TActorIterator<ABoxCache> I(World);I;++I){
         const bool Mind=I->Tier>=6&&I->Tier<=14&&!I->Bare&&FVector::DistSquared(I->GetActorLocation(),Eye)<FMath::Square(900.);uint32& Hum=S.Glass.FindOrAdd(*I);

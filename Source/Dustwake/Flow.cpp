@@ -74,7 +74,7 @@ bool ARunner::FindEdge(Flow::FEdge& E) const{
     return false;
 }
 void ARunner::ClimbOver(){
-    if(!Active||Waits()||Fading>0||Roped()||IsRolling()||Helping.IsValid())return;
+    if(!Active||Bound()||Fading>0||Roped()||IsRolling()||Helping.IsValid())return;
     Flow::FEdge E;if(!FindEdge(E))return;
     StopTending();
     const FVector Way=(E.Goal-GetActorLocation()).GetSafeNormal2D();const double Fast=FMath::Max(0.,GetVelocity()|Way);

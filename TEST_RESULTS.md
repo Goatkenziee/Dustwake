@@ -4,7 +4,7 @@
 
 ## Bench, 26 December 2026
 
-411 tests, about five minutes on four cores: `bash Bench/bench.sh run`. The rows below are what they print.
+447 tests, about five minutes on four cores: `bash Bench/bench.sh run`. The rows below are what they print.
 
 ### Damage at a distance
 
@@ -54,6 +54,22 @@ COMPLINE is the quiet one: 19 points at the body, 36 at the head, ten rounds. A 
 | Held crate as a shield | Stops nine rifle rounds, then breaks |
 | Hanging, X held | Three seconds without moving, 8 breath a second, the gun works with one hand |
 
+### The ways out move
+
+| Test | Result |
+|---|---|
+| Called, does it stand there in time? Ten seconds, a hatch four | Hoist after 8.2 s, ropeway 7.5 s, paternoster in the tenth second, goods lift is there |
+| Two of one crew ride out | Hoist 3.2 s, ropeway 5.6, paternoster 3.5, goods lift 4.3, hatch 1.9 and half a second more for the second one. At most 10.4 cm from one picture to the next, the floor never slips more than .35 cm under one's boots, both are paid once |
+| Hit, shoot, roll, throw the chain, press E during the ride | Nothing happens, and the log says ON_THE_WAY_OUT |
+| Run away after the call | It turns round without a jump and is gone again after 7 to 8 seconds |
+| Walk into the pit | The gate is shut until the cage is there, and shut again behind them |
+| The line breaks during the ride | Out all the same, the host keeps the sum |
+| The street | Has nothing that moves: out after ten seconds, as before |
+
+### The line breaks
+
+Nine tests with a guest whose connection is cut: the body stays and goes along with its crew, the guest finds it again with the number and the word of that raid and with nothing else, within three minutes. If it is over by then the sum waits: dead, and only the sewn-in thing comes home, or out, with everything. Nobody gets out of a fight that way. Never tried with a real line between two computers.
+
 ### Movement
 
 Sprint 636 cm/s for 10 s, walk 414, crouch 163; with the gun on the back 668; with 26 kg 538. A course of 45 m with rail, slide, crate and drop: 8.9 s.
@@ -92,6 +108,7 @@ Down: 30 seconds to bleed, then 20, then 12. Stopping the blood 1.6 s, raising b
 | Lifts | Open until the end; the screen says what is true at every minute |
 | Armoury, 2,000 random clicks | Nothing lost, nothing doubled |
 | Story | All twelve letters can be played from the first to the last |
+| Is the building tight? From every place near an outer wall a body sets out in eight directions, 9,600 tries | On 26 December this found **two goods doors that had never got a door**, one beside the paternoster and one in the mortuary: one could walk out of the world there. Both are barred now, and nobody gets out |
 | Everything can be reached | All 181 places to search, all six ways out, from all six gates |
 | Boxes near an entrance | Three computer couriers find 9 to 12 things each in 200 seconds. Before 26 December one of the three often found nothing: it gave a box up although it could have reached it |
 

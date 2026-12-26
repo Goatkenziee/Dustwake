@@ -11,16 +11,26 @@ static void chequer(Kit& k, V lo, V hi, float z, float step) {  // raised lozeng
         int b = k.put(V(x, y, z + .05f) - a, EZ, .8f, 0, 0); k.put(V(x, y, z + .4f) + s, EZ, 1, 0, 0); k.put(V(x, y, z + .05f) + a, EZ, .8f, 0, 0); k.put(V(x, y, z + .4f) - s, EZ, 1, 0, 0); k.quad(b, b + 1, b + 2, b + 3); }
 }
 // Two leaves of cast iron in a frame, flush enough to walk over. The post with the sign stands at -x, whoever opens it kneels at +x.
+// One half of the hatch. Its hinge lies at 0, so that it only has to be turned: s = 1 is the right one and carries the lock.
+static void leaf(Kit& k, float s) {
+    Dice d(43); auto home = k.into(at(-s * 60, 0, -5));
+    { Slip slip(k, V(s, 0, 0)); float a = s > 0 ? .9f : -59.4f, b = s > 0 ? 59.4f : -.9f; k.use(STEEL, 0, .9f).box(V(a, -56.4f, .6f), V(b, 56.4f, 3.4f), .5f); chequer(k, V(a + 5, -51, 0), V(b - 5, 51, 0), 3.4f, 6.4f); k.use(IRON, 0, .8f); for (float y : {-38.f, 38.f}) { k.box(V(s * 46, y - 6, 3.3f), V(s * 60, y + 6, 4.6f), .4f); k.rod(V(s * 60, y - 9, 5.0f), V(s * 60, y + 9, 5.0f), 1.9f, k.sides(12), .3f); if (k.fine()) for (float x : {49.f, 54.f}) for (float t : {-3.4f, 3.4f}) stud(k, V(s * x, y + t, 4.6f), EZ, .9f); }
+        k.use(PAINT, BLACK, .9f).box(V(s * 30 - 8, -48, 3.2f), V(s * 30 + 8, -32, 3.55f), .1f); k.use(STEEL, 0, .5f); ringlet(k, V(s * 30, -40, 4.5f), 5.6f, .95f); k.box(V(s * 30 - 7.4f, -41.8f, 3.4f), V(s * 30 - 4.2f, -38.2f, 5.6f), .5f); }
+    if (s > 0) {
+    // the lock over the joint
+    k.use(IRON, 0, .7f).box(V(-7.5f, 30, 3.2f), V(7.5f, 45, 6.2f), .7f); if (k.fine()) for (float x : {-5.4f, 5.4f}) for (float y : {32.4f, 42.6f}) stud(k, V(x, y, 6.2f), EZ, .9f); { auto h = k.into(at(0, 37.5f, 6.2f)); k.use(BRASS, 0, .35f).lathe({{0, .5f}, {3.2f, .5f}, {3.5f, 0}}, k.sides(20), .1f); k.use(PAINT, BLACK, .4f); k.lathe({{0, .62f}, {.85f, .62f}, {.85f, .4f}}, k.sides(12)); k.box(V(-.36f, -2.1f, .4f), V(.36f, 0, .62f), 0); }
+    }
+    k.use(PAINT, BONE, .75f); words(k, s > 0 ? "PORTERS" : "ONLY", facing(V(s > 0 ? 32.f : -33.f, 3, 3.75f), EZ, -EX), 8.5f, 1, 0, true); (void)d;
+    k.use(IRON, 0, .85f); for (float y : {-30.f, 30.f}) k.box(V(s * 30 - 26, y - 2.4f, -1.6f), V(s * 30 + 26, y + 2.4f, .6f), .3f);          // ribs, seen when it stands open
+}
+static void leaf_a(Kit& k) { leaf(k, 1); }
+static void leaf_b(Kit& k) { leaf(k, -1); }
 static void hatch(Kit& k) {
     Dice d(41); k.use(IRON, 0, .85f); for (float s : {-1.f, 1.f}) { k.box(V(-66, s * 57 - (s > 0 ? 0 : 6), -3), V(66, s * 57 + (s > 0 ? 6 : 0), 4.6f), .8f); k.box(V(s * 60 - (s > 0 ? 0 : 6), -57, -3), V(s * 60 + (s > 0 ? 6 : 0), 57, 4.6f), .8f); }
     if (k.fine()) for (float x : {-52.f, -18.f, 18.f, 52.f}) for (float s : {-1.f, 1.f}) hex(k, V(x, s * 60, 4.6f), EZ, 2.8f, 1.5f, 1.8f);
-    k.use(PAINT, BLACK, 1).box(V(-60, -57, -3), V(60, 57, -1), 0);                                      // the dark one sees through the joint
-    for (float s : {-1.f, 1.f}) { Slip slip(k, V(s, 0, 0)); float a = s > 0 ? .9f : -59.4f, b = s > 0 ? 59.4f : -.9f; k.use(STEEL, 0, .9f).box(V(a, -56.4f, .6f), V(b, 56.4f, 3.4f), .5f); chequer(k, V(a + 5, -51, 0), V(b - 5, 51, 0), 3.4f, 6.4f); k.use(IRON, 0, .8f); for (float y : {-38.f, 38.f}) { k.box(V(s * 46, y - 6, 3.3f), V(s * 60, y + 6, 4.6f), .4f); k.rod(V(s * 60, y - 9, 5.0f), V(s * 60, y + 9, 5.0f), 1.9f, k.sides(12), .3f); if (k.fine()) for (float x : {49.f, 54.f}) for (float t : {-3.4f, 3.4f}) stud(k, V(s * x, y + t, 4.6f), EZ, .9f); }
-        k.use(PAINT, BLACK, .9f).box(V(s * 30 - 8, -48, 3.2f), V(s * 30 + 8, -32, 3.55f), .1f); k.use(STEEL, 0, .5f); ringlet(k, V(s * 30, -40, 4.5f), 5.6f, .95f); k.box(V(s * 30 - 7.4f, -41.8f, 3.4f), V(s * 30 - 4.2f, -38.2f, 5.6f), .5f); }
-    // the lock over the joint
-    k.use(IRON, 0, .7f).box(V(-7.5f, 30, 3.2f), V(7.5f, 45, 6.2f), .7f); if (k.fine()) for (float x : {-5.4f, 5.4f}) for (float y : {32.4f, 42.6f}) stud(k, V(x, y, 6.2f), EZ, .9f); { auto h = k.into(at(0, 37.5f, 6.2f)); k.use(BRASS, 0, .35f).lathe({{0, .5f}, {3.2f, .5f}, {3.5f, 0}}, k.sides(20), .1f); k.use(PAINT, BLACK, .4f); k.lathe({{0, .62f}, {.85f, .62f}, {.85f, .4f}}, k.sides(12)); k.box(V(-.36f, -2.1f, .4f), V(.36f, 0, .62f), 0); }
+    k.use(PAINT, BLACK, 1).box(V(-60, -57, -3), V(60, 57, .35f), 0);                                     // the dark below, and the ladder that comes up out of it
+    k.use(IRON, 0, .8f); for (float s : {-1.f, 1.f}) k.box(V(s * 21 - 2, 47, .3f), V(s * 21 + 2, 50, 3.2f), .3f); k.rod(V(-20, 48.5f, 1.7f), V(20, 48.5f, 1.7f), 1.1f, 8, 0, 0);
     k.use(PAINT, OCHRE, .85f); for (int i = 0; i < 9; i++) for (float s : {-1.f, 1.f}) { float y = -54 + i * 12.6f; if (d.odds(.15f)) continue; paint(k, s > 0 ? Ring{{61, y}, {65.4f, y + 4}, {65.4f, y + 9.6f}, {61, y + 5.6f}} : Ring{{-65.4f, y + 4}, {-61, y}, {-61, y + 5.6f}, {-65.4f, y + 9.6f}}, 4.7f); }
-    k.use(PAINT, BONE, .75f); words(k, "PORTERS", facing(V(32, 3, 3.75f), EZ, -EX), 8.5f, 1, 0, true); words(k, "ONLY", facing(V(-33, 3, 3.75f), EZ, -EX), 8.5f, 1, 0, true);
     // the post
     k.use(IRON, 0, .8f).box(V(-88, -11, -2), V(-68, 11, 1.6f), .4f); if (k.fine()) for (float x : {-85.f, -71.f}) for (float y : {-8.f, 8.f}) hex(k, V(x, y, 1.6f), EZ, 2.4f, 1.3f, 1.8f); k.use(PAINT, BOTTLE, .8f).box(V(-81, -3, 1.6f), V(-75, 3, 142), .6f);
     sign(k, facing(V(-74.4f, 0, 116), EX), 47, 27, WHITE, RED, {"PORTERS WAY", "KEY ONLY"}, 5.4f, 1, .5f); k.use(IRON, 0, .7f); for (float z : {106.f, 126.f}) k.box(V(-82, -5, z - 1), V(-74, 5, z + 1), .3f);
@@ -52,5 +62,7 @@ static void relay(Kit& k) {
 int main(int argc, char** argv) {
     Bench make_(argc, argv);
     make_("s_hatch", hatch, "floor hatch of the porters, 132 by 126, sign and red lamp at -x", {{{V(210, -150, 170), V(-20, 0, 40), 62}, 1000, 800, false}, {{V(70, 60, 78), V(-4, 6, 0), 60}, 900, 700, false}});
+    make_("s_hatchleaf_a", leaf_a, "right half of the porters' hatch with the lock, hinge at 0, lies towards -x", {{{V(-150, -120, 120), V(-30, 0, 0), 50}, 800, 700, false}});
+    make_("s_hatchleaf_b", leaf_b, "left half of the porters' hatch, hinge at 0, lies towards +x", {});
     make_("s_relay", relay, "wireless on a stand, front towards +x, 200 high with its aerial", {{{V(210, -120, 170), V(0, 0, 92), 58}, 900, 1000, false}, {{V(90, 20, 132), V(6, 4, 104), 52}, 900, 700, false}});
 }

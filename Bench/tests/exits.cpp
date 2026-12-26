@@ -5,6 +5,7 @@
 #include "Haul.h"
 #include "Mind.h"
 #include "Strain.h"
+#include "Lifts.h"
 using namespace Stage;
 static double Feet_(const UWalkMap* Map,const FVector& A,const FVector& B){TArray<FVector> W;if(!Map->Route(A,B,40,W))return -1;double L=FVector::Dist(A,W[0]);for(int i=1;i<W.Num();i++)L+=FVector::Dist(W[i-1],W[i]);return L;}
 TEST(exits_two_pairs_far_apart){
@@ -23,14 +24,14 @@ TEST(exits_wake_in_pairs){
     auto At=[&](double Age){R.W->Time_+=Age-S->Age();};
     At(100);EXPECT(Open()==0);for(int32 i=1;i<=4;i++)EXPECT(S->OpensIn(i)>200);At(ARaidState::Early+5);EXPECT(Open()==2);for(int32 i=1;i<=4;i++)EXPECT(S->Open(i)==S->Soon(i));At(ARaidState::Late+5);EXPECT(Open()==4);EXPECT(S->Open(5));
 }
-// Anybody can stand at each of them, call it, and is gone after ten seconds. Two of the Choir hear it.
+// Anybody can stand at each of them, call it, steps in after ten seconds and rides away. Two of the Choir hear it.
 TEST(exits_every_one_works){
     for(int N=1;N<=4;N++){
         Raid R(NM_ListenServer,true,TEXT("?Bots=0"));auto* P=R.Join(true);R.Run(.4);Stage::Paths(UWalkMap::Of(R.Mode));P->Pick(0);R.Run(.5);auto* M=R.Man(0);auto* S=ARaidState::Of(M);
         R.W->Time_+=ARaidState::Late+10-S->Age();M->TimeLeft=1e6;M->Landed=9;M->Invulnerable=1e6;R.Mode->SendClock=99;for(auto* G:R.Find<ASentry>())G->Destroy();
         const auto* Map=UWalkMap::Of(R.Mode);const int32 n=Map->At(DW::Exit(N),40);EXPECT(n>=0&&Map->Look(n).Main);M->TeleportTo(DW::Exit(N)+FVector(0,0,110),FRotator::ZeroRotator);R.Run(.6,1/60.);
         EXPECT(M->LiftHere()==N);R.Press(P,EKeys::E);R.Run(.1);R.Release(P,EKeys::E);EXPECT(M->Lift>9);const int32 Men=int32(R.Find<ASentry>().size());EXPECT(Men==2);
-        double T=0;while(M->Active&&T<14){R.Mode->SendClock=99;M->Invulnerable=1e6;R.Run(.1);T+=.1;}EXPECT(!M->Active);EXPECT(P->Success);EXPECT_NEAR(T,9.9,.4);Note+=Text("%d: out after %.1f s, %d came; ",N,T,Men);
+        double T=0;while(M->Active&&T<19){R.Mode->SendClock=99;M->Invulnerable=1e6;R.Run(.1);T+=.1;}EXPECT(!M->Active);EXPECT(P->Success);EXPECT_NEAR(T,9.9+Ferry::Long(N,0),.5);Note+=Text("%d: out after %.1f s, %d came; ",N,T,Men);
     }
 }
 // Whoever breaks a machine has a while without it.

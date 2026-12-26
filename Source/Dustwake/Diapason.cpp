@@ -92,7 +92,7 @@ ARunner* ADiapason::Spy(float D,float& Gap,ARunner*& Doubtful){
         LookClock=FMath::Max(0.f,LookClock+.1f);
         const FVector From=Sight(),Way=Bore().Vector();const double Wide=Chasing||Heard>0?28:Cone;ARunner* Best=nullptr;double Least=1e18;
         for(TActorIterator<ARunner> I(GetWorld());I;++I){
-            if(!I->Active||I->Fading>0||(!Stage&&I->Alias)||I->Waits())continue;
+            if(!I->Active||I->Fading>0||(!Stage&&I->Alias)||I->Bound())continue;
             const FVector To=I->GetActorLocation()-From;const double L=To.Size();if(L>See)continue;
             const double Off=FMath::RadiansToDegrees(FMath::Acos(FMath::Clamp(Way|(To/FMath::Max(1.,L)),-1.,1.)));
             if(Off>(L<900?64:Wide))continue;

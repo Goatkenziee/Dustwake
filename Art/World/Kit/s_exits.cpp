@@ -103,11 +103,10 @@ static void cabin(Kit& k, float x, float z, int n) {
     k.use(BULB, ORANGE, .1f); { auto h = k.into(at(x, (a + b) / 2, z + CAB - 3)); k.lathe({{0, -5.4f}, {5, -4.4f}, {8, -1.6f}, {8.6f, 0}}, k.sides(18), .2f); } k.use(BRASS, 0, .5f); { auto h = k.into(at(x, (a + b) / 2, z + CAB - 3)); k.lathe({{8.4f, 0}, {9.6f, -.4f}, {10, -1.4f}, {8.8f, -2}, {8.4f, -1.6f}}, k.sides(20), .1f); }
     k.use(IRON, 0, .8f); k.box(V(x - w - 5, a + 3, z + CAB - 26), V(x - w + .5f, a + 13, z + CAB + 2), .6f); k.box(V(x + w - .5f, b - 13, z + CAB - 26), V(x + w + 5, b - 3, z + CAB + 2), .6f); (void)d;
 }
+static void onecabin(Kit& k) { cabin(k, 0, 0, 3); k.use(OAK, 0, .8f).box(V(-50, P0 + 12, CAB - 3), V(50, P1 - 14, CAB), .4f); }      // nine of them hang on the chains
 static void paternoster(Kit& k) {
-    Dice d(47); const float X = 166, TOP = 1088, OP = 246; const float zl[] = {92, 92 + PITCH, 92 + 2 * PITCH}, zr[] = {7, 7 + PITCH, 7 + 2 * PITCH};
+    Dice d(47); const float X = 166, TOP = 1088, OP = 246;
     k.use(PAINT, BLACK, 1); for (float s : {-1.f, 1.f}) k.box(V(s * SH - 53, P0 + 6, 0), V(s * SH + 53, P1, .8f), 0);                    // the dark below
-    for (int i = 0; i < 3; i++) { cabin(k, -SH, zl[i], i); cabin(k, SH, zr[i], 5 + i); }
-    { auto h = k.into(at(0, 0, 0)); k.use(OAK, 0, .8f).box(V(-SH - 50, P0 + 12, 92 - PITCH + CAB - 3), V(-SH + 50, P1 - 14, 92 - PITCH + CAB), .4f); }       // the roof of the one that has just gone by
     // the front: posts, a lintel, a cornice, panels at the sides
     for (float s : {-1.f, 0.f, 1.f}) { float w = s ? 21 : 13, x = s ? s * (X - 21) : 0; Slip q(k, V(s * 90, 0, 0)); k.use(OAK, 0, .55f).box(V(x - w, P0, 0), V(x + w, P0 + 11, OP), .7f); k.box(V(x - w - 1.6f, P0 - 1.8f, 0), V(x + w + 1.6f, P0 + 4, 19), .8f); if (k.level < 2) { k.box(V(x - w + 5, P0 - 1.1f, 27), V(x + w - 5, P0 + 1, 112), .9f); k.box(V(x - w + 5, P0 - 1.1f, 122), V(x + w - 5, P0 + 1, OP - 12), .9f); } }
     k.use(OAK, 0, .55f).box(V(-X, P0 - .4f, OP), V(X, P0 + 12, OP + 54), .7f); { auto h = k.into(axes(V(-X - 3, P0 + 12, OP + 54), -EY, EZ, -EX)); (void)h; } for (int i = 0; i < 4; i++) k.box(V(-X - 1 - i * 1.6f, P0 - 1 - i * 1.7f, OP + 54 + i * 3), V(X + 1 + i * 1.6f, P0 + 12, OP + 57 + i * 3), .7f);
@@ -140,5 +139,6 @@ int main(int argc, char** argv) {
     make_("s_ropecar", car, "coal car, hangs 300 below the rope, arm towards +y", {{{V(260, 330, -90), V(0, 0, -150), 50}, 900, 900, true}, {{V(120, 170, 60), V(0, 0, -30), 50}, 900, 700, true}});
     make_("s_ropemast", mast, "lattice mast of the ropeway, 12 metres, arm along y", {{{V(900, 800, 170), V(0, 0, 640), 74}, 800, 1100, true}});
     make_("s_ropeline", ropes, "the ropes from the station over the mast to the sorting hall", {{{V(-300, 700, 300), V(1500, -300, 700), 70}, 1200, 700, true}});
+    make_("s_patercab", onecabin, "one cabin of the paternoster, its floor at 0, front towards -y at 217", {{{V(-150, -60, 170), V(0, 270, 110), 60}, 800, 900, false}});
     make_("s_pater", paternoster, "paternoster, front towards -y, back 352 behind its middle, 1090 high", {{{V(-260, -430, 170), V(0, 260, 200), 64}, 900, 1000, false}, {{V(420, -620, 180), V(0, 260, 520), 74}, 900, 1200, false}, {{V(20, 20, 160), V(0, 260, 140), 80}, 900, 900, false}});
 }

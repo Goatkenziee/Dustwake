@@ -680,7 +680,7 @@ void ACourierMind::Gather(ARunner* R,const UWalkMap& Map,float D){
 void ACourierMind::Tick(float D){
     Super::Tick(D);
     auto* R=Cast<ARunner>(GetPawn());auto* Mode=GetWorld()->GetAuthGameMode<ARelayMode>();const auto* Map=UWalkMap::Of(this);
-    if(!R||!Mode||!R->Active||!Map||!Map->Ready())return;
+    if(!R||!Mode||!R->Active||R->Rides||!Map||!Map->Ready())return;
     Phase+=D;if(R->Waits()){Gather(R,*Map,D);return;}
     Since+=D;Pain+=D;OnStage=Mode->Plans[FMath::Clamp(R->CrewId-1,0,ARaidState::Crews-1)].Stage;
     if((Next-=D)<=0){Look(R,Since);Think(R,Mode,*Map,Since);Since=0;Next=Dice.FRandRange(.11f,.17f);}

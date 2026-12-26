@@ -9,7 +9,7 @@ TEST(unseen_the_budget_grows_with_the_clock){
     Raid R(NM_ListenServer,true,TEXT("?Bots=0"));Empty(R);R.Join(true);R.Man(0)->Enter(0,0,0,1,0,false);R.Run(.1);
     const double Zero=R.W->Time_;std::string S;int Last=0;
     for(double t:{0.,100.,200.,330.,500.,780.,1380.,1550.}){R.W->Time_=Zero+t;const int n=R.Mode->MayLose();S+=Text(" %.0f:%d",t,n);EXPECT(n>=Last);Last=n;}
-    Note=S;R.W->Time_=Zero;EXPECT(R.Mode->MayLose()==0);R.W->Time_=Zero+330;EXPECT(R.Mode->MayLose()==3);R.W->Time_=Zero+1550;EXPECT(R.Mode->MayLose()>=9);EXPECT(R.Mode->MayLose()<=10);
+    Note=S;R.W->Time_=Zero;EXPECT(R.Mode->MayLose()==0);R.W->Time_=Zero+ARaidState::Early+1;EXPECT(R.Mode->MayLose()==3);R.W->Time_=Zero+1550;EXPECT(R.Mode->MayLose()>=9);EXPECT(R.Mode->MayLose()<=10);
 }
 // Two crews in the same room. Far from every person nobody dies in the first minutes, and they let go of each other.
 static void Meet(bool Watched,double Age,int& Dead,int& Shots,float& Low){
@@ -23,7 +23,7 @@ static void Meet(bool Watched,double Age,int& Dead,int& Shots,float& Low){
 }
 TEST(unseen_nobody_dies_too_early){int Dead,Shots;float Low;Meet(false,60,Dead,Shots,Low);Note=Text("%d dead, %d rounds, lowest health %.0f",Dead,Shots,Low);EXPECT(Dead==0);EXPECT(Low>=20);}
 TEST(unseen_some_die_later){int Dead,Shots;float Low;Meet(false,700,Dead,Shots,Low);Note=Text("%d dead, %d rounds, lowest health %.0f",Dead,Shots,Low);EXPECT(Dead<=6);EXPECT(Shots>20);}
-TEST(seen_they_fight_for_real){int Dead,Shots;float Low;Meet(true,60,Dead,Shots,Low);Note=Text("%d dead, %d rounds, lowest health %.0f",Dead,Shots,Low);EXPECT(Dead>0);EXPECT(Shots>60);}
+TEST(seen_they_fight_for_real){int Dead,Shots;float Low;Meet(true,60,Dead,Shots,Low);Note=Text("%d dead, %d rounds, lowest health %.0f",Dead,Shots,Low);EXPECT(Low<=0);EXPECT(Shots>60);}      // somebody goes down. Whether they die is up to their crew now
 // A guard ten metres from a computer courier: with a person near it hunts, alone it keeps its post.
 static float Hunt(bool Watched){
     Raid R(NM_ListenServer,true,TEXT("?Bots=0"));Empty(R);R.Join(true);auto* P=R.Man(0);P->Enter(0,0,0,1,0,false);P->Maximum=P->Hp=2000000000;

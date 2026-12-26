@@ -14,6 +14,7 @@
 #include "Loose.h"
 #include "Chain.h"
 #include "Reclaim.h"
+#include "Lifts.h"
 #include "Parley.h"
 #include "Physic.h"
 #include "Engine/Canvas.h"
@@ -46,7 +47,7 @@ FString Clock(float Seconds){const int32 T=FMath::Max(0,FMath::CeilToInt32(Secon
 struct FWayOut{const TCHAR *Name,*Call,*Runs;};
 const FWayOut& Out(int32 i){
     static const FWayOut House[]={{TEXT("COAL HOIST"),TEXT("CALL THE HOIST"),TEXT("THE HOIST IS COMING UP")},{TEXT("ROPEWAY"),TEXT("CALL THE CAR"),TEXT("THE CAR IS COMING DOWN")},{TEXT("PATERNOSTER"),TEXT("START THE CHAIN"),TEXT("THE CABINS ARE TURNING")},
-        {TEXT("GOODS LIFT"),TEXT("CALL THE LIFT"),TEXT("THE LIFT IS COMING")},{TEXT("LODGE HATCH"),TEXT("OPEN THE HATCH"),TEXT("TURNING THE LOCK")},{TEXT("STACKS HATCH"),TEXT("OPEN THE HATCH"),TEXT("TURNING THE LOCK")}};
+        {TEXT("GOODS LIFT"),TEXT("START THE ENGINE"),TEXT("THE ENGINE IS WARMING UP")},{TEXT("LODGE HATCH"),TEXT("OPEN THE HATCH"),TEXT("TURNING THE LOCK")},{TEXT("STACKS HATCH"),TEXT("OPEN THE HATCH"),TEXT("TURNING THE LOCK")}};
     static_assert(UE_ARRAY_COUNT(House)==UE_ARRAY_COUNT(Site::Ways)+UE_ARRAY_COUNT(Site::Hatches),"every way out has a name");
     static const FWayOut Quay[]={{TEXT("EAST LIFT"),TEXT("CALL THE LIFT"),TEXT("THE LIFT IS COMING")},{TEXT("WEST LIFT"),TEXT("CALL THE LIFT"),TEXT("THE LIFT IS COMING")}};
     return Site::Hospital?House[FMath::Clamp(i,1,DW::Exits())-1]:Quay[i==1?0:1];
@@ -853,6 +854,10 @@ void ARelayHUD::Field(ARunner* R){
     Sheet.Cam=Camera->GetCameraLocation();Sheet.Eye=Camera->GetCameraRotation();Sheet.Lens=FMath::Tan(FMath::DegreesToRadians(.5f*Camera->GetFOVAngle()));Sheet.At=R->GetActorLocation();
     // The long rifle's tube lies under everything else.
     if(R->GunId()==2&&!R->ThirdPerson&&R->Feel.ViewAim>.86f&&!R->IsRolling()&&!Pilot->ShowMap)Scope(FMath::SmoothStep(.86f,.98f,R->Feel.ViewAim));
-    if(R->Waits())Sheet.Line();else Sheet.Draw();
+    if(R->Waits())Sheet.Line();
+    else if(R->Rides){
+        // On the way out there is nothing left to read. One looks back, and then it gets dark.
+        const float Black=Ferry::Dark(R->Rides&7,R->Rides>>3,R->RideAge);if(Black>.001f)Sheet.Pen.Bar(0,0,W,H,Tone(0x020303,Black));Sheet.Pen.Flush();
+    }else Sheet.Draw();
     Face->Last=Now;
 }

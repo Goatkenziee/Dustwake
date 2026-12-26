@@ -37,7 +37,7 @@ TEST(hatch_opens_quietly_and_eats_the_key){
     // Two of the Choir: one behind the next wall, one far away. A lift would bring both.
     auto* Close=W.R.Mode->Post(DW::Exit(5)+FVector(0,1150,0),0,0,0,true);if(Close){Close->SetActorTickEnabled(false);Close->Seek=0;Close->Heard=0;}
     W.R.Press(W.P,EKeys::E);W.R.Run(.1);W.R.Release(W.P,EKeys::E);EXPECT(M->Lift>3.5f);if(Close){EXPECT(Close->Heard<=0);EXPECT(Close->Seek<=0);}double T=0;int32 Men=0;while(M->Active&&T<8){Men=0;for(auto* G:W.R.Find<ASentry>())Men+=G!=Close;W.R.Mode->SendClock=99;W.R.Run(.1);T+=.1;}
-    EXPECT(!M->Active);EXPECT_NEAR(T,3.95,.25);EXPECT(W.P->Success);EXPECT(!M->Things.Contains(uint8(Haul::Key)));
+    EXPECT(!M->Active);EXPECT_NEAR(T,3.95+1.9,.3);EXPECT(W.P->Success);EXPECT(!M->Things.Contains(uint8(Haul::Key)));
     EXPECT(W.Store(8)==1);EXPECT(W.Store(Haul::Key)==0);EXPECT(W.P->Profile->Bank==Mine-Haul::Worth(uint8(Haul::Key)));
     EXPECT(Men==0);
     Note=Text("open after %.2f s, %d scrip home, the machine eleven metres away noticed nothing, nobody was sent",T,W.P->Profile->Bank);
@@ -50,7 +50,7 @@ TEST(hatch_takes_the_crew_along){
     FWell W(false);auto* Q=W.R.Join(false);W.R.Run(.4);Q->Crew=1;Q->Pick(0);W.R.Run(.5);auto* B=W.R.Man(1);
     if(!B->Active){B->Enter(0,0,0,W.M->CrewId,10,false);W.R.Run(.3);}
     B->CrewId=W.M->CrewId;B->Invulnerable=99;B->TimeLeft=1e6;FWell::Give(B,Haul::Key);FWell::Give(B,5);FWell::Stand(B,5,-60);W.R.Run(.4,1/60.);
-    EXPECT(B->LiftHere()==5);B->Act(1);W.R.Run(4.4);EXPECT(!B->Active);EXPECT(!W.M->Active);EXPECT(W.P->Success);EXPECT(Q->Success);EXPECT(!Q->Brought.Contains(uint8(Haul::Key)));EXPECT(Q->Brought.Contains(uint8(5)));
+    EXPECT(B->LiftHere()==5);B->Act(1);W.R.Run(7);EXPECT(!B->Active);EXPECT(!W.M->Active);EXPECT(W.P->Success);EXPECT(Q->Success);EXPECT(!Q->Brought.Contains(uint8(Haul::Key)));EXPECT(Q->Brought.Contains(uint8(5)));
 }
 // From the locker into the raid and back: it is there once, whatever happens.
 TEST(hatch_key_from_the_locker){

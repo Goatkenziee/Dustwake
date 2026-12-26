@@ -20,7 +20,7 @@ float Parley::Flick(const ARunner& R){const float T=Wave-R.BellTime-.10f;return 
 void ARunner::Ring(){
     if(!HasAuthority()||!Active||Fading>0||BellRest>0||Roped()||IsRolling()||Practises())return;
     BellRest=Parley::Rest;RelayCue(7,GetActorLocation());
-    if(Waits())return;                                      // in the line it is only a greeting
+    if(Bound())return;                                      // in the line it is only a greeting
     SendNoise(Parley::Noise);
     if(auto* Mode=GetWorld()->GetAuthGameMode<ARelayMode>())Mode->Rings(this);
 }

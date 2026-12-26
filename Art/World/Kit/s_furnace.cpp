@@ -40,8 +40,8 @@ static void cage(Kit& k) {
     k.use(STEEL, 0, .75f).rod(V(-X + 4, 261, bow(0) + 16), V(X - 4, 261, bow(0) + 16), 2.2f, 10, .3f); for (float s : {-1.f, 1.f}) { k.use(IRON, 0, .8f); for (float y : {251.f, 271.f}) loft(k, {V(s * (X - 16), y, bow(0) + 16), V(s * (X - 2), y, bow(0) + 21), V(s * (X + 5), y, bow(0) + 14), V(s * (X + 6), y, bow(0) + 4)}, [](float t) { return P2{2.2f, 3.4f - 2.2f * t}; }, 6, EY); k.box(V(s * (X - 22) - 5, 246, CTOP + 4), V(s * (X - 22) + 5, 276, bow(0) + 20), .8f); }
     for (float s : {-1.f, 1.f}) for (float y : {CA + 12, CB - 12}) { V a(s * (X - 14), y, bow(X - 14) + 2), b(s * 3, 261 + (y > 261 ? 3.f : -3.f), 349); k.use(IRON, 0, .8f); k.tube({a + EX * 4.f - EZ * 2.f, a + EX * 3.f + EZ * 5.f, a - EX * 3.f + EZ * 5.f, a - EX * 4.f - EZ * 2.f}, 1.2f, 7, false, 0); chain(k, a + EZ * 4.f, b, 7.4f, 1.15f); }
     { vector<V> c; const int n = k.sides(14); for (int i = 0; i < n; i++) { float a = 2 * PI * i / n; c.push_back(V(8 * std::cos(a), 261, 353 + 8 * std::sin(a))); } k.use(IRON, 0, .7f).tube(c, 1.7f, 9, true, 0); } { auto h = k.into(at(0, 261, 361)); k.use(STEEL, 0, .6f).lathe({{0, -4}, {4.6f, -4}, {5.4f, 0}, {5.2f, 26}, {3.4f, 40}, {LINE, 44}, {0, 44}}, k.sides(16), .4f); if (k.fine()) for (float z : {5.f, 13.f, 21.f}) k.lathe({{5.1f, z}, {6.1f, z}, {6.1f, z + 3.4f}, {5.1f, z + 3.4f}}, 16, .2f); }
-    // the gate, pushed together at one side
-    if (k.level < 2) { k.use(IRON, 0, .75f); for (int i = 0; i < 6; i++) k.box(V(-X + 5 + i * 5.2f, CA - 7, 9), V(-X + 6 + i * 5.2f, CA - 4.2f, 196), .1f); k.box(V(-X + 34, CA - 8.4f, 9), V(-X + 38, CA - 3.2f, 198), .5f); if (k.fine()) for (int i = 0; i < 5; i++) for (int j = 0; j < 6; j++) { float x = -X + 5.5f + i * 5.2f, z = 20 + j * 30.f; for (float s : {-1.f, 1.f}) k.box(V(x, CA - 5.6f + s * 1.1f - .3f, z + (s > 0 ? 0.f : 12.f)), V(x + 5.4f, CA - 5.6f + s * 1.1f + .3f, z + (s > 0 ? 3.f : 15.f)), 0); } k.use(BRASS, 0, .45f).rod(V(-X + 36, CA - 12, 92), V(-X + 36, CA - 12, 116), 1.3f, 9, .4f); for (float z : {94.f, 114.f}) k.rod(V(-X + 36, CA - 12, z), V(-X + 36, CA - 8, z), .9f, 7, 0); k.use(IRON, 0, .8f).box(V(-X + 1, CA - 9, 199), V(X - 1, CA - 2, 203), .4f); }
+    k.use(IRON, 0, .8f).box(V(-X + 1, CA - 9, 199), V(X - 1, CA - 2, 203), .4f);
+    k.use(STEEL, 0, .5f).rod(V(-1.2f, 261, 398), V(-1.8f, 261, 796), LINE * .92f, 7, 0, 0);      // its rope: it lies inside the one of the tower, so that there is always one between cage and wheel
     // a lamp under the roof, in its basket
     { auto h = k.into(at(0, 261, CTOP + 18)); k.use(IRON, 0, .7f).lathe({{0, 0}, {10, 0}, {10, -4}, {8, -6}, {0, -6}}, k.sides(16), .4f); k.use(BULB, ORANGE, .1f).lathe({{0, -21}, {4, -19.6f}, {6.4f, -15}, {6.6f, -9}, {5, -6}, {0, -6}}, k.sides(14), .3f); if (k.level < 2) { k.use(IRON, 0, .7f); for (int i = 0; i < 6; i++) { float a = PI * i / 3; V o(std::cos(a), std::sin(a), 0); k.tube({o * 8.6f - EZ * 5.f, o * 9.f - EZ * 15.f, o * 5.f - EZ * 23.f, -EZ * 24.f}, .5f, 5, false, 0); } } }
 }
@@ -111,7 +111,7 @@ static void hoist(Kit& k) {
       sign(k, facing(V(x + 3, YF - 10.8f, 176), -EY), 30, 40, CREAM, NAVY, {"RING", "1 STOP", "2 UP", "3 DOWN"}, 4.1f, 1, .3f); }
     // a lamp at each front leg, warm like the lamps of every way out
     for (float s : {-1.f, 1.f}) { auto h = k.into(at(s * LEG, YF - 34, 262)); k.use(IRON, 0, .7f); k.tube({V(0, 24, 14), V(0, 10, 20), V(0, 0, 16), V(0, 0, 8)}, 1.2f, 8, false, 0); k.lathe({{2, 10}, {8, 6}, {15, 0}, {15.6f, -1}, {14.4f, -.6f}, {7.6f, 5}, {0, 7}}, k.sides(24), .2f); k.use(BULB, ORANGE, .1f).lathe({{0, -7}, {3, -5.6f}, {4.2f, -2}, {3, 2.6f}, {2, 5}, {0, 5}}, k.sides(14), .3f); }
-    cage(k); winder(k); coal(k, V(-216, 312, 0), 58, 82, 58, 170, 12); coal(k, V(58, 112, 5), 26, 12, 2, 9, 31);
+    winder(k); coal(k, V(-216, 312, 0), 58, 82, 58, 170, 12); coal(k, V(58, 112, 5), 26, 12, 2, 9, 31);
 }
 // ---------------------------------------------------------------- a tub
 // Runs on two rails, 60 apart. x is the way it rolls.
@@ -190,6 +190,7 @@ static void boiler(Kit& k) {
 int main(int argc, char** argv) {
     Bench make_(argc, argv);
     make_("s_hoist", hoist, "coal hoist: people wait at its middle, cage behind it (+y), engine at +x, 890 high", {{{V(-330, -560, 170), V(60, 240, 300), 74}, 1000, 1000, false}, {{V(40, -210, 165), V(0, 260, 150), 80}, 1000, 900, false}, {{V(250, -40, 175), V(370, 250, 150), 66}, 1000, 900, false}});
+    make_("s_hoistcage", cage, "the cage of the coal hoist, stands where the hoist stands, comes up out of the pit", {{{V(-330, -260, 170), V(0, 261, 130), 60}, 900, 900, false}});
     make_("s_boiler", boiler, "two boilers behind one iron front, front at y = 0 towards -y, brickwork 424 back, 1050 high with its pipe", {{{V(-120, -640, 170), V(-20, 0, 270), 78}, 1100, 900, false}, {{V(-190, -230, 160), V(-110, 0, 120), 66}, 1000, 800, false}, {{V(620, -360, 240), V(120, 120, 330), 70}, 1000, 900, false}});
     make_("s_coaltub", tub, "coal tub on wheels for rails 60 apart, rolls along x", {{{V(170, -190, 130), V(0, 0, 45), 46}, 900, 700, true}});
 }

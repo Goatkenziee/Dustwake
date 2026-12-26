@@ -63,7 +63,7 @@ void ARunner::BreathTick(float D){
 }
 // The step that has just come down, and who hears it.
 void ARunner::Tread(){
-    if(!HasAuthority()||!Active||Waits())return;
+    if(!HasAuthority()||!Active||Bound())return;
     const float R=Strain::Of(Doing()).Heard;if(R<=0)return;
     const FVector Feet=GetActorLocation()-FVector(0,0,GetCapsuleComponent()->GetScaledCapsuleHalfHeight());
     SendNoise(R*Strain::Floor(uint8(Ear::Ground(this,Feet)))*(1+.15f*Burden()),true);
@@ -80,7 +80,7 @@ void ARunner::FallTick(float D){
     }
     // The winch brakes. Whoever the chain has pulled up somewhere comes down again without a scratch, once.
     if(CableOut&&(ReelTime>0||Roped()))Eased=true;
-    if(!Active||Waits()||Moved||Roped()||ReelTime>0||!Move->IsFalling()){
+    if(!Active||Bound()||Moved||Roped()||ReelTime>0||!Move->IsFalling()){
         const float Drop=Peak-Feet;
         if(Airborne&&Active&&!Moved&&!Waits()&&Move->IsMovingOnGround()&&Drop>70){
             Feel.Drop=Drop;

@@ -114,7 +114,7 @@ TEST(heard_ways){
         if(N>4&&!M->HasKey()){M->Things.Add(uint8(Haul::Key));M->Cargo++;M->Value+=Haul::Worth(uint8(Haul::Key));}
         if(N>4){const auto H=Site::Hatches[N-5];M->TeleportTo(H.At()+FRotator(0,H.Yaw+180,0).RotateVector(FVector(60,0,0))+FVector(0,0,100),FRotator::ZeroRotator);}else M->TeleportTo(DW::Exit(N)+FVector(0,0,110),FRotator::ZeroRotator);
         B.R.Run(.6,1/60.);const uint32 Was=B.H->Asked();const int Known=B.Heard();B.R.Press(P,EKeys::E);B.R.Run(.1);B.R.Release(P,EKeys::E);
-        for(int i=0;i<130&&M->Active;i++){M->Invulnerable=1e6;B.R.Mode->SendClock=99;for(auto* G:B.R.Find<ASentry>())if(G->Grade<3)G->Destroy();B.R.Run(.1);B.Hear();}
+        for(int i=0;i<200&&M->Active;i++){M->Invulnerable=1e6;B.R.Mode->SendClock=99;for(auto* G:B.R.Find<ASentry>())if(G->Grade<3)G->Destroy();B.R.Run(.1);B.Hear();}
         B.R.Run(.5);B.Hear();if(M->Active||B.H->Asked()==Was)Off+=Text(" %d",N);Note+=Text("way %d: %u sounds, %d new; ",N,B.H->Asked()-Was,B.Heard()-Known);
     }
     if(!M->Active){P->Profile->Pockets=0;P->Pick(0);B.R.Run(.5);M=B.R.Man(0);M->Maximum=M->Hp=100000;}

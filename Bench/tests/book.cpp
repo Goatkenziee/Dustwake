@@ -120,7 +120,7 @@ TEST(book_the_server_says_it_twice){
     P->Pick(0);R.Run(.5);auto* M=R.Man(0);EXPECT(M->Active);EXPECT(L->Raid>0);EXPECT(L->Rack[11]==0);EXPECT(L->Rack[12]==0);EXPECT(L->Store[Haul::Key]==0);EXPECT(M->HasKey());EXPECT(M->GunId()==11);
     EXPECT(M->Satchel[Physic::Stim]==1);EXPECT(M->Satchel[Physic::Spike]==2);EXPECT(L->Extra==0);EXPECT(FOwn(*L)==A);
     const int32 N=L->Raid;for(auto* G:R.Find<ASentry>())G->Destroy();M->Invulnerable=99;M->TimeLeft=1e6;M->Things.Add(8);M->Cargo++;M->Value+=Haul::Worth(8);M->Kills=4;
-    const auto H=Site::Hatches[0];M->TeleportTo(H.At()+FVector(0,0,100),FRotator::ZeroRotator);R.Run(.3);EXPECT(M->LiftHere()==5);M->Act(1);R.Run(4.4);EXPECT(!M->Active);EXPECT(P->Success);EXPECT(P->Screen==4);
+    const auto H=Site::Hatches[0];M->TeleportTo(H.At()+FVector(0,0,100),FRotator::ZeroRotator);R.Run(.3);EXPECT(M->LiftHere()==5);M->Act(1);R.Run(6.6);EXPECT(!M->Active);EXPECT(P->Success);EXPECT(P->Screen==4);
     // Out through the floor, without one shot, and four machines stopped: all three slips are paid at the door.
     EXPECT(P->Filled.Num()==3);EXPECT(L->Scrip-A.Scrip==220+240+170+10+15*Haul::Things[8].Rank);EXPECT(L->Raid==0);EXPECT(L->Rack[11]==1);EXPECT(L->Rack[12]==1);EXPECT(L->Store[8]==1);
     const FOwn B(*L);const int32 Runs=L->Runs;TArray<uint8> Loot;for(int i=0;i<9;i++)Loot.Add(uint8(45));

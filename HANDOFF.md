@@ -31,12 +31,14 @@ Send every fix back as its own commit, so the stand-in can learn from it (`Bench
 | Health, plate, medicine, going down | Bench |
 | Story in twelve letters | Bench |
 | Quiet way out with a key, sewn-in pocket, peace bell | Bench |
+| Ways out that come when called and carry the crew | Bench and browser preview |
+| Finding one's own courier again after a lost line | Bench |
 | Locker, lost property office, book of raids | Bench. Lies on the player's own PC |
 | Sound: 833 takes, rooms, walls, doors | Bench, judged by measurements only |
 
 ## What is missing
 
-Badges and Posts, open microphone, new bodies for Hosts and Stokers, online play for strangers, prediction for joining players, doors and lifts that move. Details in [PROJECT_STATE.md](PROJECT_STATE.md), order in [DEVELOPMENT_ROADMAP.md](DEVELOPMENT_ROADMAP.md).
+Badges and Posts, open microphone, online play for strangers, prediction for joining players, doors that move, a courier whose clothes can be changed piece by piece, new guns for the guards. Details in [PROJECT_STATE.md](PROJECT_STATE.md), order in [DEVELOPMENT_ROADMAP.md](DEVELOPMENT_ROADMAP.md).
 
 ## Where things are
 

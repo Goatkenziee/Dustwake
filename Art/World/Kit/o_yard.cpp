@@ -35,10 +35,37 @@ static void gate(Kit& k) {
     if (k.level < 2) { k.use(PAINT, DARK, .8f); for (int i = 1; i < 8; i++) { float q = -232 + 464.f * i / 8; if (std::fabs(q) > 190 || i == 4) k.rod(V(0, q, high(q, 0)), V(0, q, high(q, 38)), .7f, 5, 0, 0); } }
 }
 
+// Barred gates in the two openings of the outer wall that lead nowhere: daylight and the graveyard come in, nobody gets out. The opening lies along y at x = 0, W wide and H high,
+// one stands at +x. Two wings up to G, over them fixed bars. Shut, chained, and with a board that says so.
+static void grille(Kit& k, float W, float H, float G, int seed, const vector<string>& board_, float wide) {
+    Dice d(seed); const float L = W / 2 - 7; auto bar = [&](V a, V b) { k.rod(a, b, 1.f, k.level == 2 ? 4 : k.level ? 5 : 7, 0, 0); }; k.use(PAINT, DARK, .85f);
+    for (float s : {-1.f, 1.f}) { k.box(V(-4, s * W / 2 - (s > 0 ? 6 : 0), 0), V(4, s * W / 2 + (s > 0 ? 0 : 6), H), .5f); if (k.fine()) for (float z : {30.f, H * .5f, H - 26}) nut(k, V(4, s * (W / 2 - 3), z), EX, 3); } k.box(V(-4, -W / 2, H - 7), V(4, W / 2, H), .5f);
+    if (H - G > 30) { k.box(V(-3, -W / 2 + 5, G + 2), V(3, W / 2 - 5, G + 8), .4f); const int n = int((W - 12) / 13.4f); for (int i = 1; i < n; i++) { float y = -W / 2 + 6 + (W - 12) * i / n; bar(V(0, y, G + 8), V(0, y, H - 7)); } if (k.level < 2) for (int i = 1; i < n; i++) { float y = -W / 2 + 6 + (W - 12) * i / n; k.box(V(-1.7f, y - 1.7f, (G + H) / 2 - 1.7f), V(1.7f, y + 1.7f, (G + H) / 2 + 1.7f), .5f); } }
+    for (float s : {-1.f, 1.f}) {
+        // each wing sags on its hinges, the one that is used more a little further
+        auto h = k.into(turn(V(0, s * (W / 2 - 6.4f), s > 0 ? .8f : 0), (s > 0 ? -90 + .9f : 90 + .3f))); const float T = G - 3; k.use(PAINT, DARK, .8f);
+        for (float x : {1.8f, L - 2.2f}) k.box(V(x - 1.8f, -1.8f, 5), V(x + 1.8f, 1.8f, T), .3f); for (float z : {10.f, 96.f, 110.f, T - 2}) k.box(V(0, -1.6f, z - 1.7f), V(L - .6f, 1.6f, z + 1.7f), .25f);
+        const int n = int(L / 13.4f + .5f); for (int i = 1; i < n; i++) { float x = L * i / n; bool bent = seed == 2 && s > 0 && i == n / 2;
+            if (bent) k.tube(Spline({V(x, 0, 110), V(x + 1, 1, 140), V(x + 5.5f, 5, 172), V(x + 1.4f, 1, 205), V(x, 0, T - 3)}, k.steps(5)), 1.f, k.level ? 5 : 7, false, 0); else bar(V(x, 0, 110), V(x, 0, T - 3)); bar(V(x, 0, 10), V(x, 0, 96)); if (i < n) { float m = x - L / n * .5f; bar(V(m, 0, 10), V(m, 0, 66)); spear(k, V(m, 0, 66), 1.f); } }
+        // rings between the two middle rails
+        if (k.level < 2) for (int i = 0; i < n; i++) { float x = L * (i + .5f) / n; vector<V> q; const int m = k.steps(12); for (int j = 0; j < m; j++) { float a = 2 * PI * j / m; q.push_back(V(x + 5.4f * std::cos(a), 0, 103 + 5.4f * std::sin(a))); } k.tube(q, .75f, k.level ? 4 : 6, true, 0); }
+        k.use(IRON, 0, .8f); for (float z : {26.f, T - 24}) { auto g = k.into(at(-1.2f, 0, z)); k.lathe({{0, -7}, {3.1f, -7}, {3.1f, 7}, {0, 7}}, k.sides(12), .3f); } for (float z : {20.f, T - 30}) k.box(V(0, -2.5f, z), V(30, -1.7f, z + 5), .15f); if (k.fine()) for (float z : {22.5f, T - 27.5f}) for (float x : {8.f, 17.f, 26.f}) stud(k, V(x, -2.5f, z), -EY, 1.f);
+        // a bolt into the floor at the end of each wing
+        k.rod(V(L - 8, -3, 2), V(L - 8, -3, 44), .9f, k.sides(9), .2f); k.tube({V(L - 8, -3, 44), V(L - 8, -7, 46), V(L - 8, -11, 45)}, .9f, 6, false, 2); for (float z : {14.f, 34.f}) k.box(V(L - 10, -4.2f, z), V(L - 6, -1.6f, z + 3), .3f);
+        snow_on(k, V(4, 0, 111.6f), V(L - 5, 0, 111.6f), 2.1f, 2.6f, seed * 7 + int(s)); snow_on(k, V(4, 0, 11.6f), V(L - 5, 0, 11.6f), 2.3f, 3.4f, seed * 5 + int(s));
+    }
+    // chain and lock, twice around both wings
+    k.use(IRON, 0, .75f); for (float z : {122.f, 128.f}) { chain(k, V(3.4f, -7, z), V(3.8f, 7, z - 1.4f), 4.6f, .62f, 2.4f); chain(k, V(-3.4f, 7, z - 1.4f), V(-3.4f, -7, z), 4.6f, .62f, 2.f); } chain(k, V(4, 4, 121), V(4.6f, 2, 106), 4.6f, .62f, 0);
+    { auto h = k.into(turn(V(5, 1.6f, 92), 6)); k.use(BRASS, 0, .55f).box(V(-1.9f, -4, 0), V(1.9f, 4, 9.6f), .9f); k.use(STEEL, 0, .5f); vector<V> q; for (int i = 0; i <= 8; i++) { float a = PI * i / 8; q.push_back(V(0, 2.6f * std::cos(a), 9.6f + (i == 0 || i == 8 ? 0 : 1.6f) + 3.6f * std::sin(a))); } k.tube(q, .62f, k.sides(8), false, 0); k.use(PAINT, BLACK, .3f); k.box(V(1.88f, -.7f, 2.6f), V(1.98f, .7f, 5.4f), 0); }
+    { auto f = facing(V(3.6f, -W * .21f, 168), EX); sign(k, f, wide, 17 * float(board_.size()) + 5, CREAM, BLACK, board_, 9.5f, 1.05f, .3f); if (k.level < 2) { k.use(IRON, 0, .6f); for (float s : {-1.f, 1.f}) k.rod(V(2.4f, -W * .21f + s * (wide / 2 - 4), 168 + 17 * float(board_.size()) / 2), V(0, -W * .21f + s * (wide / 2 - 4), 168 + 17 * float(board_.size()) / 2 + 6), .3f, 5, 0, 0); } }
+}
+
 int main(int argc, char** argv) {
     Bench make_(argc, argv);
     make_("o_fence", fence, "iron fence, 370 along x from the origin, 196 high, stone kerb 34 high", {{{V(150, -420, 170), V(180, 0, 100), 64}, 1100, 700, true, V(330, -120, 0)}});
     make_("o_pier", pier, "stone pier 66 square, 262 high", {{{V(260, -210, 170), V(0, 0, 120), 60}, 700, 900, true, V(-90, -90, 0)}});
     make_("o_gate", gate, "gate of the graveyard, 400 clear along y at x 0, 370 high at the crown, its letters read from +x", {{{V(560, -190, 170), V(0, 0, 170), 64}, 1200, 900, true, V(110, 90, 0)}});
+    make_("o_grille_a", [](Kit& k) { grille(k, 300, 320, 312, 1, {"HEARSES ONLY", "RING TWICE"}, 92); }, "barred gate of the mortuary, opening 300 by 320 along y, one stands at +x", {{{V(430, -150, 165), V(0, 0, 160), 62}, 1000, 900, true, V(90, 100, 0)}});
+    make_("o_grille_b", [](Kit& k) { grille(k, 420, 460, 330, 2, {"YARD GATE", "SHUT AT DUSK"}, 88); }, "barred gate of the warehouse, opening 420 by 460 along y, one stands at +x", {{{V(560, -190, 165), V(0, 0, 225), 64}, 1000, 900, true, V(110, 120, 0)}});
     return 0;
 }

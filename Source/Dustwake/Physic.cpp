@@ -77,7 +77,7 @@ ARunner* ARunner::InFront() const{
 }
 bool ARunner::Tend(int32 K){
     using namespace Physic;
-    if(!HasAuthority()||!Active||Waits()||Fading>0||Tending||Roped()||IsRolling()||Helping.IsValid())return false;
+    if(!HasAuthority()||!Active||Bound()||Fading>0||Tending||Roped()||IsRolling()||Helping.IsValid())return false;
     auto No=[&](const TCHAR* Why){Message(Why,1);return false;};
     if(K<0){
         const bool Whole=Hp+HpDue>=Maximum-4&&Buffer+PlateDue>=Arsenal::Plate(Coat).Charge-7;

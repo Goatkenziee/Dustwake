@@ -19,13 +19,17 @@ ONE RUN
 3.  Search furniture, crates and bags (hold E). Heavy bags make you slow.
 4.  Four ways lead out of the hospital, and they wake in pairs: two after 7
     minutes, the other two after 13. Hold M to see them. Call one with E and
-    stay close until it leaves. Everybody hears it.
+    stay close: ten seconds, then you step in and ride out. Everybody hears
+    it coming. Once you are in, nobody can hurt you any more.
     There is a quiet way too: a PORTER'S KEY opens one of two hatches in the
     floor. Four seconds on your knees, no noise, and nobody comes.
     After 18 minutes the bells toll, after 26 the house is shut.
 5.  At home: sell or keep what you found, build your guns in the ARMOURY,
     try them on the SHOOTING RANGE. LOST PROPERTY in the LOCKER trades, pays
     for things it is looking for, and sometimes has your own lost gun.
+
+Playing on somebody else's computer and the line breaks? Your courier stays
+with the crew for three minutes. GO BACK IN on the home page puts you back.
 
 Two places: the hospital and the street. The home page offers the other one.
 

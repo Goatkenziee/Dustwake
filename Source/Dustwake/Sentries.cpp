@@ -254,7 +254,7 @@ ARunner* ASentry::LookOut(float D,float& Best,ARunner*& Doubtful)
     if(Look_)LookClock=FMath::Max(0.f,LookClock+.1f);
     else if(auto* R=Eyed.Get();R&&R->Active&&R->Fading<=0){Victim=R;Best=FVector::Dist(P,R->GetActorLocation());}
     if(Look_)for(TActorIterator<ARunner> I(GetWorld());I;++I){
-        if(!I->Active||I->Fading>0||(!Stage&&I->Alias)||I->Waits())continue;
+        if(!I->Active||I->Fading>0||(!Stage&&I->Alias)||I->Bound())continue;
         float Gap=FVector::Dist(P,I->GetActorLocation());
         const float Keen=Grade>=5?0.f:float(Grade);
         float Reach=Queen?4200.f:Heard>0?3000.f+Keen*300.f:I->bIsCrouched?1150.f:2150.f+Keen*490.f;

@@ -67,15 +67,15 @@ void ADistrict::Emit(FVector A,FVector B,int Effect,int Surface)
 {
     if(GetNetMode()==NM_DedicatedServer||!FApp::CanEverRender())return;
     if(!Shards[0]){
-        static const int Tint[]={0xD99A54,0xB4B9B0,0xE57F45,0xAA9988,0xFFF8BE,0x25FF76,0xFF9D22,0xFF3404,0x443F3A,0x23FF7F,0xFFB456,0xFFAF32,0x3E0605,0x191613,0x9C9488,0x8F8C86,0x7FE6FF,0xFF7E22,0xB9CFC8,0xFFB53C};
+        static const int Tint[]={0xD99A54,0xB4B9B0,0xE57F45,0xAA9988,0xFFF8BE,0x25FF76,0xFF9D22,0xFF3404,0x443F3A,0x23FF7F,0xFFB456,0xFFAF32,0x3E0605,0x191613,0x9C9488,0x8F8C86,0x7FE6FF,0xFF7E22,0xB9CFC8,0xFFB53C,0xFFE9CC};
         const TCHAR* Cards[]={TEXT("Plume"),TEXT("Plume"),TEXT("Soot"),TEXT("Sunburst"),TEXT("Sunburst"),TEXT("Flake")};
-        // 12 dark drops, 13 to 15 what a round leaves in a wall: the hole, the plaster around it, bare metal. 16 and 17 splinters of a plate that holds and of one that breaks. 18 the mist of a healing can. 19 light that stands in the air, and its splinters.
-        for(int k=0;k<20;k++){
+        // 12 dark drops, 13 to 15 what a round leaves in a wall: the hole, the plaster around it, bare metal. 16 and 17 splinters of a plate that holds and of one that breaks. 18 the mist of a healing can. 19 light that stands in the air, and its splinters. 20 dust in the beam of a lamp.
+        for(int k=0;k<21;k++){
             auto* M=Shards[k]=NewObject<UInstancedStaticMeshComponent>(this);
             M->SetupAttachment(RootComponent);
-            M->SetStaticMesh(DW::Shape(k==18?4:k>=16?0:k>=12?2:k>=6?4:k==3?0:2));
-            if((k>=6&&k<12)||k==18){
-                auto* Mat=Foundry::Film(M,Cards[k==18?2:k-6],Tint[k],1,k==18?1.5f:k==8?1.f:k==7?1.32f:k==6?2.6f:6.5f);
+            M->SetStaticMesh(DW::Shape(k==18||k==20?4:k>=16?0:k>=12?2:k>=6?4:k==3?0:2));
+            if((k>=6&&k<12)||k==18||k==20){
+                auto* Mat=Foundry::Film(M,Cards[k==20?3:k==18?2:k-6],Tint[k],1,k==20?.9f:k==18?1.5f:k==8?1.f:k==7?1.32f:k==6?2.6f:6.5f);
                 M->SetMaterial(0,Mat);
             }else M->SetMaterial(0,DW::Surface(M,Tint[k],k==3||k==12||k==15?0:k>12&&k<16?2:1));
             M->SetCastShadow(false);M->SetCollisionEnabled(ECollisionEnabled::NoCollision);
@@ -84,6 +84,7 @@ void ADistrict::Emit(FVector A,FVector B,int Effect,int Surface)
         }
         Cinders.Reserve(480);
     }
+    if(Effect<0)return;
     SetActorTickEnabled(true);
     const FVector Ray=B-A;
     auto Add=[this](FVector Point,FVector V,float Life,float Size,int Kind){
@@ -371,6 +372,12 @@ void ADistrict::Cut(FVector At){
     for(auto& S:Streaks){const double Along=(At-S.From)|S.Way,Off=FVector::Dist(S.From+S.Way*Along,At);if(Along>0&&Along<S.Long&&Off<Least){Least=Off;Best=&S;}}
     if(Best)Best->Long=float((At-Best->From)|Best->Way);
 }
+void ADistrict::Dust(FVector Lamp,FVector Way,float Light)
+{
+    if(GetNetMode()==NM_DedicatedServer||!FApp::CanEverRender())return;
+    if(!Shards[0])Emit(FVector::ZeroVector,FVector::ZeroVector,-1,0);                 // only the pool
+    DustLamp=Lamp;DustWay=Way;DustLight=Light;SetActorTickEnabled(true);
+}
 void ADistrict::Tick(float Delta)
 {
     Super::Tick(Delta);
@@ -383,7 +390,7 @@ void ADistrict::Tick(float Delta)
         ActiveLight=true;
     }
     if(!Shards[0])return;
-    int Used[20]={};
+    int Used[21]={};
     auto* Cam=UGameplayStatics::GetPlayerCameraManager(this,0);
     FVector Eye=Cam?Cam->GetCameraLocation():FVector::ZeroVector;
     if(Gale)Gale->Update(Delta,GetWorld()->GetTimeSeconds(),Eye);
@@ -506,11 +513,29 @@ void ADistrict::Tick(float Delta)
         }
         C.Age+=Delta;
     }
-    for(int k=0;k<20;k++){
+    const bool Dusty=DustLight>.02f;
+    if(Dusty){
+        // Every speck has its place in a box of air that repeats itself, four metres wide. So it stays where it is while one walks past it, and sinks and sways a little by itself.
+        const double Wide=400,Now=GetWorld()->GetTimeSeconds();const FVector Mid=DustLamp+DustWay*195;
+        auto Fold=[&](double V,double M){V=FMath::Fmod(V-M+Wide*.5,Wide);return M-Wide*.5+(V<0?V+Wide:V);};
+        for(int k=0;k<1000;k++){
+            const double Own=k*2.39996;FVector P(Fold(k*.7548777*Wide*37+Now*2.1,Mid.X),Fold(k*.5698403*Wide*41-Now*1.3,Mid.Y),Fold(k*.8191725*Wide*43-Now*(1.4+1.1*FMath::Frac(k*.317)),Mid.Z));
+            FVector To=P-DustLamp;double Far=To|DustWay;if(Far<26||To.SizeSquared()>Far*Far*1.2)continue;      // most of them are in the dark
+            P+=FVector(9*FMath::Sin(Now*.21+Own),9*FMath::Cos(Now*.17+Own*1.7),6*FMath::Sin(Now*.13+Own*.6));
+            To=P-DustLamp;Far=To|DustWay;if(Far<26)continue;
+            const double Side=FMath::Sqrt(FMath::Max(0.,To.SizeSquared()-Far*Far))/Far;if(Side>.44)continue;
+            const FVector In=(P-Mid).GetAbs();const double Edge=1-FMath::SmoothStep(.36,.5,FMath::Max3(In.X,In.Y,In.Z)/Wide);
+            // A speck turns: for a moment its flat side answers the lamp.
+            const double Turn=.45+.55*FMath::Pow(.5+.5*FMath::Sin(Now*(.7+1.3*FMath::Frac(k*.713))+Own*3),3.),Light=DustLight*Edge*Turn*(1-FMath::SmoothStep(.17,.44,Side))*FMath::Min(1.5,26000/(Far*Far+9000));
+            if(Light>.03)Card(20,P,float((.42+.62*FMath::Frac(k*.531))*FMath::Sqrt(Light)*(1+Far*.0028)),float(Own));
+        }
+        DustLight=0;                                             // the lamp says it again with the next picture
+    }
+    for(int k=0;k<21;k++){
         if(k>=13&&k<16)continue;                                 // the marks in the walls stay
         auto* M=Shards[k];int Old=M->GetInstanceCount();
         if(Old>Used[k]){TArray<int32> Drop;for(int j=Old-1;j>=Used[k];j--)Drop.Add(j);M->RemoveInstances(Drop,true);}
         if(Used[k])M->MarkRenderStateDirty();
     }
-    if(!Gale&&!ActiveLight&&!Cinders.Num()&&!Flights.Num()&&!Streaks.Num())SetActorTickEnabled(false);
+    if(!Gale&&!Dusty&&!ActiveLight&&!Cinders.Num()&&!Flights.Num()&&!Streaks.Num())SetActorTickEnabled(false);
 }

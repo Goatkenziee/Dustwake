@@ -11,6 +11,7 @@
 #include "../tests/stage.h"
 #include "Haul.h"
 #include "Loose.h"
+#include "Lifts.h"
 #include "Hearing.h"
 #include <unordered_map>
 #include <unordered_set>
@@ -101,16 +102,18 @@ WEB uint8* dw_sees(int n){Wide=n;Sees.assign(size_t(n)*size_t(n),0);return Sees.
 WEB int dw_draw(){
     Draws.clear();Bones.clear();Looks.clear();Lamps.clear();Holes.clear();if(!Game)return 0;
     for(TActorIterator<ALoose> I(Game->W);I;++I)for(double v:{I->HomeAt.X,I->HomeAt.Y,I->HomeAt.Z})Holes.push_back(float(v));   // where furniture is missing, because the chain took it
+    const auto* Lifts=ULifts::Of(Game->Mode);const int Yard=int(Holes.size()/3);if(Lifts)for(const FVector& P:Lifts->Holes())for(double v:{P.X,P.Y,P.Z})Holes.push_back(float(v));      // and where a cage or a cabin stood that moves now
     if(Me)Me->Picture();Bench::Lines_=4000;                      // this is the picture whoever plays sees when they pull the trigger
     const FVector From=Me&&Me->PlayerCameraManager?Me->PlayerCameraManager->View_.Location:FVector(0,0,0);Look(From);const double Now=Game->W->Time_;
-    for(size_t a=0;a<Game->W->All_.size();a++){auto* A=Game->W->All_[a];if(A->Dead_||A->IsHidden())continue;const bool Mine=Me&&A==static_cast<AActor*>(Me->GetPawn());const auto* Man=Cast<ARunner>(A);const bool Off=!Mine&&!(Man&&Man->ChainKind)&&(Man||Cast<ASentry>(A)||Cast<ABoxCache>(A))&&Dark(A->GetActorLocation());
+    for(size_t a=0;a<Game->W->All_.size();a++){auto* A=Game->W->All_[a];if(A->Dead_||A->IsHidden())continue;const bool Rides=Lifts&&Lifts->Owns(A);const bool Mine=Me&&A==static_cast<AActor*>(Me->GetPawn());const auto* Man=Cast<ARunner>(A);const bool Off=!Mine&&!(Man&&Man->ChainKind)&&(Man||Cast<ASentry>(A)||Cast<ABoxCache>(A))&&Dark(A->GetActorLocation());
         for(int k=0;k<A->Parts_.Num();k++){auto* C=A->Parts_[k];if(C->Dead_||!C->Live_)continue;
             if(auto* L=Cast<UPointLightComponent>(C)){if(Fixed.count(L)||L->Intensity<=.05f||!L->IsVisible())continue;const FVector p=L->GetComponentLocation();if(FVector::Dist(p,From)>5200)continue;const FLinearColor c=FLinearColor(L->LightColor);const auto* Cone=Cast<USpotLightComponent>(L);const FVector d=L->GetForwardVector();const double Per=L->IntensityUnits==ELightUnits::Candelas?625:1;
                 // 16 numbers: place, reach, colour, strength, direction, edge of the cone (-2: all round), strength that needs a shadow (1: the lamp of whoever looks)
                 for(double v:{p.X,p.Y,p.Z,double(L->AttenuationRadius),double(c.R),double(c.G),double(c.B),double(L->Intensity)*Per,d.X,d.Y,d.Z,Cone?std::cos(Cone->OuterConeAngle*PI/180):-2.,Cone&&Cone->CastShadows&&A==static_cast<AActor*>(Me->GetPawn())?1.:0.,std::min(1.,double(L->VolumetricScatteringIntensity)/.35),0.,0.})Lamps.push_back(float(v));continue;}
             if(Off)continue;auto* P=Cast<UMeshComponent>(C);if(!P||Level.count(P)||!Shown(P))continue;
             const bool Hand=P->FirstPersonPrimitiveType==EFirstPersonPrimitiveType::FirstPerson;const float Flag=(Hand?1:0)+(P->CastShadow?0:2);
-            auto Add=[&](int Name,int Look,float F,int B0,int Bn,const FTransform& T){Draws.push_back(float(Name));Draws.push_back(float(Look));Draws.push_back(F);Draws.push_back(float(B0));Draws.push_back(float(Bn));for(int i=0;i<3;i++)Draws.push_back(0);Put(Draws,T);};
+            auto Add=[&](int Name,int Look,float F,int B0,int Bn,const FTransform& T){Draws.push_back(float(Name));Draws.push_back(float(Look));Draws.push_back(F);Draws.push_back(float(B0));Draws.push_back(float(Bn));Draws.push_back(Rides?float(Yard+k):0.f);Draws.push_back(0);Draws.push_back(0);Put(Draws,T);};      // a machine of a way out belongs to the room it was built into, wherever it is now: the number of its hole, from 1
+
             if(auto* S=Cast<USkinnedMeshComponent>(P)){auto* K=S->GetSkinnedAsset();if(!K)continue;const FTransform W=S->GetComponentTransform();if(!Hand&&FVector::Dist(W.GetLocation(),From)>9000)continue;S->Drawn_=Now;if(S->GetComponentSpaceTransforms().Num()!=K->R_.B.Num())continue;const int B0=int(Bones.size()/12);const auto& In=Bench::Unbind(K);for(int i=0;i<S->GetComponentSpaceTransforms().Num();i++)Put(Bones,In[size_t(i)]*S->GetComponentSpaceTransforms()[i]*W);Add(Asset(K),Paint(S),Flag+4,B0,S->GetComponentSpaceTransforms().Num(),W);continue;}
             if(auto* I=Cast<UInstancedStaticMeshComponent>(P)){if(!I->GetStaticMesh()||!I->Each_.Num())continue;const FTransform W=I->GetComponentTransform();const int Look=Paint(I);const int N=Asset(I->GetStaticMesh());for(auto& e:I->Each_)Add(N,Look,Flag+8,0,0,e*W);continue;}
             if(auto* S=Cast<UStaticMeshComponent>(P)){if(!S->GetStaticMesh())continue;const FTransform W=S->GetComponentTransform();if(!Hand&&FVector::Dist(W.GetLocation(),From)>12000)continue;Add(Asset(S->GetStaticMesh()),Paint(S),Flag,0,0,W);}
@@ -152,10 +155,12 @@ WEB void dw_thumbs(int On){if(Me)Me->Thumbs=On!=0;}
 WEB void dw_hurt(float Turn,float Points){auto* R=Me?Cast<ARunner>(Me->GetPawn()):nullptr;if(!R)return;R->Invulnerable=0;R->TakeHit(Points,nullptr);R->Struck(R->GetActorLocation()+FRotator(0,Me->GetControlRotation().Yaw+Turn,0).Vector()*1500,uint8(FMath::Clamp(Points,6.f,255.f)));}
 WEB void dw_cue(int n){if(auto* R=Me?Cast<ARunner>(Me->GetPawn()):nullptr)R->Message(TEXT(""),n);}
 WEB void dw_act(int n){auto* R=Me?Cast<ARunner>(Me->GetPawn()):nullptr;if(R)R->Act(n);}
-WEB void dw_give(int k,int n){auto* R=Me?Cast<ARunner>(Me->GetPawn()):nullptr;if(R&&R->Satchel.IsValidIndex(k))R->Satchel[k]=uint8(n);}
+WEB void dw_give(int k,int n){auto* R=Me?Cast<ARunner>(Me->GetPawn()):nullptr;if(R&&k<0){R->Things.Add(uint8(n));R->Cargo++;}else if(R&&R->Satchel.IsValidIndex(k))R->Satchel[k]=uint8(n);}      // medicine of a kind, or (below zero) one thing
 WEB void dw_pick(int n){if(Me){Me->WaitInput=0;Me->Pick(n);}}
 WEB void dw_page(int n){if(Me)Me->Page(n);}
 // For pictures: a courier who has been in there before, and a run that went one way or the other.
+WEB void dw_safe(float Long){if(auto* R=Me?Cast<ARunner>(Me->GetPawn()):nullptr)R->Invulnerable=Long;}      // nobody hurts whoever is in the picture
+WEB void dw_clock(float By){if(!Game)return;Game->W->Time_+=By;for(TActorIterator<ARunner> I(Game->W);I;++I)I->TimeLeft-=By;}      // later in the raid, for pictures
 WEB void dw_tale(int Chapter,int Minds){if(!Me)return;auto* P=Me->Profile.Get();P->Chapter=Chapter;P->Opened=Chapter;P->Freed=Minds;}   // the story as if one had come this far, for pictures
 WEB void dw_past(int Won){if(!Me)return;auto* P=Me->Profile.Get();P->Scrip=1284;P->Coils=4;P->Exits=17;P->Freed=0b000100101;P->Armor=2;P->Pockets=1;P->RushLevel=1;P->OxideLevel=2;P->Store.Init(0,Haul::Count);P->Bank=0;P->Shelf=0;FRandomStream Dice(11);
     for(int i=0;i<34;i++){const int T=FMath::Min(Dice.RandHelper(Haul::Count),Dice.RandHelper(Haul::Count+6))%Haul::Count;P->Store[T]++;P->Bank+=Haul::Worth(uint8(T));P->Shelf|=int64(1)<<T;}

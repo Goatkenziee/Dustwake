@@ -101,7 +101,7 @@ TEST(loose_hurled_hurts_once){
     FYard Y;for(const TCHAR* Name:{TEXT("schoolchair"),TEXT("crate_b"),TEXT("barrel_a"),TEXT("h_gurney")}){
         auto* L=Y.Give(Name,FVector(-6300+480,0,0));EXPECT(L!=nullptr);if(!L)continue;Y.R.Run(.3);const bool Got=Y.Hold(L);EXPECT(Got);if(!Got){Note+=Text("%s did not come; ",Bench::Narrow(FString(Name).Std_()).c_str());continue;}
         auto* G=Y.Guard(FVector(-6300+950,0,0),1);G->Hull=5000;Y.R.Run(.25);Y.Face(G->Heart());const float Hull=G->Hull;const float Had=Y.M->Stamina;Y.M->Act(27);EXPECT(!Y.M->ChainKind);EXPECT(Y.M->Stamina<Had);
-        const double V=L->Body.Speed.Size();int32 Hits=0;float Last=Hull;Y.R.Until(1.6,[&]{if(G->Hull<Last){Hits++;Last=G->Hull;}return false;});
+        const double V=L->Body.Speed.Size();int32 Hits=0;float Last=Hull;const FVector Post=G->GetActorLocation();Y.R.Until(1.6,[&]{if(G->Hull<Last){Hits++;Last=G->Hull;}else if(!Hits)G->SetActorLocation(Post);return false;});      // it stands still: a guard that strolls aside in this moment is simply lucky
         Note+=Text("%s %.0f kg %.0f cm/s: %.0f points, %d times, reels %.2f; ",Bench::Narrow(FString(Name).Std_()).c_str(),L->Sort().Kilos,V,Hull-G->Hull,Hits,G->Reels);
         EXPECT(Hits==1);EXPECT(Hull-G->Hull>50);G->Destroy();L->Destroy();Y.R.Run(.9);
     }

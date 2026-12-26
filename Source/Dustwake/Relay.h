@@ -208,7 +208,10 @@ public:
     TArray<FCinderParticle> Cinders;
     void Scar(FVector At,FVector Normal,int Surface);    // what a round leaves in a wall
     int32 ScarSlot[3]={};
-    UInstancedStaticMeshComponent* Shards[20]={};
+    UInstancedStaticMeshComponent* Shards[21]={};
+    // Dust in the air of a room. One sees it only where the lamp of whoever looks catches it: where that lamp is, where it points, how bright it is.
+    FVector DustLamp=FVector::ZeroVector,DustWay=FVector::ForwardVector;float DustLight=0;
+    void Dust(FVector Lamp,FVector Way,float Light);
     TArray<FSignalFlight> Flights;
     UPROPERTY() TObjectPtr<class UPointLightComponent> LightPool[6];
     float LightLife[6]={};
@@ -442,6 +445,15 @@ public:
     int32 LiftHere() const;                          // in the circle of which way out, see DW::Exit. 0 for none
     bool HasKey() const;
     void Depart();                                      // the lift goes, with everybody of the crew who stands in it
+    // Lifts.cpp: the ride out. The way (1 to 6) in the lower three bits, the place in the cage above them. 0: nobody rides.
+    UPROPERTY(Replicated) uint8 Rides=0;
+    float RideAge=0;                                    // seconds since they stepped in, on every machine by itself
+    uint64 RideFrame=0;                                 // they step in together: the clock of all of them begins with the next picture
+    FVector RideFrom=FVector::ZeroVector;
+    FRotator RideTurn=FRotator::ZeroRotator;            // how far the eyes are turned towards the opening, unless the mouse says something else
+    void Boards(int32 Way,int32 Seat);
+    void RideTick(float D);
+    bool Bound() const;                                 // stands in the line or rides out: no deed, no shot, no harm
     bool Person() const;                                // somebody at a keyboard, not the computer. Only the server can tell
     bool Mine() const;                                  // the courier of whoever sits at this machine
     UPROPERTY(Replicated) uint8 Alias=0;                // the call sign of a computer courier, 0 for a person

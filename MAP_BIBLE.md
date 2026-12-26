@@ -161,6 +161,18 @@ Metres on foot:
 
 The two ways of a pair lie 147 m (hoist and paternoster) and 169 m (ropeway and goods lift) apart on foot, so nobody can watch both.
 
+What one sees after the call. The seconds are measured on the bench, `Bench/tests/lifts.cpp`; the machine and the clock of the ride are in `Lifts.cpp`.
+
+| Way out | What happens | It stands there after | The ride | Out after |
+|---|---|---|---|---|
+| 1 Coal hoist | The cage climbs out of its pit, the gate folds open | 8.2 s | Down, until the floor of the boiler house is above one's eyes | 3.2 s |
+| 2 Ropeway | The car glides down the rope from the mast, the other car goes out against it | 7.5 s | Out over the court, up along the rope, 13 m | 5.6 s |
+| 3 Paternoster | It runs as soon as it has power. After the call it changes its pace so that a cabin is level with the floor in the tenth second | 10 s | Up behind the lintel | 3.5 s |
+| 4 Goods lift | The platform is there. The engine warms up, everything trembles | at once | Up towards the roof, 2.6 m a second at the end | 4.3 s |
+| 5, 6 Hatches | Two leaves fold up from a black hole with a ladder | 4 s | Down the ladder, one after the other | 1.9 s, and half a second for each one more |
+
+The gates of hoist and paternoster stay shut until there is something to step into, so nobody falls into the pit. Whoever runs away stops it, and it turns round. Once a crew has stepped in nobody can hurt them, and they cannot shoot any more. After a ride the platform of the goods lift comes down by itself after a quarter of a minute, sooner when somebody calls.
+
 ## Loot heat
 
 181 places to search. The better the place, the farther it lies from the gates: within sixteen metres of a gate there is only what nobody wanted. What lies within thirty metres of a gate always holds something; farther in every third place of the lower two ranks is empty. Every cell that is not locked holds one case, so nobody walks along that corridor for nothing.
@@ -218,6 +230,8 @@ The Court is the deadliest place on purpose: it is the short way between the two
 A patch of ground near (-88.1, 29.9) is not connected with the rest of the walk map.
 
 ## The world outside
+
+Two openings in the outer wall lead nowhere: the hearse door of the mortuary (-92.9, 32) and the yard gate beside the paternoster (105.3, 34.5). Both have barred gates, chained from the inside: one sees the graveyard, the daylight comes in, a round goes through, a person does not.
 
 A photograph of a winter graveyard (Poly Haven, CC0), turned so that its sun stands where the level's sun stands, greyed and hazed. Real pieces stand in front of it: fence, stone piers, the gate, covered cars, the chimney of the boiler house. Page and Unreal use the same picture.
 
