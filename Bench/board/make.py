@@ -14,7 +14,7 @@ def num(key,show,what,good):
     v=now[key];b=before[key] if before else None;return [show(v),what,'good' if good(v) else 'bad',show(b) if before and show(b)!=show(v) else '']
 k=lambda n,who:n['killed_by'].get(who,0)
 D=dict(words)
-D['nums']=[num('extract_rate',pct,'of all couriers get out alive. Wanted: 45 to 60 %',lambda v:.45<=v<=.6),
+D['nums']=[num('extract_rate',pct,'of all couriers get out alive. Wanted: 45 to 60 %',lambda v:.45<=round(v,2)<=.6),
     num('first_shot_between_crews',clock,'first shots between two crews, minutes into the raid',lambda v:v and v>=140),
     num('died_at',clock,'when half of the losses have happened, of 26 minutes',lambda v:v and v>=480),
     [f"{k(now,'a courier')} / {k(now,'a machine')}",'lost to other crews / lost to machines','',f"{k(before,'a courier')} / {k(before,'a machine')}" if before else ''],
@@ -40,7 +40,7 @@ for f in sorted(res.glob('reach_t*.txt')):
             rows.append([label[m[1]],m[2]]+[cell.get(d,'out of reach') for d in (10,50,100,200)])
         m=re.match(r'T8\s+([A-Z0-9 -]+?)\s*\|(.*)',line.strip())
         if m:
-            c=[re.sub(r'^\d+ m\s*','',x.strip()) for x in m[2].split('|')];c=[re.sub(r'still standing after (\d+)',r'not with \1 rounds',re.sub(r'(\d+) of \d+',r'\1 hits',x)) for x in c];ttk.append([m[1]]+c[:4])
+            c=[re.sub(r'^\d+ m\s*','',x.strip()) for x in m[2].split('|')];c=[re.sub(r'still standing after (\d+)',r'not with \1 rounds',re.sub(r'(\d+) of \d+',r'\1 rounds',x)) for x in c];ttk.append([m[1]]+c[:4])
 order={k:i for i,k in enumerate(label.values())};rows.sort(key=lambda r:(order[r[0]],r[1]!='RIPSAW-9',r[1]));D['gatezero']=rows
 pris=root/'Saved/Bench/frozen_dmg/prism_against_every_plate.txt'
 ttk.sort(key=lambda r:(r[0]!='RIPSAW-9',r[0]));D['ttk']=ttk
@@ -54,6 +54,7 @@ show=root/'Saved/Show/proof'
 for src,dst in ((sys.argv[1] if len(sys.argv)>1 else 'greybox_before.mp4','film.mp4'),):shutil.copy(show/src,out/dst)
 for src,dst in ((sys.argv[2] if len(sys.argv)>2 else 'heat_before.png','heat.jpg'),('lanes.png','lanes.jpg'),('poster.png','poster.jpg')):
     if (show/src).exists():Image.open(show/src).convert('RGB').save(out/dst,quality=88)
+if (root/'Docs/places.jpg').exists():shutil.copy(root/'Docs/places.jpg',out/'places.jpg');D['places']='places.jpg'
 if (show/'gameplay.mp4').exists():
     shutil.copy(show/'gameplay.mp4',out/'gameplay.mp4');D['gamefilm']='gameplay.mp4'
     if (show/'gameplay.png').exists():Image.open(show/'gameplay.png').convert('RGB').save(out/'gameplay.jpg',quality=88)

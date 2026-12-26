@@ -71,11 +71,11 @@
   [
    "G10",
    "Numbers and speed",
-   "This board. New: a fresh reader compared our code with the engine's own headers before the first build on your PC and found six places that would have stopped it. All are repaired, and our check now finds this kind by itself.",
+   "This board. New: a fresh reader compared our code with the engine's own headers before the first build on your PC and found six places that would have stopped it. A sharper check of our own found three more. All nine are repaired, and the check now finds this kind by itself. The PC package of 25 December had at least five of these nine in it, so it would not have built: please delete it and use the new pair of files.",
    "The first build of the hospital in Unreal: that is the next step, and only your PC can do it. Frames per second there, queue time, and how many play a second raid. That needs your PC and real players."
   ]
  ],
- "cost": "Assets and services: 0 dollars, everything is our own work or free material. Work: the counter of this whole session stands at 19.5 million written tokens and about 1,205 US dollars at list price, for everything since 22 December. It is an estimate; what you really pay depends on your plan, and I cannot see that. Since the last entry here that is 5.3 million tokens and 347 dollars, far above the limit of 1 million tokens or 60 dollars per gate that I wrote into the rules. So I stop after this delivery and you decide what comes next.",
+ "cost": "Assets and services: 0 dollars, everything is our own work or free material. Work: the counter of this whole session stood at 19.5 million written tokens at its last reading (26 December, 16:13 UTC, the last hour is missing) and about 1,205 US dollars at list price, for everything since 22 December. That is an estimate; what you really pay depends on your plan, and I cannot see that. Since the last entry here that is 5.3 million tokens and 347 dollars, far above the limit of 1 million tokens or 60 dollars per gate that I wrote into the rules. So I stop after this delivery and you decide what comes next.",
  "more": [
   [
    "T5",
@@ -85,7 +85,7 @@
   [
    "T6",
    "Damage is the table",
-   "89 rounds against a table written by hand: 0 wrong, before any rounding."
+   "95 rounds against a table written by hand: 0 wrong, before any rounding."
   ],
   [
    "T7",
@@ -103,6 +103,7 @@
    "Light, middle and heavy plate go down after 3 full shots, 2.2 s up close and 3.2 s as a line at 50 m. Heavy needs a fourth as a line."
   ]
  ],
- "ttksay": "Seconds and hits until somebody with full health and a light plate goes down, every round on target. The plan asks for 1.5 to 3 seconds. RIPSAW-9 is quicker up close because its numbers are the ones in your plan, and it needs its whole magazine for it.",
- "gamesay": "75 seconds with sound: the line-up with the crew, both new guards, the chain, the two new machines, the search and the ride home. It is the real game code with its own sounds, drawn by the browser preview, not by Unreal. A script plays and cannot be hurt, and the guards were put where a scene needs them."
+ "ttksay": "Seconds until somebody with full health and a light plate goes down, and rounds fired for it, misses included. The crosshair is held on the chest of somebody who stands, and the gun spreads as it does in the game. The plan asks for 1.5 to 3 seconds. RIPSAW-9 is quicker up close because its numbers are the ones in your plan, and it needs its whole magazine for it.",
+ "gamesay": "75 seconds with sound: the line-up with the crew, both new guards, the chain, the two new machines, the search and the ride home. It is the real game code with its own sounds, drawn by the browser preview, not by Unreal. A script plays and cannot be hurt, and the guards were put where a scene needs them.",
+ "placesay": "The six ways in, the big rooms and the ways out, each from the height of the eyes with the light the raid has. Drawn by the browser preview from the same models, pictures and light that go into Unreal. Unreal will look different, how much different nobody knows yet."
 }

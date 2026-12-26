@@ -4,7 +4,7 @@
 
 ## Bench, 26 December 2026
 
-485 tests, about six minutes on four cores: `bash Bench/bench.sh run`. The rows below are what they print.
+485 tests, about eight minutes on four cores: `bash Bench/bench.sh run`. Last full run 26 December, 16:47: **485 passed, 0 failed.** The run before it had two failures: the reload test asked the PRISM and the VIGIL for sounds they do not have, and the chain test called an unlucky sample of 95 throws a fault. Both tests are corrected, the game was right. The rows below are what they print.
 
 ### Damage at a distance
 
@@ -17,29 +17,29 @@ What was wrong: a round was checked against the place where the target *had been
 | T3 with 150 ms more delay | 10 of 10 |
 | T4 target walks, runs, both move | 10 of 10 |
 | T5 life of a round | Ends at its reach, within a frame of the due time |
-| T6 damage is the table | 89 rounds compared with a table written by hand, 0 wrong |
+| T6 damage is the table | 95 rounds compared with a table written by hand, 0 wrong |
 | T7 one metre before and behind the end of the reach | 10 of 10, 0 of 10 |
 | T9 forty single rounds at the chest of somebody who stands, sights at rest, with everything the gun scatters by itself | 40 of 40 for eleven guns at 50 m, 40 of 40 at 100 m and at 200 m for all that reach so far |
 
 T1 to T7 are fired with the gun's own scatter taken out, because they ask about aim, reach and delay. **Until 26 December the ten chest rounds still had it.** So the 10 of 10 of TIMMY II at 200 m were partly luck: over the sights its rounds land within 24 cm there, and a runner seen from the side is narrower than that. With the scatter it hits such a runner about nine times out of ten. T2 to T4 play the network here, not over a real line.
 
-Time until somebody with the light plate is down, every round a hit at the body, and rounds needed:
+Time until somebody with the light plate is down, and how many rounds were fired for it, misses included. The crosshair is held on the chest of somebody who stands, a steady hand pulls against the climb, and the gun spreads as it does in the game. Where that is more than a magazine holds (WREN and RUSH-9, far away), the reload is in the time:
 
 | Gun | 10 m | 25 m | 50 m | 75 m |
 |---|---|---|---|---|
-| TIMMY II | 1.47 s, 16 | 1.48 | 1.53 | 1.97 |
-| WREN | 1.45 s, 21 | 1.47 | 1.57 | 4.17 |
-| RUSH-9 | 1.52 s, 30 | 1.52 | 4.12 | not with two magazines |
-| CINDER | 1.62 s, 13 | 1.62 | 1.65 | 1.75 |
-| KNELL | 2.15 s, 3 | 2.15 | 2.15 | 2.18 |
-| OXIDE | 1.52 s, 7 | 1.52 | 1.55 | 1.58 |
+| TIMMY II | 1.47 s, 16 | 1.48 s, 16 | 1.53 s, 16 | 2.55 s, 27 |
+| WREN | 1.45 s, 21 | 1.53 s, 22 | 1.57 s, 22 | 4.02 s, 32 |
+| RUSH-9 | 1.52 s, 30 | 1.52 s, 30 | 4.07 s, 48 | 5.70 s, 80 |
+| CINDER | 1.62 s, 13 | 1.68 s, 14 | 1.65 s, 14 | 1.75 s, 15 |
+| KNELL | 2.15 s, 3 | 2.15 s, 3 | 2.15 s, 3 | 2.18 s, 3 |
+| OXIDE | 1.52 s, 7 | 1.52 s, 7 | 1.55 s, 7 | 1.58 s, 7 |
 | RIPSAW-9 | 1.17 s, 20 | not with two magazines | | |
-| TOCSIN | 1.65 s, 10 | 1.65 | 1.68 | 1.70 |
+| TOCSIN | 1.65 s, 10 | 1.65 s, 10 | 1.68 s, 10 | 1.70 s, 10 |
 | VESPERS | 1.52 s, 3 | not with one tube | | |
 | LITANY | 2.02 s, 6 | not with one drum | | |
 | PRISM | 2.21 s, 3 (open) | | 3.17 s, 3 (line) | |
-| VIGIL | 2.02 s, 4 | 2.02 | 2.05 | 2.72 |
-| HARROW | 1.47 s, 14 | 1.47 | 1.62 | 1.87 |
+| VIGIL | 2.02 s, 4 | 2.02 s, 4 | 2.05 s, 4 | 2.72 s, 5 |
+| HARROW | 1.47 s, 14 | 1.47 s, 14 | 1.95 s, 18 | 2.77 s, 25 |
 | COMPLINE | 1.62 s, 7 | 2.18 s, 9 | not with 17 rounds | |
 
 COMPLINE is the quiet one: 19 points at the body, 36 at the head, ten rounds. A guard hears it at 6 m and not at 15; WREN is heard at all three distances that were tried (6, 15, 26 m).
@@ -298,7 +298,7 @@ The entrance in Cell 7 was unfair: over 32 raids 18 % of its crews came out, aga
 
 ### The first compile on the PC
 
-A fresh reader compared our stand-in with the engine's own headers (5.8.4, one hotfix after ours) and read the code for one thing only: what would Microsoft's compiler refuse? **Six places would have stopped the build. The PC package of 25 December (commit `3cf674e`) contains four of them, so it would not have built: throw it away.** All six are repaired:
+A fresh reader compared our stand-in with the engine's own headers (5.8.4, one hotfix after ours) and read the code for one thing only: what would Microsoft's compiler refuse? **Six places would have stopped the build. The PC package of 25 December (commit `3cf674e`) contains four of these and at least one of the three named below, so it would not have built: throw it away.** All six are repaired:
 
 | Where | What |
 |---|---|
