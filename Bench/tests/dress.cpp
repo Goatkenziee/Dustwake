@@ -56,8 +56,9 @@ TEST(dress_gear_can_be_seen){
     for(int i=1;i<5;i++){
         const auto S=Worn(R.Man(i));const int Pack=i-1;EXPECT(R.Man(i)->GetMesh()->IsVisible());
         for(const char* Always:{"Courier_Head","Courier_Sleeves","Courier_Trousers","Courier_Boots","Courier_Harness","Courier_Pack"})EXPECT(S.count(Always));
-        EXPECT(S.count("Courier_Pockets")==size_t(Pack>=1));EXPECT(S.count("Courier_Roll")==size_t(Pack>=2));EXPECT(S.count("Courier_Wireless")==size_t(Pack>=3));
-        int Plates=0;for(auto& s:S)Plates+=s.rfind("Plates_",0)==0;EXPECT(Plates==1);const char* Names[]={"Plates_Light","Plates_Middle","Plates_Heavy","Plates_Bell"};EXPECT(S.count(Names[i-1]));
+        EXPECT(S.count("Courier_Pockets")==size_t(Pack>=1));EXPECT(S.count("Courier_Roll")==size_t(Pack==1));EXPECT(S.count("Courier_Wireless")==size_t(Pack>=3));
+        EXPECT(S.count("Plates_Mattress")==size_t(Pack>=2));EXPECT(S.count("Plates_Stretcher")==size_t(Pack>=3));       // the blanket makes room for the mattress
+        const char* Names[]={"Plates_Light","Plates_Middle","Plates_Heavy","Plates_Bell"};int Plates=0;for(auto* Name:Names)Plates+=int(S.count(Name));EXPECT(Plates==1);EXPECT(S.count(Names[i-1]));
         All+=Text("size %d: %d parts, %d plate; ",Pack,int(S.size()),Plates);
     }
     R.Man(0)->ThirdPerson=false;R.Run(1);EXPECT(!R.Man(0)->GetMesh()->IsVisible());EXPECT(Worn(R.Man(0)).empty());      // the one at the keyboard looks out of the hood
@@ -70,17 +71,21 @@ TEST(dress_mirror_shows_what_one_owns){
     Raid R(NM_ListenServer,false,TEXT("?Bots=0"));auto* P=R.Join(true);R.Run(.6);auto* M=R.Man(0);P->Profile->Pockets=0;P->Profile->Armor=0;P->Page(7);R.Run(.5);
     auto Has=[&](const TCHAR* Name){for(auto& G:M->Garb)if(G&&G->GetSkeletalMeshAsset()->GetName()==Name)return G->IsVisible();return false;};
     EXPECT(M->GetMesh()->IsVisible());EXPECT(Has(TEXT("SK_Courier_Boots")));EXPECT(!Has(TEXT("SK_Courier_Roll")));
-    P->Profile->Pockets=2;R.Run(.2);EXPECT(Has(TEXT("SK_Courier_Pockets")));EXPECT(Has(TEXT("SK_Courier_Roll")));EXPECT(!Has(TEXT("SK_Courier_Wireless")));
+    P->Profile->Pockets=1;R.Run(.2);EXPECT(Has(TEXT("SK_Courier_Pockets")));EXPECT(Has(TEXT("SK_Courier_Roll")));EXPECT(!Has(TEXT("SK_Plates_Mattress")));
+    P->Profile->Pockets=3;R.Run(.2);EXPECT(!Has(TEXT("SK_Courier_Roll")));EXPECT(Has(TEXT("SK_Plates_Mattress")));EXPECT(Has(TEXT("SK_Plates_Stretcher")));EXPECT(Has(TEXT("SK_Courier_Wireless")));
     P->Page(1);R.Run(.3);EXPECT(!Has(TEXT("SK_Courier_Boots")));
 }
 // The strip of paint on the plate has the colour of the crew, for whichever of the four somebody wears. The coat's dye does not touch it.
 TEST(dress_plate_has_the_colour_of_the_crew){
     Raid R(NM_ListenServer,false,TEXT("?Bots=0"));R.Join(true);for(int i=0;i<8;i++)R.Join(false);R.Run(.6);
-    for(int i=1;i<9;i++)R.Man(i)->Enter((i-1)%4,0,i%3,1+(i-1)/4*2,0,false);R.Run(.5);std::string All;
+    for(int i=1;i<9;i++)R.Man(i)->Enter((i-1)%4,(i-1)%4,i%3,1+(i-1)/4*2,0,false);R.Run(.5);std::string All;
     for(int i=1;i<9;i++){
-        auto* M=R.Man(i);USkeletalMeshComponent* On=nullptr;for(auto& P:M->Garb)if(P&&P->IsVisible()&&P->GetSkeletalMeshAsset()->GetName().StartsWith(TEXT("SK_Plates_")))On=P;EXPECT(On);
-        const auto Arm=Says(M->GetMesh(),L"Band"),Chest=Says(On,L"Band");EXPECT(Arm.R>0);EXPECT(Apart(Arm,Chest)<.001f);EXPECT(Forged::Skin(On)!=Forged::Skin(M->GetMesh()));
-        All+=Text("%s crew %d %.2f %.2f %.2f; ",Bench::Narrow(*On->GetSkeletalMeshAsset()->GetName().Mid(10)).c_str(),M->CrewId,Chest.R,Chest.G,Chest.B);
+        auto* M=R.Man(i);const auto Arm=Says(M->GetMesh(),L"Band");EXPECT(Arm.R>0);int Seen=0;
+        for(auto& P:M->Garb)if(P&&P->IsVisible()&&P->GetSkeletalMeshAsset()->GetName().StartsWith(TEXT("SK_Plates_"))){
+            const auto On=Says(P,L"Band");Seen++;EXPECT(Apart(Arm,On)<.001f);EXPECT(Forged::Skin(P)!=Forged::Skin(M->GetMesh()));
+            All+=Text("%s crew %d %.2f %.2f %.2f; ",Bench::Narrow(*P->GetSkeletalMeshAsset()->GetName().Mid(10)).c_str(),M->CrewId,On.R,On.G,On.B);
+        }
+        const int Size=(i-1)%4;EXPECT(Seen==1+int(Size>=2)+int(Size>=3));
     }
     Note=All;
 }

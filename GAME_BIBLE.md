@@ -45,7 +45,7 @@ First-person extraction shooter. Six crews of three go into the abandoned hospit
 | Heavy | A door of the boiler AGNES, with a cap of boiler plate on the right shoulder | 90 | 52.5 % | 10 % |
 | Bell | A piece sawn out of a cracked bell | 90 | 52.5 % | 5 % |
 
-**What somebody owns can be seen.** The plate on the chest with a strip of paint in the colour of the crew, and the pack: side bags from the second size on, a blanket roll from the third, a wireless with its aerial with the fourth. Nobody has to guess what a fight would bring, or cost.
+**What somebody owns can be seen.** The plate on the chest with a strip of paint in the colour of the crew, and the pack. The second size has side bags and a rolled blanket, the third a mattress from the wards across it, wider than the shoulders, the fourth a folded stretcher as well, taller than the head, and a wireless with its aerial. Mattress and stretcher carry a band in the colour of the crew. Nobody has to guess what a fight would bring, or cost.
 
 **A fight lasts 1.5 to 3 seconds** at a gun's own distance. Flat numbers, no hidden help, the crosshair shows exactly where rounds can go.
 

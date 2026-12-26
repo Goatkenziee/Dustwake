@@ -217,11 +217,12 @@ def scans():
 
 def pieces():
     placed = collections.Counter(s[0] for s in load('Saved/World/cecilia.json').get('spots', []))
+    ours = (ROOT / 'Art/World/relabel.py').read_text().split('SIGNS = {')[1]
     for n, p in sorted(load('Saved/World/scan/pieces.json').items()):
         size = [b - a for a, b in zip(p['low'], p['high'])]
         tex = {Path(m[k]).name for m in p['materials'] for k in ('color', 'normal', 'arm', 'glow') if m[k]}
         px = sorted(set(re.findall(r'_(\dk)\.', ' '.join(tex))))
-        yield row(n, 'scan-piece', f'Saved/World/scan/{n}.kit', f'cut by Art/World/scans.py from {p["scan"]} (polyhaven.com)', 'CC0-1.0', plan='CC0 mirror',
+        yield row(n, 'scan-piece', f'Saved/World/scan/{n}.kit', f'cut by Art/World/scans.py from {p["scan"]} (polyhaven.com)' + (', our own lettering by Art/World/relabel.py' if f"'{p['scan']}_" in ours else ''), 'CC0-1.0', plan='CC0 mirror',
                   date=date('Art/World/scans.py'), author=authors().get(p['scan'], '-'), size_cm='x'.join(f'{x:.1f}' for x in size),
                   pivot='box starts at ' + nums(p['low']), triangles_L0_L1_L2=f'{p["triangles"]}/-/-', textures=f'{len(tex)} maps {"/".join(px)}'.strip(),
                   lods=1, used_as=f'hospital, placed {placed[n]}x' if placed[n] else 'imported, not placed')

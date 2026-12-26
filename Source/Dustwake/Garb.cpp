@@ -5,15 +5,15 @@
 #include "Materials/MaterialInstanceDynamic.h"
 
 // What a courier has on, in parts (Art/Milestone1/tailor.py cuts them). The coat carries the movement. Every other part is a mesh of its own on the same
-// bones and follows it, so there is one pose to work out and not ten. What somebody has bought can be seen from afar: side bags, a blanket roll and a
-// wireless with its aerial for every size of the pack, and the plate on the chest.
+// bones and follows it, so there is one pose to work out and not ten. What somebody has bought can be seen from afar:
+// the plate on the chest, and for every size of the pack something more on it. The third is wider than the shoulders, the fourth taller than the head.
 namespace{
-struct FRag{const TCHAR* Set;const TCHAR* Name;int32 Pack,Plate;};       // from which size of the pack on it is there, and with which plate (-1: with every one)
+struct FRag{const TCHAR* Set;const TCHAR* Name;int32 From,To,Plate;};    // with which sizes of the pack it is there, and with which plate (-1: with every one)
 const FRag Rags[]={
-    {TEXT("Courier"),TEXT("Head"),0,-1},{TEXT("Courier"),TEXT("Sleeves"),0,-1},{TEXT("Courier"),TEXT("Trousers"),0,-1},{TEXT("Courier"),TEXT("Boots"),0,-1},
-    {TEXT("Courier"),TEXT("Harness"),0,-1},{TEXT("Courier"),TEXT("Pack"),0,-1},
-    {TEXT("Courier"),TEXT("Pockets"),1,-1},{TEXT("Courier"),TEXT("Roll"),2,-1},{TEXT("Courier"),TEXT("Wireless"),3,-1},
-    {TEXT("Plates"),TEXT("Light"),0,0},{TEXT("Plates"),TEXT("Middle"),0,1},{TEXT("Plates"),TEXT("Heavy"),0,2},{TEXT("Plates"),TEXT("Bell"),0,3}};
+    {TEXT("Courier"),TEXT("Head"),0,3,-1},{TEXT("Courier"),TEXT("Sleeves"),0,3,-1},{TEXT("Courier"),TEXT("Trousers"),0,3,-1},{TEXT("Courier"),TEXT("Boots"),0,3,-1},
+    {TEXT("Courier"),TEXT("Harness"),0,3,-1},{TEXT("Courier"),TEXT("Pack"),0,3,-1},
+    {TEXT("Courier"),TEXT("Pockets"),1,3,-1},{TEXT("Courier"),TEXT("Roll"),1,1,-1},{TEXT("Plates"),TEXT("Mattress"),2,3,-1},{TEXT("Plates"),TEXT("Stretcher"),3,3,-1},{TEXT("Courier"),TEXT("Wireless"),3,3,-1},
+    {TEXT("Plates"),TEXT("Light"),0,3,0},{TEXT("Plates"),TEXT("Middle"),0,3,1},{TEXT("Plates"),TEXT("Heavy"),0,3,2},{TEXT("Plates"),TEXT("Bell"),0,3,3}};
 // The box of the coat has to hold the whole courier: it decides whether any of the parts is drawn, and how finely.
 constexpr float Roomy=3.f,Finer=1.45f;
 }
@@ -34,7 +34,7 @@ void ARunner::PutOn(){
             Part->bUseAttachParentBound=true;Part->SetCollisionEnabled(ECollisionEnabled::NoCollision);Part->SetGenerateOverlapEvents(false);Part->SetCanEverAffectNavigation(false);
             Part->RegisterComponent();Part->SetLeaderPoseComponent(Lead);Found++;
             if(!FCString::Strcmp(Rag.Set,TEXT("Courier"))){if(Skin)Part->SetMaterial(0,Skin);}      // one skin for all of them: colour of the crew, lamp, dirt
-            else if(Iron)Part->SetMaterial(0,Iron);else Iron=Forged::Skin(Part);                    // and one for the four plates
+            else if(Iron)Part->SetMaterial(0,Iron);else Iron=Forged::Skin(Part);                    // and one for what is worn over the coat
         }
         Garb.Add(Part);
     }
@@ -47,7 +47,7 @@ void ARunner::Reveal(bool On){
     // In front of the mirror one sees what one would go in with.
     if(const auto* Pilot=Cast<ARelayPilot>(Controller);Pilot&&!Active&&Pilot->Screen&&Pilot->Profile){Size=Pilot->Profile->Pockets;Worn_=Pilot->Profile->Armor;}
     for(int32 i=0;i<Garb.Num();i++)if(auto* Part=Garb[i].Get()){
-        const bool Has=On&&Size>=Rags[i].Pack&&(Rags[i].Plate<0||Rags[i].Plate==Worn_);
+        const bool Has=On&&Size>=Rags[i].From&&Size<=Rags[i].To&&(Rags[i].Plate<0||Rags[i].Plate==Worn_);
         if(Part->IsVisible()!=Has)Part->SetVisibility(Has);
     }
 }

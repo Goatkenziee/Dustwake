@@ -1,8 +1,9 @@
-// The four plates a courier can wear on the chest. Nothing of it was made to stop a bullet: the lead apron of a radiographer, the enamel sign of a ward,
+// What a courier wears over the coat. First the four plates for the chest. Nothing of it was made to stop a bullet: the lead apron of a radiographer, the enamel sign of a ward,
 // a door of one of the two boilers with a pressed iron cap for the shoulder, and a piece sawn out of a cracked bell.
 //   forge.sh crew_plates [size=4096] [mesh bake paint look] [shot=front,side,...] [show=light|middle|heavy|bell] [stance=rest|stand|aimed|run]
 // Reads the finished courier (Saved/Forge/courier/whole, tailor.py) and lies on its coat; writes Saved/Forge/plates. Everything is made on the body at rest:
 // x to the left, y ahead, z up, cm. Each plate is one part of its own (SK_Plates_Light ...), the game shows one of them (Source/Dustwake/Garb.cpp).
+// Then what one can tell a big pack by from fifty metres: a rolled mattress and a folded stretcher. show=heavy+mattress+stretcher puts several of them on.
 #include "forge.inl"
 #include "grip.inl"
 using namespace forge;
@@ -28,10 +29,10 @@ struct Courier {                                                                
     float D(V q) const { return on_(q); }                                                             // cm from the coat
     Held on(V q) const { float w[3], far = 40; int t = near_.close(q, far, w); std::map<int, float> g; if (t >= 0) for (int k = 0; k < 3; k++) { auto& r = raw[size_t(from[size_t(cloth.t[size_t(t)][k])])]; for (int b = 0; b < 4; b++) if (r[20 + b] > 0) g[int(r[16 + b])] += r[20 + b] * w[k]; } return Person::four(g); }   // the bones the coat hangs on there
     // The whole courier as a guest in the picture, in any stance, with the pictures painted for it.
-    void stand(Room& r, const Stance& s) const {
+    void stand(Room& r, const Stance& s, bool wide = false) const {                                   // wide: with the mattress, so without the blanket
         Room::Extra e; e.maps = std::make_shared<Maps>(); for (int size : {4096, 1024}) { FILE* g = fopen(("Saved/Forge/courier/work/maps_" + std::to_string(size) + ".bin").c_str(), "rb"); if (!g) continue; bool ok = true; for (auto* m : {&e.maps->bc, &e.maps->n, &e.maps->orm, &e.maps->e}) ok = ok && get(g, *m); fclose(g); if (ok) { e.maps->W = size; break; } } if (!e.maps->W) return;
         e.flame = V(1, .45f, .13f); vector<Lin> l(raw.size()); for (size_t i = 0; i < raw.size(); i++) { Held h; for (int k = 0; k < 4; k++) { h.b[k] = int(raw[i][16 + k]); h.w[k] = raw[i][20 + k]; } l[i] = Person::blend(s, h); e.p.push_back(l[i].at(p[i])); }
-        for (auto& t : tri) { array<Room::Corner, 3> k; for (int j = 0; j < 3; j++) { auto& x = raw[t[j]]; k[j] = {unit(l[t[j]].dir(V(x[3], x[4], x[5]))), unit(l[t[j]].dir(V(x[6], x[7], x[8]))), x[9], {x[10], x[11]}}; } e.t.push_back({t[0], t[1], t[2]}); e.c.push_back(k); e.slot.push_back(uint8_t(t[3])); } r.extras.push_back(std::move(e));
+        for (auto& t : tri) { if (wide && names[size_t(raw[t[0]][14] * 256)].rfind("blanket", 0) == 0) continue; array<Room::Corner, 3> k; for (int j = 0; j < 3; j++) { auto& x = raw[t[j]]; k[j] = {unit(l[t[j]].dir(V(x[3], x[4], x[5]))), unit(l[t[j]].dir(V(x[6], x[7], x[8]))), x[9], {x[10], x[11]}}; } e.t.push_back({t[0], t[1], t[2]}); e.c.push_back(k); e.slot.push_back(uint8_t(t[3])); } r.extras.push_back(std::move(e));
     }
 };
 
@@ -44,7 +45,7 @@ struct Plates {
         Pose face(float s, float h, float v) const { V o = unit(back(V(s, h + 1, v)) - back(V(s, h, v))); return on(back(V(s, h, v)), o, q.m[2]); }
     };
     using Weigh = function<Held(V)>;
-    Plates(Forge& f, const Courier& C) : f(f), C(C), P(C.P) { light(); middle(); heavy(); bell(); }
+    Plates(Forge& f, const Courier& C) : f(f), C(C), P(C.P) { light(); middle(); heavy(); bell(); mattress(); stretcher(); }
     void begin(const char* name) { part = f.part(name); f.soft[part] = true; }
     void until(const Weigh& w) { while (by.size() < f.pieces.size()) { f.pieces[by.size()].apart(part + 1); by.push_back(w); } }     // the four lie in the same place: they know nothing of each other
     Weigh whole(V at) const { Held h = C.on(at); return [h](V) { return h; }; }                      // stiff: all of it hangs on what is behind its middle
@@ -139,7 +140,7 @@ struct Plates {
         auto arm = [=](V p) { V d = p - J; float t = dot(d, A), u = dot(d, U), v = dot(d, F), r = len(u, v); return V((std::atan2(v, u) - turn_) * 8.6f, r, t); };      // round the arm from its top (cm), from its axis, down the arm
         auto wide = [](float t) { return 7.55f + 2.15f * (1 - std::exp(-max(t + 1.6f, 0.f) / 4.2f)); }; auto skirt = [](V a) { return Box2(a.x, a.z - 4.4f, 11.2f, 6.0f, 4.2f); };
         auto cap = [=](V p) { V a = arm(p); float e = max(skirt(a), 22.2f - len(p - V(0, 1.2f, 158))), h = a.y - wide(a.z); h -= .30f * (std::exp(-sq_((a.z - 3.1f) / .62f)) + std::exp(-sq_((a.z - 6.0f) / .62f))) * ramp(0, -1.6f, e); return min(Rnd(e, In(h, 0, .42f), .12f), len(e + .28f, h - .34f) - .34f); };
-        const Weigh lift = whole(J + A * 4 + U * 8); f.add(part, "cap", J + A * 4 - V(15), J + A * 4 + V(15), .13f, cap).detail([=](V p) { return cap(p) + dings(p, .035f, 1.6f); }).paint([=](const Spot& s, Matter& m) { V a = arm(s.p); m = enamel(s, V(.040f, .052f, .036f), .72f, V(.13f, .048f, .028f), .42f); lay(m, matter(V(.16f, .068f, .031f), .88f), ramp(.18f, .75f, cloud(s.p * .8f, 5, 988) + .4f * hollow(s)) * .6f); if (a.y > wide(a.z)) brush(s, m, a.z - 8.55f, a.x, .60f); grime(m, s, .8f, .4f); rain(m, s, .7f); smear(m, s, .4f); dusting(m, s, .5f); }).loose(.028f); until(lift);
+        const Weigh lift = whole(J + A * 4 + U * 8); f.add(part, "cap", J + A * 4 - V(15), J + A * 4 + V(15), .13f, cap).detail([=](V p) { return cap(p) + dings(p, .035f, 1.6f); }).paint([=](const Spot& s, Matter& m) { V a = arm(s.p); m = enamel(s, V(.52f, .49f, .40f), .74f, V(.13f, .048f, .028f), .38f); lay(m, matter(V(.16f, .068f, .031f), .88f), ramp(.18f, .75f, cloud(s.p * .8f, 5, 988) + .4f * hollow(s)) * .6f); if (a.y > wide(a.z)) brush(s, m, a.z - 8.55f, a.x, .60f); grime(m, s, .8f, .4f); rain(m, s, .7f); smear(m, s, .4f); dusting(m, s, .5f); }).loose(.028f); until(lift);
         vector<Pose> n; for (float x : {-8.8f, -3.0f, 3.0f, 8.8f}) for (float t : {-.15f, 9.05f}) { if (t < 1 && std::fabs(x) > 6) continue; float w = x / 8.6f + turn_; V d = U * std::cos(w) + F * std::sin(w); V p = J + A * t + d * (wide(t) + .42f); if (len(p - V(0, 1.2f, 158)) > 23.2f) n.push_back(on(p, d, A)); } screws(f, part, "cap_rivets", n, .34f, RIVET, with_([](const Spot& s, Matter& m) { m = phosphate(s, .7f, Z); }), 71, false); until(lift);
         auto strap = [=, this](V p) { V a = arm(p); return Gear::Over(max(std::fabs(a.z - 6.4f) - 1.1f, p.x + 14.8f), C.D(p), -.25f, .40f, .1f); }; f.add(part, "cap_strap", J + A * 6.4f - V(12), J + A * 6.4f + V(12), .11f, strap).paint(Gear::hide_(V(.066f, .037f, .021f), .6f)).loose(.018f); until([this](V p) { return C.on(p); });
     }
@@ -164,19 +165,97 @@ struct Plates {
         vector<Pose> k; for (float x : {-1.f, 1.f}) k.push_back(S.face(x * 7.1f, 1.02f, -.9f)); screws(f, part, "bell_bolts", k, .46f, HEX, with_([](const Spot& s, Matter& m) { m = raw_steel(s, X, .6f); m.col = m.col * .8f; }), 81, false); until(how);
         tongues(S, "bell_tongue", 4.5f, 1.34f, T - .2f, how);
     }
+
+    // ------------------------------------------------------------------------------------------------ BIG PACKS. From afar one has to see how much somebody can carry: with the third size a mattress from the wards lies
+    // rolled up across the pack, wider than the shoulders; with the fourth a folded stretcher stands beside it, taller than the head. Both carry the colour of the crew where nothing hides it.
+    Weigh pack() const { Held h; h.b[0] = P.id("spine_04"); return [h](V) { return h; }; }
+    static constexpr float LONG = 32.5f, FAT = 7.6f, TIE = 13.5f;                                      // half its length, its radius, where the ropes are
+    struct Coil { float x, r, t, w, R; };                                                             // along it, from its middle line, angle (0 ahead, PI/2 up), how far round from its free edge (0..1), radius there
+    static Coil coil(V p) {
+        V a = p - V(0, -22.6f, 150.2f); a.z += 1.7f * sq_(a.x / LONG); Coil c; c.x = a.x; c.r = len(a.y, a.z); c.t = std::atan2(a.z, a.y); float w = (-2.62f - c.t) / (2 * PI); c.w = w - std::floor(w);
+        const float e = .028f; c.R = FAT + .55f - 1.1f * c.w; if (c.w > 1 - e) c.R = mix(c.R, FAT + .55f, (c.w - 1 + e) / e);                          // the free edge lies on the turn below it
+        c.R += .45f * cloud(V(a.x * .11f, std::cos(c.t) * .9f, std::sin(c.t) * .9f), 3, 941) - 1.05f * std::exp(-sq_((std::fabs(a.x) - TIE) / 2.3f)); return c;
+    }
+    static float tuft(const Coil& c) { float x = c.x - 5.4f; x -= 10.8f * std::round(x / 10.8f); float y = (c.t + .4f) * FAT, k = 2 * PI * FAT / 6; y -= k * std::round(y / k); return len(x, y); }   // cm to the next button
+    static float bed(V p, bool fine) {
+        const Coil c = coil(p); const float e = std::fabs(c.x) - LONG + .7f * cloud(V(p.y * .16f, p.z * .16f, c.x > 0 ? 2 : 7), 3, 942), u = tuft(c); float R = c.R - .50f * std::exp(-sq_(u / 1.5f));
+        float d = Rnd((c.r - R) * .8f, e, 2.2f);
+        if (fine) {
+            float q = (FAT + .7f - c.r) / 2.35f - c.w; q = std::fabs(q - std::round(q)) * 2.35f; d += ramp(-2.0f, -.5f, e) * (.55f * ramp(.50f, .04f, q) + .10f * sq_(q - 1.1f));                                              // its turns, seen from the end
+            float edge = min(c.w, 1 - c.w) * 2 * PI * FAT; if (c.r > c.R - 1.4f) d -= .16f * std::exp(-sq_((edge - .5f) / .28f)) * (c.w < .5f ? 1 : 0);                                                                           // the welt along its free edge
+            d -= .05f * std::exp(-sq_(u / .34f)) + .10f * cloud(V(c.x * .9f, std::cos(c.t) * 2.4f, std::sin(c.t) * 2.4f), 4, 943); float k = std::fabs(c.x) - TIE; d += .16f * std::exp(-sq_(k / 3.4f)) * cloud(V(c.x * .16f, c.t * 5.5f, 4), 3, 944);
+        }
+        return d;
+    }
+    static float twist(float across, float up, float along) { return std::fabs(std::sin(1.5f * (std::atan2(up, across) + along * 2.3f))); }                                                                                        // three strands
+    static Coat hemp(function<float(V)> strand) { return [=](const Spot& s, Matter& m) { Gear::rag(s, m, "twill", 2.2f, V(.235f, .178f, .104f), .6f); m.col = m.col * (.50f + .62f * strand(s.p)); }; }
+    void mattress() {
+        begin("mattress"); const Weigh how = pack(); const float a = 24 * PI / 180; const V M(0, -22.6f, 150.2f), O(0, -std::cos(a), std::sin(a)), U(0, std::sin(a), std::cos(a));
+        const Ink one = mark(M + O * FAT, -X, U, .27f), two = mark(M + O * FAT, -X, U, .17f); one->text("SAINT CECILIA", 0, .25f, 1.85f, 1, true).press(.012f); two->text("WARD 3   BED 14", 0, -2.0f, 1.25f, 1).press(.010f);
+        auto label = [=](V p) { V a = p - M - O * FAT; return Box2(a.x + .1f * std::sin(a.z), dot(a, U), 9.6f, 2.9f, .25f); };                      // a strip of linen, sewn on
+        printf("  SAINT CECILIA is %.1f cm wide, the bed %.1f\n", Mark::width("SAINT CECILIA", 1.85f), Mark::width("WARD 3   BED 14", 1.25f));
+        f.add(part, "mattress", V(-LONG - 2, -33, 138), V(LONG + 2, -12, 161), .20f, [](V p) { return bed(p, false); }).detail([=](V p) { float d = bed(p, true), l = dot(p - M, O) > 3 ? label(p) : 9.f; return d - .07f * ramp(.05f, -.05f, l) + .05f * std::exp(-sq_((l + .32f) / .07f)); }).paint([=](const Spot& s, Matter& m) {
+            const Coil c = coil(s.p); const float e = std::fabs(c.x) - LONG; const bool out = c.r > c.R - 1.6f && e < -1.3f; Gear::rag(s, m, "twill", 4.5f, V(.40f, .360f, .275f), .6f); m.col = m.col * (1 + .12f * cloud(s.p * .3f, 3, 945));
+            if (out) { float x = c.x - 5.4f * std::round(c.x / 5.4f); x = std::fabs(x + .05f * cloud(V(c.t * 3, c.x, 2), 3, 946)); float k = max(ramp(.62f, .52f, x), max(ramp(.13f, .05f, std::fabs(x - 1.12f)), ramp(.11f, .04f, std::fabs(x - 1.55f)))); Matter blue = m; blue.col = V(.042f, .058f, .112f) * (1 + .3f * cloud(s.p * 1.4f, 3, 947)); lay(m, blue, k * .86f); }
+            else { float q = (FAT + .7f - c.r) / 2.35f - c.w; q = std::fabs(q - std::round(q)) * 2.35f; m.col = m.col * (1 - .72f * ramp(.45f, .05f, q)); }
+            float n = cloud(V(c.x * .085f, std::cos(c.t) * .8f, std::sin(c.t) * .8f + 5), 4, 948); lay(m, matter(V(.175f, .112f, .056f), .9f), ramp(.16f, .40f, n) * .45f + ramp(.045f, .0f, std::fabs(n - .17f)) * .55f);                              // what soaked in, and its rim
+            if (out) brush(s, m, std::fabs(c.x) - 26.0f, c.t * FAT, 2.7f);
+            if (float l = dot(s.p - M, O) > 3 ? label(s.p) : 9.f; l < .05f) { Matter k; Gear::rag(s, k, "canvas", 3, V(.47f, .445f, .375f), .55f); Gear::needle(k, l + .32f, s.p.x); lay(m, k, ramp(.03f, -.03f, l)); }
+            float u = tuft(c); if (u < .5f && out && !(dot(s.p - M, O) > 3 && label(s.p) < .2f)) lay(m, matter(V(.12f, .10f, .075f), .8f), ramp(.42f, .30f, u)); if (dot(s.p - M, O) > 3) { ink(m, s, (*one)(s.p), V(.034f, .030f, .036f), .90f); ink(m, s, (*two)(s.p), V(.034f, .030f, .036f), .84f); } grime(m, s, 1, .45f); rain(m, s, .8f); smear(m, s, .4f); dusting(m, s, .6f); }).loose(.05f).dense(.95f); until(how);
+        auto tie = [](V p, bool fine) { const Coil c = coil(p); float x = std::fabs(c.x) - TIE, y = c.r - c.R - .30f, d = len(x, y) - .52f; if (fine) d -= .10f * twist(x, y, c.t * FAT) - .05f; return d * .85f; };
+        for (float s : {-1.f, 1.f}) {
+            const string n = s < 0 ? "_a" : "_b"; f.add(part, "tie" + n, V(s * TIE - 1.2f, -32.5f, 140), V(s * TIE + 1.2f, -13, 160.5f), .10f, [=](V p) { return tie(p, false); }).detail([=](V p) { return tie(p, true); }).paint(hemp([](V p) { const Coil c = coil(p); return twist(std::fabs(c.x) - TIE, c.r - c.R - .30f, c.t * FAT); })).loose(.02f).dense(.8f); until(how);
+            Pose k; { const float b = 20 * PI / 180; V o(0, -std::cos(b), std::sin(b)); k.m[0] = X; k.m[1] = o; k.m[2] = V(0, std::sin(b), std::cos(b)); V at = V(s * TIE, -22.6f, 150.2f - 1.7f * sq_(TIE / LONG)); float r = 10; while (r > 5 && tie(at + o * r, false) > 0) r -= .03f; k.t = at + o * r; }
+            auto ends = std::make_shared<vector<Cord>>(); ends->push_back(Cord({V(.2f, .3f, .1f), V(1.1f, .75f, -.9f), V(1.7f, .55f, -2.8f), V(2.0f, -.1f, -5.0f)}, .40f)); ends->push_back(Cord({V(-.2f, .3f, .1f), V(-1.0f, .8f, -.8f), V(-1.3f, .7f, -2.4f), V(-2.2f, .3f, -3.9f)}, .40f));
+            auto knot = [=](V p) { V b = k.in(p); float d = min(Cap(b, V(-1.05f, .05f, .25f), V(1.05f, .30f, -.25f), .55f), Cap(b, V(.05f, .15f, .95f), V(-.05f, .30f, -.95f), .55f)); for (auto& c : *ends) d = min(d, max(c(b), c.ends(b))); return d; };
+            f.add(part, "knot" + n, k.t - V(4.2f, 4, 6), k.t + V(4.2f, 4, 3), .08f, knot).detail([=](V p) { V b = k.in(p); return knot(p) + .05f - .09f * std::fabs(std::sin((b.x * .7f + b.z) * 3.2f)); }).paint(hemp([=](V p) { V b = k.in(p); return std::fabs(std::sin((b.x * .7f + b.z) * 3.2f)); })).loose(.018f).dense(.8f); until(how);
+        }
+    }
+    void stretcher() {
+        begin("stretcher"); const Weigh how = pack(); const V F(-20.6f, -33.2f, 97.5f), T(-24.6f, -38.0f, 206.5f); const float H = len(T - F), G = 2.4f, A = 13, B = 97;      // foot, top; half the way between its poles; where the canvas begins and ends
+        Pose q; q.t = F; q.m[2] = unit(T - F); { V k = unit(V(.80f, -.60f, 0)); q.m[0] = unit(k - q.m[2] * dot(k, q.m[2])); q.m[1] = cross(q.m[2], q.m[0]); }
+        auto pole = [=](V a) { float x = std::fabs(a.x) - G, up = a.z - (H - 12.5f), lo = 11 - a.z, k = max(up, lo), r = 1.70f - .22f * ramp(0, .8f, k) + .24f * std::exp(-sq_((min(H - a.z, a.z) - 1.5f) / 1.3f)); return Rnd(len(x, a.y) - r, std::fabs(a.z - H * .5f) - H * .5f, .7f); };
+        auto wood = [=](V p) { return pole(q.in(p)); };
+        f.add(part, "poles", mn(F, T) - V(6, 6, 2), mx(F, T) + V(6, 6, 2), .14f, wood).detail([=](V p) { return wood(p) + dings(p, .025f, 1.2f); }).paint([=](const Spot& s, Matter& m) { V a = q.in(s.p); m = walnut(s, q.m[2], .6f); m.col = m.col * V(2.3f, 2.35f, 2.2f); float k = max(a.z - (H - 12.5f), 11 - a.z); m.col = m.col * mix(1, .55f, ramp(-.5f, 1.5f, k)); m.rough = mix(m.rough, .42f, ramp(0, 2, k) * .6f); grime(m, s, 1, .4f); rain(m, s, .6f); dusting(m, s, .4f); }).loose(.025f).dense(.8f); until(how);
+        // the canvas, wound round both
+        struct Wrap { float d, t, w; }; auto wrap = [=](V a) { Wrap k; float x = max(std::fabs(a.x) - G, 0.f); k.d = len(x, a.y); k.t = std::atan2(a.y * 1.5f, a.x); float w = (k.t - 2.2f - a.z * .006f) / (2 * PI); k.w = w - std::floor(w); float h = 2.95f + .32f - .64f * k.w; if (k.w > .955f) h = mix(h, 3.27f, (k.w - .955f) / .045f);
+            h += .42f * cloud(V(std::cos(k.t + a.z * .012f) * 1.15f, std::sin(k.t + a.z * .012f) * 1.15f, a.z * .045f), 3, 951); for (float z : {27.f, 74.f}) h -= .60f * std::exp(-sq_((a.z - z) / 2.6f)); h += .22f * ramp(6, 0, min(a.z - A, B - a.z)); k.d -= h; return k; };
+        auto cloth_ = [=](V p, bool fine) { V a = q.in(p); Wrap k = wrap(a); float e = In(a.z, A, B) + .55f * cloud(V(std::cos(k.t), std::sin(k.t), a.z > 50 ? 3 : 8), 3, 952), d = Rnd(k.d * .85f, e, .55f); if (fine) { float bend = k.t * 3.4f + a.z * .55f; d += .10f * cloud(V(bend * .42f, (k.t * 3.4f - a.z * .55f) * .16f, 1), 4, 953) + .07f * cloud(V(std::cos(k.t) * 2.2f, std::sin(k.t) * 2.2f, a.z * .16f), 4, 958) - .14f * std::exp(-sq_((k.w * 24 - .55f) / .30f)); float t = std::fabs(-k.d / .85f - std::round(-k.d / .85f)) * .85f; d += ramp(-.7f, -.1f, e) * .35f * ramp(.22f, .02f, t); for (float z : {27.f, 74.f}) d += .26f * std::exp(-sq_((a.z - z) / 5)) * cloud(V(std::cos(k.t) * 3.2f, std::sin(k.t) * 3.2f, a.z * .10f), 3, 954); } return d; };
+        const V o = unit(V(-.34f, -.94f, 0)), left = unit(cross(q.m[2], o)) * (cross(q.m[2], o).x > 0 ? 1.f : -1.f); const Ink name = mark(q.out(V(0, 0, 50.5f)) + o * 3.4f, q.m[2], left, .44f); name->text("SAINT CECILIA", 0, 0, 2.9f, 1, true).press(.02f);
+        f.add(part, "canvas", mn(F, T) - V(7, 7, 0), mx(F, T) + V(7, 7, 0), .16f, [=](V p) { return cloth_(p, false); }).detail([=](V p) { return cloth_(p, true); }).paint([=](const Spot& s, Matter& m) {
+            V a = q.in(s.p); Wrap k = wrap(a); Gear::rag(s, m, "canvas", 5, V(.365f, .335f, .250f), .45f); m.col = m.col * (1 + .16f * cloud(s.p * .18f, 3, 955)); Gear::needle(m, k.w * 24 - 1.0f, a.z);
+            float n = cloud(V(std::cos(k.t) * .9f, std::sin(k.t) * .9f, a.z * .055f), 4, 956) - .55f * sq_((a.z - 60) / 26); lay(m, matter(V(.074f, .029f, .018f), .85f), ramp(.02f, .16f, n) * .80f + ramp(.05f, 0, std::fabs(n - .03f)) * .18f);                                                      // somebody has lain on it
+            if (dot(s.n, o) > .1f) ink(m, s, (*name)(s.p), V(.028f, .027f, .029f), .74f); brush(s, m, a.z - 91.6f + .25f * std::sin(k.t * 2 + 1), k.t * 4.6f, 3.4f); grime(m, s, .8f, .4f); rain(m, s, .22f); smear(m, s, .5f); dusting(m, s, .5f); }).loose(.035f).dense(.95f); until(how);
+        // two belts round it, the irons that hold the poles apart, and the cup it stands in, riveted to the frame of the pack
+        for (float z : {27.f, 74.f}) {
+            auto belt = [=](V p) { V a = q.in(p); float d = wrap(a).d; return Rnd(max(d - .36f, -.25f - d) * .85f, std::fabs(a.z - z) - 1.35f, .1f); }; const string n = z < 50 ? "_a" : "_b"; V c = q.out(V(0, 0, z)); f.add(part, "belt" + n, c - V(6.5f, 6.5f, 2.6f), c + V(6.5f, 6.5f, 2.6f), .09f, belt).paint([=](const Spot& s, Matter& m) { Gear::hide_(V(.074f, .041f, .023f), .65f)(s, m); V a = q.in(s.p); Gear::needle(m, std::fabs(a.z - z) - 1.05f, wrap(a).t * 4); }).loose(.018f).dense(.8f); until(how);
+            float r = 2; while (r < 8 && belt(c + o * r) > 0) r += .04f; while (r < 8 && belt(c + o * r) < 0) r += .04f; Pose b; b.t = c + o * r; b.m[1] = o; b.m[2] = q.m[2]; b.m[0] = cross(b.m[1], b.m[2]); auto ring = [=](V p) { V a = b.in(p); float d = len(Box2(a.x, a.z, 1.35f, 1.75f, .3f), a.y - .10f) - .19f; return min(d, Cap(a, V(-1.35f, .16f, 0), V(1.5f, .30f, 0), .13f)); };
+            f.add(part, "buckle" + n, b.t - V(2.6f, 2.6f, 2.6f), b.t + V(2.6f, 2.6f, 2.6f), .05f, ring).paint([](const Spot& s, Matter& m) { m = raw_steel(s, X, .6f); m.col = m.col * .8f; grime(m, s, 1, .5f); }).loose(.012f).dense(.8f); until(how);
+        }
+        auto iron = [=](V p) { V a = q.in(p); float d = 9; for (float z : {A - 2.6f, B + 2.4f}) { float h = std::fabs(a.z - z); d = min(d, Rnd(len(std::fabs(a.x) - G, a.y) - 2.02f, h - 1.0f, .1f)); d = min(d, Rnd(Box2(a.x, a.y - 1.9f, G + .6f, .28f, .1f), h - .8f, .1f)); d = min(d, Rnd(len(a.x, a.z - z) - .5f, In(a.y, 1.6f, 2.75f), .1f)); } return d; };
+        f.add(part, "irons", mn(F, T) - V(7, 7, 0), mx(F, T) + V(7, 7, 0), .10f, iron).paint(with_([](const Spot& s, Matter& m) { m = phosphate(s, .7f, Z); lay(m, matter(V(.15f, .063f, .030f), .9f), ramp(.05f, .6f, cloud(s.p * 1.3f, 4, 957) + .4f * hollow(s)) * .7f); })).loose(.02f).dense(.8f); until(how);
+        auto cup = [=](V p) { V a = q.in(p); float d = len(max(std::fabs(a.x) - G, 0.f), a.y), r = 2.15f + .10f * ease(2, 8, a.z); float in = Rnd(max(d - r - .38f, r - d), In(a.z, -1.2f, 8.6f), .12f); in = min(in, Rnd(d - r - .3f, In(a.z, -1.5f, -.6f), .15f)); return in; };
+        f.add(part, "cup", F - V(7, 7, 3), F + V(7, 7, 11), .10f, cup).paint([=](const Spot& s, Matter& m) { Gear::hide_(V(.060f, .034f, .020f), .7f)(s, m); V a = q.in(s.p); Gear::needle(m, a.z - 8.0f, wrap(a).t * 4); Gear::needle(m, a.z + .4f, wrap(a).t * 4); }).loose(.02f).dense(.8f); until(how);
+        { const V a(-13.3f, -29.4f, 95.6f), b(-18.3f, -31.6f, 101.5f), c(-18.0f, -31.4f, 97.2f); auto lug = [=](V p) { return min(Cap(p, a, b, .62f), Cap(p, a, c, .62f)); }; f.add(part, "lug", mn(a, mn(b, c)) - V(1), mx(a, mx(b, c)) + V(1), .09f, lug).paint(Gear::hide_(V(.066f, .037f, .021f), .7f)).loose(.02f).dense(.7f); until(how); }
+        // and the rope that ties it to the mattress: the tightest loop round the two
+        { const float at = (149.4f - F.z) / (T.z - F.z); const V m(0, -22.6f, 149.4f), c = mix(F, T, at); const float x = -22.3f; vector<V> k; for (int i = 0; i <= 19; i++) { float t = i * 2 * PI / 18; V n(0, std::cos(t), std::sin(t)); const float big = FAT + .80f, small = 3.2f + .42f + G * std::fabs(dot(q.m[0], n)); V p = dot(m, n) + big > dot(c, n) + small ? m + n * big : c + q.m[0] * (G * (dot(q.m[0], n) < 0 ? -1.f : 1.f)) + n * 3.62f; k.push_back(V(x + .5f * std::sin(t * .5f), p.y, p.z)); } auto r = std::make_shared<Cord>(k, .50f, 6);
+          f.add(part, "loop", r->lo, r->hi, .10f, [=](V p) { return (*r)(p); }).detail([=](V p) { float l = 0, t = 0; float d = (*r)(p, &l, &t); return d + .05f - .10f * std::fabs(std::sin(1.5f * (t + l * 2.3f))); }).tube(r->c, X).paint(hemp([=](V p) { float l = 0, t = 0; (*r)(p, &l, &t); return std::fabs(std::sin(1.5f * (t + l * 2.3f))); })).loose(.02f).dense(.8f); until(how); }
+    }
 };
 
 int main(int argc, char** argv) {
     Forge f("plates", argc, argv); Person P; if (!P.load("Saved/Crew/person.body")) return 1; Courier C(P); if (!C.load()) return 1;
-    f.budget[0] = 30000; f.budget[1] = 7600; f.budget[2] = 2100; for (auto& b : P.b.bones) f.bones.push_back(b.name); f.eyes = {V(0, 300, 130), V(-150, 260, 130), V(150, 260, 130), V(-300, 0, 130)}; f.near_eye = 300;
+    f.budget[0] = 46000; f.budget[1] = 11600; f.budget[2] = 3300; for (auto& b : P.b.bones) f.bones.push_back(b.name); f.eyes = {V(0, 300, 130), V(-150, 260, 130), V(150, 260, 130), V(-300, 0, 130)}; f.near_eye = 300;
     Plates K(f, C); string how = f.value("stance"); if (how.empty()) how = "rest"; Stance show = P.rest; P.refresh(show); if (how != "rest" && !P.stance("Saved/Crew/" + how + ".pose", show)) return 1; P.refresh(show);
     auto bent = [](const Lin& l, const Held& h) { Bent b; b.x = l.x; b.y = l.y; b.z = l.z; b.t = l.t; for (int k = 0; k < 4; k++) { b.b[k] = h.b[k]; b.w[k] = h.w[k]; } return b; };
     f.bend = [&, bent](int piece, V p) { return bent(Lin(), K.by[size_t(piece)](p)); }; f.stand = [&, bent](int piece, V p) { Held h = K.by[size_t(piece)](p); return bent(Person::blend(show, h), h); };
-    string only = f.value("show"); if (only.empty()) only = "middle"; Pose away; away.t = V(0, 0, 900); for (auto& p : f.parts) p.shown = {p.name == only ? Pose() : away};
-    if (!f.said("alone")) f.guests = [&](Room& r) { C.stand(r, show); if (how != "rest" && show.armed) return guest(r, f.value("gun").size() ? f.value("gun") : "vigil", show.gun); return true; };
+    string only = f.value("show"); if (only.empty()) only = "middle"; Pose away; away.t = V(0, 0, 900); for (auto& p : f.parts) p.shown = {("+" + only + "+").find("+" + p.name + "+") != string::npos ? Pose() : away};
+    const bool wide = only.find("mattress") != string::npos;
+    if (!f.said("alone")) f.guests = [&](Room& r) { C.stand(r, show, wide); if (how != "rest" && show.armed) return guest(r, f.value("gun").size() ? f.value("gun") : "vigil", show.gun); return true; };
     V c = show.f[size_t(P.id("spine_03"))].t; c.z = 128;
     f.shots = {{"front", c + V(8, 96, 6), c + V(-2, 6, 0), 40, false, 1100, 1100, 28}, {"close", c + V(14, 52, 4), c + V(-2, 10, 0), 36, false, 1200, 1100, 32}, {"side", c + V(-78, 44, 10), c + V(-4, 6, 0), 42, false, 1100, 1100, 24}, {"left", c + V(82, 40, 8), c + V(0, 6, 0), 42, false, 1100, 1100, 24},
-        {"whole", V(c.x + 40, c.y + 330, 128), V(c.x, c.y, 90), 33, true, 800, 1200, 20}, {"back", V(c.x - 90, c.y - 320, 140), V(c.x, c.y, 90), 33, true, 800, 1200, 20}, {"low", V(c.x + 10, c.y + 120, 84), V(c.x - 1, c.y + 6, 98), 44, false, 1000, 1200, 24}};
+        {"whole", V(c.x + 40, c.y + 330, 128), V(c.x, c.y, 90), 33, true, 800, 1200, 20}, {"back", V(c.x - 90, c.y - 320, 140), V(c.x, c.y, 90), 33, true, 800, 1200, 20}, {"low", V(c.x + 10, c.y + 120, 84), V(c.x - 1, c.y + 6, 98), 44, false, 1000, 1200, 24},
+        {"load", V(c.x - 70, c.y - 190, 178), V(c.x - 2, c.y - 24, 142), 40, false, 1200, 1200, 28}, {"end", V(c.x + 120, c.y - 90, 168), V(c.x + 10, c.y - 22, 148), 36, false, 1200, 1000, 28}, {"tall", V(c.x - 110, c.y - 120, 150), V(c.x - 22, c.y - 34, 154), 46, false, 900, 1200, 28}};
     string rest = "{"; for (size_t i = 0; i < P.b.bones.size(); i++) { const Pose& q = P.rest.f[i]; char line[400]; snprintf(line, sizeof line, "%s\n    \"%s\": [%.5f, %.5f, %.5f, %.6f, %.6f, %.6f, %.6f, %.6f, %.6f, %.6f, %.6f, %.6f]", i ? "," : "", P.b.bones[i].name, q.t.x, q.t.y, q.t.z, q.m[0].x, q.m[0].y, q.m[0].z, q.m[1].x, q.m[1].y, q.m[1].z, q.m[2].x, q.m[2].y, q.m[2].z); rest += line; } f.note_raw("rest", rest + "}");
     return f.run();
 }

@@ -153,6 +153,8 @@ World/Forge/SK_Plates_Light
 World/Forge/SK_Plates_Middle
 World/Forge/SK_Plates_Heavy
 World/Forge/SK_Plates_Bell
+World/Forge/SK_Plates_Mattress
+World/Forge/SK_Plates_Stretcher
 World/Forge/SK_Host_Body
 World/Forge/SK_Stoker_Body
 World/Forge/SM_Vielle_Box

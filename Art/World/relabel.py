@@ -40,8 +40,9 @@ def healed(im, box, bad, soft):
             x = np.apply_along_axis(lambda v: np.convolve(np.pad(v, 3 * soft, 'edge'), bell, 'valid'), k, x)
         return x
 
-    w = blur(keep) + 1e-4
-    fill = np.dstack([blur(a[:, :, k] * keep) / w for k in range(3)])
+    tiny = 2e-3                                                                                     # far from anything that is kept: the mean of it
+    w = blur(keep) + tiny
+    fill = np.dstack([(blur(a[:, :, k] * keep) + tiny * (a[:, :, k] * keep).sum() / max(1., keep.sum())) / w for k in range(3)])
     edge = np.asarray(Image.fromarray((m * 255).astype('u1')).filter(ImageFilter.GaussianBlur(2)), 'f4')[:, :, None] / 255
     im.paste(Image.fromarray(np.clip(a * (1 - edge) + fill * edge, 0, 255).astype('u1')), box[:2])
 
@@ -153,9 +154,117 @@ def card(im):
     return im
 
 
+NAME, DIAL = (1018, 1500, 1076, 1692), (500, 1218, 618, 1322)
+
+
+def bright(box):
+    """Where the old name stood on the back of the television: light on dark."""
+    c = Image.open(ROOT / 'Supply/scans/Television_01/textures/Television_01_diff_2k.jpg').convert('L').crop(box)
+    a = np.asarray(c, 'f4')
+    a = (a > np.median(a) + 22).astype('f4')
+    a[:, :6] = a[:, -6:] = 0                                                                        # the edge of the small plate stays
+    return a
+
+
+def television(im):
+    """The plate on its back: whose set this is, instead of a maker's name."""
+    im = im.convert('RGB')
+    healed(im, NAME, bright(NAME), 14)
+    w, h, k = NAME[3] - NAME[1], NAME[2] - NAME[0], 3
+    m = Image.new('L', (w * k, h * k), 0)
+    d = ImageDraw.Draw(m)
+    d.text((w * k // 2, 20 * k), 'SAINT CECILIA', 255, face('BarlowCondensed-Bold', 25 * k), anchor='mm')
+    d.text((w * k // 2, 40 * k), 'DAY ROOM. OFF AT NINE.', 225, face('BarlowCondensed-SemiBold', 14 * k), anchor='mm')
+    m = m.resize((w, h), Image.LANCZOS).rotate(90, expand=True)
+    a = np.asarray(m, 'f4')[:, :, None] / 255 * np.clip((noise(m.size[0], m.size[1], 3, (14, 5, 2)) - .22) * 9, .15, 1)[:, :, None]
+    u = np.asarray(im.crop(NAME), 'f4')
+    im.paste(Image.fromarray(np.clip(u * (1 - a) + np.array([196, 190, 174], 'f4') * a, 0, 255).astype('u1')), NAME[:2])
+    return im
+
+
+def plain(im):
+    """Shine of that plate without the old name."""
+    im = im.convert('RGB')
+    healed(im, NAME, bright(NAME), 14)
+    return im
+
+
+def clock(im):
+    im = im.convert('RGB')
+    x0, y0, x1, y1 = DIAL
+    clean = im.crop((x0, y1 + 8, x1, y1 + 8 + y1 - y0))                                             # clean paper from just below
+    m = Image.new('L', clean.size, 0)
+    ImageDraw.Draw(m).rectangle((5, 5, clean.size[0] - 6, clean.size[1] - 6), 255)
+    im.paste(clean, (x0, y0), m.filter(ImageFilter.GaussianBlur(3)))
+    d = ImageDraw.Draw(im)
+    d.text(((x0 + x1) // 2, 1256), 'SAINT', (38, 36, 34), face('BarlowCondensed-Bold', 33), anchor='mm')
+    d.text(((x0 + x1) // 2, 1287), 'CECILIA', (38, 36, 34), face('BarlowCondensed-Bold', 33), anchor='mm')
+    return im
+
+
+def stamp(im, box, lines, tone, seed, down=False, worn=.30):
+    """Lettering through a stencil, chipped by the years. lines: (text, face, size, middle of the line in px from the top). down: it reads from top to bottom."""
+    w, h = box[2] - box[0], box[3] - box[1]
+    if down:
+        w, h = h, w
+    m = Image.new('L', (w * 3, h * 3), 0)
+    d = ImageDraw.Draw(m)
+    for text, name, size, y in lines:
+        if text is None:                                                                            # a rule: size = its thickness, name = (from, to)
+            d.rectangle((name[0] * 3, y * 3, name[1] * 3, (y + size) * 3), 255)
+        else:
+            d.text((w * 3 // 2, y * 3), text, 255, face(name, size * 3), anchor='mm')
+    m = m.resize((w, h), Image.LANCZOS)
+    chips = Image.fromarray((np.clip((noise(w, h, seed, (28, 9, 4, 2)) - worn) * 11, 0, 1) * 255).astype('u1'))
+    a = np.asarray(m, 'f4') / 255 * (np.asarray(chips, 'f4') / 255)
+    if down:
+        a = np.rot90(a, -1)
+    a = a[:, :, None] * .92
+    under = np.asarray(im.crop(box), 'f4')
+    light = .82 + .30 * noise(under.shape[1], under.shape[0], seed + 1, (40, 8))[:, :, None]
+    im.paste(Image.fromarray(np.clip(under * (1 - a) + np.array(tone, 'f4') * light * a, 0, 255).astype('u1')), box[:2])
+
+
+CRATE = ((1268, 556, 1392, 812), (1290, 1940, 1540, 2042))                                          # the name stands on it twice, once lying down
+
+
+def crate(im):
+    im = im.convert('RGB')
+    for box, down in zip(CRATE, (True, False)):
+        a = np.asarray(im.crop(box), 'f4')
+        healed(im, box, ((a[:, :, 2] > 66) & (a[:, :, 0] - a[:, :, 2] < 52)).astype('f4'), 16)
+        s = 112 if down else 100
+        stamp(im, box, (('SAINT', 'BarlowCondensed-Bold', 25, s * .15), ('CECILIA', 'BarlowCondensed-Bold', 66, s * .50), ('STORES', 'BarlowCondensed-Bold', 23, s * .86), (None, (36, 84), 3, s * .86 - 1), (None, (168, 216), 3, s * .86 - 1)), (158, 146, 134), 71 + down, down)
+    return im
+
+
+GAS, GASNAME = (560, 1010, 945, 1215), (520, 940, 880, 1290)
+
+
+def maker(box):
+    """The maker's sign and the small print on the bottle: everything in the box that is not red."""
+    c = np.asarray(Image.open(ROOT / 'Supply/scans/propane_tank/textures/propane_tank_diff_2k.jpg').convert('RGB').crop(box), 'f4')
+    return (c[:, :, 0] - np.maximum(c[:, :, 1], c[:, :, 2]) < 62).astype('f4')
+
+
+def bottle(im):
+    im = im.convert('RGB')
+    healed(im, GAS, maker(GAS), 14)
+    stamp(im, GASNAME, (('GAS', 'BarlowCondensed-Bold', 215, 120), ('IT HATES A SPARK', 'BarlowCondensed-Bold', 50, 262), (None, (20, 330), 7, 308)), (206, 196, 172), 81, True, .27)
+    return im
+
+
+def bottle_flat(im):
+    im = im.convert('RGB')
+    healed(im, GAS, maker(GAS), 14)
+    return im
+
+
 SIGNS = {
     'korean_fire_extinguisher_01_body_diff_2k': body, 'korean_fire_extinguisher_01_body_nor_gl_2k': flat, 'korean_fire_extinguisher_01_body_arm_2k': flat,
     'korean_fire_extinguisher_01_paper_diff_2k': card,
+    'Television_01_diff_2k': television, 'Television_01_arm_2k': plain, 'wall_clock_diff_2k': clock,
+    'plastic_crate_01_diff_2k': crate, 'propane_tank_diff_2k': bottle, 'propane_tank_nor_gl_2k': bottle_flat,
 }
 
 
