@@ -2,6 +2,8 @@
 #include "stage.h"
 #include "Raid.h"
 #include "Mind.h"
+#include "Walk.h"
+#include "Arsenal.h"
 using namespace Stage;
 // Seconds until a person in the open goes down. The person stands or runs from side to side and never shoots back.
 static double Fall(int Seed,int Men,double Range,bool Moving){
@@ -30,6 +32,27 @@ static void Fair(const char* Name,int Men,double Range,bool Moving,double Low,do
     std::sort(L.begin(),L.end());double Sum=0;for(double v:L)Sum+=v;const double Mean=Sum/L.size();
     Note+=Text("%s: %.1f s (%.1f to %.1f)  ",Name,Mean,L.front(),L.back());
     EXPECT(Mean>=Low);EXPECT(Mean<=High);EXPECT(L.front()>.9);
+}
+// Both guns are empty and somebody stands in front of them. Nobody stays there and dances: they get out of sight.
+TEST(minds_without_a_round){
+    double Shown=0,Stood=0,Swaps=0;int Men=0;std::string Tale;
+    for(int s=1;s<=12;s++){
+        Raid R(NM_ListenServer,true,TEXT("?Bots=0"));FMath::RandInit(s*131+7);R.Run(.1);Stage::Paths(UWalkMap::Of(R.Mode));for(auto* G:R.Find<ASentry>())G->Destroy();
+        R.Join(true);auto* P=R.Man(0);P->Enter(0,0,0,1,0,false);P->Maximum=P->Hp=2000000000;const FVector At(-6300,0,96);
+        auto* M=ACourierMind::Send(R.W,3,0);if(!M)continue;auto* B=Cast<ARunner>(M->GetPawn());P->SetActorLocation(At);B->SetActorLocation(At+FVector(1100,0,0));B->TimeLeft=250;
+        R.Pilots[0]->SetControlRotation(FRotator::ZeroRotator);M->SetControlRotation(FRotator(0,180,0));M->Watch=At;R.Mode->Plans[2].Temper=1;R.Mode->Plans[2].Patience=9999;
+        double In=0,Still=0;int Gun=-1,Swap=0;Men++;std::string Jobs;int Was=-1;
+        for(double t=0;t<14;t+=1/30.){
+            B->Magazine=B->Reserve=0;for(int32 i=0;i<Arsenal::Count;i++)B->Rounds[i]=B->Stock[i]=0;R.Run(1/30.-1e-4);
+            FHitResult H;const bool Sees=!R.W->LineTraceSingleByChannel(H,P->ViewOrigin(),B->GetActorLocation(),ECC_Visibility,FCollisionQueryParams(NAME_None,false,P))||H.GetActor()==B;
+            if(t>5&&Sees&&FVector::Dist(B->GetActorLocation(),P->GetActorLocation())<3000){In+=1/30.;if(B->GetVelocity().Size2D()<150)Still+=1/30.;}
+            if(int(M->Job)!=Was&&Jobs.size()<40){Was=int(M->Job);Jobs+=Text("%d@%.0f ",Was,t);}
+            if(B->GunId()!=Gun){Swap+=Gun>=0;Gun=B->GunId();}
+        }
+        Shown+=In;Stood+=Still;Swaps+=Swap;Tale+=Text("\n         seen %.1f s, standing %.1f of them, %.0f away at the end, %d swaps, jobs %s",In,Still,FVector::Dist(B->GetActorLocation(),P->GetActorLocation()),Swap,Jobs.c_str());
+    }
+    std::printf("%s\n",Tale.c_str());Note=Text("of the last nine seconds %.1f in plain sight, %.1f of them standing, %.1f times to the other empty gun",Shown/FMath::Max(1,Men),Stood/FMath::Max(1,Men),Swaps/FMath::Max(1,Men));
+    EXPECT(Men==12);EXPECT(Shown/Men<4.5);EXPECT(Stood/Men<1);EXPECT(Swaps/Men<3);
 }
 TEST(minds_one_against_a_standing_person){Fair("one, 15 m, standing",1,1500,false,4,16);}
 TEST(minds_one_close){Fair("one, 6 m, standing",1,600,false,2.2,9);}

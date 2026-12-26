@@ -975,6 +975,11 @@ float ARunner::FireGap() const{
 int32 ARunner::SlotOf(int32 What){
     switch(What){case 10:return 0;case 11:return 1;case 12:return 2;case 13:return 3;case 15:return 4;case 17:return 5;case 18:return 6;default:return What>=40&&What<40+Arsenal::Count?What-40:-1;}
 }
+bool ARunner::OutOfRounds() const{
+    if(Magazine+Reserve>0)return false;
+    for(int32 i=0;i<Arsenal::Count;i++)if(i!=Chamber()&&Bears(i)&&Rounds[i]+Stock[i]>0)return false;
+    return true;
+}
 bool ARunner::Bears(int32 Slot) const{
     if(Slung.IsEmpty())return true;
     for(int32 C:Slung)if(Smith::FBuild::Of(C).Gun==Slot)return true;

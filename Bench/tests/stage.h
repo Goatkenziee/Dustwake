@@ -26,4 +26,5 @@ struct Raid{
     template<class F> bool Until(double Seconds,F&& f,double Step=1/30.){for(double t=0;t<Seconds;t+=Step){W->Tick_(float(Step));if(f())return true;}return false;}
     template<class T> std::vector<T*> Find()const{std::vector<T*> L;for(TActorIterator<T> i(W);i;++i)L.push_back(*i);return L;}
 };
+ARunner* Observer(Raid& R);                              // the one person a raid needs to keep going, where nobody can come, see or hear them. greybox.cpp
 }

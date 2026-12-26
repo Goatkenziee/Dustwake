@@ -189,7 +189,7 @@ void ACourierMind::Pick(ARunner* R,ARelayMode* Mode,const UWalkMap& Map){
         // The bag of somebody who fell is worth a walk.
         double Way=Map.Far(Here,I->Spot())*Dice.FRandRange(.75f,1.3f)/(1.+(Trade?.9:.3)*(I->Kind>=Haul::Bag?5:I->Tier));
         // Not where they have just seen another crew.
-        if(Plan.Told<75&&(Plan.Temper<.7f||Plan.Shaken>0))Way+=FMath::Max(0.,4200-FVector::Dist(I->GetActorLocation(),Plan.Contact))*1.6;
+        if(Plan.Told<75&&(Plan.Temper<.7f||Plan.Shaken>0||R->OutOfRounds()))Way+=FMath::Max(0.,4200-FVector::Dist(I->GetActorLocation(),Plan.Contact))*1.6;
         // And not where others are shooting at each other. The bold ones go there because of it.
         if(Plan.Alarm>0&&(Plan.Temper<.7f||Plan.Shaken>0))Way+=FMath::Max(0.,4800-FVector::Dist(I->GetActorLocation(),Plan.Hunt))*1.5;
         // Nor under the eye of the machine with the lamp, once it has aimed at one of them.
@@ -322,10 +322,10 @@ void ACourierMind::Think(ARunner* R,ARelayMode* Mode,const UWalkMap& Map,float D
         // Every crew came with a plan for how long. The two careful ones go as soon as their packs are worth it, the next one a little before its time, and the bold ones stay while there is some left: others may bring them something.
         // Alone nobody stays. Two of three go home as soon as it was half worth it, the careful ones at once, the bold ones not at all: they came for exactly that.
         const bool Beaten=Fewer(State,R->CrewId)&&(Mates<2||Plan.Temper<.3f||(Plan.Temper<.7f&&Each>=Enough*.5f));
-        const bool Stays=Site::Hospital&&Plan.Temper>=.5f&&Age<Late;
-        if(Age>Late||Beaten||(!Stays&&(Plan.Temper<.3f||Age>Late*.8f)&&(Full||(!Loot.IsValid()&&Roam>40)))){
+        const bool Stays=Site::Hospital&&Plan.Temper>=.5f&&Age<Late,Empties=R->OutOfRounds();     // whoever has no round left has no business here any more
+        if(Age>Late||Beaten||Empties||(!Stays&&(Plan.Temper<.3f||Age>Late*.8f)&&(Full||(!Loot.IsValid()&&Roam>40)))){
             double Best=1e9;for(int32 i=1;i<=DW::Exits();i++)if((!DW::Hatch(i)||R->HasKey())&&(!State||State->Open(i))){const double L=Map.Far(Here,DW::Exit(i))*(DW::Hatch(i)?.6:Dice.FRandRange(.8f,1.25f));if(L<Best){Best=L;Plan.Way=i;}}       // a key is worth a detour
-            if(Plan.Way){Plan.Why=Age>Late?1:Beaten?2:Full?3:4;UE_LOG(LogTemp,Display,TEXT("CREW %d leaves by %d at %.0f why=%d"),R->CrewId,Plan.Way,Age,int32(Plan.Why));}
+            if(Plan.Way){Plan.Why=Age>Late?1:Beaten||Empties?2:Full?3:4;UE_LOG(LogTemp,Display,TEXT("CREW %d leaves by %d at %.0f why=%d"),R->CrewId,Plan.Way,Age,int32(Plan.Why));}
         }
     }
     const ARunner* Boss=Plan.Lead.Get();
@@ -341,12 +341,14 @@ void ACourierMind::Think(ARunner* R,ARelayMode* Mode,const UWalkMap& Map,float D
             if(Had<Slow&&Dazzled>=Slow&&By->Act==ADiapason::Draws&&Dice.FRand()<.5f+.5f*Skill&&Hide(R,Map,By)){Job=Cover;Hiding=Shun=Dice.FRandRange(2.4f,4.2f);return;}
         }else if(const auto* Was=Cast<ADiapason>(Plan.Pipe.Get());Shun>0&&Was&&Was->Act==ADiapason::Spent)Shun=Hiding=0;
     }
-    if(Job==Cover&&Hiding>0&&(Shun>0||Health<.8f||Shield<.4f||R->Reload>0||R->Heal>0)){
+    const bool Toothless=Danger&&R->OutOfRounds();                          // nothing to answer with: behind something, and stay there while they look
+    if(Job==Cover&&Hiding>0&&(Shun>0||Toothless||Health<.8f||Shield<.4f||R->Reload>0||R->Heal>0)){
         // Behind something it reloads and patches itself up.
         if(!S||!S->Clear||S->Gone>.4f){if((Health<.75f||Shield<.4f)&&R->Heal<=0&&R->Remedy()>=0)R->Act(3);else if(R->Magazine<R->MagSize()/2&&!R->Reload)R->Act(4);}
         return;
     }
     if(Friend.IsValid()&&(Plan.Shaken<=0||Plan.Told>7)&&(!Danger||Range>1700||FVector::Dist(Here,Feet(Friend.Get()))<260)){Job=Rescue;return;}
+    if(Toothless&&Hide(R,Map)){Job=Cover;Hiding=Dice.FRandRange(4.f,7.f);Loot.Reset();return;}
     if(Danger&&Hiding<=0&&(Health<.36f||(R->Reload>0&&Range<2600))&&Dice.FRand()<.75f&&Hide(R,Map)){Job=Cover;Hiding=Dice.FRandRange(2.6f,4.8f);return;}
     if(Danger){if(R->Heal>.5f&&S->Clear&&Range<2300)R->Act(69);Job=Fight;return;}
     if(R->Heal>0&&Quiet>.6f){Job=Mend;return;}                    // what is begun is finished
@@ -479,6 +481,7 @@ void ACourierMind::Move(ARunner* R,ARelayMode* Mode,const UWalkMap& Map,float D)
         const auto* M=Cast<ASentry>(Foe.Get());
         static constexpr double Likes[]={1500,520,3000,1150,1150,900,1700,700,2000,480,1300,2200,1500,1000};
         double Want=Likes[FMath::Clamp(R->GunId(),0,Arsenal::Count-1)];if(M)Want=FMath::Max(Want,M->Grade==1?1650.:M->Grade>=2?1500.:750.);
+        if(R->OutOfRounds())Want=9000;                                  // no cover far and wide: then at least away from them
         if((SideClock-=D)<=0){SideClock=Dice.FRandRange(.7f,2.1f);Side=Dice.FRand()<.5f?-1:1;if(Dice.FRand()<.22f)Side=0;}
         // It lost sight of them: go and look, but not when it is hurt.
         if(!S->Clear&&S->Gone>.9f&&L>300){if(R->Hp>R->Maximum*.5f&&Nerve>.35f)Go(S->At-FVector(0,0,110),1);Focus=true;break;}
@@ -618,7 +621,7 @@ void ACourierMind::Shoot(ARunner* R,float D){
     const bool Free=R->Reload<=0&&R->Heal<=0&&R->Fading<=0&&!Holding&&!R->IsRolling()&&!R->Roped()&&!Casting;
     if(Free&&R->Magazine<=0){
         if(R->Reserve>0)R->Act(4);
-        else R->Act(R->Slung.Num()==2?32:R->GunId()==3?15:13);      // dry: on to the other gun
+        else if(!R->OutOfRounds())R->Act(R->Slung.Num()==2?32:R->GunId()==3?15:13);      // dry: on to the other gun, if there is anything in it
         return;
     }
     if(Free&&R->Magazine<R->MagSize()*.4f&&Quiet>1.4f&&R->Reserve>0){R->Act(4);return;}

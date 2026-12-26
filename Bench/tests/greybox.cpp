@@ -66,7 +66,7 @@ struct FTape
     int In()const{int N=0;for(auto& [M,X]:Men)N+=!X.Gone;return N;}
 };
 // Somebody has to be in there, or the building is swept. They stand where nobody can come, see or hear them.
-static ARunner* Observer(Raid& R){
+ARunner* Stage::Observer(Raid& R){
     auto* P=R.Join(true);R.Run(.2);auto* M=R.Man(0);M->Enter(0,0,0,0,0,false);M->Maximum=M->Hp=2000000000;M->Invulnerable=1e9;const auto* Map=UWalkMap::Of(R.Mode);
     int32 Best=-1;double Far=0;for(int32 i=0;i<Map->Num();i++)if(!Map->Look(i).Main&&Map->Look(i).Free>40){double Near=1e9;for(int32 k=0;k<Map->Num();k+=7)if(Map->Look(k).Main)Near=FMath::Min(Near,FVector::Dist(Map->Spot(i),Map->Spot(k)));if(Near>Far){Far=Near;Best=i;}}
     if(Best>=0)M->TeleportTo(Map->Spot(Best)+FVector(0,0,96),FRotator::ZeroRotator);M->SetActorHiddenInGame(true);M->TimeLeft=1e9;if(auto* S=ARaidState::Of(M))S->Men[M->CrewId-1]--;M->CrewId=7;(void)P;return M;      // in no crew, or two couriers would wait for them at the gate

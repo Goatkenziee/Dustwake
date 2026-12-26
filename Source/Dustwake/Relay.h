@@ -599,6 +599,7 @@ public:
     void ReelTick(float Delta);
     int32 PostHere() const;
     int32 Chamber() const {return GunId();}                                // every gun keeps its own rounds
+    bool OutOfRounds() const;                                              // not a round left, in no gun they carry
     int32 Tune() const {return Kit==1?(Calibre&3):Kit==2?((Calibre>>2)&3):0;}
     int GunId() const {return Kit?4+Kit:Timmy()?3:Tool==3?4:Tool;}
     float LoadSpan() const;
