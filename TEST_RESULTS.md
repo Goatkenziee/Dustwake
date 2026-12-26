@@ -49,6 +49,7 @@ COMPLINE is the quiet one: 19 points at the body, 36 at the head, ten rounds. A 
 | Test | Result |
 |---|---|
 | 93 throws at whatever was in front, from random places of the whole building | 72 pulled the courier (7.2 m on average, never slower than 6 m/s), 15 pulled something here, 2 ended after a step at something tall, 4 found no way. Never stuck, never lost. Until 26 December a ride could end after 3 m because the shoulder brushed a beam; now one is pushed aside by a finger's width and goes on |
+| The same with ten times as many throws | 954 throws, 37 of them (3.9 %) found no way: each time the courier stood right in front of a shelf, a column or a door frame and aimed past it at something behind. The game says so ("No way through"). A step to the side, and it works |
 | Loose things | 439 pieces of 45 kinds can be torn out, held and hurled. 110 random throws, none lost |
 | Hurled at a guard | School chair 84 points, crate 121, barrel 127, trolley bed 115 |
 | Held crate as a shield | Stops nine rifle rounds, then breaks |
@@ -294,6 +295,19 @@ What each step changed, eight raids each (the first two: four and six):
 | 10 | Coal hoist built, more to search near four gates, boxes no longer given up, the ride out, twenty repairs in the multiplayer code | 60 % | 10:41 |
 
 The entrance in Cell 7 was unfair: over 32 raids 18 % of its crews came out, against 34 to 52 % from the other five. From the ramp that replaced it 10 of 24 came out.
+
+### The first compile on the PC
+
+A fresh reader compared our stand-in with the engine's own headers (5.8.4, one hotfix after ours) and read the code for one thing only: what would Microsoft's compiler refuse? **Six places would have stopped the build. The PC package of 25 December (commit `3cf674e`) contains four of them, so it would not have built: throw it away.** All six are repaired:
+
+| Where | What |
+|---|---|
+| `Loose.cpp`, `Comeback.cpp`, `Showcase.cpp` | `auto*` for a pointer the engine hands out in a wrapper |
+| `Lineup.cpp` | a vector of four numbers made from plain braces |
+| `Field.cpp` | used a class whose header nobody had included |
+| `Smith.cpp` | a local name that hides a constant of the file |
+
+Afterwards the stand-in was made as strict as the engine in these points, and it then complained about exactly these places. A sharper look at names inside small inner functions found three more (`Pilot.cpp`, `Earshot.cpp` twice), repaired as well, and `Bench/hides.py` now looks for the last kind in every check. State of `bash Bench/bench.sh check` and `bash Bench/windows.sh`: 67 files, as game and as editor, 0 errors, 0 warnings. **Still not Microsoft's compiler.** Two further comparisons with the engine's headers (includes and header-tool rules of 5.8.4, and changeable references) were not made.
 
 ### Hospital for Unreal, rehearsed
 

@@ -229,6 +229,33 @@ The Throat is the deadliest place on purpose: it is the shortest way between the
 
 A patch of ground near (-88.1, 29.9) is not connected with the rest of the walk map.
 
+## Eighteen places
+
+![Eighteen places of the map, browser preview, no people](Docs/places.jpg)
+
+Taken in the browser preview on 26 December with a free camera, no hands, no people, and the light the game itself measures there. Not pictures from Unreal. The camera stands at (x, y, height in metres) and looks along the given angle (0 = east, 90 = south).
+
+| | Place | Camera | What it is for |
+|---|---|---|---|
+| 1 | Ambulance bay | -103.2, -4.2, 1.9; 16 | First gate. From bright snow into the dark house |
+| 2 | Admissions | -92, 1.2, 1.7; -3 | Two storeys, stairs left and right, the statue in the middle as cover |
+| 3 | The Throat | -65.6, 0.35, 1.7; 1 | Shortest way, longest sight, least cover |
+| 4 | Theatre | -52.2, 6, 1.7; 90 | One lamp, one table, rows of seats above |
+| 5 | Ropeway | -53.5, -7, 1.7; 235 | Loud way out under the open sky |
+| 6 | Boiler house | -37.6, 30.2, 1.7; 54 | Loud way out: the coal hoist behind the folding gate. MARTHA and AGNES |
+| 7 | Chapel | -48, 48.7, 7.7; 0 | Upstairs, a gate of its own, the organ |
+| 8 | Nursery | -33, -32, 6.5; 180 | Upstairs, the Vielle sleeps here |
+| 9 | Ward 3 | -41.5, -34, 1.7; 14 | The hole in the ceiling leads up to the nursery |
+| 10 | Sorting | -3, 0, 6.4; 0 | Heart of the map, seen from the gallery |
+| 11 | Stacks, the nave | 27, 0, 1.7; 0 | Eighty metres of sight between the racks |
+| 12 | Goods lift | 90, -24, 1.7; -45 | Loud way out, open to two sides |
+| 13 | Paternoster | 93.3, 30.5, 1.65; 30 | Loud way out that never stands still. Left of it the barred yard gate |
+| 14 | Dock | 86, -40, 1.7; 180 | Gate behind the goods train |
+| 15 | Coal yard | 6, 39, 1.7; -90 | Gate in the snow |
+| 16 | Ramp | 55, 34, 1.65; 40 | Gate with the roller door |
+| 17 | Porters' hatch, Lodge | -72.5, 15.2, 1.65; 30 | Quiet way out, needs a key |
+| 18 | Porters' hatch, Stacks | 32.5, 33.3, 1.65; 140 | Quiet way out, needs a key |
+
 ## The world outside
 
 Two openings in the outer wall lead nowhere: the hearse door of the mortuary (-92.9, 32) and the yard gate beside the paternoster (105.3, 34.5). Both have barred gates, chained from the inside: one sees the graveyard, the daylight comes in, a round goes through, a person does not.

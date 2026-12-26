@@ -7,7 +7,9 @@ A first-person extraction shooter in Unreal Engine 5.8, made with C++ and our ow
 | | |
 |---|---|
 | ![The hospital's main corridor, preview](Docs/throat.jpg) | ![The entrance hall, preview](Docs/admissions.jpg) |
-| Main corridor, offline preview of the level | Entrance hall, offline preview of the level |
+| Main corridor, browser preview | Entrance hall, browser preview |
+
+All eighteen important places: [Docs/places.jpg](Docs/places.jpg), described in [MAP_BIBLE.md](MAP_BIBLE.md).
 
 ## Start in five steps (Windows)
 

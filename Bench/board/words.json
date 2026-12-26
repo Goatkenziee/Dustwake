@@ -17,7 +17,7 @@
   [
    "G1",
    "Bible, greybox, team fight",
-   "The bible (rules, game, map, assets) and the greybox: six gates, four loud ways out, two quiet hatches, 181 places to search. Ten rounds of raids, 82 raids in all, every one recorded and measured. A ledger with source and licence for every file.",
+   "The bible (rules, game, map, assets) and the greybox: six gates, four loud ways out, two quiet hatches, 181 places to search. Ten rounds of raids, 82 raids in all, every one recorded and measured. Eighteen pictures of the important places are in the map bible. A ledger with source and licence for every file.",
    "All raids were played by computer couriers. No people yet, and this version has not been built in Unreal. One old steel plate had no known source: our own is painted, but its three old files stay until a PC has brought the new ones in."
   ],
   [
@@ -66,16 +66,16 @@
    "G9",
    "Art and sound",
    "60 furnished rooms with their own light, 833 own sounds built on real recordings. New: the guards' final bodies, four ways out that come when you call them and carry you off, fire that behaves like fire, a green flare that falls out of a guard, dust in the lamp's beam.",
-   "Fifteen to twenty pictures out of Unreal itself. The guards still carry their old guns. The street has no photo scans yet."
+   "The eighteen pictures of the map come from the browser preview, not from Unreal. The guards still carry their old guns. The street has no photo scans yet."
   ],
   [
    "G10",
    "Numbers and speed",
-   "This board.",
-   "Frames per second on your PC, queue time, and how many play a second raid. That needs your PC and real players."
+   "This board. New: a fresh reader compared our code with the engine's own headers before the first build on your PC and found six places that would have stopped it. All are repaired, and our check now finds this kind by itself.",
+   "The first build of the hospital in Unreal: that is the next step, and only your PC can do it. Frames per second there, queue time, and how many play a second raid. That needs your PC and real players."
   ]
  ],
- "cost": "Assets and services: 0 dollars, everything is our own work or free material. Work: the counter of this whole session stands at 14.2 million written tokens and 858 US dollars at list price, for everything since the start, not only for these two gates. How your plan bills that I cannot see. From now on the counter is noted after every gate.",
+ "cost": "Assets and services: 0 dollars, everything is our own work or free material. Work: the counter of this whole session stands at 19.5 million written tokens and about 1,205 US dollars at list price, for everything since 22 December. It is an estimate; what you really pay depends on your plan, and I cannot see that. Since the last entry here that is 5.3 million tokens and 347 dollars, far above the limit of 1 million tokens or 60 dollars per gate that I wrote into the rules. So I stop after this delivery and you decide what comes next.",
  "more": [
   [
    "T5",

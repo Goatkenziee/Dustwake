@@ -118,7 +118,8 @@ TEST(chain_pulls_up_a_ledge){
 TEST(chain_pulls_to_any_wall){
     // From all over the building, at floors, walls, ceilings and cupboards alike: never into anything, never stuck, always back on the ground. And whoever aims at something gets it.
     FHall H;const auto* Map=UWalkMap::Of(H.R.Mode);FRandomStream Dice(11);int Tried=0,Pulled=0,Bumped=0,Inside=0,Hangs=0,Lost=0,Refused=0,Other=0;double Way=0,Slow=1e9;std::string Which;
-    for(int n=0;n<150;n++){
+    // One in 26 stands so close to a shelf or a door frame that there is no way past it (37 of 954). A hundred throws are too few to tell that from a fault: samples of that size say anything from 1 to 8.
+    for(int n=0;n<450;n++){
         const FVector S=Map->Spot(Dice.RandRange(0,Map->Num()-1));FHall::Put(H.M,S+FVector(0,0,96));H.R.Run(.2);H.P->SetControlRotation(FRotator(Dice.FRandRange(-26,42),Dice.FRandRange(0,360),0));H.R.Run(.04);
         FHitResult Hit;const FVector Eye=H.M->ViewOrigin(),Dir=H.P->GetControlRotation().Vector();
         if(!H.R.W->LineTraceSingleByChannel(Hit,Eye,Eye+Dir*2200,ECC_Visibility,FCollisionQueryParams(NAME_None,false,H.M))||Hit.Distance<360)continue;
@@ -134,7 +135,7 @@ TEST(chain_pulls_to_any_wall){
         Lost+=!Site::Within(H.M->GetActorLocation())||H.M->GetActorLocation().Z< -300;EXPECT(!H.M->ChainKind);
     }
     Note=Text("%d throws: %d pulled the courier, %.0f cm on average, at least %.0f cm/s, %d ended after a step at something tall, %d brought something here, %d refused; %d in a wall, %d in the air, %d lost.",Tried,Pulled,Way/FMath::Max(1,Pulled),Slow,Bumped,Other,Refused,Inside,Hangs,Lost)+Which;
-    EXPECT(Pulled+Other>Tried*.80);EXPECT(Refused<Tried*.05);EXPECT(H.M->Hp==100);EXPECT(Inside==0);EXPECT(Hangs==0);EXPECT(Lost==0);EXPECT(Slow>400);
+    EXPECT(Pulled+Other>Tried*.80);EXPECT(Refused<Tried*.075);EXPECT(H.M->Hp==100);EXPECT(Inside==0);EXPECT(Hangs==0);EXPECT(Lost==0);EXPECT(Slow>400);
 }
 // With the real keys: X stays down, and one hangs under the ceiling. One hand is on the chain, the other one shoots. The hand opens, and one is back on the feet, unhurt.
 TEST(chain_hangs_and_shoots){

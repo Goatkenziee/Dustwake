@@ -13,10 +13,11 @@
 #include <vector>
 using namespace Stage;
 namespace {
-struct FHeard{int Take;double At,Loud;};
+struct FHeard{int Take;double At,Loud,Start;};                      // At: where the take is loudest. Start: where it begins
 std::vector<FHeard> Said;UWorld* Clock=nullptr;
-void Write(int32 Take,float Loud,float Pitch,bool Loop,const FVector*,float Delay){if(Clock&&!Loop)Said.push_back({Take,Clock->Time_+Delay+Foundry::Lands[Take]*.001/Pitch,Loud});}
+void Write(int32 Take,float Loud,float Pitch,bool Loop,const FVector*,float Delay){if(Clock&&!Loop)Said.push_back({Take,Clock->Time_+Delay+Foundry::Lands[Take]*.001/Pitch,Loud,Clock->Time_+Delay});}
 double When(const Foundry::FSet& Set,double From){double T=-1;for(const auto& s:Said)if(s.Take>=Set.First&&s.Take<Set.First+Set.Count&&s.At>From&&(T<0||s.At<T))T=s.At;return T;}
+double Starts(const Foundry::FSet& Set){double T=-1;for(const auto& s:Said)if(s.Take>=Set.First&&s.Take<Set.First+Set.Count&&(T<0||s.Start<T))T=s.Start;return T;}
 double Loudest(const Foundry::FSet& Set){double T=0;for(const auto& s:Said)if(s.Take>=Set.First&&s.Take<Set.First+Set.Count)T=std::max(T,s.Loud);return T;}
 struct Bench_{
     Raid R;ARelayPilot* P;ARunner* M;
@@ -43,11 +44,13 @@ TEST(clock_bolt_and_pump){
 TEST(clock_reload){
     for(int Slot=0;Slot<Arsenal::Count;Slot++){
         Bench_ B(Slot);if(!Bank(B.P)){Note="no bank here";return;}auto* M=B.M;M->Magazine=3;M->Act(4);EXPECT(M->Reload>0);
-        const auto* Set=M->Works->View[1].Set;const auto* Mag=Set?Set->Find(TEXT("Mag")):nullptr;double Left=-1,In=-1,Back=-1,Shut=-1,Top=0;bool Away=false;
+        const auto* Set=M->Works->View[1].Set;const auto* Mag=Set?Set->Find(TEXT("Mag")):nullptr;double Left=-1,In=-1,Back=-1,Shut=-1,Began=-1,Falls=-1,Top=0;bool Away=false;
         for(int i=0;i<240*4&&(M->Reload>0||i<20);i++){
             B.R.W->Tick_(1/240.f);const double T=B.R.W->Time_,Off=Mag?FVector::Dist(M->MagPart[1]->GetRelativeLocation(),Mag->At):0,S=M->Works->Slide(*M);
-            if(Off>1.5&&Left<0)Left=T;if(Off>4)Away=true;if(Away&&Off<.3&&In<0)In=T;if(In>0&&S>Top+.002){Top=S;Back=T;}if(In>0&&Top>2&&S>.05)Shut=T;}
-        const double Out=When(Foundry::MagOut,0),Home=When(Foundry::MagIn,0),Pulled=When(Foundry::BoltBack,0),Closed=When(Foundry::BoltHome,0);
+            if(Off>1.5&&Left<0)Left=T;if(Off>4)Away=true;if(Away&&Off<.3&&In<0)In=T;if(In>0&&S>Top+.002){Top=S;Back=T;}if(In>0&&Top>2&&S>.05)Shut=T;
+            if(In>0&&S>.05&&Began<0)Began=T;if(In>0&&M->Works->Clear>.05&&Falls<0)Falls=T;}
+        // The PRISM takes a glass cell instead of a magazine. The VIGIL has a lever instead of a bolt, one take for the way down and up again, and a green arm that falls when all is ready.
+        const bool Lever=Slot==Arsenal::Box;if(Lever){Back=Began;Shut=Falls;}const double Out=When(Foundry::MagOut,0),Home=When(Slot==Arsenal::Lamp?Foundry::PrismCell:Foundry::MagIn,0),Pulled=Lever?Starts(Foundry::VigilLever):When(Foundry::BoltBack,0),Closed=Lever?Starts(Foundry::VigilGreen):When(Foundry::BoltHome,0);   // the lever's take goes on for a quarter of a second, the green one swells
         Note+=Text("%s out %+.0f in %+.0f",Bench::Narrow(Arsenal::Set(Slot)).c_str(),(Out-Left)*1000,(Home-In)*1000);
         EXPECT(Left>0&&In>0);EXPECT_NEAR(Out,Left,.07);EXPECT_NEAR(Home,In,.05);
         if(Top>2&&Slot!=1){Note+=Text(" back %+.0f shut %+.0f",(Pulled-Back)*1000,(Closed-Shut)*1000);EXPECT_NEAR(Pulled,Back,.06);EXPECT_NEAR(Closed,Shut,.06);}
