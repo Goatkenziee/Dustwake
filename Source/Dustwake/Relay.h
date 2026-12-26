@@ -208,7 +208,7 @@ public:
     TArray<FCinderParticle> Cinders;
     void Scar(FVector At,FVector Normal,int Surface);    // what a round leaves in a wall
     int32 ScarSlot[3]={};
-    UInstancedStaticMeshComponent* Shards[21]={};
+    UInstancedStaticMeshComponent* Shards[22]={};
     // Dust in the air of a room. One sees it only where the lamp of whoever looks catches it: where that lamp is, where it points, how bright it is.
     FVector DustLamp=FVector::ZeroVector,DustWay=FVector::ForwardVector;float DustLight=0;
     void Dust(FVector Lamp,FVector Way,float Light);

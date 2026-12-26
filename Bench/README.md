@@ -62,3 +62,14 @@ python3 Bench/web/pack.py forge                            # after a new gun
 ```
 
 The result lies in `Saved/Web/page` and can be served by any web server. `node Bench/web/ear.js` listens to it in a headless browser and measures loudness and dropouts.
+
+## Films of the game
+
+`Bench/web/film.js` opens the page without a screen, steps the game one sixtieth of a second at a time, takes a picture every second step and asks the game's own mixer for exactly the sound that belongs to it. So a film runs smoothly and in time, however slowly the pictures are drawn.
+
+```bash
+QUICK=1 node Bench/web/film.js Bench/web/film/fight.js try.mp4     # rehearsal: small, ten pictures a second
+node Bench/web/film.js Bench/web/film/fight.js fight.mp4           # 1280 x 720, thirty a second, about two seconds of work per picture without a graphics card
+```
+
+A scene is a list of wishes for a scripted player (`act.js`): where to look, where to walk, when to pull the trigger. They go through the same keys and the same mouse a player has. What the machines do about it is up to them. A film made this way shows the real rules, movements and sounds, drawn by the preview. It is not a film of Unreal, and nobody is playing.

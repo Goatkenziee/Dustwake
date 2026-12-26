@@ -12,7 +12,8 @@ class UEmber final : public USceneComponent
     GENERATED_BODY()
 public:
     UEmber();
-    static UEmber* Strike(AActor* Owner,const FVector& At,float Seconds,bool Sky=false);
+    static UEmber* Strike(AActor* Owner,const FVector& At,float Seconds,bool Sky=false,bool Green=false);
+    void Drop(const FVector& Way,double Ground);         // it falls, jumps once, and stays lying there. Gone for good when it has burnt out
     void Again(float Seconds);                           // the same one once more
     void Quench();
     bool Burns() const {return Age<Span;}
@@ -20,7 +21,8 @@ public:
     virtual void TickComponent(float D,ELevelTick Type,FActorComponentTickFunction* Function) override;
     virtual void OnComponentDestroyed(bool Whole) override;
     float Age=0,Span=0,Next=0;
-    bool Sky=false;
+    bool Sky=false,Verdant=false,Falls_=false,Once=false;
+    FVector Going=FVector::ZeroVector;double Low=0;
 private:
     UPROPERTY() TObjectPtr<UStaticMeshComponent> Star;
     UPROPERTY() TObjectPtr<UPointLightComponent> Glow;

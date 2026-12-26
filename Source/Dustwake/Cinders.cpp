@@ -2,6 +2,7 @@
 #include "DistrictWind.h"
 #include "ChoirMix.h"
 #include "Earshot.h"
+#include "Ember.h"
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Camera/PlayerCameraManager.h"
 #include "NiagaraFunctionLibrary.h"
@@ -45,15 +46,28 @@ void ADistrict::LightAt(FVector Where,FLinearColor Color,float Strength,float Ra
 float DW::Headroom(const AActor* Asker,const FVector& From,float Most){
     if(!Site::Hospital||!Asker)return Most;
     FHitResult Hit;FCollisionQueryParams Skip;Skip.AddIgnoredActor(Asker);
-    const FVector Foot=From+FVector(0,0,70);
-    return Asker->GetWorld()->LineTraceSingleByChannel(Hit,Foot,Foot+FVector(0,0,Most),ECC_WorldStatic,Skip)?FMath::Max(60.f,float(Hit.ImpactPoint.Z-From.Z)-45.f):Most;
+    const FVector Foot=From+FVector(0,0,70);                                  // only the building counts, not the one who is just falling there
+    return Asker->GetWorld()->LineTraceSingleByObjectType(Hit,Foot,Foot+FVector(0,0,Most),FCollisionObjectQueryParams(ECC_WorldStatic),Skip)?FMath::Max(60.f,float(Hit.ImpactPoint.Z-From.Z)-45.f):Most;
 }
 
 void ADistrict::GreenSignal_Implementation(FVector At,bool Royal)
 {
     if(GetNetMode()==NM_DedicatedServer)return;
+    const float Rise=DW::Headroom(this,At,Royal?2560.f:1550.f);
+    if(Rise<620){
+        // Under a roof nothing goes up. The chest bursts open, and a green flare falls out of it and burns where it lands.
+        Emit(At,At,3,8);LightAt(At,DW::C(0xFFC27A),60000,420,.09f);
+        TArray<UEmber*> Others;GetComponents(Others);if(Others.Num()>3)Others[0]->DestroyComponent();       // four lights of this kind are enough
+        FHitResult Hit;FCollisionQueryParams Skip;Skip.AddIgnoredActor(this);const double Low=GetWorld()->LineTraceSingleByObjectType(Hit,At,At-FVector(0,0,900),FCollisionObjectQueryParams(ECC_WorldStatic),Skip)?Hit.ImpactPoint.Z+3:At.Z-93;
+        const FVector Side=FRotator(0,FMath::FRandRange(0.f,360.f),0).Vector();
+        if(auto* Lit=UEmber::Strike(this,At+Side*22+FVector(0,0,24),Royal?11.f:7.5f,false,true))Lit->Drop(Side*78+FVector(0,0,120),Low);
+        ChoirMix::Signal(this,At,false,false,Royal);
+        if(!Ear::Of(this))DW::At(this,TEXT("Down"),At,.68f,Royal?.58f:.9f);
+        if(FParse::Param(FCommandLine::Get(),TEXT("DustwakeTest")))UE_LOG(LogTemp,Display,TEXT("CROWN green signal royal=%d at=%s"),Royal,*At.ToString());
+        return;
+    }
     if(Flights.Num()>=12)Flights.RemoveAt(0);
-    Flights.Add({At,0.f,Royal,DW::Headroom(this,At,Royal?2560.f:1550.f)});
+    Flights.Add({At,0.f,Royal,Rise});
     Emit(At,At,3,2);
     ChoirFragment(GetWorld(),At,Royal?3.35f:1.75f);
     if(Royal)for(int S:{-1,1}){ChoirFragment(GetWorld(),At+FVector(0,S*137,48),1.6f);Emit(At+FVector(0,S*137,0),At,7,0);}
@@ -67,15 +81,15 @@ void ADistrict::Emit(FVector A,FVector B,int Effect,int Surface)
 {
     if(GetNetMode()==NM_DedicatedServer||!FApp::CanEverRender())return;
     if(!Shards[0]){
-        static const int Tint[]={0xD99A54,0xB4B9B0,0xE57F45,0xAA9988,0xFFF8BE,0x25FF76,0xFF9D22,0xFF3404,0x443F3A,0x23FF7F,0xFFB456,0xFFAF32,0x3E0605,0x191613,0x9C9488,0x8F8C86,0x7FE6FF,0xFF7E22,0xB9CFC8,0xFFB53C,0xFFE9CC};
+        static const int Tint[]={0xD99A54,0xB4B9B0,0xE57F45,0xAA9988,0xFFF8BE,0x25FF76,0xFF9D22,0xFF3404,0x443F3A,0x23FF7F,0xFFB456,0xFFAF32,0x3E0605,0x191613,0x9C9488,0x8F8C86,0x7FE6FF,0xFF7E22,0xB9CFC8,0xFFB53C,0xFFE9CC,0x2BFF78};
         const TCHAR* Cards[]={TEXT("Plume"),TEXT("Plume"),TEXT("Soot"),TEXT("Sunburst"),TEXT("Sunburst"),TEXT("Flake")};
-        // 12 dark drops, 13 to 15 what a round leaves in a wall: the hole, the plaster around it, bare metal. 16 and 17 splinters of a plate that holds and of one that breaks. 18 the mist of a healing can. 19 light that stands in the air, and its splinters. 20 dust in the beam of a lamp.
-        for(int k=0;k<21;k++){
+        // 12 dark drops, 13 to 15 what a round leaves in a wall: the hole, the plaster around it, bare metal. 16 and 17 splinters of a plate that holds and of one that breaks. 18 the mist of a healing can. 19 light that stands in the air, and its splinters. 20 dust in the beam of a lamp. 21 the flame of the green flare.
+        for(int k=0;k<22;k++){
             auto* M=Shards[k]=NewObject<UInstancedStaticMeshComponent>(this);
             M->SetupAttachment(RootComponent);
-            M->SetStaticMesh(DW::Shape(k==18||k==20?4:k>=16?0:k>=12?2:k>=6?4:k==3?0:2));
-            if((k>=6&&k<12)||k==18||k==20){
-                auto* Mat=Foundry::Film(M,Cards[k==20?3:k==18?2:k-6],Tint[k],1,k==20?.55f:k==18?1.5f:k==8?1.f:k==7?1.32f:k==6?2.6f:6.5f);
+            M->SetStaticMesh(DW::Shape(k==18||k>=20?4:k>=16?0:k>=12?2:k>=6?4:k==3?0:2));
+            if((k>=6&&k<12)||k==18||k>=20){
+                auto* Mat=Foundry::Film(M,Cards[k==21?1:k==20?3:k==18?2:k-6],Tint[k],1,k==21?1.32f:k==20?.55f:k==18?1.5f:k==8?1.f:k==7?1.32f:k==6?2.6f:6.5f);
                 M->SetMaterial(0,Mat);
             }else M->SetMaterial(0,DW::Surface(M,Tint[k],k==3||k==12||k==15?0:k>12&&k<16?2:1));
             M->SetCastShadow(false);M->SetCollisionEnabled(ECollisionEnabled::NoCollision);
@@ -144,12 +158,12 @@ void ADistrict::Emit(FVector A,FVector B,int Effect,int Surface)
         return;
     }
     if(Effect==14){
-        // A flare that burns: a red star, smoke with its light in it, grey smoke above that, sparks that fall. Surface 1 hangs in the sky and is larger.
-        if(Cinders.Num()>400)return;const float L=Surface?2.3f:1.f;
-        Add(A,FVector(0,0,10),.10f,FMath::FRandRange(12.f,18.f)*L,7);
-        Add(A+FVector(0,0,5*L),FMath::VRand()*14+FVector(0,0,FMath::FRandRange(55.f,95.f)*L),.42f,9.f*L,7);
+        // A flare that burns: a red star, smoke with its light in it, grey smoke above that, sparks that fall. Surface 1 hangs in the sky and is larger, 2 is the green one of a machine that had somebody in it.
+        if(Cinders.Num()>400)return;const float L=Surface==1?2.3f:Surface==2?.8f:1.f;const int Hot=Surface==2?21:7;
+        Add(A,FVector(0,0,10),.10f,FMath::FRandRange(12.f,18.f)*L,Hot);
+        Add(A+FVector(0,0,5*L),FMath::VRand()*14+FVector(0,0,FMath::FRandRange(55.f,95.f)*L),.42f,9.f*L,Hot);
         if(FMath::RandBool())Add(A+FVector(0,0,12*L),FMath::VRand()*18+FVector(8,0,FMath::FRandRange(60.f,105.f)),FMath::FRandRange(1.3f,2.1f),17.f*L,8);
-        for(int k=0;k<2;k++)Add(A,(FMath::VRand()+FVector(0,0,.9))*FMath::FRandRange(60.f,240.f),FMath::FRandRange(.25f,.8f),FMath::FRandRange(.3f,.75f),k?4:2);
+        for(int k=0;k<2;k++)Add(A,(FMath::VRand()+FVector(0,0,.9))*FMath::FRandRange(60.f,240.f),FMath::FRandRange(.25f,.8f),FMath::FRandRange(.3f,.75f),k?4:Surface==2?5:2);
         return;
     }
     if(Effect==15){
@@ -337,6 +351,14 @@ void ADistrict::Emit(FVector A,FVector B,int Effect,int Surface)
             LightAt(Point-Push*12,DW::C(0xFFAF61),23500.f,173.f,.068f);
         }
     }
+    if(Effect==3&&Surface==8){
+        // A guard bursts indoors: one flash in its chest, embers that fall and go out, ash and steam that stay in the air.
+        Add(A,FVector::ZeroVector,.07f,64,10);
+        for(int i=0;i<5;i++)Add(A+FMath::VRand()*12,FMath::VRand()*70+FVector(0,0,48),FMath::FRandRange(.7f,1.3f),FMath::FRandRange(34.f,62.f),8);
+        for(int i=0;i<2;i++)Add(A,FMath::VRand()*40+FVector(0,0,90),.6f,44,18);
+        for(int k=0;k<34;k++)Add(A,(FMath::VRand()+FVector(0,0,.5))*FMath::FRandRange(90.f,620.f),FMath::FRandRange(.25f,.95f),FMath::FRandRange(.35f,1.1f),k%4?2:k%8?4:3);
+        return;
+    }
     if(Burst){
         if(Effect!=4||Surface!=1)Add(A,FVector::ZeroVector,.215f,Effect==4?210:366,10);         // not in the eyes of whoever it happens to
         for(int i=0;i<7;i++)Add(A,FMath::VRand()*264+FVector(0,0,98),.88f,207,8);
@@ -390,7 +412,7 @@ void ADistrict::Tick(float Delta)
         ActiveLight=true;
     }
     if(!Shards[0])return;
-    int Used[21]={};
+    int Used[22]={};
     auto* Cam=UGameplayStatics::GetPlayerCameraManager(this,0);
     FVector Eye=Cam?Cam->GetCameraLocation():FVector::ZeroVector;
     if(Gale)Gale->Update(Delta,GetWorld()->GetTimeSeconds(),Eye);
@@ -419,7 +441,7 @@ void ADistrict::Tick(float Delta)
         const auto Core=Place(T);
         const float Life=FMath::Min(1.f,(5.8f-T)*1.6f),Size=(F.Royal?39:20)*Life;
         Draw(5,Core,FRotator::ZeroRotator,FVector(Size));
-        Card(9,Core,Size*(8.+FMath::Sin(10*T)),T*1.7f);
+        Card(9,Core,Size*(4.2+.5*FMath::Sin(10*T)),T*1.7f);
         for(int j=1;j<=21;j++){
             float Past=T-.022f*j;
             if(Past<0)break;
@@ -531,7 +553,7 @@ void ADistrict::Tick(float Delta)
         }
         DustLight=0;                                             // the lamp says it again with the next picture
     }
-    for(int k=0;k<21;k++){
+    for(int k=0;k<22;k++){
         if(k>=13&&k<16)continue;                                 // the marks in the walls stay
         auto* M=Shards[k];int Old=M->GetInstanceCount();
         if(Old>Used[k]){TArray<int32> Drop;for(int j=Old-1;j>=Used[k];j--)Drop.Add(j);M->RemoveInstances(Drop,true);}
