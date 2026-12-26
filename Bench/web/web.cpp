@@ -165,3 +165,15 @@ WEB void dw_tale(int Chapter,int Minds){if(!Me)return;auto* P=Me->Profile.Get();
 WEB void dw_past(int Won){if(!Me)return;auto* P=Me->Profile.Get();P->Scrip=1284;P->Coils=4;P->Exits=17;P->Freed=0b000100101;P->Armor=2;P->Pockets=1;P->RushLevel=1;P->OxideLevel=2;P->Store.Init(0,Haul::Count);P->Bank=0;P->Shelf=0;FRandomStream Dice(11);
     for(int i=0;i<34;i++){const int T=FMath::Min(Dice.RandHelper(Haul::Count),Dice.RandHelper(Haul::Count+6))%Haul::Count;P->Store[T]++;P->Bank+=Haul::Worth(uint8(T));P->Shelf|=int64(1)<<T;}
     Me->Brought={3,7,7,19,28,41,12};Me->Earned=0;for(uint8 T:Me->Brought)Me->Earned+=Haul::Worth(T);Me->New=(int64(1)<<28)|(int64(1)<<41);Me->Success=Won!=0;Me->Completed=Won!=0;Me->Fragged=6;Me->Recovered=7;}
+// ---------------------------------------------------------------- for films (film.js): a hand on the mouse, a way through the building, and guards where the scene wants them
+namespace {FTrail Path;std::vector<float> Near(12);ARunner* Hero(){return Me?Cast<ARunner>(Me->GetPawn()):nullptr;}}
+WEB void dw_look(float Yaw,float Pitch){if(!Me)return;FRotator V=Me->GetControlRotation();V.Yaw+=Yaw;V.Pitch=FMath::Clamp(FRotator::NormalizeAxis(V.Pitch)+Pitch,-80.,80.);Me->SetControlRotation(V);}
+// Goes the share k of the way towards a point, and says how many degrees are left.
+WEB float dw_aim(float x,float y,float z,float k){auto* R=Hero();if(!R)return 0;const FRotator W=(FVector(x,y,z)-R->ViewOrigin()).Rotation(),V=Me->GetControlRotation();const double a=FRotator::NormalizeAxis(W.Yaw-V.Yaw),b=FRotator::NormalizeAxis(W.Pitch-V.Pitch);dw_look(float(a*k),float(b*k));return float(FMath::Sqrt(a*a+b*b));}
+// Which way to walk to get there: a yaw, or -1000 when one has arrived.
+WEB float dw_steer(float x,float y,float z){auto* R=Hero();auto* Map=Game?UWalkMap::Of(Game->Mode):nullptr;if(!R||!Map)return -1000;const FVector D=Path.Steer(*Map,R->GetActorLocation()-FVector(0,0,96),FVector(x,y,z),38,1/30.f);return D.IsNearlyZero()?-1000.f:float(D.Rotation().Yaw);}
+// The nearest guard that still stands: its heart, how far away, what it has left, its grade, its feet. Distance -1: there is none.
+WEB const float* dw_near(){auto* R=Hero();std::fill(Near.begin(),Near.end(),0.f);Near[3]=-1;double Best=1e18;if(R)for(TActorIterator<ASentry> I(Game->W);I;++I)if(I->Hull>0)if(const double d=FVector::DistSquared(I->GetActorLocation(),R->GetActorLocation());d<Best){Best=d;const FVector H=I->Heart(),L=I->GetActorLocation();Near={float(H.X),float(H.Y),float(H.Z),float(std::sqrt(d)),float(I->Hull),float(I->Grade),float(L.X),float(L.Y),float(L.Z),0,0,0};}return Near.data();}
+WEB void dw_post(float x,float y,float z,float Yaw,int Grade){if(Game)Game->Mode->Post(FVector(x,y,z),Yaw,Grade,0,false);}
+WEB void dw_clear(){if(Game)for(TActorIterator<ASentry> I(Game->W);I;++I)I->Destroy();}
+WEB float dw_hp(){auto* R=Hero();return R?float(R->Hp):0;}

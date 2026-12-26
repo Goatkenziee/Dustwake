@@ -2,7 +2,7 @@
 void FFront::Office(){
     int32 Mine=0;for(int32 i=0;i<P->Kept.Num();i++)Mine+=P->KeptFor.IsValidIndex(i)&&P->KeptFor[i]>0;
     Title(TEXT("LOST PROPERTY"),Tone(Bone),Mine?FString(TEXT("Something of yours has come in.")):P->Served?FString::Printf(TEXT("Everything here belonged to somebody. %d slips filled so far."),P->Served):FString(TEXT("Everything here belonged to somebody.")));
-    const float Top=Tall?232:186,Low=H-(Tall?86.f:70.f),Lw=FMath::Min(Tall?450.f:400.f,W*.40f);const int32 Rows=Counter::Goods+(Mine?Mine:0),Heads=Mine?2:1;
+    const float Top=Tall?232:186,Low=H-(Tall?122.f:84.f),Lw=FMath::Min(Tall?450.f:400.f,W*.40f);const int32 Rows=Counter::Goods+(Mine?Mine:0),Heads=Mine?2:1;
     // Every row gets the same room, so that nothing is pushed off the sheet when one's own guns lie there as well.
     const float St=FMath::Min(Tall?54.f:44.f,(Low-Top-Heads*30.f-52.f)/float(Rows)),Ph=St-(Tall?8.f:5.f);float Y=Top;int32 n=1;
     if(Mine){
@@ -42,5 +42,5 @@ void FFront::Office(){
             Plate(160+i,TEXT("HAND IT IN"),TEXT(""),U_+Rw-Pad-Hand_,By,Hand_,S.Gift?FString::Printf(TEXT("The counter pays, and adds a %s."),*FString(Haul::Thing(S.Gift-1).Name).ToLower()):FString(TEXT("The counter pays more than the junk dealer.")),n++,Can,Can,Bh);
         }else Pen.Say(TEXT("Paid at the door when you come home."),U_+Pad,Up+High-Pad+(Tall?0.f:2.f),Tall?15:13,Tone(0x2F5148,A),Typed);
     }
-    const float By=H-(Tall?64.f:52.f);Plate(2,TEXT("LOCKER"),TEXT(""),W-M-300,By,146,TEXT("What you carried home."),n++,true,false,Tall?40:30);Plate(1,TEXT("HOME"),TEXT(""),W-M-146,By,146,TEXT(""),n++,true,false,Tall?40:30);
+    const float By=H-(Tall?88.f:60.f);Plate(2,TEXT("LOCKER"),TEXT(""),W-M-300,By,146,TEXT("What you carried home."),n++,true,false,Tall?40:30);Plate(1,TEXT("HOME"),TEXT(""),W-M-146,By,146,TEXT(""),n++,true,false,Tall?40:30);
 }

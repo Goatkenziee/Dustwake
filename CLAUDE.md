@@ -110,7 +110,7 @@ Centimetres, x forward, y right, z up. Characters face +y in their mesh. Guns: o
 | G6 | Patrol, roller, sniper, brute, giant | All five and the Vielle: model, voice, code, bench tests. Not seen in Unreal |
 | G7 | Free kit, stash, bench, trader, requests; nothing lost or doubled | Built: the lost property office trades and asks, every raid has a number and is paid once. Bench: 2,244 random deeds, nothing lost or doubled. The same locker for a server (`Backend/`, Nakama) passes against the real thing: 24 players at once, 61 tricks, eight crashes. The game does not talk to it yet |
 | G8 | Dedicated server, voice, reconnect, checks | Listen server only. Whoever loses the line finds their courier again for three minutes: nine bench tests, no real broken line yet. Target file for a dedicated server is there, it needs an engine built from source |
-| G9 | Everything in its final look and sound | Guards have their new bodies, the ways out come when called and carry the crew. Seen in the browser preview, not in Unreal. Lamps are plain, guards still carry the old guns, no scans on the street |
+| G9 | Everything in its final look and sound | Guards have their new bodies, the ways out come when called and carry the crew. The building has no hole left one could walk out of (`tight_*`). Seen in the browser preview, not in Unreal. Guards still carry the old guns, no scans on the street |
 | G10 | Numbers of real raids, 60 frames on the target PC | Not measurable here |
 
 **A report has five lines:** cost (tokens and dollars), frames per second, film, numbers, and what is NOT done.

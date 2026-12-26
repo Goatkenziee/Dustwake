@@ -75,7 +75,7 @@ void ADistrict::Emit(FVector A,FVector B,int Effect,int Surface)
             M->SetupAttachment(RootComponent);
             M->SetStaticMesh(DW::Shape(k==18||k==20?4:k>=16?0:k>=12?2:k>=6?4:k==3?0:2));
             if((k>=6&&k<12)||k==18||k==20){
-                auto* Mat=Foundry::Film(M,Cards[k==20?3:k==18?2:k-6],Tint[k],1,k==20?.9f:k==18?1.5f:k==8?1.f:k==7?1.32f:k==6?2.6f:6.5f);
+                auto* Mat=Foundry::Film(M,Cards[k==20?3:k==18?2:k-6],Tint[k],1,k==20?.55f:k==18?1.5f:k==8?1.f:k==7?1.32f:k==6?2.6f:6.5f);
                 M->SetMaterial(0,Mat);
             }else M->SetMaterial(0,DW::Surface(M,Tint[k],k==3||k==12||k==15?0:k>12&&k<16?2:1));
             M->SetCastShadow(false);M->SetCollisionEnabled(ECollisionEnabled::NoCollision);
@@ -527,7 +527,7 @@ void ADistrict::Tick(float Delta)
             const FVector In=(P-Mid).GetAbs();const double Edge=1-FMath::SmoothStep(.36,.5,FMath::Max3(In.X,In.Y,In.Z)/Wide);
             // A speck turns: for a moment its flat side answers the lamp.
             const double Turn=.45+.55*FMath::Pow(.5+.5*FMath::Sin(Now*(.7+1.3*FMath::Frac(k*.713))+Own*3),3.),Light=DustLight*Edge*Turn*(1-FMath::SmoothStep(.17,.44,Side))*FMath::Min(1.5,26000/(Far*Far+9000));
-            if(Light>.03)Card(20,P,float((.42+.62*FMath::Frac(k*.531))*FMath::Sqrt(Light)*(1+Far*.0028)),float(Own));
+            if(Light>.03)Card(20,P,float((.8+1.3*FMath::Pow(FMath::Frac(k*.531),3.))*FMath::Sqrt(Light)*(1+Far*.0042)),float(Own));
         }
         DustLight=0;                                             // the lamp says it again with the next picture
     }
