@@ -7,7 +7,7 @@
 '-' means not recorded anywhere: never guessed. Saved/ and Supply/ are not in Git; where one of their folders is missing,
 the lines the ledger already has for it are kept. Dates come from the download ledgers or from git (the clone may be shallow).
 """
-import ast, collections, functools, json, re, struct, subprocess, sys
+import ast, collections, functools, hashlib, json, re, struct, subprocess, sys
 from pathlib import Path
 
 import numpy as np
@@ -357,8 +357,14 @@ def content_line(f):
         return scan('weed_plant_02', 'per Docs/History/ImportScripts/forge.py')
     if base == 'SteelNight':        # its occlusion and roughness picture is the same as that scan's (match .9993 of 1)
         return scan('metal_plate_02', 'found by comparing it with every Poly Haven scan')
-    if base == 'SteelCream':        # not on Poly Haven. Only the old street machines wear it, and they go when the new guards come
-        return line('origin of the picture not recorded (Art/Foundry/Maps)', '-')
+    if base == 'SteelCream' and stem.startswith('M_'):
+        return line('own material: three pictures and a few numbers (Art/Foundry)')
+    if base == 'SteelCream':        # three pictures nobody wrote down an origin for. The first import on a PC puts ours in their place: then their sums change
+        old = {'316d2e2a20f6', '9da531fb85f7', 'c74502143e31'}
+        text = (ROOT / f).read_bytes()[:200].decode('latin1')
+        if any(k in text for k in old) or hashlib.sha256((ROOT / f).read_bytes()).hexdigest()[:12] in old:
+            return line('origin of the picture not recorded. Art/Milestone1/forge.py replaces it with Art/Foundry/steel.py', '-')
+        return line('ambientCG PaintedMetal012 with own stripes, Art/Foundry/steel.py', 'CC0-1.0', author='ambientCG')
     skins = {re.sub(r'Skin\d.*', '', Path(x).stem[2:]) for x in tracked('Art/Foundry/Maps') if 'Skin' in x}
     if 'Skin' in base or base in skins:
         return line('Blender import with its own skin: a Poly Haven model (CREDITS.txt), which one is not recorded', 'CC0-1.0')

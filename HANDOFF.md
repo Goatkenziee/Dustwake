@@ -8,7 +8,7 @@ A top-quality extraction shooter with its own style: realistic weapons with one 
 
 ## The very first thing
 
-**Build it and repair what breaks.** The branch `claude/hospital-chain-crews` was written for five days in a cloud session that has no Unreal. It compiles there against a stand-in for the engine, with strict warnings and a second compiler set to Windows sizes, and 411 tests pass. Epic's own compiler and editor have not seen it.
+**Build it and repair what breaks.** The branch `claude/hospital-chain-crews` was written for five days in a cloud session that has no Unreal. The newest `main` is merged into it. It compiles there against a stand-in for the engine, with strict warnings and a second compiler set to Windows sizes, and its 456 tests are in [TEST_RESULTS.md](TEST_RESULTS.md). Epic's own compiler and editor have not seen it.
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File setup.ps1 -Build
@@ -33,7 +33,9 @@ Send every fix back as its own commit, so the stand-in can learn from it (`Bench
 | Quiet way out with a key, sewn-in pocket, peace bell | Bench |
 | Ways out that come when called and carry the crew | Bench and browser preview |
 | Finding one's own courier again after a lost line | Bench |
+| Real fire, green flares, dust in the lamp's beam | Bench and browser preview. `M_Flame` is made by `Art/Milestone1/forge.py`; if the editor refuses it, the game keeps its older flames |
 | Locker, lost property office, book of raids | Bench. Lies on the player's own PC |
+| The same locker on a server (`Backend/`) | Tested against a real Nakama with a real database. The game does not talk to it yet |
 | Sound: 833 takes, rooms, walls, doors | Bench, judged by measurements only |
 
 ## What is missing
@@ -45,7 +47,8 @@ Badges and Posts, open microphone, online play for strangers, prediction for joi
 | Folder | Content |
 |---|---|
 | `Source/Dustwake` | The whole game, one C++ module, about 20,500 lines. Map in [TECHNICAL_ARCHITECTURE.md](TECHNICAL_ARCHITECTURE.md) |
-| `Bench` | Compiles, tests and rehearses the game without Unreal, and builds the browser preview. See [Bench/README.md](Bench/README.md) |
+| `Bench` | Compiles, tests and rehearses the game without Unreal, builds the browser preview and records films of it. See [Bench/README.md](Bench/README.md) |
+| `Backend` | The online locker for a Nakama server. See [Backend/README.md](Backend/README.md) |
 | `Art/Milestone1/Atelier` | Guns, people and machines as C++ programs that sculpt, unwrap, bake and paint. `FORGE.md` explains it |
 | `Art/Milestone1/Sound` | The sound foundry: cuts recordings, builds the bank |
 | `Art/World` | The hospital: floor plan, furniture, lamps, light, Unreal importer |

@@ -326,6 +326,29 @@ def fire():
     made(code, f'{ROOT}/M_Flame')
 
 
+def steel():
+    """The striped plate of the old street machines (Art/Foundry/steel.py). It takes the place of three pictures whose origin nobody wrote down."""
+    home, maps = '/Game/Relay/Foundry', BASE / 'Art' / 'Foundry' / 'Maps'
+    for k in ('A', 'D', 'N'):
+        src, name = maps / f'T_SteelCream_{k}.jpg', f'T_SteelCream_{k}'
+        if not src.exists() or not newer([src], f'{home}/{name}'):
+            continue
+        T.import_asset_tasks([put(u.AssetImportTask(), filename=str(src), destination_path=home, destination_name=name, automated=True, save=False, replace_existing=True)])
+        t, C = load(f'{home}/{name}'), u.TextureCompressionSettings
+        if not t:
+            raise RuntimeError(f'No texture {name}')
+        put(t, srgb=k == 'D', compression_settings={'A': C.TC_MASKS, 'D': C.TC_DEFAULT, 'N': C.TC_NORMALMAP}[k])
+        if k == 'N':
+            put(t, flip_green_channel=False)
+        A.save_loaded_asset(t, False)
+        made([src], f'{home}/{name}')
+        print('WORLD', name, 'is ours now')
+
+
+try:
+    steel()
+except Exception as e:
+    print('WORLD note, the street machines keep their old plate:', str(e)[:200])
 try:
     fire()
 except Exception as e:
