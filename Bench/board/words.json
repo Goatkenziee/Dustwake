@@ -103,5 +103,6 @@
    "Light, middle and heavy plate go down after 3 full shots, 2.2 s up close and 3.2 s as a line at 50 m. Heavy needs a fourth as a line."
   ]
  ],
- "ttksay": "Seconds and hits until somebody with full health and a light plate goes down, every round on target. The plan asks for 1.5 to 3 seconds. RIPSAW-9 is quicker up close because its numbers are the ones in your plan, and it needs its whole magazine for it."
+ "ttksay": "Seconds and hits until somebody with full health and a light plate goes down, every round on target. The plan asks for 1.5 to 3 seconds. RIPSAW-9 is quicker up close because its numbers are the ones in your plan, and it needs its whole magazine for it.",
+ "gamesay": "75 seconds with sound: the line-up with the crew, both new guards, the chain, the two new machines, the search and the ride home. It is the real game code with its own sounds, drawn by the browser preview, not by Unreal. A script plays and cannot be hurt, and the guards were put where a scene needs them."
 }

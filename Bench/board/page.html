@@ -28,6 +28,8 @@ pre,.scroll{overflow-x:auto}pre{margin:0;font:14px/1.6 "Courier Prime",monospace
 </style></head><body>
 <section class="deep"><h1 id="head"></h1><p><span id="lead"></span></p>
 <figure><video id="film" controls muted loop playsinline preload="metadata" poster="poster.jpg" src="film.mp4"></video><figcaption id="filmsay"></figcaption></figure></section>
+<section class="slab" id="play" hidden><h2>What it looks and sounds like now</h2>
+<figure><video id="gamefilm" controls playsinline preload="metadata" poster="gameplay.jpg"></video><figcaption id="gamesay"></figcaption></figure></section>
 <section><h2>What the raids say</h2><div class="nums" id="nums"></div>
 <div class="two"><div><h3>How many of 18 are still inside</h3><div class="bars" id="inside"></div></div><div><h3>What was wrong, and what I change</h3><ol id="change"></ol></div></div></section>
 <section class="slab"><h2>Where they walk, and where they fall</h2>
@@ -45,6 +47,7 @@ pre,.scroll{overflow-x:auto}pre{margin:0;font:14px/1.6 "Courier Prime",monospace
 <script>{
 const D=JSON.parse(document.getElementById('data').textContent),$=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 $('head').textContent=D.head;$('lead').textContent=D.lead;$('filmsay').textContent=D.filmsay;$('heatsay').textContent=D.heatsay;$('lanesay').textContent=D.lanesay;$('dmgsay').textContent=D.dmgsay;$('cost').textContent=D.cost;$('ttksay').textContent=D.ttksay;$('more').innerHTML=D.more.map(m=>`<li><b>${esc(m[0])}: ${esc(m[1])}</b>${esc(m[2])}</li>`).join('');
+if(D.gamefilm){$('play').hidden=false;$('gamefilm').src=D.gamefilm;$('gamesay').textContent=D.gamesay;}
 $('nums').innerHTML=D.nums.map(n=>`<div><b class="${esc(n[2]||'')}">${n[3]?`<i>${esc(n[3])}</i>`:''}${esc(n[0])}</b><span>${esc(n[1])}</span></div>`).join('');
 $('inside').innerHTML=D.inside.map(r=>`<div><span>${esc(r[0])}</span><span><u style="width:${r[1]/18*100}%">${r[1]}</u>${r[2]==null?'':`<u class="now" style="width:${r[2]/18*100}%;margin-top:2px">${r[2]}</u>`}</span></div>`).join('');
 $('change').innerHTML=D.change.map(t=>`<li>${esc(t)}</li>`).join('');

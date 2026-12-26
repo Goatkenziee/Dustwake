@@ -54,5 +54,8 @@ show=root/'Saved/Show/proof'
 for src,dst in ((sys.argv[1] if len(sys.argv)>1 else 'greybox_before.mp4','film.mp4'),):shutil.copy(show/src,out/dst)
 for src,dst in ((sys.argv[2] if len(sys.argv)>2 else 'heat_before.png','heat.jpg'),('lanes.png','lanes.jpg'),('poster.png','poster.jpg')):
     if (show/src).exists():Image.open(show/src).convert('RGB').save(out/dst,quality=88)
+if (show/'gameplay.mp4').exists():
+    shutil.copy(show/'gameplay.mp4',out/'gameplay.mp4');D['gamefilm']='gameplay.mp4'
+    if (show/'gameplay.png').exists():Image.open(show/'gameplay.png').convert('RGB').save(out/'gameplay.jpg',quality=88)
 page=(root/'Bench/board/page.html').read_text().replace('DATA_HERE',json.dumps(D,ensure_ascii=False).replace('</','<\\/'));(out/'index.html').write_text(page)
 print(len(rows),'rows',len(ttk),'guns',len(D['logs']),'logs',sum(f.stat().st_size for f in out.iterdir())>>10,'kB')
