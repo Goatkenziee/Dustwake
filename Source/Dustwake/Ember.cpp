@@ -12,7 +12,7 @@ UEmber* UEmber::Strike(AActor* Owner,const FVector& At,float Seconds,bool Sky,bo
     if(!Owner||!Owner->GetRootComponent()||Owner->GetNetMode()==NM_DedicatedServer||!FApp::CanEverRender())return nullptr;
     auto* E=NewObject<UEmber>(Owner);E->SetupAttachment(Owner->GetRootComponent());E->SetAbsolute(true,true,true);E->RegisterComponent();E->SetWorldLocation(At);E->Sky=Sky;E->Verdant=Green;
     E->Star=DW::Bit(E,2,FVector::ZeroVector,FVector(3.4),Green?0xCCFFE0:0xFFD9CC,true);E->Star->SetCastShadow(false);
-    auto* L=NewObject<UPointLightComponent>(E);E->Glow=L;L->SetupAttachment(E);L->SetLightColor(DW::C(Green?0x2BFF78:0xFF2C12));L->SetAttenuationRadius(Sky?2600:1500);L->SetSourceRadius(3);L->SetCastShadows(false);L->RegisterComponent();
+    auto* L=NewObject<UPointLightComponent>(E);E->Glow=L;L->SetupAttachment(E);L->SetLightColor(DW::C(Green?0x74FFAC:0xFF2C12));L->SetAttenuationRadius(Sky?2600:1500);L->SetSourceRadius(3);L->SetCastShadows(false);L->RegisterComponent();
     E->Again(Seconds);return E;
 }
 void UEmber::Drop(const FVector& Way,double Ground){Going=Way;Low=Ground;Falls_=Once=true;}
@@ -35,7 +35,7 @@ void UEmber::TickComponent(float D,ELevelTick Type,FActorComponentTickFunction* 
         SetWorldLocation(P);
     }
     const float F=Fierce();const FVector At=GetComponentLocation();
-    Star->SetRelativeScale3D(FVector((Sky?.085f:.034f)*(.7f+.5f*F)));Glow->SetIntensity((Sky?330000.f:Verdant?47000.f:86000.f)*F*Site::Glow());
+    Star->SetRelativeScale3D(FVector((Sky?.085f:.034f)*(.7f+.5f*F)));Glow->SetIntensity((Sky?330000.f:Verdant?25000.f:86000.f)*F*Site::Glow());
     Glow->SetRelativeLocation(FVector(2*FMath::Sin(Age*31),2*FMath::Sin(Age*23+1),3));Ear::Hiss(GetOwner(),At,Hiss,true);
     if((Next-=D)>0)return;Next=Sky?.045f:.062f;
     for(TActorIterator<ADistrict> I(GetWorld());I;++I){I->Emit(At,At+FVector(0,0,1),14,Sky?1:Verdant?2:0);break;}

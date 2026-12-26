@@ -4,7 +4,7 @@
 
 ## Bench, 26 December 2026
 
-447 tests, about five minutes on four cores: `bash Bench/bench.sh run`. The rows below are what they print.
+452 tests, about six minutes on four cores: `bash Bench/bench.sh run`. The rows below are what they print.
 
 ### Damage at a distance
 
@@ -65,6 +65,17 @@ COMPLINE is the quiet one: 19 points at the body, 36 at the head, ten rounds. A 
 | Walk into the pit | The gate is shut until the cage is there, and shut again behind them |
 | The line breaks during the ride | Out all the same, the host keeps the sum |
 | The street | Has nothing that moves: out after ten seconds, as before |
+
+### Fire and flares
+
+| Test | Result |
+|---|---|
+| A jet of flame seen from the side | 47 tongues at once, each looks at the eye and lies along its flight, 6 cm wide where it comes out and up to 148 cm where it ends, nothing left a second later |
+| A jet straight into the eye | No tongue covers the view: closer than 1.3 m the largest is .97 times as wide as it is far away |
+| A guard with somebody inside falls | Its green flare lies on the floor after .85 s, lights the walls and is gone after 9 s. Before, a star 160 cm wide hung in the corridor: the rocket bumped into the falling guard itself |
+| Seven of them within two seconds | At most four lights |
+| Under the open sky | The rocket still goes up |
+| `forge.py`, rehearsed | `M_Flame` compiles with both Microsoft compilers, no warning. Not seen in Unreal |
 
 ### The line breaks
 

@@ -155,7 +155,7 @@ WEB void dw_thumbs(int On){if(Me)Me->Thumbs=On!=0;}
 WEB void dw_hurt(float Turn,float Points){auto* R=Me?Cast<ARunner>(Me->GetPawn()):nullptr;if(!R)return;R->Invulnerable=0;R->TakeHit(Points,nullptr);R->Struck(R->GetActorLocation()+FRotator(0,Me->GetControlRotation().Yaw+Turn,0).Vector()*1500,uint8(FMath::Clamp(Points,6.f,255.f)));}
 WEB void dw_cue(int n){if(auto* R=Me?Cast<ARunner>(Me->GetPawn()):nullptr)R->Message(TEXT(""),n);}
 WEB void dw_act(int n){auto* R=Me?Cast<ARunner>(Me->GetPawn()):nullptr;if(R)R->Act(n);}
-WEB void dw_give(int k,int n){auto* R=Me?Cast<ARunner>(Me->GetPawn()):nullptr;if(R&&k<0){R->Things.Add(uint8(n));R->Cargo++;}else if(R&&R->Satchel.IsValidIndex(k))R->Satchel[k]=uint8(n);}      // medicine of a kind, or (below zero) one thing
+WEB void dw_give(int k,int n){auto* R=Me?Cast<ARunner>(Me->GetPawn()):nullptr;if(R&&k<0){R->Things.Add(uint8(n));R->Cargo++;R->Value+=Haul::Worth(uint8(n));}else if(R&&R->Satchel.IsValidIndex(k))R->Satchel[k]=uint8(n);}      // medicine of a kind, or (below zero) one thing
 WEB void dw_pick(int n){if(Me){Me->WaitInput=0;Me->Pick(n);}}
 WEB void dw_page(int n){if(Me)Me->Page(n);}
 // For pictures: a courier who has been in there before, and a run that went one way or the other.

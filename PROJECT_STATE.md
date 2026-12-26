@@ -4,7 +4,7 @@ What was done last, and what is open right now. How to work with the project: [H
 
 ## The most important sentence
 
-The branch `claude/hospital-chain-crews` holds five days of work that **no Unreal has compiled yet**. It was written in a cloud session without Unreal. It compiles with two compilers against our own stand-in, passes 447 tests there, and its import scripts were rehearsed. The first real build on a PC is the next step, and something will come up.
+The branch `claude/hospital-chain-crews` holds five days of work that **no Unreal has compiled yet**. It was written in a cloud session without Unreal. It compiles with two compilers against our own stand-in, passes 452 tests there, and its import scripts were rehearsed. The first real build on a PC is the next step, and something will come up.
 
 ## Newest
 

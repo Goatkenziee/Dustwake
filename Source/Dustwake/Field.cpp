@@ -207,7 +207,8 @@ void FSheet::Times(){
     const float One=State->OpensIn(State->First),Two=State->OpensIn(3-State->First);
     if(One<=0&&Two<=0)Row(TEXT("FOUR WAYS OUT"),0);
     else{for(int32 i=1;i<=DW::Louds();i++)if(State->Soon(i))Row(Way(i),One);if(One<=0)Row(TEXT("TWO MORE"),Two);}
-    if(State->Tolling()){const float A=.55f+.45f*FMath::Sin(float(Face.Last)*3.1f);Pen.Say(Late?TEXT("LAST CALL"):TEXT("THE BELLS"),Rx,Y+1,17,Tone(Red,A),Strong,1,.04f);}
+    if(State->Tolling()){const float A=.55f+.45f*FMath::Sin(float(Face.Last)*3.1f);Pen.Say(Late?TEXT("LAST CALL"):TEXT("THE BELLS"),Rx,Y+1,17,Tone(Red,A),Strong,1,.04f);Y+=21;}
+    Pen.Smudge(Rx-132,24,132,Y-32,32,Tone(Dark,.36f));
 }
 void FSheet::Contract(){
     const bool Met=R->MetGoal();
@@ -219,7 +220,7 @@ void FSheet::Contract(){
     int32 n=Pen.Wrap(Front::Task(R->ContractId),X+14,Y+30,18,23,Room,Tone(Bone,A));
     if(R->Carried)n+=Pen.Wrap(FString::Printf(TEXT("With you: %s"),*Reclaim::Names(R->Carried)),X+14,Y+30+23*n,17,22,Room,Tone(Verdigris,A));
     Pen.Say(Met?TEXT("DONE. GET OUT."):Tale::Is(R->ContractId)?TEXT("A LETTER FROM C."):TEXT("CONTRACT"),X+14,Y+7,15,Tone(Met?Verdigris:Amber,A),Strong,-1,.06f);
-    Pen.Bar(X,Y,3,18+23*n,Tone(Met?Verdigris:Amber,A));
+    Pen.Smudge(X,Y-2,FMath::Min(Room,Press::Wide(Front::Task(R->ContractId),18,Plain)+20),20+23*n,30,Tone(Dark,.44f*A));Pen.Bar(X,Y,3,18+23*n,Tone(Met?Verdigris:Amber,A));
 }
 // Sign: 0 diamond, 20 and the number of a way out, 3 a mate, 4 a mate on the ground, 5 the hook, 6 danger
 void FSheet::Mark(const FVector& Where,int32 Sign,const FString& Name,const FString& Small,const FLinearColor& C,bool Edge){
@@ -568,7 +569,7 @@ void FSheet::Search(){
     const float Row=31;TArray<FHaulNote> Got;
     for(const auto& N:Me->Feed)if(N.How==1&&N.Age<Face.Dug)Got.Insert(N,0);
     const int32 Rows=Got.Num()+C->Open.Num()+C->Left+int32(C->Rounds>0)+C->Meds.Num();
-    Pen.Smudge(X-8,Y-14,Long+16,58+Row*FMath::Max(1,Rows)+16,26,Tone(Dark,.60f*In));
+    Pen.Smudge(X-8,Y-14,Long+16,58+Row*FMath::Max(1,Rows)+16,26,Tone(Dark,.80f*In));      // it has to be read in front of a bright window too
     Pen.Say(C->Label(),X,Y,20,Tone(Bone,In),Strong,-1,.05f);
     const bool Packed=R->Cargo>=R->Capacity;Pen.Say(FString::Printf(TEXT("%d / %d"),R->Cargo,R->Capacity),X+Long,Y,18,Tone(Packed?Amber:Muted,In),Plain,1);
     Y+=16;Pen.Bar(X,Y,Long,1.4f,Tone(Bone,.5f*In));Y+=22;
