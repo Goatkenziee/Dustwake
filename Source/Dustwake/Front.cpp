@@ -1,5 +1,5 @@
-#include "Palette.h"
 #include "Front.h"
+#include "Palette.h"
 #include "Press.h"
 #include "Raid.h"
 #include "Haul.h"

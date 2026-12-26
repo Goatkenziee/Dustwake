@@ -73,7 +73,7 @@ TArray<float> LightOf(const UPrimitiveComponent* C){const auto& Own=C->GetCustom
 }
 int32 Loose::Num(){return Many;}
 const Loose::FKind& Loose::Kind(int32 i){return Everything[FMath::Clamp(i,0,Many-1)];}
-int32 Loose::Find(const UStaticMeshComponent* C){const auto* M=C?C->GetStaticMesh():nullptr;return M&&C->IsVisible()?Named(M->GetFName()):-1;}
+int32 Loose::Find(const UStaticMeshComponent* C){const UStaticMesh* M=C?C->GetStaticMesh():nullptr;return M&&C->IsVisible()?Named(M->GetFName()):-1;}
 ABoxCache* Loose::Tag(UWorld* W,const FBox& Around)
 {
 	const FBox Box=Around.ExpandBy(9);

@@ -8,7 +8,7 @@ GAME := $(wildcard Source/Dustwake/*.cpp)
 TEST := $(wildcard Bench/tests/*.cpp)
 FLAGS := -std=c++20 -IBench -I$(INC) -ISource/Dustwake -DUE_BUILD_SHIPPING=0 -DWITH_EDITORONLY_DATA=0 -ferror-limit=30 -fno-char8_t
 # The warnings Unreal turns into errors on Windows, and the ones that find real mistakes.
-WARN := -Wall -Wextra -Werror=shadow -Werror=return-type -Werror=uninitialized -Werror=format -Werror=switch -Werror=unused-result \
+WARN := -Wall -Wextra -Werror=shadow -Werror=shadow-uncaptured-local -Werror=return-type -Werror=uninitialized -Werror=format -Werror=switch -Werror=unused-result \
   -Wno-unused-parameter -Wno-unused-variable -Wno-unused-function -Wno-unused-but-set-variable -Wno-unused-private-field -Wno-missing-field-initializers \
   -Wno-sign-compare -Wno-unused-lambda-capture -Wno-unused-const-variable -Wno-missing-braces -Wno-unused-local-typedef -Wno-char-subscripts \
   -Wno-misleading-indentation -Wno-dangling-else -Wno-parentheses -Wno-comment

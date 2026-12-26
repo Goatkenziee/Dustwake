@@ -1,5 +1,5 @@
-#include "Loose.h"
 #include "Raid.h"
+#include "Loose.h"
 #include "Diapason.h"
 #include "Kettle.h"
 #include "Vielle.h"

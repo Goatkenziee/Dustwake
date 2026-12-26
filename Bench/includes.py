@@ -18,6 +18,7 @@ def reach(f,seen):
     if f in seen:return
     seen.add(f)
     for g in re.findall(r'#include\s+"([^"]+)"',text[f]) if f in text else leads.get(f,()):reach(g,seen)
+REACHED={'GetPlayerState':'APlayerState'}
 bad=[]
 for f in sorted(text):
     for g in re.findall(r'#include\s+"([^"]+)"',text[f]):
@@ -31,5 +32,8 @@ for f in sorted(x for x in text if x.endswith('.cpp')):
         need=[m for m in hits if not re.match(r'\s*\*\s*(const\s*)?[\w,;)=>{]',used[m.end():m.end()+24]) or re.match(r'\s*\*\s*>?\s*\w*\s*=\s*(NewObject|Cast|LoadObject)',used[m.end():m.end()+60])]
         need=[m for m in need if not re.match(r'\s*[,>]',used[m.end():m.end()+4]) or 'NewObject<' in used[m.start()-12:m.start()] or 'Cast<' in used[m.start()-8:m.start()] or 'LoadObject<' in used[m.start()-14:m.start()] or 'TActorIterator<' in used[m.start()-18:m.start()]]
         if need:bad.append(f'{f}: uses {t} but never includes {" or ".join(sorted(h))}')
+    # Classes the engine only announces, reached through a function: the name of the class stands nowhere in our text.
+    for call,t in REACHED.items():
+        if not home.get(t,set())&seen and re.search(rf'\b{call}\s*(<[^>]*>)?\(\)\s*->',used):bad.append(f'{f}: reaches into {t} through {call}() but never includes {" or ".join(sorted(home[t]))}')
 for b in bad:print('INCLUDE',b)
 print(f'includes: {len([x for x in text if x.endswith(".cpp")])} files, {len(bad)} missing');sys.exit(bool(bad))

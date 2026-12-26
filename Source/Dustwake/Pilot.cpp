@@ -405,18 +405,18 @@ void ARelayPilot::PostProcessInput(float D,bool Paused){
     if(!R->Active)return;
     bool Other=North;                                           // the top button: the other gun. Held, it puts this one onto the back
     auto Rack=[&]{
-        const bool Wheel=Other||Tap(EKeys::MouseScrollUp)||Tap(EKeys::MouseScrollDown);
+        const bool Rolled=Other||Tap(EKeys::MouseScrollUp)||Tap(EKeys::MouseScrollDown);
         if(R->Slung.Num()&&R->Slung.Num()<=2){
             // One over the shoulder, one on the back.
             if(Tap(EKeys::One))R->Act(30);
             if(Tap(EKeys::Two))R->Act(31);
-            if(Wheel)R->Act(32);
+            if(Rolled)R->Act(32);
             return;
         }
         // The whole rack is open.
         static constexpr int32 Order[]={3,1,2,0,4,5,6,7,8,9,10,11,12,13};const FKey Keys[]={EKeys::One,EKeys::Two,EKeys::Three,EKeys::Four,EKeys::Five,EKeys::Six,EKeys::Seven,EKeys::Eight,EKeys::Nine,EKeys::Zero,EKeys::Hyphen,EKeys::Equals,EKeys::BackSpace,EKeys::Backslash};
         for(int32 k=0;k<Arsenal::Count;k++)if(Tap(Keys[k]))R->Act(40+Order[k]);
-        if(Wheel){int32 i=0;while(i<Arsenal::Count-1&&Order[i]!=R->GunId())++i;R->Act(40+Order[(i+(Other||Tap(EKeys::MouseScrollDown)?1:Arsenal::Count-1))%Arsenal::Count]);}
+        if(Rolled){int32 i=0;while(i<Arsenal::Count-1&&Order[i]!=R->GunId())++i;R->Act(40+Order[(i+(Other||Tap(EKeys::MouseScrollDown)?1:Arsenal::Count-1))%Arsenal::Count]);}
     };
     if(R->Waits()){
         // The crew gathers. One can take another gun, say that one is ready, or go home again.

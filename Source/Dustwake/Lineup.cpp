@@ -10,7 +10,7 @@
 #include "Components/SpotLightComponent.h"
 
 // The six corners of the old street where a crew steps out. The walk map moves each of them to firm ground nearby.
-static const FVector4 Corners[ARaidState::Crews]={{-10400,0,0,0},{-7600,-9700,0,60},{1500,-9900,0,95},{9800,-1500,0,180},{7700,9500,0,-120},{-6900,9600,0,-60}};
+static const FVector4 Corners[ARaidState::Crews]={FVector4(-10400,0,0,0),FVector4(-7600,-9700,0,60),FVector4(1500,-9900,0,95),FVector4(9800,-1500,0,180),FVector4(7700,9500,0,-120),FVector4(-6900,9600,0,-60)};
 // Along the line, and a little behind whoever stands in the middle.
 static constexpr float Aside[]={0,92,-94,182},Behind[]={0,-16,-26,-34};
 

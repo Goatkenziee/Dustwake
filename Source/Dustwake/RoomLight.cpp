@@ -197,10 +197,10 @@ void URoomLight::Eye(float D)
 	Lid=Lid<-50?Want:Lid+(Want-Lid)*(1-FMath::Exp(-D*(Want<Lid?3.2f:1.5f)));                        // the pupil closes faster than it opens
 	const float X=FMath::Exp(Lid);
 	// Unreal's film gives back a middle grey as it is; the preview's makes it a shade lighter, and all pictures were judged there.
-	if(Lens.IsValid())Lens->Settings.AutoExposureBias=FMath::Log2(X)+Look::F(TEXT("Hospital.Exposure"),.16f);
+	if(Lens.IsValid())Lens->Settings.AutoExposureBias=FMath::Log2(X)+::Look::F(TEXT("Hospital.Exposure"),.16f);
 	if(Air.IsValid()){
 		// Out in the snow the haze must not swallow whoever stands in it.
-		const FDay O=At(From);const FVector3f C=O.All*float(Look::F(TEXT("Hospital.Mist"),.00012f)/(1+.8*FDay::Lum(O.All)));const FLinearColor Now(C.X,C.Y,C.Z);
+		const FDay O=At(From);const FVector3f C=O.All*float(::Look::F(TEXT("Hospital.Mist"),.00012f)/(1+.8*FDay::Lum(O.All)));const FLinearColor Now(C.X,C.Y,C.Z);
 		if(!Now.Equals(Air->VolumetricFogEmissive,FMath::Max(.02f*FMath::Max3(C.X,C.Y,C.Z),1e-7f)))Air->SetVolumetricFogEmissive(Now);
 	}
 }

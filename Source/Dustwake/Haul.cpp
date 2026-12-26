@@ -1,9 +1,9 @@
 // Searching and carrying. The furniture of the building holds things, the hands need time to find them, and everybody nearby hears it.
 // What is in a drawer is known to the server alone until somebody has really looked.
+#include "Haul.h"
 #include "Palette.h"
 #include "Ember.h"
 #include "Foundry.h"
-#include "Haul.h"
 #include "Physic.h"
 #include "Loose.h"
 #include "Earshot.h"

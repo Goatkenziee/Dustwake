@@ -15,7 +15,7 @@ void FShowcase::Shot(FVector& At,FRotator& Turn,float& Lens){
     Lens=46;
 }
 void FShowcase::Build(ARelayPilot& Me){
-    auto* Who=Me.GetPawn();if(!Who)return;
+    APawn* Who=Me.GetPawn();if(!Who)return;
     Root=NewObject<USceneComponent>(Who);Root->SetupAttachment(Who->GetRootComponent());Root->SetAbsolute(true,true,true);Root->RegisterComponent();
     for(int32 i=0;i<3;i++){
         auto* L=NewObject<USpotLightComponent>(Who);Lamps[i]=L;L->SetupAttachment(Who->GetRootComponent());L->SetAbsolute(true,true,true);

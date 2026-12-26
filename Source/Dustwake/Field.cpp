@@ -18,6 +18,7 @@
 #include "Parley.h"
 #include "Physic.h"
 #include "Engine/Canvas.h"
+#include "GameFramework/PlayerState.h"
 #include "CollisionQueryParams.h"
 #include "Engine/Font.h"
 #include "Camera/PlayerCameraManager.h"

@@ -92,8 +92,8 @@ void Measure(const FBuild& B,float* F){
     F[Reach]=Arsenal::Fall(B.Gun,B.Gun==Arsenal::Lamp?1.f:0.f).Near/100;F[Flies]=T.Hand.Speed;
     F[Holds]=float(FMath::RoundToInt32((B.Gun==5?Airwave::Capacity(1,B.Level):B.Gun==6?Airwave::Capacity(2,B.Level):Arsenal::Rounds(B.Gun))*T.Rounds));F[Loads]=T.Gun.Load;
     // Up and to the sides, everything one second of shooting does to the view if no hand holds it.
-    float All=0;const int32 Many=FMath::Max(1,FMath::RoundToInt32(Threes?3/Beat:1/Beat));for(int32 n=0;n<Many;n++){const auto K=Arsenal::Climb(T.Hand,B.Gun,Threes?n%3:n,T.First);All+=K.Up+FMath::Abs(K.Side);}
-    F[Kicks]=All*FMath::Min(1.f,(Threes?3/Beat:1/Beat)/float(Many));
+    float Sum=0;const int32 Many=FMath::Max(1,FMath::RoundToInt32(Threes?3/Beat:1/Beat));for(int32 n=0;n<Many;n++){const auto K=Arsenal::Climb(T.Hand,B.Gun,Threes?n%3:n,T.First);Sum+=K.Up+FMath::Abs(K.Side);}
+    F[Kicks]=Sum*FMath::Min(1.f,(Threes?3/Beat:1/Beat)/float(Many));
     F[Hip]=2000*FMath::Tan(FMath::DegreesToRadians(T.Hand.Hip+.5f*T.Hand.Most));F[Eye]=.19f*T.Gun.Weight;
     F[Heard]=Arsenal::Loud(B.Gun)/100*T.Noise;
 }

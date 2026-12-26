@@ -42,7 +42,7 @@ void ARelayMode::Knock(ARelayPilot* Who,int32 Number,const FString& Word){
             const FRotator View=R->GetControlRotation();
             if(Before)Before->UnPossess();
             if(auto* Led=Cast<ACourierMind>(Before))Led->Destroy();
-            auto* Fresh=Who->GetPawn();Who->Possess(R);if(Fresh&&Fresh!=R)Fresh->Destroy();
+            APawn* Fresh=Who->GetPawn();Who->Possess(R);if(Fresh&&Fresh!=R)Fresh->Destroy();
             Who->SetControlRotation(View);Who->ClientSetRotation(View,true);
         }
         UE_LOG(LogTemp,Display,TEXT("LINE back raid=%d after=%.0f hp=%d"),Number,R->LineLost>0?GetWorld()->GetTimeSeconds()-R->LineLost:0.,R->Hp);

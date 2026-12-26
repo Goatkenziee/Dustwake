@@ -5,10 +5,10 @@ It needs `clang++` (17 or newer), `make` and `python3`, and nothing from Epic. T
 the engine that Dustwake uses. They were written for this project and hold no engine code.
 
 ```bash
-bash Bench/bench.sh check          # compile every file twice, as the game and as the editor, and check the includes
+bash Bench/bench.sh check          # compile every file twice, as the game and as the editor, check the includes and look for hidden names
 bash Bench/windows.sh              # once more with the sizes of Windows (a long is 4 bytes) and every warning
 bash Bench/bench.sh build          # build the game as a program
-bash Bench/bench.sh run            # play every test raid (411)
+bash Bench/bench.sh run            # play every test raid (485)
 bash Bench/bench.sh run street -v  # only the tests with "street" in the name, with the game's own log
 ```
 
@@ -25,6 +25,8 @@ the stand-in in some corner. A change is only finished when it has also been bui
 - `headers.txt` lists the engine headers the game may include. Add one only when it is certain that it exists in 5.8.
 - `later.txt` lists assets the code asks for that are made on the PC and are not in Git.
 - `uht.py` does what the header tool does, `includes.py` checks the includes.
+- `hides.py` finds local names that hide a name of the file or of any namespace around it (C4459 on Windows). clang and gcc only look at the innermost one. Needs `pip install libclang`; without it the check says that it was skipped.
+- The stand-in is as strict as the engine where it hurts: `GetPawn()` and `GetStaticMesh()` return wrapped pointers (so `auto*` does not fit), and a vector of four numbers cannot be made from plain braces.
 - `hospital.py` turns the level into collision for the tests. Run it after every `cecilia.sh export`. The walk map is measured once and kept in `Saved/Bench/walk`.
 
 ## Tests

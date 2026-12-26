@@ -688,8 +688,8 @@ void Tick(ARelayPilot* Me,float D){
         AVielle* V=*I;auto& Q=S.Songs.FindOrAdd(V);const bool Lives=V->Hull>0&&V->Body;
         const FVector At=V->Body?V->Body->Chest():V->GetActorLocation(),Face=V->Body?V->Body->Eyes():At;
         const uint8 Act=Lives?V->Act:uint8(AVielle::Broken);
-        auto Hold=[&](uint32& Id,int32 Take,bool On,const FVector& P,float Gain,float Reach,float Pitch,float In,float Fade){
-            if(On&&!H->Runs(Id)){FTone T(FMath::Max(.0001f,Gain),Reach,Pitch);T.Loop=true;T.In=In;Id=H->Play(Take,&P,T.From(V));}
+        auto Hold=[&](uint32& Id,int32 Take,bool On,const FVector& P,float Gain,float Reach,float Pitch,float Swell,float Fade){
+            if(On&&!H->Runs(Id)){FTone T(FMath::Max(.0001f,Gain),Reach,Pitch);T.Loop=true;T.In=Swell;Id=H->Play(Take,&P,T.From(V));}
             else if(On){H->Move(Id,P);H->Set(Id,FMath::Max(.0001f,Gain),Pitch);}
             else if(Id){H->End(Id,Fade);Id=0;}
         };
@@ -725,8 +725,8 @@ void Tick(ARelayPilot* Me,float D){
     // ---- the drum on wheels, and the pipe with the lamp
     for(TActorIterator<ASentry> I(World);I;++I){
         ASentry* M=*I;if(M->Grade<5)continue;auto& Q=S.Engines.FindOrAdd(M);
-        auto Hold=[&](uint32& Id,int32 Take,bool On,const FVector& P,float Gain,float Reach,float Pitch,float In,float Fade){
-            if(On&&!H->Runs(Id)){FTone T(FMath::Max(.0001f,Gain),Reach,Pitch);T.Loop=true;T.In=In;Id=H->Play(Take,&P,T.From(M));}
+        auto Hold=[&](uint32& Id,int32 Take,bool On,const FVector& P,float Gain,float Reach,float Pitch,float Swell,float Fade){
+            if(On&&!H->Runs(Id)){FTone T(FMath::Max(.0001f,Gain),Reach,Pitch);T.Loop=true;T.In=Swell;Id=H->Play(Take,&P,T.From(M));}
             else if(On){H->Move(Id,P);H->Set(Id,FMath::Max(.0001f,Gain),Pitch);}
             else if(Id){H->End(Id,Fade);Id=0;}
         };
