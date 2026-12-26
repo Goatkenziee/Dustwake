@@ -31,7 +31,8 @@ vec3 mirror(vec3 p,vec3 n,vec3 v,float rough,vec3 here){if(envOn<.5)return here;
 // What one holds is never lost in the dark: a soft light over the left shoulder, as strong as the picture is bright on average.
 uniform sampler2D meter0;uniform float fill;uniform vec3 fillL;
 // One's own hands: a little light where there is too little of it, and never so much that they drown. The eye is set to the room, not to them.
-vec3 held(vec3 n,vec3 E){if(fill<=0.)return vec3(0);float want=clamp(texelFetch(meter0,ivec2(0),0).r,0.,4.)*fill,have=dot(E,vec3(.3,.6,.1)),q=have/max(want*3.2,1e-4);
+// Somebody else in far more light than the picture has: bright, never white (Calm in RoomLight.cpp).
+vec3 held(vec3 n,vec3 E){if(fill<=0.){float q=dot(E,vec3(.3,.6,.1))/max(texelFetch(meter0,ivec2(0),0).r*14.,1e-4);return E*(inversesqrt(1.+q*q)-1.);}float want=clamp(texelFetch(meter0,ivec2(0),0).r,0.,4.)*fill,have=dot(E,vec3(.3,.6,.1)),q=have/max(want*3.2,1e-4);
   return vec3(1.,.97,.92)*want*(.22+.78*smoothstep(-.35,1.,dot(n,fillL)))*clamp(1.35-have/max(want,1e-4),0.,1.)+E*(inversesqrt(1.+q*q)-1.);}
 // The same light as a highlight: without it dark steel is a black shape.
 vec3 gleam(vec3 n,vec3 v,vec3 f0,float rough){if(fill<=0.)return vec3(0);vec3 h=normalize(fillL+v);float al=max(rough*rough,.03),nl=max(dot(n,fillL),0.),nh=max(dot(n,h),0.),q=nh*nh*(al*al-1.)+1.,D=al*al/(3.1416*q*q);return vec3(1.,.97,.92)*clamp(texelFetch(meter0,ivec2(0),0).r,0.,4.)*fill*3.1*nl*f0*min(D*.25/max(dot(n,v)*.6+.4,.1),9.);}

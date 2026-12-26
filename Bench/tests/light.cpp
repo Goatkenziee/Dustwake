@@ -46,10 +46,12 @@ TEST(light_dark_rooms_are_dark){
 }
 TEST(light_goes_with_people){
     FHouse H;auto* L=H.L;auto* M=H.Me();EXPECT(L&&L->Ready());if(!L||!M)return;
-    M->SetActorLocation(Middle(TEXT("Court"),96));H.R.Run(1);
+    M->SetActorLocation(Middle(TEXT("Court"),96));H.R.Run(4);
     TArray<UMeshComponent*> All;M->GetComponents(All);int With=0;for(auto* C:All)if(C->Cpd_[23]==1)With++;EXPECT(With==All.Num());EXPECT(All.Num()>5);
     auto* Body=M->GetMesh();const FDay Here=L->At(M->GetActorLocation()+FVector(0,0,25));
-    EXPECT_NEAR(Body->Cpd_[0],Here.All.X,.05*Here.All.X+.002);EXPECT_NEAR(Body->Cpd_[11],Here.Way[2].Z,.08*Here.All.Z+.002);
+    // one's own hands give in a little where they get much more than the picture
+    FVector Eye;FRotator Turn;H.R.Pilots[0]->GetPlayerViewPoint(Eye,Turn);const float Calm=URoomLight::Calm(FDay::Lum(Here.All),L->Glare(Eye,Turn,false,nullptr,M),true);EXPECT(Calm>.4f&&Calm<1);
+    EXPECT_NEAR(Body->Cpd_[0],Calm*Here.All.X,.05*Here.All.X+.002);EXPECT_NEAR(Body->Cpd_[11],Calm*Here.Way[2].Z,.08*Here.All.Z+.002);
     // out of the yard, along the throat: it changes all the time and never jumps
     M->SetActorLocation(FVector(-6500,35,96));H.R.Run(1);float Was=FDay::Lum(FVector3f(Body->Cpd_[0],Body->Cpd_[1],Body->Cpd_[2])),Jump=0,Lo=99,Hi=0;
     for(int k=0;k<240;k++){M->SetActorLocation(FVector(-6500+k*7,35,96));H.R.Run(1/60.,1/60.);const float B=FDay::Lum(FVector3f(Body->Cpd_[0],Body->Cpd_[1],Body->Cpd_[2]));Jump=FMath::Max(Jump,FMath::Abs(FMath::Loge((B+.01f)/(Was+.01f))));Was=B;Lo=FMath::Min(Lo,B);Hi=FMath::Max(Hi,B);}
@@ -73,6 +75,23 @@ TEST(light_the_eye_gets_used_to_it){
     const FLinearColor Mist=H.Air->VolumetricFogEmissive;EXPECT(Mist.G>0);
     // out into the light: most of the way within a second
     M->SetActorLocation(Middle(TEXT("Linen"),96));H.R.Run(4);M->SetActorLocation(Middle(TEXT("CoalYard"),96));H.R.Run(1);EXPECT(H.Lens->Settings.AutoExposureBias<Yard+.25f*(Dark-Yard));
+}
+TEST(light_nobody_turns_white){
+    // The crew sets off under the open sky and looks at a wall in the shade. The eye sets itself to the wall: whoever stands in ten times as much light may be bright, not white.
+    FHouse H;auto* L=H.L;auto* M=H.Me();auto* P=H.R.Pilots[0];auto* Q=H.R.Join(false);H.R.Run(.6);Q->WaitInput=0;Q->Pick(0);H.R.Run(.8);auto* Mate=H.R.Man(1);EXPECT(L&&L->Ready()&&M&&Mate);if(!L||!M||!Mate)return;
+    auto Shown=[&]{const float* C=Mate->GetMesh()->Cpd_;return FDay::Lum(FVector3f(C[0],C[1],C[2]));};
+    auto See=[&](const FVector& Me,const FVector& At,float Yaw,double& Falls,double& Usual){for(int k=0;k<150;k++){M->SetActorLocation(Me);Mate->SetActorLocation(At);P->SetControlRotation(FRotator(0,Yaw,0));H.R.Run(1/60.,1/60.);}
+        FVector Eye;FRotator Turn;P->GetPlayerViewPoint(Eye,Turn);Falls=FDay::Lum(L->At(Mate->GetActorLocation()+FVector(0,0,25)).All);Usual=L->Glare(Eye,Turn,false,nullptr,M)/.24;return double(Shown());};
+    double Falls,Usual;const FVector Me(-10350,-60,96),At(-10210,70,96);
+    const double In=See(Me,At,0,Falls,Usual);const float Inside=H.Lens->Settings.AutoExposureBias;Note=Text("in the bay %.1f times the light of the picture, shown %.1f times",Falls/Usual,In/Usual);
+    EXPECT(Falls>6*Usual);EXPECT(In<3.6*Usual);EXPECT(In>1.6*Usual);
+    // turning round to the bright yard: no jump on the way, and out there they are what they are
+    double Was=In,Jump=0;for(int k=0;k<120;k++){P->SetControlRotation(FRotator(0,FMath::Min(180.,k*4.5),0));H.R.Run(1/60.,1/60.);const double B=Shown();Jump=FMath::Max(Jump,FMath::Abs(FMath::Loge(B/Was)));Was=B;}
+    // the eye looks where one looks: from the same spot it opens for the dark hall and closes for the yard
+    const double Out=See(Me,At,180,Falls,Usual);const float Outside=H.Lens->Settings.AutoExposureBias;Note+=Text("; exposure in %+.2f, out %+.2f stops",Inside,Outside);EXPECT(Inside>Outside+1);
+Note+=Text("; looking out %.2f of what falls, most in one frame %.0f%%",Out/Falls,Jump*100);EXPECT(Out>.75*Falls);EXPECT(Jump<.12);
+    // in the usual light of a corridor nobody notices anything
+    const double Hall=See(FVector(-6500,35,96),FVector(-6250,-40,96),0,Falls,Usual);Note+=Text("; in the corridor %.2f",Hall/Falls);EXPECT(Hall>.88*Falls);
 }
 TEST(light_a_tube_that_dies){
     FHouse H;int On=0,Off=0,Turns=0;bool Was=true;for(int k=0;k<60*60;k++){H.R.Run(1/60.,1/60.);const bool Now=H.Tube->Intensity>.25f;(Now?On:Off)++;Turns+=Now!=Was;Was=Now;}

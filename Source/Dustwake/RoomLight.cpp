@@ -25,6 +25,7 @@ bool FDay::Like(const FDay& O,float Part)const
 	for(int32 k=0;k<3;k++)if(FMath::Abs(All[k]-O.All[k])>Most||FMath::Abs(Way[0][k]-O.Way[0][k])>Most||FMath::Abs(Way[1][k]-O.Way[1][k])>Most||FMath::Abs(Way[2][k]-O.Way[2][k])>Most)return false;
 	return true;
 }
+void FDay::Dim(float Share){All*=Share;for(FVector3f& W:Way)W*=Share;}
 void FDay::Move(const FDay& To,float Share)
 {
 	All+=(To.All-All)*Share;for(int32 k=0;k<3;k++)Way[k]+=(To.Way[k]-Way[k])*Share;Room=To.Room;
@@ -92,7 +93,7 @@ void URoomLight::Tell(UPrimitiveComponent* On,const FDay& D,bool Moved)const
 	On->SetCustomPrimitiveDataVector4(16,FVector4(G.High.X,G.High.Y,G.High.Z,G.Balls));
 	On->SetCustomPrimitiveDataVector4(20,FVector4(G.Mean,G.Sky,0,1));
 }
-double URoomLight::Glare(const FVector& Eye,const FRotator& Turn,bool Torch,double* High)const
+double URoomLight::Glare(const FVector& Eye,const FRotator& Turn,bool Torch,double* High,const AActor* Self)const
 {
 	// Fifteen glances over the whole picture: what each of them meets shows about a quarter of the light that falls on it.
 	// Compared with the meter of the browser preview in 90 places: the exposure agrees within a quarter of a stop in two thirds of them.
@@ -100,7 +101,7 @@ double URoomLight::Glare(const FVector& Eye,const FRotator& Turn,bool Torch,doub
 	const int32 Here=At(Eye).Room;if(Here==INDEX_NONE)return .12;
 	for(const float Up:{16.f,0.f,-16.f})for(const float Side:{-36.f,-18.f,0.f,18.f,36.f}){
 		const FVector Way=Turn.RotateVector(FRotator(Up,Side,0).Vector());
-		const double Far=GetWorld()->LineTraceSingleByChannel(Hit,Eye,Eye+Way*2600,ECC_Visibility,FCollisionQueryParams(NAME_None,false))?Hit.Distance:2600;
+		const double Far=GetWorld()->LineTraceSingleByChannel(Hit,Eye,Eye+Way*2600,ECC_Visibility,FCollisionQueryParams(NAME_None,false,Self))?Hit.Distance:2600;
 		double L=.24*FDay::Lum(At(Eye+Way*FMath::Max(Far*.8,Far-25),Here).All);
 		if(Torch)L+=2.1*FMath::Exp(-Far/420)*FMath::Exp(-(Up*Up+Side*Side)/420.);
 		L=FMath::Max(L,.0008);Sum+=FMath::Loge(L);Top+=L*L*L*L;Much++;
@@ -112,6 +113,12 @@ float URoomLight::Eyelid(double Bright,double High)
 {
 	// Not all the way: a cellar must stay dark and a yard in the snow must dazzle a little. But what is bright in the picture may not drown in white.
 	return float(FMath::Min(FMath::Clamp(.115/FMath::Max(Bright,1e-4)*FMath::Pow(FMath::Max(Bright,1e-4)/.12,.30),.055,3.6),1/FMath::Max(High,1e-4)));
+}
+float URoomLight::Calm(double Falls,double Bright,bool Mine)
+{
+	// A thing in the usual light of a picture gets about four times what the picture shows: that stays as it is. In the open door of a dark hall it would be ten times
+	// as much, and the own crew would stand there in white. One's own hands are always near and always in the way: they give in earlier. The preview does the same (held, glsl.js).
+	const double Q=Falls/FMath::Max(Bright*(Mine?4.8:14.),1e-4);return float(1/FMath::Sqrt(1+Q*Q));
 }
 float URoomLight::Dying(double Time,int32 Seed)
 {
@@ -167,14 +174,16 @@ void URoomLight::Follow(FLit& L,float D,const FVector& Eye)
 	auto* Man=Cast<ARunner>(Who);auto* Bell=Cast<ASentry>(Who);const bool Mine=Man&&Man->IsLocallyControlled()&&Man->IsPlayerControlled();
 	const double Away=FVector::Dist(Eye,Who->GetActorLocation());
 	// One's own hands every frame, who is near ten times a second, the rest now and then. Nobody sees the light creep up on somebody forty metres away.
-	L.Wait-=D;if(!L.Fresh&&!Mine&&L.Wait>0)return;
+	// The eye getting used to another brightness changes how everybody near looks, in every frame.
+	const bool Turns=Away<1500&&FMath::Abs(Ahead-L.Seen)>.03f;L.Wait-=D;if(!L.Fresh&&!Mine&&!Turns&&L.Wait>0)return;
 	const float Went=L.Wait<=0&&!Mine?FMath::Max(D,(Away<1500?.06f:Away<4000?.12f:.35f)):D;L.Wait=Mine?0.f:(Away<1500?.06f:Away<4000?.12f:.35f)*FMath::FRandRange(.8f,1.2f);
 	const FVector P=Who->GetActorLocation()+FVector(0,0,Man||Bell?25:12);const FDay Now=At(P,L.Now.Room);if(Now.Room==INDEX_NONE)return;
 	const FDay Old=L.Now;const bool First=Old.Room==INDEX_NONE,Moved=L.Fresh||Now.Room!=Old.Room;
 	FDay Next=Old;if(First)Next=Now;else Next.Move(Now,1-FMath::Exp(-Went*9));
-	if(Moved||!Next.Like(Old,.015f)){
-		for(const TWeakObjectPtr<UPrimitiveComponent>& C:L.Parts)if(C.IsValid()){Tell(C.Get(),Next,Moved);Told++;}
-		L.Now=Next;L.Fresh=false;
+	L.Now=Next;L.Seen=Ahead;FDay Show=Next;if(Man||Bell||Who->IsA<AVielle>())Show.Dim(Calm(FDay::Lum(Next.All),FMath::Exp(Ahead),Mine));
+	if(Moved||!Show.Like(L.Shown,.015f)){
+		for(const TWeakObjectPtr<UPrimitiveComponent>& C:L.Parts)if(C.IsValid()){Tell(C.Get(),Show,Moved);Told++;}
+		L.Shown=Show;L.Fresh=false;
 	}
 	if((Man||Bell)&&Away<2600)Ground(L,Man?Man->GetActorLocation()-FVector(0,0,Man->GetCapsuleComponent()->GetScaledCapsuleHalfHeight()):Who->GetActorLocation()-FVector(0,0,92));
 	else if(L.Blob.IsValid())L.Blob->SetVisibility(false);
@@ -183,7 +192,8 @@ void URoomLight::Eye(float D)
 {
 	auto* PC=GetWorld()->GetFirstPlayerController();if(!PC||!PC->PlayerCameraManager)return;
 	const FVector From=PC->PlayerCameraManager->GetCameraLocation();const FRotator Turn=PC->PlayerCameraManager->GetCameraRotation();const auto* Man=Cast<ARunner>(PC->GetPawn());
-	if((LidClock-=D)<=0||Lid<-50){LidClock=.1f;double High=0;const double Middle=Glare(From,Turn,Man&&Man->LampOn,&High);Want=FMath::Loge(Eyelid(Middle,High));}
+	if((LidClock-=D)<=0||Lid<-50){LidClock=.1f;double High=0;const double Bright=Glare(From,Turn,Man&&Man->LampOn,&High,Man);Want=FMath::Loge(Eyelid(Bright,High));Middle=FMath::Loge(FMath::Max(Bright,1e-4));}
+	Ahead=Ahead<-50?Middle:Ahead+(Middle-Ahead)*(1-FMath::Exp(-D*(Middle>Ahead?3.2f:1.5f)));
 	Lid=Lid<-50?Want:Lid+(Want-Lid)*(1-FMath::Exp(-D*(Want<Lid?3.2f:1.5f)));                        // the pupil closes faster than it opens
 	const float X=FMath::Exp(Lid);
 	// Unreal's film gives back a middle grey as it is; the preview's makes it a shade lighter, and all pictures were judged there.
@@ -212,6 +222,6 @@ void URoomLight::Tick(float D)
 	if(!Ready())return;
 	Look-=D;if(Look<=0){Look=.25f;Census();}
 	auto* PC=GetWorld()->GetFirstPlayerController();const FVector From=PC&&PC->PlayerCameraManager?PC->PlayerCameraManager->GetCameraLocation():FVector::ZeroVector;
-	for(FLit& L:Lit)Follow(L,D,From);
-	Eye(D);Flicker();
+	Eye(D);for(FLit& L:Lit)Follow(L,D,From);
+	Flicker();
 }
