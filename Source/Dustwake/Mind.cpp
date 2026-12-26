@@ -19,6 +19,26 @@ const TCHAR* ACourierMind::Name(int32 Alias){return Alias==ARunner::Lineless?TEX
 static double Half(const ARunner* R){return R->GetCapsuleComponent()->GetScaledCapsuleHalfHeight();}
 static FVector Feet(const ARunner* R){return R->GetActorLocation()-FVector(0,0,Half(R)-2);}
 
+// Does somebody else stand there? With a way still to go it only counts if the step would bring the two closer together.
+static bool Occupied(const UWorld* World,const ARunner* R,const FVector& Spot,double Room,double Left=0){
+    for(TActorIterator<ARunner> I(World);I;++I)if(*I!=R&&I->Active&&FMath::Abs(I->GetActorLocation().Z-R->GetActorLocation().Z)<170){
+        const double Then=FVector::Dist2D(I->GetActorLocation(),Spot);if(Then<Room&&(Left<=0||Then<FVector::Dist2D(I->GetActorLocation(),R->GetActorLocation())))return true;
+    }
+    return false;
+}
+// The way off a place the map does not know: to a floor it does know, if the arms reach it, else to the next thing that lies lower.
+static FVector WayOff(const ARunner* R,const UWalkMap& Map,const FVector& Here,bool& Up){
+    FVector Way=FVector::ZeroVector;double Best=-1e9;Up=false;const FCollisionQueryParams Q(NAME_None,false,R);const FCollisionObjectQueryParams Fixed(ECC_WorldStatic);const FVector Chest(0,0,160);
+    for(int32 i=0;i<16;i++)for(double L:{70.,120.}){
+        const FVector Dir=FRotator(0,i*22.5f,0).Vector(),P=Here+Dir*L;FHitResult H;
+        if(R->GetWorld()->SweepTestByObjectType(Here+Chest,P+Chest,FQuat::Identity,Fixed,FCollisionShape::MakeSphere(22),Q))break;
+        if(!R->GetWorld()->LineTraceSingleByObjectType(H,P+Chest,P-FVector(0,0,400),Fixed,Q))continue;
+        const double Gain=H.ImpactPoint.Z-Here.Z;const int32 n=Map.At(H.ImpactPoint,34);
+        const bool Known=n>=0&&FMath::Abs(Map.Spot(n).Z-H.ImpactPoint.Z)<30&&FVector::Dist2D(Map.Spot(n),H.ImpactPoint)<70;if(!Known&&Gain>-30)continue;
+        const double Good=(Known?300.:0.)-L-FMath::Abs(Gain)*.4;if(Good>Best){Best=Good;Way=Dir;Up=Gain>45;}
+    }
+    return Way;
+}
 ACourierMind::ACourierMind(){PrimaryActorTick.bCanEverTick=true;bReplicates=false;}
 // What it carries: mostly what everybody has, now and then something good, and on a good gun whatever its bench could screw onto it.
 void ACourierMind::Pack(ARunner* R){
@@ -496,6 +516,16 @@ void ACourierMind::Move(ARunner* R,ARelayMode* Mode,const UWalkMap& Map,float D)
         break;}
     }
     if(Curious>0){Curious-=D;if(Job==Search||Job==Idle||Job==Follow)Pace=FMath::Min(Pace,1.f);}
+    // A step, a sill or the top of a shelf is no part of the map. No route begins there, or it begins three metres below their feet, and the clock for being stuck never ran out: one stood in the operating theatre for nineteen minutes.
+    // So they use their own eyes: up to a floor the arms reach, else over the edge and down, one step at a time.
+    if((Sounding-=D)<=0){
+        Sounding=.35f;const bool Off=!Holding&&!R->LiftHere()&&R->Lift<=0&&R->ReelTime<=0&&R->GetCharacterMovement()->IsMovingOnGround();const int32 n=Off?Map.At(Here,34):0;
+        Adrift=Off&&(n<0||Here.Z-Map.Spot(n).Z>105)?Adrift+.35f:0;if(Adrift>.6f)Ledge=WayOff(R,Map,Here,Climbs);
+    }
+    if(Adrift>.6f&&!Ledge.IsNearlyZero()){
+        Walk=Ledge;Pace=.6f;if(!S)Watch=R->ViewOrigin()+Ledge*300;
+        if(Climbs&&(R->GetControlRotation().Vector().GetSafeNormal2D()|Ledge)>.85)R->ClimbOver();
+    }
     // Stuck behind somebody or something: a step to the side and, over something low, a hop. A railing is not low: there is no ground behind it.
     // What counts is the way it really made: wedged in a gap as wide as itself it can have all the speed in the world and go nowhere.
     if(Wary>0)Wary-=D;
@@ -522,13 +552,15 @@ void ACourierMind::Move(ARunner* R,ARelayMode* Mode,const UWalkMap& Map,float D)
     // Pinned between two things for good. When nobody can see it, it simply stands beside them.
     if(FVector::Dist2D(Here,Anchor)>60||FMath::Abs(Here.Z-Anchor.Z)>90){Anchor=Here;Pinned=0;}
     // First it squeezes through sideways to the nearest spot with room for the shoulders. That takes a second and looks like what it is.
-    else if(Pace>0&&Pinned>2.8f&&Thin<=0&&!Holding&&Pinned-FMath::FloorToFloat(Pinned/1.4f)*1.4f<D){
+    // Never into somebody: two bodies in one place, and the engine puts one of them on the head of the other.
+    else if(Pace>0&&Pinned>2.8f&&Thin<=0&&!Holding&&R->GetCharacterMovement()->IsMovingOnGround()&&Pinned-FMath::FloorToFloat(Pinned/1.4f)*1.4f<D){
         // The side it wants to go to counts as much as the way there, or it would come out behind itself and walk straight in again.
         const FVector Then=Trail.Next<Trail.Way.Num()?Trail.Way[FMath::Min(Trail.Next+1,Trail.Way.Num()-1)]:Here+Walk*200;double Best=1e9;
         for(int32 i=0;i<17;i++){
             const FVector Ask=i?Here+FRotator(0,i*45.f,0).Vector()*(i>8?130.:70.):Here;const int32 n=Map.At(Ask,41);if(n<0)continue;
             const FVector To=Map.Spot(n);const double L=FVector::Dist2D(To,Here),Cost=L+FVector::Dist2D(To,Then);if(Cost>=Best||L<4||L>190||FMath::Abs(To.Z-Here.Z)>60)continue;
             if(GetWorld()->SweepTestByObjectType(Here+FVector(0,0,125),To+FVector(0,0,125),FQuat::Identity,FCollisionObjectQueryParams(ECC_WorldStatic),FCollisionShape::MakeSphere(24),FCollisionQueryParams(NAME_None,false,R)))continue;
+            if(Occupied(GetWorld(),R,To,84))continue;
             Best=Cost;Gap=To;
         }
         if(Best<1e8){Thin=2.2f;R->GetCharacterMovement()->SetMovementMode(MOVE_None);}
@@ -536,17 +568,22 @@ void ACourierMind::Move(ARunner* R,ARelayMode* Mode,const UWalkMap& Map,float D)
     if(Thin>0){
         // Without the engine's own legs for that moment: they would push it straight back between the two.
         Thin-=D;FVector To=Gap-Here;To.Z=0;const double L=To.Size(),Step=FMath::Min(L,125.*D);
-        if(L>.1)R->SetActorLocation(R->GetActorLocation()+To/L*Step,false,nullptr,ETeleportType::TeleportPhysics);
-        if(L<2||Thin<=0){Thin=0;Trail.Forget();Stuck=0;Wary=9;R->GetCharacterMovement()->SetMovementMode(MOVE_Walking);}
+        // Somebody is in the way: no waiting without legs. They walk on, and the clock that frees them in the end keeps running.
+        const bool Taken=L>.1&&Occupied(GetWorld(),R,Here+To/L*Step,81,FVector::Dist2D(Here,Gap));if(Taken)Pinned+=D;
+        else if(L>.1)R->SetActorLocation(R->GetActorLocation()+To/L*Step,false,nullptr,ETeleportType::TeleportPhysics);
+        if(L<2||Thin<=0||Taken){Thin=0;Trail.Forget();Stuck=0;Wary=9;R->GetCharacterMovement()->SetMovementMode(MOVE_Walking);}
         return;
     }
     // Behind the leaf of a door there is no floor to stand on and no way out. Better a small jump in somebody's sight than a statue.
-    if(Pace>0&&(Pinned+=D)>7&&!Holding&&(Pinned>11||!Watched(R))){
+    // The same for whoever stands high up on something with no way down: to the floor below it.
+    if(Pace>0)Pinned+=D;
+    if(const float Late=FMath::Max(Pinned,Adrift);Late>7&&!Holding&&(Late>11||!Watched(R))){
+        FVector Level=Here;if(Adrift>0)for(int32 k=0;k<12;k++){const int32 n=Map.At(Level,40);if(n>=0&&Level.Z-Map.Spot(n).Z<150)break;Level.Z-=120;}
         for(int32 i=0;i<16;i++){
-            FVector P;if(!Map.Stroll(Here,i<10?260:700,40,Dice,P)||FVector::Dist2D(P,Here)<(i<10?45:70))continue;
+            FVector P;if(!Map.Stroll(Level,i<10?260:700,40,Dice,P)||FVector::Dist2D(P,Here)<(i<10?45:70))continue;
             if(R->TeleportTo(P+FVector(0,0,R->GetCapsuleComponent()->GetScaledCapsuleHalfHeight()+3),R->GetActorRotation())){UE_LOG(LogTemp,Display,TEXT("CREW %d freed at %.0f %.0f %.0f"),R->CrewId,Here.X,Here.Y,Here.Z);break;}
         }
-        Pinned=0;Stuck=0;Trail.Forget();
+        Pinned=0;Stuck=0;Adrift=0;Trail.Forget();
     }
     // Mates do not stand inside each other.
     for(TActorIterator<ARunner> I(GetWorld());I;++I)if(*I!=R&&I->Active&&I->CrewId==R->CrewId&&!Holding){

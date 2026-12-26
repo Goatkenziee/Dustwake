@@ -3,6 +3,9 @@
 #include "Raid.h"
 #define private public
 #include "Mind.h"
+#include "Walk.h"
+#include "Components/CapsuleComponent.h"
+#include "GameFramework/CharacterMovementComponent.h"
 #undef private
 using namespace Stage;
 static const FCollisionObjectQueryParams Still(ECC_WorldStatic);
@@ -66,6 +69,60 @@ TEST(stuck_behind_the_open_door){
     std::string A,B;const double In=Walks(FVector(-1400,1690,4),FVector(-900,2700,4),40,&A),Out=Walks(FVector(-980,1720,4),FVector(-2300,1500,4),40,&B);
     if(In>100)std::printf("in %s\n",A.c_str());if(Out>100)std::printf("out %s\n",B.c_str());
     Note=Text("%.0f s in, %.0f s out",In,Out);EXPECT(In<30);EXPECT(Out<30);
+}
+// Whoever squeezes out of a gap does not do it into somebody who already stands there. In a raid one courier stood on the head of another one for thirteen seconds.
+TEST(stuck_and_a_friend_stands_in_the_way){
+    Raid R(NM_ListenServer,true,TEXT("?Bots=0"));R.Run(.1);Stage::Paths(UWalkMap::Of(R.Mode));FMath::RandInit(3);for(auto* G:R.Find<ASentry>())G->Destroy();for(auto* C:R.Find<ABoxCache>())C->Destroy();
+    Observer(R);auto *M=ACourierMind::Send(R.W,3,0),*N=ACourierMind::Send(R.W,3,1);EXPECT(M&&N);if(!M||!N)return;auto *B=Cast<ARunner>(M->GetPawn()),*C=Cast<ARunner>(N->GetPawn());R.Run(1);N->SetActorTickEnabled(false);
+    int High=0;double Top=0,Near=1e9,Frozen=0;
+    for(int k=0;k<16;k++){
+        const FVector At(-6300,0,96),Side=FRotator(0,k*45.f,0).Vector()*(k<8?90.:130.);
+        B->GetCharacterMovement()->SetMovementMode(MOVE_Walking);B->SetActorLocation(At);C->SetActorLocation(At+Side);B->GetCharacterMovement()->Velocity=C->GetCharacterMovement()->Velocity=FVector::ZeroVector;M->Stuck=M->Pinned=0;M->Trail.Forget();R.Run(.2);
+        for(int i=0;i<60&&(i<3||!B->GetCharacterMovement()->IsMovingOnGround());i++){B->StopJumping();R.Run(.05-1e-4,.05);}      // the game itself only begins with both feet on the floor
+        M->Gap=C->GetActorLocation();M->Thin=2.2f;B->GetCharacterMovement()->SetMovementMode(MOVE_None);double Up=0,Still=0;
+        for(double t=0;t<4;t+=.05){const FVector Was=B->GetActorLocation();const bool Thin=M->Thin>0;R.Run(.05-1e-4,.05);Still=Thin&&FVector::Dist(Was,B->GetActorLocation())<.5?Still+.05:0;Frozen=std::max(Frozen,Still);
+            const double Feet=B->GetActorLocation().Z-B->GetCapsuleComponent()->GetScaledCapsuleHalfHeight();if(Feet>150||(B->GetCharacterMovement()->MovementMode==MOVE_Walking&&FVector::Dist2D(B->GetActorLocation(),C->GetActorLocation())<80))Up=std::max(Up,Feet);      // a hop is not standing and no higher than 113, and on a table one may stand
+            if(M->Thin>0)Near=std::min(Near,FVector::Dist2D(B->GetActorLocation(),C->GetActorLocation()));}
+        if(Up>60){FHitResult H;const FVector A=B->GetActorLocation();R.W->LineTraceSingleByChannel(H,A,A-FVector(0,0,300),ECC_Pawn,FCollisionQueryParams(NAME_None,false,B));const auto* On=Cast<UStaticMeshComponent>(H.GetComponent());std::printf("try %d: at %.0f %.0f %.0f, mate at %.0f %.0f %.0f, on %s %s\n",k,A.X,A.Y,A.Z-94,C->GetActorLocation().X,C->GetActorLocation().Y,C->GetActorLocation().Z-94,H.GetActor()?Bench::Narrow(*H.GetActor()->GetClass()->GetName()).c_str():"-",On&&On->GetStaticMesh()?Bench::Narrow(*On->GetStaticMesh()->GetName()).c_str():"-");}
+        High+=Up>60;Top=std::max(Top,Up);
+    }
+    Note=Text("%d of 16 end up on the other one, %.0f cm above the floor at most, hops left out, never closer than %.0f cm while they squeeze, %.1f s without legs and without getting anywhere",High,Top,Near,Frozen);EXPECT(High==0);EXPECT(Near>60);EXPECT(Frozen<.3);
+}
+// A step, a sill or a table top is no part of the map: no route begins there. One courier stood on the steps of the operating theatre for nineteen minutes, because the clock for being stuck only ran for somebody with a route.
+TEST(stuck_on_a_step_no_route_begins_at){
+    Raid R(NM_ListenServer,true,TEXT("?Bots=0"));R.Run(.1);auto* Map=UWalkMap::Of(R.Mode);Stage::Paths(Map);FMath::RandInit(5);for(auto* G:R.Find<ASentry>())G->Destroy();
+    Observer(R);auto* M=ACourierMind::Send(R.W,3,0);EXPECT(M);if(!M)return;auto* B=Cast<ARunner>(M->GetPawn());R.Run(1);double Worst=0;int Left=0,Off=0;
+    const FVector Spots[]={FVector(-4626,1178,402),FVector(-4626,1178,402)+FVector(0,-30,0),FVector(-4612,1178,402),FVector(-4640,1170,402),FVector(-4686,1178,302),FVector(-4746,1178,302)};const float Fit=B->Hp;
+    for(const auto& P:Spots){
+        B->GetCharacterMovement()->SetMovementMode(MOVE_Walking);B->SetActorLocation(P+FVector(0,0,B->GetCapsuleComponent()->GetScaledCapsuleHalfHeight()+2));B->GetCharacterMovement()->Velocity=FVector::ZeroVector;M->Trail.Forget();M->Adrift=M->Sounding=M->Pinned=M->Stuck=0;R.Run(.1);
+        const auto Feet=[&]{return B->GetActorLocation()-FVector(0,0,B->GetCapsuleComponent()->GetScaledCapsuleHalfHeight());};
+        if(Map->At(Feet(),34)>=0)continue;
+        Off++;double t=0;for(;t<30&&Map->At(Feet(),34)<0;t+=.25)R.Run(.25-1e-4,.05);
+        Worst=std::max(Worst,t);Left+=t<30;R.Run(1.5);      // a climb has to be over before the next try
+    }
+    Note=Text("%d of %d get away from there, after %.1f s at most, and it costs %.0f health",Left,Off,Worst,Fit-B->Hp);EXPECT(Off==6);EXPECT(Left==Off);EXPECT(Worst<7);EXPECT(Fit-B->Hp<1);
+}
+// Everywhere in the building: whatever a body can stand on and the map does not know, somebody will stand on some day. They have to get away from there by themselves.
+TEST(stuck_nowhere_one_can_stand){
+    Raid R(NM_ListenServer,true,TEXT("?Bots=0"));R.Run(.1);auto* Map=UWalkMap::Of(R.Mode);Stage::Paths(Map);const char* Seed=std::getenv("SEED");FRandomStream Dice(Seed?std::atoi(Seed):41);for(auto* G:R.Find<ASentry>())G->Destroy();
+    Observer(R);auto* M=ACourierMind::Send(R.W,3,0);EXPECT(M);if(!M)return;auto* B=Cast<ARunner>(M->GetPawn());R.Run(1);const FCollisionQueryParams Q(NAME_None,false,B);
+    const auto Feet=[&]{return B->GetActorLocation()-FVector(0,0,B->GetCapsuleComponent()->GetScaledCapsuleHalfHeight());};
+    const auto Known=[&](const FVector& P){const int32 n=Map->At(P,34);return n>=0&&P.Z-Map->Spot(n).Z<105;};
+    int All=0,Off=0,Away=0,Set=0;double Worst=0,Sum=0,Hurt=0;std::string Bad;
+    for(int k=0;k<40000&&Off<60;k++){
+        const auto& Room=Site::Rooms[Dice.RandRange(0,UE_ARRAY_COUNT(Site::Rooms)-1)];
+        const FVector P(Dice.FRandRange(float(Room.X0),float(Room.X1)),Dice.FRandRange(float(Room.Y0),float(Room.Y1)),Dice.FRandRange(float(Room.Z0)+40,float(Room.Z1)-5));FHitResult H;
+        if(!R.W->LineTraceSingleByObjectType(H,P,P-FVector(0,0,700),Still,Q)||H.bStartPenetrating||H.ImpactNormal.Z<.75||!Site::Within(H.ImpactPoint+FVector(0,0,60)))continue;
+        const FVector Stand=H.ImpactPoint+FVector(0,0,96);if(R.W->OverlapBlockingTestByChannel(Stand,FQuat::Identity,ECC_Pawn,FCollisionShape::MakeCapsule(38,94),Q))continue;
+        All++;if(Known(H.ImpactPoint))continue;
+        B->GetCharacterMovement()->SetMovementMode(MOVE_Walking);B->SetActorLocation(Stand);B->GetCharacterMovement()->Velocity=FVector::ZeroVector;M->Trail.Forget();M->Adrift=M->Sounding=M->Pinned=M->Stuck=M->Thin=M->Loose=0;R.Run(.15);
+        if(Known(Feet()))continue;                                         // it slid off by itself
+        Off++;const FVector From=Feet();double t=0;for(;t<14&&!Known(Feet());t+=.25)R.Run(.25-1e-4,.05);
+        Worst=std::max(Worst,t);Sum+=t;Away+=t<14;if(t>=14){const auto* In=Site::RoomAt(From+FVector(0,0,60));Bad+=Text(" %.0f,%.0f,%.0f in %s",From.X,From.Y,From.Z,In?Bench::Narrow(In->Name).c_str():"-");}
+        Set+=t>7;R.Run(1.2);Hurt=std::max(Hurt,double(B->Maximum-B->Hp));B->Hp=B->Maximum;
+    }
+    if(Bad.size())std::printf("not away from:%s\n",Bad.c_str());
+    Note=Text("%d places tried, %d the map does not know, away from %d of them, %.1f s on average, %.1f s at most, %d had to be set down, a jump costs %.0f health at most",All,Off,Away,Off?Sum/Off:0,Worst,Set,Hurt);EXPECT(Off>=30);EXPECT(Away==Off);EXPECT(Hurt<40);
 }
 // Two school chairs in the waiting room stand just as far apart as a body is wide.
 TEST(stuck_between_two_chairs){
