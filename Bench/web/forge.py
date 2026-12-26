@@ -86,9 +86,11 @@ def pack(saved, out, Pool, box16, tight, joints=()):
         if not (folder / 'info.json').exists() or not (folder / 'E.png').exists(): continue
         info = json.loads((folder / 'info.json').read_text()); number = len(sets)
         sets.append([name] + pictures(folder, out, name) + [info.get('flame', [1, .4, .07])]); own = Pool()
+        # One file holds one kind of point: a set that also has rigid parts keeps its bodies with everybody else's.
+        alone = name not in FIRST and all((folder / f'{part}_0.fms').exists() for part in info['parts'])
         for part in info['parts']:
             if (folder / f'{part}_0.fms').exists():
-                models[f'SK_{name.capitalize()}_{part.capitalize()}'] = bent(folder, part, number, limbs, joints, box16, tight, None if name in FIRST else own); continue
+                models[f'SK_{name.capitalize()}_{part.capitalize()}'] = bent(folder, part, number, limbs, joints, box16, tight, own if alone else None); continue
             levels = [read(p) for p in (folder / f'{part}_{k}.fmd' for k in range(3)) if p.exists()]
             levels = [l for l in levels if len(l[1])]
             if not levels: continue
