@@ -13,7 +13,7 @@ ROOT = Path(__file__).resolve().parents[1]
 TEXT = {'.py', '.sh', '.ps1', '.cmd', '.md', '.txt', '.ini', '.in', '.uproject', '.h', '.cpp', '.inl', '.cs', '.hlsl', '.json', '.csv', '.cjs', '.html', '.log'}
 RULES = {
     'e-mail address': re.compile(rb'(?i)\b[\w.+-]+@(?!users\.noreply\.github\.com)[\w-]+\.(?:com|net|org|de|io|me)\b'),
-    'token or key': re.compile(rb'(?i)(?:security_?token|api_?key|secret|password|authorization)\s*[=:]\s*["\']?[a-z0-9+/_-]{16,}|\b(?:ghp|gho|ghs|github_pat|sk|xox[abp])[_-][a-z0-9_-]{16,}'),
+    'token or key': re.compile(rb'(?i)(?:security_?token|api_?key|secret|password|authorization)\s*[=:]\s*["\']?[a-z0-9+/_-]{16,}|\b(?-i:ghp|gho|ghs|github_pat|sk|xox[abp])[_-][a-z0-9_-]{16,}'),      # keys begin in small letters; SK_Something is the name of a model
 }
 EPIC = {line.split('|')[1] for line in (ROOT / 'Config/EpicFiles.txt').read_text('utf-8').splitlines() if '|' in line and line[0] != '#'}
 OLD = re.compile(r'^(Content/Relay/Foundry/(SK_Transit|SM_Gauntlet|SK_Line|SK_Sparrow)|Content/Wardrobe/(?!Depot|Station|Kitbag\.dwm$)|Art/Foundry/(Transit|Fitted|Gauntlet|Hands)\.fbx|Art/Handling/fingers\.npz|Art/Shift/gaunt\.npz)')

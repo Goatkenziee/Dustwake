@@ -10,7 +10,7 @@ Read this page first, then only your tier. Keep this page under 200 lines.
 2. **Nothing from other games.** No assets, names, silhouettes, sounds or trade dress. No licence that forbids selling (NC) or that spreads to our code (GPL, SA). No raw files from Fab, Megascans, Sonniss or Mixamo in this public repository.
 3. **Every file has a line** in `Docs/ASSET_LEDGER.tsv`: source, date, licence, scale, pivot, triangles, texture, levels of detail. New asset: `python3 Docs/ledger.py`, then `python3 Docs/ledger.py --check`.
 4. **The server decides**: hits, breath, loot, medicine, ways out. The client asks. No refusal without a reason in the log.
-5. **Local variables must not hide class members.** The Windows build treats that as an error.
+5. **Local variables must not hide class members, or constants of the file or of a namespace around it.** The Windows build treats that as an error.
 6. No prone, no vehicles, no base building unless the owner says so. Money buys looks, never strength.
 7. Never commit Epic's files, tokens, e-mail addresses or home folders. `python Docs/publish_check.py` is clean before every push.
 8. Work on a branch. `main` always compiles. One commit per finished piece.
@@ -69,7 +69,7 @@ Without Unreal, on Linux (this is where most work happens):
 ```bash
 bash Bench/bench.sh build                 # game + tests against the stand-in
 Saved/Bench/dustwake -only reach_t1 -v    # one test with its log
-bash Bench/bench.sh check                 # strict: hidden names, missing includes
+bash Bench/bench.sh check                 # strict: hidden names (needs pip install libclang), missing includes
 bash Bench/windows.sh                     # the same with Windows sizes
 bash Bench/editor/run.sh Art/World/world.py   # rehearses an import script
 ```
@@ -119,6 +119,7 @@ Centimetres, x forward, y right, z up. Characters face +y in their mesh. Guns: o
 ## Traps that cost us days
 
 - `UPROPERTY` or class changed: build **both** the game and the editor target.
+- `GetPawn()` and `GetStaticMesh()` hand out wrapped pointers: write `APawn* P=`, not `auto* P=`. `FVector4` cannot be made from plain braces. `bench.sh check` finds both.
 - `Listen server` controllers of the computer return true for `IsLocallyControlled()`.
 - With `bUseSeparateBrakingFriction` the braking friction also works in the air.
 - `TeleportTo` moves nothing if the place is taken, and says so only in its return value.
