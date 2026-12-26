@@ -48,7 +48,10 @@ void ARelayPilot::BeginPlay(){
     // The starting tier was paid for, so it belongs to the progress as well.
     Profile->TimmyRank=FMath::Clamp(FMath::Max<int32>(Profile->TimmyRank,Deck.Rank),0,3);Deck.Rank=uint8(Profile->TimmyRank);Profile->Unpack();
     // A run on somebody else's computer goes on without us. Knock there first; at home the first page asks.
-    const bool Away=Profile->MayGoBack(),Asks=Away&&GetNetMode()==NM_Client,Broke=!Away&&Profile->Vanished();if(Broke)Commit();
+    const bool Away=Profile->MayGoBack(),Asks=Away&&GetNetMode()==NM_Client;
+    // It ended while they still stood at the gate. Nobody has been anywhere: guns, key and medicine lie where they were.
+    if(!Away&&Profile->Raid&&!Profile->Underway){Profile->TurnsBack(Profile->Raid);Commit();}
+    const bool Broke=!Away&&Profile->Vanished();if(Broke)Commit();
     if(GetWorld()->GetAudioDevice().IsValid()){
         CloseTrack=NewObject<UWrenTrack>(this);
         if(CloseTrack->OpenBank()){
@@ -62,7 +65,7 @@ void ARelayPilot::BeginPlay(){
     Profile->SignalTone=FMath::Clamp(Profile->SignalTone,0,2);
     Profile->BootTone=FMath::Clamp(Profile->BootTone,0,2);
     Page(1);LoadTheme(0);if(Broke){Notice=TEXT("Your last raid broke off. What you had with you was found on the tracks: LOCKER, LOST PROPERTY.");NoticeTime=14;}
-    if(Asks){Knocks(Profile->Raid,Profile->Pass);Notice=TEXT("Looking for your courier.");NoticeTime=6;}
+    if(Asks){WentAt=GetWorld()->GetRealTimeSeconds();Knocks(Profile->Raid,Profile->Pass);Notice=TEXT("Looking for your courier.");NoticeTime=6;}
     UE_LOG(LogTemp,Display,TEXT("DUSTWAKE pilot ready. NetMode %d"),(int)GetNetMode());
 }
 void ARelayPilot::Picture(){Pictures=GetWorld()->GetTimeSeconds();}
@@ -262,11 +265,12 @@ void ARelayPilot::Pick(int32 Item){
             // Whoever never got an answer has not been anywhere, and everything is back where it was.
             const double Now=GetWorld()->GetRealTimeSeconds();
             // Whoever has been in there and goes in somewhere else gives that courier up, and what they had with them.
-            if(Profile->Raid){if(Now-WentAt<8){Page(0);return;}if(Profile->House.Len())Profile->Vanished();else Profile->TurnsBack(Profile->Raid);}
+            // Whoever never got an answer asks once more for the same raid. The first request may have got through after all.
+            FString Same;if(Profile->Raid){if(Now-WentAt<8){Page(0);return;}if(Profile->House.Len())Profile->Vanished();else{Same=Profile->Pass;Profile->TurnsBack(Profile->Raid);}}
             WentAt=Now;
             // What goes in with them leaves the locker now, and that is on the disk before the door falls shut. Whoever pulls the plug in there has not saved anything.
             const bool Key=Site::Hospital&&!Hunt&&Profile->TakesKey&&Profile->Store.IsValidIndex(Haul::Key)&&Profile->Store[Haul::Key]>0;Profile->TimmyRank=Deck.Rank;
-            const int32 One=Profile->Build(Profile->GunOne),Two=Profile->Build(Profile->GunTwo);int32 Packed=0;if(!Hunt){Profile->Leaves(Key);Packed=Profile->AlongToo>>1&63;Commit();}
+            const int32 One=Profile->Build(Profile->GunOne),Two=Profile->Build(Profile->GunTwo);int32 Packed=0;if(!Hunt){Profile->Leaves(Key,Same);Packed=Profile->AlongToo>>1&63;Commit();}
             R->Sling(One,Two);R->Books(Profile->Raid,Profile->Pass);R->Enter(Profile->Armor,Profile->Pockets,(Profile->Dye&3)|(Deck.Rank<<2)|(Deck.Pack<<4)|((Profile->RushLevel&3)<<6)|((Profile->OxideLevel&3)<<8)|(Key?1024:0)|(Packed<<11),Crew,Site::Hospital?Tale::Next(Profile->Chapter,Profile->Runs):Profile->Story,Hunt);
             if(R->HasAuthority()&&!R->Active)return;}          // the doors were shut, and the page says so
         R->ThirdPerson=Hunt||!Profile->First;Page(0);return;

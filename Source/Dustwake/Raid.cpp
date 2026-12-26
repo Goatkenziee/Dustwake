@@ -56,13 +56,14 @@ bool ARelayMode::Seat(ARunner* R,int32 Wish,int32& Crew,FVector& Start,FRotator&
     const bool Person=R->Person();
     if(Person&&S->Shut())return false;
     int32 In[ARaidState::Crews]={},Humans[ARaidState::Crews]={};
-    for(TActorIterator<ARunner> I(GetWorld());I;++I)if(*I!=R&&I->Active&&I->CrewId>=1&&I->CrewId<=ARaidState::Crews){In[I->CrewId-1]++;Humans[I->CrewId-1]+=I->Person();}
+    for(TActorIterator<ARunner> I(GetWorld());I;++I)if(*I!=R&&I->Active&&I->CrewId>=1&&I->CrewId<=ARaidState::Crews){In[I->CrewId-1]++;Humans[I->CrewId-1]+=I->Somebody();}       // whoever has lost the line keeps the place
     if(!S->Running()){
         S->Clear();Fallen=0;Stood.Reset();if(!Site::Hospital)Came=false;S->Began=S->GetServerWorldTimeSeconds();S->First=uint8(FMath::RandRange(1,2));S->Shift=!Site::Hospital?0:uint8(FirstGate>=0?FirstGate%ARaidState::Crews:FMath::RandRange(0,ARaidState::Crews-1));FirstGate=-1;
         // The clock starts when the crew has gathered, not while they still shake hands.
         if(Person&&Gather>0)S->Start(S->Began+Gather);
+        LastStart=S->Began+Lineup::Longest;
         UE_LOG(LogTemp,Display,TEXT("RAID began first=%d shift=%d"),S->First,S->Shift);
-    }else if(const double Least=S->GetServerWorldTimeSeconds()+FMath::Min(Gather,Lineup::Joins);Person&&S->Age()<=0&&S->Began<Least)S->Start(Least);
+    }else if(const double Least=FMath::Min(S->GetServerWorldTimeSeconds()+FMath::Min(Gather,Lineup::Joins),LastStart);Person&&S->Age()<=0&&S->Began<Least)S->Start(Least);
     int32 Mine=Wish-1;
     if(Mine<0||Mine>=ARaidState::Crews||(Person?Humans[Mine]>=ARaidState::Seats:In[Mine]>=ARaidState::Seats)){
         // Nobody asked for a crew: people come together in threes, then the next crew begins.
@@ -75,11 +76,12 @@ bool ARelayMode::Seat(ARunner* R,int32 Wish,int32& Crew,FVector& Start,FRotator&
     if(Person&&In[Mine]>=ARaidState::Seats){
         // A person takes the place of a computer courier: the one farthest from everybody who could see it go.
         ARunner* Out=nullptr;double Best=-1;
-        for(TActorIterator<ARunner> I(GetWorld());I;++I)if(I->Active&&!I->Person()&&I->CrewId==Mine+1){
+        for(TActorIterator<ARunner> I(GetWorld());I;++I)if(I->Active&&!I->Somebody()&&I->CrewId==Mine+1){
             double Near=1e9;
             for(TActorIterator<ARunner> J(GetWorld());J;++J)if(J->Active&&J->Person())Near=FMath::Min(Near,FVector::Dist(I->GetActorLocation(),J->GetActorLocation()));
             if(Near>Best){Best=Near;Out=*I;}
         }
+        if(Out&&Out->LineLost>0)Out->Finish(false);          // more than three minutes without a line: what they had with them stays, and the sum waits
         if(Out){In[Mine]--;S->Men[Mine]--;Out->Destroy();}
     }
     Crew=Mine+1;S->Men[Mine]++;
@@ -139,8 +141,8 @@ void ARelayMode::Tick(float D){
     for(TActorIterator<ARunner> I(GetWorld());I;++I){
         if(!I->Active)continue;
         // Somebody who has lost the line may be back in a moment. For three minutes the run waits for them as if they were here.
-        const bool Person=I->Person()||(I->LineLost>0&&GetWorld()->GetTimeSeconds()-I->LineLost<180);All++;Persons+=Person;
-        if(I->CrewId>=1&&I->CrewId<=ARaidState::Crews){In[I->CrewId-1]++;Humans[I->CrewId-1]+=Person;}
+        const bool Person=I->Somebody();All++;Persons+=Person;
+        if(I->CrewId>=1&&I->CrewId<=ARaidState::Crews){In[I->CrewId-1]++;Humans[I->CrewId-1]+=Person;if(I->Person())Plans[I->CrewId-1].Led=true;}        // also where nobody of the computer goes with them
     }
     // What the crews of the computer remember fades, and they fight differently while a person can see it.
     const bool Glance=(StageClock-=D)<=0;if(Glance)StageClock=.5f;
@@ -151,7 +153,7 @@ void ARelayMode::Tick(float D){
         if(!Glance)continue;
         P.Stage=Raw;
         for(TActorIterator<ARunner> I(GetWorld());I&&!P.Stage;++I)if(I->Active&&I->CrewId==i+1)
-            for(TActorIterator<ARunner> J(GetWorld());J&&!P.Stage;++J)P.Stage=J->Active&&J->Person()&&FVector::DistSquared(I->GetActorLocation(),J->GetActorLocation())<FMath::Square(5500.);
+            for(TActorIterator<ARunner> J(GetWorld());J&&!P.Stage;++J)P.Stage=J->Active&&J->Somebody()&&FVector::DistSquared(I->GetActorLocation(),J->GetActorLocation())<FMath::Square(5500.);
     }
     if(Glance)for(TActorIterator<ASentry> I(GetWorld());I;++I){
         const bool Was=I->Stage;I->Stage=Attended(I->GetActorLocation());
@@ -181,7 +183,7 @@ void ARelayMode::Tick(float D){
 }
 bool ARelayMode::Attended(const FVector& P) const{
     if(Raw)return true;
-    for(TActorIterator<ARunner> I(GetWorld());I;++I)if(I->Active&&I->Person()&&FVector::DistSquared(P,I->GetActorLocation())<FMath::Square(6000.))return true;
+    for(TActorIterator<ARunner> I(GetWorld());I;++I)if(I->Active&&I->Somebody()&&FVector::DistSquared(P,I->GetActorLocation())<FMath::Square(6000.))return true;
     return false;
 }
 int32 ARelayMode::MayLose() const{

@@ -240,7 +240,7 @@ float ASentry::Takes(const ARunner* Who,float Gap) const{
     if(Gap>280&&(GetActorForwardVector()|(Who->GetActorLocation()-GetActorLocation()).GetSafeNormal2D())<-.15)T*=2.4f;
     if(Seek>0||Heard>0)T*=.36f;
     // The building wakes slowly. What the computer's couriers do meanwhile hardly disturbs it.
-    T*=1+.8f*Drowsy()*(Who->Alias?3:1);
+    T*=1+.8f*Drowsy()*(Who->Somebody()?1:3);
     return FMath::Max(.12f,Grade>=2?T*.8f:T);
 }
 ARunner* ASentry::LookOut(float D,float& Best,ARunner*& Doubtful)

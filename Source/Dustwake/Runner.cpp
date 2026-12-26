@@ -579,7 +579,7 @@ void ARunner::Tick(float D){
         if(!Reload){int N=FMath::Min(MagSize()-Magazine,Reserve);Magazine+=N;Reserve-=N;}
     }
     if(Lift>0){
-        if(!LiftHere()){Lift=0;Message(Site::Hospital&&Quiet?TEXT("You let go of the lock."):TEXT("The lift stopped. Stay with it."),1);}
+        if(!LiftHere()||(Site::Hospital&&Quiet&&!KeyHere())){Lift=0;Message(Site::Hospital&&Quiet?TEXT("You let go of the lock."):TEXT("The lift stopped. Stay with it."),1);}
         else if((Lift-=D)<=0)Depart();
     }else if(CrewId&&LiftHere())for(TActorIterator<ARunner> I(GetWorld());I;++I)if(*I!=this&&I->Active&&I->CrewId==CrewId&&I->Lift>0&&I->LiftHere()==LiftHere()){
         // One of the crew has called it already: stand in the circle and it takes you along.
@@ -629,6 +629,8 @@ void ARunner::Enter_Implementation(int32 Suit,int32 Pack,int32 Color,int32 Crew,
     auto* Mode=GetWorld()->GetAuthGameMode<ARelayMode>();
     const bool Drills=Task==Exercise&&Mode&&Mode->OpenRange(this,Start,Face);
     if(!Script&&!Drills&&Mode&&!Mode->Seat(this,Crew,Team,Start,Face)){Booked=0;TurnedAway(true);return;}
+    // Whoever does not say which two guns they carry gets the two that are lent to everybody. The whole rack is open only where the game itself opens it.
+    if(Person()&&Slung.IsEmpty()&&!Script&&!Drills&&!(Mode&&Mode->EveryGun)){for(const int32 G:{3,4})Slung.Add(Smith::FBuild::Of(G).Code());TunedFor=-1;}
     BreakLink();Fading=0;Recovery=0;Invulnerable=0;Loosed=0;Rides=0;RideAge=0;Unpacked();for(const int32 k:{Color>>11&7,Color>>14&7})if(k)Satchel[k-1]=uint8(FMath::Min<int32>(Physic::Of(k-1).Most,Satchel[k-1]+1));Coat=uint8(FMath::Clamp(Suit,0,3));Buffer=Arsenal::Plate(Coat).Charge;Owed=Worn=0;
     Maximum=100;Hp=Maximum;
     Capacity=10+2*FMath::Clamp(Pack,0,3);CrewId=Drills?0:Team;
@@ -650,7 +652,7 @@ void ARunner::Enter_Implementation(int32 Suit,int32 Pack,int32 Color,int32 Crew,
     FootCycle=0;Tumble=RollCooldown=SlideBlend=CrouchBlend=HipDip=RollBank=LastTumble=SpeedBlend=WallClock=TravelPhase=0;
     Feel.AirClock=0;Feel.Gust=0;Feel.Set=Feel.Air=Feel.Walking=false;Feel.FootAge=1;Feel.Energy=Feel.ClipTime=Feel.ClipSeat=Feel.ReloadAge=Feel.Load=0;
     Feel.Attaching=false;Feel.Velocity=FVector::ZeroVector;
-    FastRun=false;Skid=Glide=PushRest=SlideReady=0;UnCrouch();NextWren=0;BurstLeft=0;Feel.Climb=Feel.Swerve=Feel.Hold=0;Feel.Weave=FVector2D::ZeroVector;if(Flight)Flight->Air.Reset();
+    FastRun=false;Skid=Glide=PushRest=SlideReady=0;UnCrouch();NextWren=0;for(double& T:FreeAt)T=0;BurstLeft=0;Feel.Climb=Feel.Swerve=Feel.Hold=0;Feel.Weave=FVector2D::ZeroVector;if(Flight)Flight->Air.Reset();
     if(HotDrop&&GetNetMode()==NM_Standalone){
         ContractId=6;Start=FVector(3850,-120,114);Face=FRotator::ZeroRotator;
         if(auto* Clock=ARaidState::Of(this);Clock&&Clock->Running()){Clock->Start(Clock->GetServerWorldTimeSeconds());TimeLeft=360;}
@@ -705,11 +707,12 @@ void ARunner::Finish(bool Won){
     const auto* House=GetWorld()->GetAuthGameMode<ARelayMode>();const int32 Deeds=(Won?LiftHere()&7:0)|(Loosed?0:Counter::Quiet)|(House&&House->EveryGun?Counter::Free:0);
     BreakLink();Fading=Recovery=0;Active=false;Lift=0;if(Rides){Rides=0;SetReplicateMovement(true);}GetCharacterMovement()->DisableMovement();SetActorEnableCollision(false);
     const bool Job=(Won||Tale::Keeps(ContractId))&&MetGoal();auto* Mode=GetWorld()->GetAuthGameMode<ARelayMode>();
-    if(Alias==Lineless&&Mode&&Pass.Len()){
-        // Nobody is there to hear it. The host keeps the sum until they knock.
+    if(Mode&&Pass.Len()&&(Alias==Lineless||(Person()&&!IsLocallyControlled()))){
+        // Nobody is there to hear it, or their line is dead and nobody has noticed yet. The host keeps the sum until they knock. The book takes each of them once.
         ARelayMode::FSum Sum;Sum.Pass=Pass;Sum.Home=MakeShared<Counter::FHome>();auto& H=*Sum.Home;H.Number=Booked;H.Contract=ContractId;H.Alive=Won;H.Job=Job;H.Worth=Value;H.Broken=Kills;H.Signals=Airwave::Count(Stations);H.People=Carried;H.Sewn=Sewn;H.Deeds=Deeds;H.Brought=Things;
         Mode->Sums.Add(Sum);if(Mode->Sums.Num()>64)Mode->Sums.RemoveAt(0);
-    }else Debrief(Won,Value,Cargo,Kills,Job,Airwave::Count(Stations),Carried,Things,Sewn,Booked,Deeds);
+    }
+    if(Alias!=Lineless)Debrief(Won,Value,Cargo,Kills,Job,Airwave::Count(Stations),Carried,Things,Sewn,Booked,Deeds);
     Booked=0;Pass.Empty();ForceNetUpdate();
     if(Mode&&Alias&&!Won)Mode->Fallen++;
     if(auto* State=ARaidState::Of(this);State&&Won&&State->Home.IsValidIndex(CrewId-1))State->Home[CrewId-1]++;
@@ -848,6 +851,11 @@ int32 ARunner::LiftHere()const{
     return 0;
 }
 bool ARunner::HasKey() const{return Things.Contains(uint8(Haul::Key));}
+bool ARunner::KeyHere() const{
+    if(HasKey())return true;
+    const int32 N=LiftHere();for(TActorIterator<ARunner> I(GetWorld());I&&CrewId;++I)if(I->Active&&I->CrewId==CrewId&&I->HasKey()&&I->LiftHere()==N)return true;
+    return false;
+}
 void ARunner::ActivateLift(){
     int N=LiftHere();if(!N||Lift>0)return;
     Quiet=DW::Hatch(N);
@@ -937,9 +945,11 @@ void ARunner::Act_Implementation(int32 What){
     if(const int32 Slot=SlotOf(What);Slot>=0){
         if(Helping.IsValid()||Slot==GunId()||!Bears(Slot))return;
         StopTending();
+        // A gun that is put away goes on being busy with its last round. Taking it out again does not load it.
+        const double Now=GetWorld()->GetTimeSeconds();FreeAt[Chamber()]=FMath::Max(Now+WeaponReady,Tool==3?NextWren:0.);
         Rounds[Chamber()]=Magazine;Stock[Chamber()]=Reserve;Hold(Slot);
-        Reload=0;Stowed=false;WeaponReady=Kit==1||Kit==3?.235f:.28f;
-        RunIndex=0;NextWren=0;RecentShot=0;BurstLeft=0;ForceNetUpdate();return;
+        Reload=0;Stowed=false;WeaponReady=Kit==1||Kit==3?.235f:.28f;NextWren=0;if(Tool==3)NextWren=FreeAt[Slot];else WeaponReady=FMath::Max(WeaponReady,float(FreeAt[Slot]-Now));
+        RunIndex=0;RecentShot=0;BurstLeft=0;ForceNetUpdate();return;
     }
     if(What==16&&Timmy()&&!Heal&&!Reload&&!IsRolling()&&Skid<=0&&WeaponReady<=0){
         RelayDrive=!RelayDrive;WeaponReady=.59f;ForceNetUpdate();
@@ -1005,7 +1015,7 @@ void ARunner::Trigger(const FRotator& Facing,bool Shoulder,bool OnLeft){
         UE_LOG(LogWeaponDamage,Log,TEXT("SHOT %d client FIRE %s rounds=%d eye=%.0f,%.0f,%.0f yaw=%.3f pitch=%.3f seen=%.3f now=%.3f"),Id,Arsenal::Name(GunId()),Magazine,Eye.X,Eye.Y,Eye.Z,Facing.Yaw,Facing.Pitch,Seen,Now);
     }
     // How far the shutter is closed travels in the upper six bits.
-    Fired(Facing,Eye,float(Seen),Id,uint8((Shoulder?1:0)|(OnLeft?2:0)|(Prism()?FMath::RoundToInt32(Focus*63)<<2:0)));
+    Fired(Facing,Eye,Seen,Id,uint8((Shoulder?1:0)|(OnLeft?2:0)|(Prism()?FMath::RoundToInt32(Focus*63)<<2:0)));
 }
 EVerdict ARunner::Judge(const FRotator& Facing,double Now) const{
     if(!Active||Rides)return EVerdict::NotIn;
@@ -1028,7 +1038,7 @@ EVerdict ARunner::Judge(const FRotator& Facing,double Now) const{
     if(Tool==3&&Now+(Remote?FMath::Clamp(3.1*FireGap(),.22,.34):.035)<NextWren)return EVerdict::TooSoon;
     return EVerdict::Pass;
 }
-void ARunner::Fired_Implementation(FRotator Facing,FVector From,float Seen,int32 Id,uint8 Side){
+void ARunner::Fired_Implementation(FRotator Facing,FVector From,double Seen,int32 Id,uint8 Side){
     const double Now=GetWorld()->GetTimeSeconds();const bool Told=Person(),Remote=Told&&!IsLocallyControlled();const EVerdict V=Judge(Facing,Now);
     if(Told){
         if(V==EVerdict::Pass)UE_LOG(LogWeaponDamage,Log,TEXT("SHOT %d server PASS %s rounds=%d picture=%.3fs old"),Id,Arsenal::Name(GunId()),Magazine,Now-Seen);

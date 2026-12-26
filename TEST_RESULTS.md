@@ -4,7 +4,7 @@
 
 ## Bench, 26 December 2026
 
-456 tests, about six minutes on four cores: `bash Bench/bench.sh run`. The rows below are what they print.
+480 tests, about six minutes on four cores: `bash Bench/bench.sh run`. The rows below are what they print.
 
 ### Damage at a distance
 
@@ -95,6 +95,36 @@ Hints for new players and what C. says about a room hang on the same memory and 
 ### The line breaks
 
 Nine tests with a guest whose connection is cut: the body stays and goes along with its crew, the guest finds it again with the number and the word of that raid and with nothing else, within three minutes. If it is over by then the sum waits: dead, and only the sewn-in thing comes home, or out, with everything. Nobody gets out of a fight that way. Never tried with a real line between two computers.
+
+### What a changed program, a bad line or bad manners can do to the others
+
+On 26 December somebody fresh read the whole multiplayer code and found twenty weak spots. Each one got a test that failed first (`trust_*`, 24 tests, one of them makes sure that nothing changed for honest players), then the repair.
+
+| What could happen | Before | After |
+|---|---|---|
+| A changed program puts the gun away and takes it out again after every round | KNELL 8 rounds in one second, VESPERS 6, PRISM 8, VIGIL 8 | never more than somebody who holds the key |
+| The guest's line dies unnoticed just before the lift takes them home | everything they carried was lost | the sum waits for them, and is paid once |
+| A fifth person joins a crew in which one has lost the line | that one's courier was deleted | the place is theirs for three minutes |
+| Somebody alone in a fight pulls the plug | the machines let go, blows counted 35 % | the machines go on, blows count in full |
+| Somebody goes in and out of the line-up again and again | the raid never began, for all six crews | it begins 20 seconds late at most |
+| The line breaks in the line-up | both guns at the counter for a fee, key and medicine gone | everything is back in the locker |
+| A slow line: the second GO IN after eight seconds | a second raid number, the first one was never paid | the same number, paid |
+| GO IN before the host has answered the knock | gave up the courier who was still in there | waits for the answer |
+| Somebody shoots a gas bottle that another one holds on the chain | it flew to whoever shot at it | it stays where it is and bursts there |
+| The one with the key walks away from the hatch | the others went down without a key | it closes |
+| A program names no guns | all fourteen of them | the two lent ones |
+| A program names no word and pulls the plug | no bag for whoever won | the bag lies there |
+| A machine hits a gas bottle between two crews at peace | "They rang, and they shot", for good | the peace holds |
+| A crew of people only is rung at | the computer threw dice for them and made them liars | they answer for themselves |
+| Unplugging the hollow machines the lifts bring | 135 scrip and a saved person each time | nothing, nobody was in there |
+| A full pack and the archive in the drawer | swapped like a candle, the errand failed | it always comes along |
+| Leaving the line-up through a broken line | the crew went home as if one had fallen | nobody is missed |
+| Calling the first courier while the second one is dying | two bodies for one person | the second one falls, with its pack |
+| A round that ends in a courier | also broke the lens of the machine behind | ends there |
+| The clock of a server after a week | a picture .1 s old counted as .10 to .13 | .1000 |
+| 72 broken things in the building | nothing more came loose, gas bottles included | broken things do not count |
+
+Not covered: a program that sees through walls or aims by itself. That is what Easy Anti-Cheat is for, and it needs the owner's Epic account. What one owns still lies on the player's own computer until the game talks to the online locker.
 
 ### Movement
 

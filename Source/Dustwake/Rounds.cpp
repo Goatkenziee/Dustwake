@@ -152,6 +152,7 @@ bool FFlight::First(const ARunner& Who,const FVector& From,const FVector& Way,do
     const double Thick=FMath::Min(16.,.0011*Gone);
     auto Close=[&](const FVector& Middle,double Reach){const double T=FMath::Clamp((Middle-From)|Way,0.,Length);return FVector::DistSquared(From+Way*T,Middle)<Reach*Reach;};
     auto Was=[&](const AActor* A,const FVector& Feet,float Yaw){FWake::FSpot S;if(When>=0&&Wakes)S=Wakes->At(A,When);if(S.When<0){S.When=When;S.Feet=Feet;S.Yaw=Yaw;}return S;};
+    FHitResult In;                                      // where in the works of a machine it ends, if that is where it ends
     for(TActorIterator<ASentry> I(World);I;++I){
         if(I->Hull<=0)continue;
         const double High=I->Stand(),Wide=FMath::Max(double(I->Girth()),High)+70;const FVector Feet=I->Feet();if(!Close(Feet+FVector(0,0,High),Wide+520))continue;
@@ -161,7 +162,7 @@ bool FFlight::First(const ARunner& Who,const FVector& From,const FVector& Way,do
             // The works of a machine stand where they stand now. So the round goes over there instead.
             FHitResult P;if(!I->ActorLineTraceSingle(P,From+Shift,From+Shift+Way*Out.Along,ECC_Visibility,FCollisionQueryParams(NAME_None,false)))continue;
             T=FVector::Dist(From+Shift,P.ImpactPoint);if(T>=Out.Along)continue;
-            Out=FMet();Out.Host=*I;Out.Along=T;Out.Where=P.ImpactPoint;Out.Weak=I->Weak(P,Way);if(Power>0)I->Touch(P,Power);
+            Out=FMet();Out.Host=*I;Out.Along=T;Out.Where=P.ImpactPoint;Out.Weak=I->Weak(P,Way);In=P;
         }else if(const auto Part=Flesh::Meets(Flesh::Of(**I),S.Feet,S.Yaw,From,Way,Thick,T);Part!=Flesh::Miss&&T<Out.Along){Out=FMet();Out.Host=*I;Out.Part=Part;Out.Along=T;Out.Where=From+Way*T+Shift;}
     }
     for(TActorIterator<ARunner> I(World);I;++I){
@@ -172,6 +173,7 @@ bool FFlight::First(const ARunner& Who,const FVector& From,const FVector& Way,do
         double T=0;const auto Part=Flesh::Meets(Flesh::Of(**I),S.Feet,S.Yaw,From,Way,Thick,T);
         if(Part!=Flesh::Miss&&T<Out.Along){Out=FMet();Out.Other=*I;Out.Part=Part;Out.Along=T;Out.Where=From+Way*T+(Feet-S.Feet);}
     }
+    if(Power>0&&Out.Host&&Out.Host->Hard())Out.Host->Touch(In,Power);         // only now: somebody may stand in front of it
     return Out.Wall||Out.Host||Out.Other;
 }
 #define SHOT_LOG(Format,...) do{if(Told){UE_LOG(LogWeaponDamage,Log,Format,##__VA_ARGS__);}else{UE_LOG(LogWeaponDamage,Verbose,Format,##__VA_ARGS__);}}while(0)

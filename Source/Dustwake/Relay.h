@@ -94,6 +94,7 @@ public:
     UPROPERTY() FString Pass;                                   // a word that only this book and the host know
     UPROPERTY() FString House;                                  // where it runs, if it runs on somebody else's computer and this courier has really been in there
     UPROPERTY() int64 Since=0;                                  // when it began, in seconds since 1970
+    UPROPERTY() bool Underway=false;                            // they have left the gate. A run that breaks off before that has never begun, and everything is back
     bool MayGoBack() const;
     void Forget();
     UPROPERTY() int32 Luck=0;                                   // what lies behind the window is drawn from this number. After every raid it is another one
@@ -104,13 +105,13 @@ public:
     UPROPERTY() int32 Served=0;                                 // how many of them were filled so far
     UPROPERTY() TArray<int32> Kept;                             // one's own guns that stayed in there. Some of them are handed in
     UPROPERTY() TArray<int32> KeptFor;                          // for how many raids they have been lying at the counter. 0: nobody has found them yet
-    int32 Leaves(bool Key);                                     // goes into a raid: what one carries is no longer in the house. The number of that raid
+    int32 Leaves(bool Key,const FString& Same=FString());                                     // goes into a raid: what one carries is no longer in the house. The number of that raid
     bool Returns(int32 Number,bool Alive);                      // comes back from it, once. False: it is settled already
     bool Pays(const Counter::FHome& H,Counter::FPaid& Out);     // the whole sum at the end of a raid. False: it belongs to no open raid and changes nothing
     void TurnsBack(int32 Number);                               // the doors were shut. Everything is back where it was
     bool Vanished();                                            // the game ended in the middle of a raid: settled when it starts again
     void NextDay();
-    void Away(int32 Code,int32 Since);                          // a gun that stayed in there
+    void Away(int32 Code,int32 Lain);                           // a gun that stayed in there, and for how many raids it has lain at the counter
     void Back(int32 Code);                                      // a gun that came home
     Counter::EAnswer Buys(int32 i);
     Counter::EAnswer Fetches(int32 i);                          // one's own gun
@@ -151,6 +152,7 @@ public:
     TArray<uint8> Muster;                               // crews that still wait for a computer courier, in the order they come in
     float MusterClock=0,StageClock=0;
     float Gather=0;                                     // ?Muster=11: seconds a crew gathers at its gate before the run begins. 0: in at once
+    double LastStart=0;                                 // later than this the run does not begin, whoever else comes and goes
     bool Keen=false;                                    // the scripted checks are timed for machines that never doubt
     FCrewPlan Plans[ARaidState::Crews];
     bool Seat(ARunner* Courier,int32 Wish,int32& Crew,FVector& Start,FRotator& Face);
@@ -455,6 +457,8 @@ public:
     void RideTick(float D);
     bool Bound() const;                                 // stands in the line or rides out: no deed, no shot, no harm
     bool Person() const;                                // somebody at a keyboard, not the computer. Only the server can tell
+    bool Somebody() const;                              // a person, or one whose line broke less than three minutes ago: the run and the machines go on as if they were here
+    bool KeyHere() const;                               // the porters' key is on this hatch, in somebody's pocket of this crew
     bool Mine() const;                                  // the courier of whoever sits at this machine
     UPROPERTY(Replicated) uint8 Alias=0;                // the call sign of a computer courier, 0 for a person
     // Lineup.h: before a run the crew stands side by side and waits for each other.
@@ -517,7 +521,7 @@ public:
     UFUNCTION(Server,Reliable) void Act(int32 What);
     // The finger, on the computer of whoever shoots. It sends along where the eye is, which moment the picture shows, and a number.
     void Trigger(const FRotator& Facing,bool Shoulder,bool OnLeft);
-    UFUNCTION(Server,Reliable) void Fired(FRotator Facing,FVector From,float Seen,int32 Id,uint8 Side);
+    UFUNCTION(Server,Reliable) void Fired(FRotator Facing,FVector From,double Seen,int32 Id,uint8 Side);
     EVerdict Judge(const FRotator& Facing,double Now) const;      // may this shot leave the gun?
     int32 ShotId=0,ShotNow=0,ShotRound=0;FVector ShotOff=FVector::ZeroVector;double ShotLag=-1;      // the shot the server is busy with: its number, how far the shooter's eye is from where the server has it, how old their picture is
     UFUNCTION(Server,Reliable) void MovementFlags(bool Fast,bool Sights);
@@ -727,7 +731,8 @@ public:
     float CrouchBlend=0;
     float WrenHeat=0, Recess=0, Inspect=0, LandOffset=0, LastZ=0, RollImpulse=0, DrawPulse=0;
     int32 RunIndex=0;
-    double NextWren=0;
+    double NextWren=0,FreeAt[Arsenal::Count]={};         // from when on each gun may fire again, also the one on the back
+   
     UPROPERTY(Replicated) bool Signature=true;
     UPROPERTY(Replicated) bool RelayDrive=false;
     UPROPERTY(Replicated) int32 ChargeHits=0;

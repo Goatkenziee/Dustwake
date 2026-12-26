@@ -2,6 +2,7 @@
 #include "Raid.h"
 #include "Mind.h"
 #include "Counter.h"
+#include "EngineUtils.h"
 #include "Misc/DateTime.h"
 
 // Somebody's line breaks in the middle of a run. Their courier stays in there and goes on with the crew: a computer courier leads them until their player is back.
@@ -11,11 +12,14 @@
 bool URelayProfile::MayGoBack() const{
     return Raid>0&&Pass.Len()>=16&&House.Len()>0&&FDateTime::UtcNow().ToUnixTimestamp()-Since<int64(ARaidState::Span)+180;
 }
-void URelayProfile::Forget(){Pass.Empty();House.Empty();Since=0;}
+void URelayProfile::Forget(){Pass.Empty();House.Empty();Since=0;Underway=false;}
 // ---------------------------------------------------------------------------------------------- on the host
+bool ARunner::Somebody() const{return Person()||(LineLost>0&&GetWorld()->GetTimeSeconds()-LineLost<180);}
 void ARelayPilot::PawnLeavingGame(){
     auto* R=Cast<ARunner>(GetPawn());auto* Mode=GetWorld()?GetWorld()->GetAuthGameMode<ARelayMode>():nullptr;
     if(R&&Mode&&Mode->Leads(R))return;
+    // Nobody can come back for this one. At the gate their place in the line is free again. In the building they fall, and what they carried lies there for whoever won it.
+    if(R&&Mode&&R->Active){if(R->Waits())R->StepOut();else R->Finish(false);}
     Super::PawnLeavingGame();
 }
 bool ARelayMode::Leads(ARunner* R){
@@ -33,6 +37,8 @@ void ARelayMode::Knock(ARelayPilot* Who,int32 Number,const FString& Word){
         // Whoever holds them now lets go: the computer courier, or a line that is dead without anybody having noticed yet.
         auto* Before=R->GetController();
         if(Before!=Who){
+            // Nobody has two bodies. A second one they came in with stays behind, with its pack.
+            if(auto* Second=Cast<ARunner>(Who->GetPawn());Second&&Second!=R&&Second->Active){if(Second->Waits())Second->StepOut();else Second->Finish(false);}
             const FRotator View=R->GetControlRotation();
             if(Before)Before->UnPossess();
             if(auto* Led=Cast<ACourierMind>(Before))Led->Destroy();
@@ -69,8 +75,10 @@ void ARelayPilot::Later_Implementation(bool Alive,int32 Worth,int32 Count,int32 
     Report(H,Count);
 }
 void ARelayPilot::Inside(const ARunner* R){
+    if(!Profile||!Profile->Raid||(Profile->Underway&&(Profile->House.Len()||GetNetMode()!=NM_Client))||!R||!R->Active||R->Waits()||R->Practises())return;
+    // The first step behind the gate. From here on the run counts, whatever happens to the line or to the light.
+    bool Write=!Profile->Underway;Profile->Underway=true;
     // Only whoever has really stood in somebody else's building can want to go back there.
-    if(!Profile||!Profile->Raid||Profile->House.Len()||!R||!R->Active||R->Waits()||R->Practises()||GetNetMode()!=NM_Client)return;
-    const FURL& There=GetWorld()->URL;if(There.Host.IsEmpty())return;
-    Profile->House=There.Port&&There.Port!=7777?FString::Printf(TEXT("%s:%d"),*There.Host,There.Port):There.Host;Commit();
+    if(const FURL& There=GetWorld()->URL;GetNetMode()==NM_Client&&Profile->House.IsEmpty()&&There.Host.Len()){Profile->House=There.Port&&There.Port!=7777?FString::Printf(TEXT("%s:%d"),*There.Host,There.Port):There.Host;Write=true;}
+    if(Write)Commit();
 }

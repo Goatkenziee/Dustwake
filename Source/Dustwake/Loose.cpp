@@ -68,7 +68,7 @@ int32 Seek(const UStaticMeshComponent* C,const FVector& At)
 	for(int32 i=0;i<All->GetInstanceCount();i++){FTransform T;if(All->GetInstanceTransform(i,T,true)&&FVector::DistSquared(T.GetLocation(),At)<9)return i;}
 	return INDEX_NONE;
 }
-int32 Awake(UWorld* W){int32 N=0;for(TActorIterator<ALoose> I(W);I;++I)N++;return N;}
+int32 Awake(UWorld* W){int32 N=0;for(TActorIterator<ALoose> I(W);I;++I)N+=I->State!=ALoose::Broken;return N;}      // what is broken lies nowhere any more
 TArray<float> LightOf(const UPrimitiveComponent* C){const auto& Own=C->GetCustomPrimitiveData().Data;return Own.Num()?Own:C->GetDefaultCustomPrimitiveData().Data;}
 }
 int32 Loose::Num(){return Many;}
@@ -302,7 +302,7 @@ void ALoose::Drop()
 void ALoose::Hurl(const FVector& Way)
 {
 	if(State!=Pulled&&State!=Held)return;
-	auto* Who=By.Get();State=Flies;Age=0;Body.Lift=0;Body.Still=0;Met.Reset();Met.Add(Who);
+	auto* Who=By.Get();State=Flies;Age=0;Body.Lift=0;Body.Still=0;Met.Reset();Met.Add(Who);Lit.Reset();      // from here on it is theirs, whoever shot at it before
 	// It leaves from where it hangs and meets the point one looks at, not a line beside it.
 	const FVector Eye=Who->ViewOrigin();FHitResult Far;FCollisionQueryParams Q(NAME_None,false,this);Q.AddIgnoredActor(Who);
 	const FVector Goal=GetWorld()->LineTraceSingleByChannel(Far,Eye,Eye+Way*6000,ECC_Visibility,Q)?FVector(Far.ImpactPoint):Eye+Way*6000;
@@ -427,7 +427,8 @@ void ALoose::Leak(ARunner* Who)
 {
 	// The first round makes it hiss, the second one does not wait.
 	if(!HasAuthority()||State==Broken)return;
-	if(Who)By=Who;Fuse=Fuse<0?1.05f:FMath::Min(Fuse,.04f);Hisses=true;Stir(this);if(State==Lies){State=Flies;Before=Flies;}ForceNetUpdate();
+	// Whoever has it on the chain keeps it there. Whoever made the hole answers for what comes of it.
+	if(Who){Lit=Who;if(State!=Pulled&&State!=Held)By=Who;}Fuse=Fuse<0?1.05f:FMath::Min(Fuse,.04f);Hisses=true;Stir(this);if(State==Lies){State=Flies;Before=Flies;}ForceNetUpdate();
 }
 void ALoose::Shatter()
 {
@@ -438,19 +439,21 @@ void ALoose::Shatter()
 void ALoose::Burst()
 {
 	if(!HasAuthority()||State==Broken)return;
-	auto* W=GetWorld();ARunner* Who=By;const FVector P=Body.At;if(Who&&Who->ChainPrey==this)Who->LetGo();
+	auto* W=GetWorld();const FVector P=Body.At;if(By&&By->ChainPrey==this)By->LetGo();
+	// Who: the one it is owed to, if anybody. A machine only takes a blow that comes from a courier, so there the nearest one stands in for nobody.
+	ARunner* const Who=Lit.IsValid()?Lit.Get():By.Get();ARunner* Nearest=Who;
 	const bool Big=Sort().Kilos>12;const double Reach_=Big?460:300;State=Broken;OnRep_State();Ends(P,true);
 	auto Open=[&](const FVector& To,const AActor* Skip){FCollisionQueryParams Q(NAME_None,false,this);Q.AddIgnoredActor(Skip);FHitResult H;return !W->LineTraceSingleByObjectType(H,P,To,FCollisionObjectQueryParams(ECC_WorldStatic),Q);};
-	if(!Who){double Best=1e18;for(TActorIterator<ARunner> I(W);I;++I)if(const double D=FVector::DistSquared(I->GetActorLocation(),P);I->Active&&D<Best){Best=D;Who=*I;}}
+	if(!Who){double Best=1e18;for(TActorIterator<ARunner> I(W);I;++I)if(const double D=FVector::DistSquared(I->GetActorLocation(),P);I->Active&&D<Best){Best=D;Nearest=*I;}}
 	for(TActorIterator<ASentry> I(W);I;++I){
-		if(I->Hull<=0||!Who)continue;
+		if(I->Hull<=0||!Nearest)continue;
 		const FVector C=I->Heart();const double D=FMath::Max(0.,FVector::Dist(C,P)-I->Girth());if(D>Reach_||!Open(C,*I))continue;
-		const float Share=1-.8f*float(D/Reach_);I->Jar(C,(C-P).GetSafeNormal(),3.4f*Share);I->Strike(Who,(Big?290.f:110.f)*Share);if(I->Grade<2)I->Reels=FMath::Max(I->Reels,1.3f);Who->Message(TEXT(""),6);
+		const float Share=1-.8f*float(D/Reach_);I->Jar(C,(C-P).GetSafeNormal(),3.4f*Share);I->Strike(Nearest,(Big?290.f:110.f)*Share);if(I->Grade<2)I->Reels=FMath::Max(I->Reels,1.3f);if(Who)Who->Message(TEXT(""),6);
 	}
 	for(TActorIterator<ARunner> I(W);I;++I){
 		if(!I->Active)continue;
 		const FVector C=I->GetActorLocation()+FVector(0,0,12);const double D=FMath::Max(0.,FVector::Dist(C,P)-34);if(D>Reach_||!Open(C,*I))continue;
-		const float Share=1-.82f*float(D/Reach_);I->TakeHit(FMath::RoundToInt32((Big?92.f:38.f)*Share),*I==Who?static_cast<AActor*>(this):Who);I->Jolt=FMath::Max(I->Jolt,.8f*Share);I->Jar(C,(C-P).GetSafeNormal(),3*Share);
+		const float Share=1-.82f*float(D/Reach_);I->TakeHit(FMath::RoundToInt32((Big?92.f:38.f)*Share),!Who||*I==Who?static_cast<AActor*>(this):Who);I->Jolt=FMath::Max(I->Jolt,.8f*Share);I->Jar(C,(C-P).GetSafeNormal(),3*Share);
 	}
 	for(TActorIterator<ALoose> I(W);I;++I)if(*I!=this&&I->State!=Broken){
 		const double D=FVector::Dist(I->Body.At,P);if(D>Reach_*1.5)continue;

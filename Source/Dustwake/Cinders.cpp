@@ -5,6 +5,7 @@
 #include "Ember.h"
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Camera/PlayerCameraManager.h"
+#include "CollisionQueryParams.h"
 #include "NiagaraFunctionLibrary.h"
 #include "NiagaraSystem.h"
 static void ChoirFragment(UWorld* World,FVector Spot,float Width){

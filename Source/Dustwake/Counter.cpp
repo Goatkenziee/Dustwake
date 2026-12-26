@@ -120,9 +120,9 @@ void URelayProfile::NextDay(){
         if(Stays)KeptFor[i]++;else{Kept.RemoveAt(i);KeptFor.RemoveAt(i);}
     }
 }
-void URelayProfile::Away(int32 Code,int32 Since){
+void URelayProfile::Away(int32 Code,int32 Lain){
     const auto B=Smith::FBuild::Of(Code);if(Smith::Lent(B.Gun)&&!(Code>>6))return;      // everybody gets one of those anyway
-    Kept.Add(Code);KeptFor.Add(Since);while(Kept.Num()>3){Kept.RemoveAt(0);KeptFor.RemoveAt(0);}
+    Kept.Add(Code);KeptFor.Add(Lain);while(Kept.Num()>3){Kept.RemoveAt(0);KeptFor.RemoveAt(0);}
 }
 void URelayProfile::Back(int32 Code){
     // Onto the rack, and what is screwed onto it stays there. If another one of its kind has something in the same place by now, the piece goes into the drawer.
@@ -133,13 +133,14 @@ void URelayProfile::Back(int32 Code){
     for(int32 p=0;p<Smith::Places;p++)if(B.Part[p]){if(!Mine.Part[p])Mine.Part[p]=B.Part[p];else{const int32 Id=Smith::First+B.Part[p]-1;Store[Id]++;Bank+=Haul::Worth(Id);}}
     Smithed[B.Gun]=Mine.Code();
 }
-int32 URelayProfile::Leaves(bool Locks){
+int32 URelayProfile::Leaves(bool Locks,const FString& Same){
+    // Same: the word of a raid that was asked for and never answered. Whoever asks again asks for that one, or the host would know them by a number their own book has forgotten.
     if(Raid)Returns(Raid,false);                              // the last one was never settled: that courier is not coming back
     if(Store.Num()<Haul::Count)Store.SetNumZeroed(Haul::Count);
     Along.Reset();for(const int32 G:{GunOne,GunTwo}){Along.Add(Build(G));Loses(G);}
     Locks=Locks&&Store[Haul::Key]>0;if(Locks){Store[Haul::Key]--;Bank=FMath::Max(0,Bank-Haul::Worth(Haul::Key));}
     AlongToo=int32(Locks)|(Extra&63)<<1;Extra=0;
-    Numbers=FMath::Max(Numbers,0)+1;Raid=Numbers;Forget();Pass=FGuid::NewGuid().ToString();Since=FDateTime::UtcNow().ToUnixTimestamp();
+    Numbers=FMath::Max(Numbers,0)+(Same.Len()?0:1);Raid=Numbers;Forget();Pass=Same.Len()?Same:FGuid::NewGuid().ToString();Since=FDateTime::UtcNow().ToUnixTimestamp();
     UE_LOG(LogTemp,Display,TEXT("BOOK raid=%d out guns=%d,%d key=%d extra=%d"),Raid,Along[0]&15,Along[1]&15,int32(Locks),AlongToo>>1);
     return Raid;
 }

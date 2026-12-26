@@ -85,7 +85,9 @@ void ASentry::Disconnect(ARunner* Courier){
     Hull=Charge=Jam=Plume=0;Chasing=false;Drift=FVector::ZeroVector;
     SetActorEnableCollision(false);ForceNetUpdate();SetLifeSpan(45.f);
     Courier->Kills++; // a quiet rescue disables a host as surely as a bullet does
-    Courier->Carried|=1<<Mind;Courier->Value+=135;Courier->ForceNetUpdate();
+    Courier->ForceNetUpdate();
+    if(Hollow){Courier->Message(TEXT("Nobody was in there. Only the bellows."),0);return;}      // the ones the lifts bring have no jar
+    Courier->Carried|=1<<Mind;Courier->Value+=135;
     Courier->Message(FString::Printf(TEXT("%s: %s"),Reclaim::Identity(Mind),Reclaim::Memory(Mind)),0);
     UE_LOG(LogTemp,Display,TEXT("RECLAIM quiet mind=%d"),Mind);
 }

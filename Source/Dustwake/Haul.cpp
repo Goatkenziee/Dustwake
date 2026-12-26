@@ -116,7 +116,7 @@ ABoxCache* ARunner::Near() const{
 void ARunner::StopDigging(){if(Digging){Digging=nullptr;Dig=0;ForceNetUpdate();}}
 void ARunner::StartDigging(ABoxCache* C){
     if(Digging==C)return;
-    if(!C->Left&&!C->Rounds&&!Uses(C)&&C->Touched&&!Room()&&C->Open.Num()){
+    if(!C->Left&&!C->Rounds&&!Uses(C)&&C->Touched&&!Room()&&C->Open.Num()&&!C->Open.Contains(uint8(Haul::Archive))){      // the archive needs no room, and it is never changed for anything
         // Both have been looked through: change the poorest thing in the pack for the best one in there.
         if(!Better(C)){Message(TEXT("The pack is full, and nothing in here is better."),1);return;}
         const int32 A=Best(C->Open),B=Least(Things);const uint8 In=C->Open[A],Out=Things[B];

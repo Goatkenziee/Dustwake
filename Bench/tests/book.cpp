@@ -133,8 +133,8 @@ TEST(book_a_second_click_costs_nothing){
     Raid R(NM_ListenServer,true,TEXT("?Bots=0?Guns=0"));auto* P=R.Join(true);R.Run(.4);auto* L=P->Profile.Get();const FOwn A(*L);
     P->Pick(0);R.Run(.1);const int32 N=L->Raid;EXPECT(N>0);R.Man(0)->Active=false;                                      // as a guest sees it for the time of one round trip
     for(int i=0;i<5;i++){P->WaitInput=0;P->Pick(0);EXPECT(L->Raid==N);EXPECT(L->Along.Num()==2);}EXPECT(FOwn(*L)==A);EXPECT(L->Kept.Num()==0);
-    P->WentAt-=20;P->WaitInput=0;P->Pick(0);R.Run(.2);EXPECT(L->Raid==N+1);EXPECT(L->Along.Num()==2);EXPECT(FOwn(*L)==A);EXPECT(L->Kept.Num()==0);EXPECT(R.Man(0)->Active);
-    Note=Text("five clicks and one raid; twenty seconds without an answer, and the guns went in with raid %d",L->Raid);
+    P->WentAt-=20;P->WaitInput=0;P->Pick(0);R.Run(.2);EXPECT(L->Raid==N);EXPECT(L->Along.Num()==2);EXPECT(FOwn(*L)==A);EXPECT(L->Kept.Num()==0);EXPECT(R.Man(0)->Active);
+    Note=Text("five clicks and one raid; twenty seconds without an answer, and it is still raid %d",L->Raid);
 }
 // Whoever comes too late stands in front of shut doors with everything they had, the medicine they had bought included.
 TEST(book_shut_doors_give_everything_back){

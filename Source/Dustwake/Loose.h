@@ -89,6 +89,7 @@ private:
 	void Block();
 	TArray<TWeakObjectPtr<AActor>> Met;                                 // who has had it already, on this flight
 	TWeakObjectPtr<UStaticMeshComponent> House;                         // the heap it came out of
+	TWeakObjectPtr<ARunner> Lit;                                        // server only: who made the hole in the bottle
 	FVector Middle=FVector::ZeroVector;                                 // of the mesh, seen from its foot
 	double Near=1e9;
 	float Age=0,Astray=0,Quiet=0,Worn=0,Fuse=-1,Yaw=0,Walks=0,Pressed=0,Ghost=0;
