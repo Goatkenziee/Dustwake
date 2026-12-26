@@ -23,8 +23,8 @@
   [
    "G2",
    "Damage and RIPSAW-9",
-   "40 of 40 tests, 10 of 10 at every distance inside a gun's reach, every shot logged on both sides with a reason. RIPSAW-9: 6 body, 12 head, 980 a minute, 20 rounds, full to 12 m, a quarter from 45 m.",
-   "Two real computers over a real line. The film of a fight."
+   "40 of 40 tests, 10 of 10 at every distance inside a gun's reach, every shot logged on both sides with a reason. RIPSAW-9: 6 body, 12 head, 980 a minute, 20 rounds, full to 12 m, a quarter from 45 m. A fight is in the gameplay film.",
+   "Two real computers over a real line."
   ],
   [
    "G3",
@@ -36,7 +36,7 @@
    "G4",
    "Modular characters",
    "One courier: 96,000 triangles, 4K, three levels of detail, on the one UE5 skeleton with 87 bones.",
-   "Not yet cut into head, arms, torso, harness, trousers, boots and backpack. No gear one can swap. The new guards are not finished."
+   "Not yet cut into head, arms, torso, harness, trousers, boots and backpack. No gear one can swap."
   ],
   [
    "G5",
@@ -53,20 +53,20 @@
   [
    "G7",
    "Loot and extract",
-   "Free kit, furniture to search, weight, one sewn-in thing that survives, stash, building guns, twelve jobs that tell the story. New: a lost property counter that trades, asks for things, and can hand you back a gun you lost. Every raid has a number and is paid once, even if somebody pulls the plug.",
-   "The stash still lies on the player's own PC, so a changed save file is not caught yet. Moving it to a server belongs to G8."
+   "Free kit, furniture to search, weight, one sewn-in thing that survives, stash, building guns, twelve jobs that tell the story, a lost property counter that trades and can hand you back a gun you lost. Every raid has a number and is paid once, even if somebody pulls the plug. New: the same locker for a server, tested against a real Nakama with 24 players at once, 61 tricks and eight crashes: nothing lost, nothing doubled.",
+   "The game itself does not use the server's locker yet. The stash still lies on the player's own PC, so a changed save file is not caught."
   ],
   [
    "G8",
    "Multiplayer",
-   "The server decides hits, ammunition, breath and loot on the ground. Joining over a local network.",
-   "Dedicated server. The server still believes what a player says about their own kit and money. Epic voice, Easy Anti-Cheat and coming back after a lost line: these need your Epic account and the source version of Unreal."
+   "The server decides hits, ammunition, breath and loot. Joining over a local network. New: whoever loses the line finds their own courier again for three minutes.",
+   "Dedicated server (needs Unreal built from its source). The server still believes what a player says about their own kit and money. Epic voice and Easy Anti-Cheat need your Epic account. A really broken line between two PCs was never tried."
   ],
   [
    "G9",
    "Art and sound",
-   "60 furnished rooms with their own light, 833 own sounds built on real recordings.",
-   "Fifteen to twenty pictures out of Unreal itself. The new guards."
+   "60 furnished rooms with their own light, 833 own sounds built on real recordings. New: the guards' final bodies, four ways out that come when you call them and carry you off, fire that behaves like fire, a green flare that falls out of a guard, dust in the lamp's beam.",
+   "Fifteen to twenty pictures out of Unreal itself. The guards still carry their old guns. The street has no photo scans yet."
   ],
   [
    "G10",

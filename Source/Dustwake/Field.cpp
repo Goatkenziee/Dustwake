@@ -29,6 +29,7 @@ struct FFieldFace
 {
     double Last=-1;
     TWeakObjectPtr<ARunner> Who;
+    float Since=-1;                                         // how long this courier had been in there at the last picture. Goes back = a new raid
     float Job=14,Life=1,Gun=5,Tools=6,Hints=50,Dug=99,Place=9,Stay=0,Banner=99,Full=0,Claws=0,Over=0;
     uint8 Prey=0;
     float Loud=0,SoleAge=0;uint8 Sole=0;
@@ -115,7 +116,8 @@ struct FSheet
     void Bell(float U,float V,float Size,const FLinearColor& C);
 };
 void FSheet::Start(){
-    if(Face.Who!=R||R->TimeLeft>1199.4f){Face=FFieldFace();Face.Who=R;}
+    if(Face.Who!=R||R->Landed<Face.Since){Face=FFieldFace();Face.Who=R;}
+    Face.Since=R->Landed;
     // The first words, and later one line whenever something in the building changes for everybody.
     if(!State||!Site::Hospital||!State->Running())return;
     const int32 Now=State->Phase();int32 Lifts=0,Run=0;for(int32 i=1;i<=DW::Louds();i++)if(State->Open(i)){Lifts|=1<<i;Run++;}

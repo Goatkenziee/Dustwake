@@ -90,6 +90,7 @@ bash Art/World/Cecilia/cecilia.sh export                     # plan, furniture, 
 bash Art/Milestone1/Atelier/forge.sh arms_vigil size=1024 mesh bake paint look
 bash Art/Milestone1/Sound/build.sh all
 bash Bench/web/web.sh all
+QUICK=1 node Bench/web/film.js Bench/web/film/fight.js try.mp4   # a film in first person, with sound
 ```
 
 On the PC: `setup.ps1 -Build`, `setup.ps1 -Package`, `Art/Milestone1/make.sh code|editor|script NAME`, `Art\Milestone1\check.ps1 -Build Builds\Windows -Cases route,rescue,proof,net -Tag NAME`.

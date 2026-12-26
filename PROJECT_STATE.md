@@ -11,6 +11,9 @@ The branch `claude/hospital-chain-crews` holds five days of work that **no Unrea
 - The hospital and its warehouse are furnished, lit (by our own calculation, no Lightmass), and playable in code: six gates, four loud ways out that wake in two pairs, two quiet hatches, 181 places to search, guards, a sniper made of an organ pipe, a roller made of a kettledrum, the Vielle asleep in the nursery.
 - Hosts and Stokers wear their new bodies: cracked masks with fire behind them, organ pipes on the back. The ways out move: cage, car, cabin and platform come when somebody calls, and the crew rides out before the results.
 - Whoever loses the line to the host finds their own courier again for three minutes.
+- Fire is made of tongues that fly, tear and climb. A guard who had somebody inside leaves a green flare on the floor.
+- Films of the game: a scripted player, the real game code, the real sound, drawn by the preview (`Bench/README.md`, "Films of the game").
+- An online locker for a Nakama server is written and proven against the real program (`Backend/`). The game does not talk to it yet.
 - Six crews of three with computer couriers that search, share, fight, run away and ring for peace, a calm line-up before the start, a raid of 26 minutes.
 - Fourteen guns with flying rounds, honest accuracy, own sounds and own weight. The live chain bites everything, tears furniture loose, and holds its owner under the ceiling.
 - Health, plate, breath; medicine with visible hands; going down and getting up.
@@ -27,7 +30,7 @@ The branch `claude/hospital-chain-crews` holds five days of work that **no Unrea
 | Guns of Hosts and Stokers | Still the old models. The bodies are new |
 | Badges and Posts | Designed, no code |
 | Open microphone | Only the old push-to-talk. Opus, muffling and crew radio are not built |
-| Online play for strangers | Nothing. See `Docs/SERVICES.md` for what it needs and costs |
+| Online play for strangers | The online locker exists (`Backend/`), the game does not use it yet. No dedicated server, no matchmaking. See `Docs/SERVICES.md` for what it needs and costs |
 | Joining players | Their hits count by their own picture. Slides, climbs and chain pulls of a remote player begin only after the round trip; prediction is missing |
 | Balance | Eight whole raids of computer couriers: 47 % get out, half of the losses before 8:21. No people have played one yet |
 | Numbers of the owner's plan | Extract rate, spawn deaths, waiting near ways out: measured with computer couriers (`TEST_RESULTS.md`, "Greybox"). Second-raid rate, queue time, frames, ping, crashes: need people and a PC |
