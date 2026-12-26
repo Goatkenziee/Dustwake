@@ -14,7 +14,7 @@ h1{font-size:clamp(34px,4.6vw,56px)}h2{font-size:clamp(29px,3.4vw,42px)}h3{font-
 p{max-width:68ch;margin:0 0 1em}section>p{margin-inline:auto;max-width:1240px}section>p>span{display:block;max-width:70ch}
 .deep{background:var(--deep);color:var(--deepink)}.deep p{color:var(--deepsoft)}.slab{background:var(--slab)}
 video,img{display:block;width:100%;height:auto;background:#4c5051}figure{margin:0 auto 26px}figcaption{padding-top:9px;font-size:15px;color:var(--soft)}.deep figcaption{color:var(--deepsoft)}
-.nums{display:grid;grid-template-columns:repeat(auto-fit,minmax(172px,1fr));gap:26px 30px;margin-bottom:34px}.nums b{display:block;font:600 clamp(42px,5vw,62px)/1 "Barlow Condensed",sans-serif}.nums b.bad{color:var(--red)}.nums b.good{color:var(--go)}.nums span{font-size:15.5px;color:var(--soft)}.nums i{font-style:normal;color:var(--soft);font:500 24px/1 "Barlow Condensed",sans-serif;text-decoration:line-through;margin-right:8px}
+.nums{display:grid;grid-template-columns:repeat(auto-fit,minmax(172px,1fr));gap:26px 30px;margin-bottom:34px}.nums b{display:block;white-space:nowrap;font:600 clamp(42px,5vw,62px)/1 "Barlow Condensed",sans-serif}.nums b.pair{font-size:clamp(34px,3.6vw,46px);line-height:1.35}.nums b.bad{color:var(--red)}.nums b.good{color:var(--go)}.nums span{font-size:15.5px;color:var(--soft)}.nums i{font-style:normal;color:var(--soft);font:500 24px/1 "Barlow Condensed",sans-serif;text-decoration:line-through;margin-right:8px}
 .bars{display:grid;gap:5px;margin-bottom:30px}.bars div{display:grid;grid-template-columns:74px 1fr;align-items:center;gap:10px;font-size:15px}.bars u{display:block;text-decoration:none;height:21px;background:var(--red);color:#fff;font:600 15px/21px "Barlow Condensed",sans-serif;padding-left:7px;min-width:28px}.bars u.now{background:var(--go);color:light-dark(#fff,#10201a)}
 .two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,430px),1fr));gap:26px 38px}
 ol,ul{margin:0;padding-left:22px}li{margin-bottom:9px}
@@ -51,7 +51,7 @@ const D=JSON.parse(document.getElementById('data').textContent),$=i=>document.ge
 $('head').textContent=D.head;$('lead').textContent=D.lead;$('filmsay').textContent=D.filmsay;$('heatsay').textContent=D.heatsay;$('lanesay').textContent=D.lanesay;$('dmgsay').textContent=D.dmgsay;$('cost').textContent=D.cost;$('ttksay').textContent=D.ttksay;$('more').innerHTML=D.more.map(m=>`<li><b>${esc(m[0])}: ${esc(m[1])}</b>${esc(m[2])}</li>`).join('');
 if(D.gamefilm){$('play').hidden=false;$('gamefilm').src=D.gamefilm;$('gamesay').textContent=D.gamesay;}
 if(D.places){$('where').hidden=false;$('placesay').textContent=D.placesay;}
-$('nums').innerHTML=D.nums.map(n=>`<div><b class="${esc(n[2]||'')}">${n[3]?`<i>${esc(n[3])}</i>`:''}${esc(n[0])}</b><span>${esc(n[1])}</span></div>`).join('');
+$('nums').innerHTML=D.nums.map(n=>`<div><b class="${esc(n[2]||'')}${/\//.test(n[0])?' pair':''}">${n[3]?`<i>${esc(n[3])}</i>`:''}${esc(n[0])}</b><span>${esc(n[1])}</span></div>`).join('');
 $('inside').innerHTML=D.inside.map(r=>`<div><span>${esc(r[0])}</span><span><u style="width:${r[1]/18*100}%">${r[1]}</u>${r[2]==null?'':`<u class="now" style="width:${r[2]/18*100}%;margin-top:2px">${r[2]}</u>`}</span></div>`).join('');
 $('change').innerHTML=D.change.map(t=>`<li>${esc(t)}</li>`).join('');
 $('gatezero').innerHTML='<tr><th>Test</th><th>Gun</th><th>10 m</th><th>50 m</th><th>100 m</th><th>200 m</th></tr>'+D.gatezero.map(r=>`<tr><td>${esc(r[0])}</td><td>${esc(r[1])}</td>${r.slice(2).map(c=>`<td class="${/^10/.test(c)?'ok':'far'}">${esc(c)}</td>`).join('')}</tr>`).join('');
