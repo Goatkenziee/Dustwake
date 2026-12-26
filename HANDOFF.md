@@ -8,7 +8,7 @@ A top-quality extraction shooter with its own style: realistic weapons with one 
 
 ## The very first thing
 
-**Build it and repair what breaks.** The branch `claude/hospital-chain-crews` was written for five days in a cloud session that has no Unreal. The newest `main` is merged into it. It compiles there against a stand-in for the engine, with strict warnings and a second compiler set to Windows sizes, and its 480 tests are in [TEST_RESULTS.md](TEST_RESULTS.md). Epic's own compiler and editor have not seen it.
+**Build it and repair what breaks.** The branch `claude/hospital-chain-crews` was written for five days in a cloud session that has no Unreal. The newest `main` is merged into it. It compiles there against a stand-in for the engine, with strict warnings and a second compiler set to Windows sizes, and its 484 tests are in [TEST_RESULTS.md](TEST_RESULTS.md). Epic's own compiler and editor have not seen it.
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File setup.ps1 -Build

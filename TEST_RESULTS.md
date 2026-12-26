@@ -4,7 +4,7 @@
 
 ## Bench, 26 December 2026
 
-480 tests, about six minutes on four cores: `bash Bench/bench.sh run`. The rows below are what they print.
+484 tests, about six minutes on four cores: `bash Bench/bench.sh run`. The rows below are what they print.
 
 ### Damage at a distance
 
@@ -154,6 +154,19 @@ Sprint 636 cm/s for 10 s, walk 414, crouch 163; with the gun on the back 668; wi
 | Heart spike | 1.6 s | raises somebody with 50 health | 14 m |
 
 Down: 30 seconds to bleed, then 20, then 12. Stopping the blood 1.6 s, raising by hand 5 s with 30 health.
+
+### What one can see of somebody else
+
+The courier is made of parts on one skeleton (`Garb.cpp`). Seven tests (`dress_*`): every part follows the coat's bones and has the same skin and the same box; every size of the pack and each of the four plates shows exactly its own parts; plate, mattress and stretcher carry the colour of the crew; whoever looks out of the hood does not see themselves; the mirror shows what one owns now. Three of the seven fail on the code before the big packs, all pass on it now.
+
+| Pack | What it carries | At fifty metres, 1920 x 1080 |
+|---|---|---|
+| 1 | The sack alone | 35 pixels tall, 6 wide at the neck |
+| 2 | Side bags, a rolled blanket | The same: from afar the two small packs cannot be told apart |
+| 3 | Side bags, a mattress from the wards across it | 12 pixels wide at the neck, twice as much, from the front and from behind; 9 instead of 5 from the side |
+| 4 | Mattress, a folded stretcher, a wireless | The same, and a pale pole that ends 4 pixels above the head, from every side |
+
+Measured in the browser preview: the nave of the warehouse, one place, one light, somebody who stands still, only pixels that hang together with the body. Before the mattress and the stretcher existed all four sizes had the same outline from behind. Of the four plates only the ward sign is readable at fifty metres, a white spot on the chest; the ivory shoulder of the heavy plate, the apron and the bell are signs for twenty metres and less. Not done: people judging it, movement, darkness, Unreal.
 
 ### Raids and rules
 

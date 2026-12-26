@@ -4,12 +4,13 @@ What was done last, and what is open right now. How to work with the project: [H
 
 ## The most important sentence
 
-The branch `claude/hospital-chain-crews` holds five days of work that **no Unreal has compiled yet**. It was written in a cloud session without Unreal. It compiles with two compilers against our own stand-in, passes 452 tests there, and its import scripts were rehearsed. The first real build on a PC is the next step, and something will come up.
+The branch `claude/hospital-chain-crews` holds five days of work that **no Unreal has compiled yet**. It was written in a cloud session without Unreal. It compiles with two compilers against our own stand-in, passes 484 tests there, and its import scripts were rehearsed. The first real build on a PC is the next step, and something will come up.
 
 ## Newest
 
 - The hospital and its warehouse are furnished, lit (by our own calculation, no Lightmass), and playable in code: six gates, four loud ways out that wake in two pairs, two quiet hatches, 181 places to search, guards, a sniper made of an organ pipe, a roller made of a kettledrum, the Vielle asleep in the nursery.
 - Hosts and Stokers wear their new bodies: cracked masks with fire behind them, organ pipes on the back. The ways out move: cage, car, cabin and platform come when somebody calls, and the crew rides out before the results.
+- The courier is made of ten parts on one skeleton. What somebody owns can be seen: four sizes of the pack, the third with a rolled ward mattress, the fourth with a folded stretcher as well, and four chest plates made of hospital things, each with a stripe in the colour of the crew.
 - Whoever loses the line to the host finds their own courier again for three minutes.
 - Fire is made of tongues that fly, tear and climb. A guard who had somebody inside leaves a green flare on the floor.
 - Films of the game: a scripted player, the real game code, the real sound, drawn by the preview (`Bench/README.md`, "Films of the game").
