@@ -244,6 +244,7 @@ PC for all rows: Ryzen 5 5500, 16 GB, RX 6500 XT 4 GB, Windows 11, Direct3D 11. 
 | M3 | ten pictures of guns in hand and through the sights, 1920 x 1080 | pass |
 | M3 | `line`, `boss` | **not run** with the new enemies |
 | hospital, first version | level assembled by script: 60 rooms, 2,969 pieces, 365 lights | pass |
+| hospital, first version | quick light bake in Unreal, half density, preview quality | finishes in 2 min 44 s with 20.5 MB of light maps and no failed materials. The lit rooms were not looked at. The present version needs no such bake: the light is calculated by our own tool and lies in the materials |
 | GitHub version | leak check: no Epic files, tokens, e-mail addresses or home folders | clean |
 | GitHub version | game target compiles | pass. The editor target has **not** been compiled since `Site.h` was added |
 | GitHub version's program with M3's content | rescue, proof, net | pass |
