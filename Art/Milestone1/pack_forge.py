@@ -22,7 +22,7 @@ def one(job):
     if to.exists():
         shutil.rmtree(to)
     to.mkdir(parents=True)
-    for stem, quality, colour in (('BC', 92, 2), ('N', 94, 0), ('ORM', 92, 0)):
+    for stem, quality, colour in (('BC', 91, 2), ('N', 92, 0), ('ORM', 90, 0)):
         Image.open(src / f'{stem}.png').convert('RGB').save(to / f'{stem}.jpg', quality=quality, subsampling=colour, optimize=True)
     e = Image.open(src / 'E.png').convert('RGB')
     e.resize((e.width // 2, e.height // 2), Image.BOX).save(to / 'E.png', optimize=True)

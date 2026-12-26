@@ -2,7 +2,7 @@
 # Makes the zip for the PC out of the commits that are not on GitHub yet, the sound bank and the painted gun sets.
 #   bash Package/pack.sh            everything, about a minute, in one file (more than 850 MB)
 #   bash Package/pack.sh light      without repacking the gun sets and the hospital
-#   TWO=1 bash Package/pack.sh      two files that each fit through the chat (500 MiB): the hospital with its guards and machines goes into "Dustwake hospital.zip"
+#   TWO=1 bash Package/pack.sh      two files that each fit through the chat (400 MiB a file since 26 December, 500 before): the hospital with its guards and machines goes into "Dustwake hospital.zip"
 # Needs Saved/Forge (the finished gun sets), Content/FieldTakes/Foundry.dwr, Saved/World with the finished light, Saved/Kit and Content/Light/Cecilia.dwl. Writes "Saved/Show/Dustwake PC.zip".
 set -e
 cd "$(dirname "$0")/.."
@@ -32,7 +32,7 @@ def pack(out,root,top,skip=None):
             for f in sorted(fs):
                 p=os.path.join(d,f);kept=f.rsplit('.',1)[-1] in ('dwr','jpg','bundle','png')
                 z.write(p,top+os.path.relpath(p,root),zipfile.ZIP_STORED if kept else zipfile.ZIP_DEFLATED)
-    size=os.path.getsize(out);print(out,'%.1f MB'%(size/1e6),'%d files'%len(zipfile.ZipFile(out).namelist()),'TOO LARGE for the chat' if size>500*2**20 else '')
+    size=os.path.getsize(out);print(out,'%.1f MB'%(size/1e6),'%d files'%len(zipfile.ZipFile(out).namelist()),'TOO LARGE for the chat' if size>400*2**20 else '')
 pack(out,src,'Dustwake PC/',house if two else None)
 if two:pack(os.path.join(os.path.dirname(out),'Dustwake hospital.zip'),house,'')
 P
