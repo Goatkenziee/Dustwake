@@ -4,7 +4,7 @@
 
 ## Bench, 26 December 2026
 
-452 tests, about six minutes on four cores: `bash Bench/bench.sh run`. The rows below are what they print.
+456 tests, about six minutes on four cores: `bash Bench/bench.sh run`. The rows below are what they print.
 
 ### Damage at a distance
 
@@ -76,6 +76,21 @@ COMPLINE is the quiet one: 19 points at the body, 36 at the head, ten rounds. A 
 | Seven of them within two seconds | At most four lights |
 | Under the open sky | The rocket still goes up |
 | `forge.py`, rehearsed | `M_Flame` compiles with both Microsoft compilers, no warning. Not seen in Unreal |
+
+### The screen in the first minutes
+
+A fault that sat in the game since 25 December, 21:35, and in every version of the browser link since then: an old line took a raid for twenty minutes long. When raids became 26 minutes long, it wiped the memory of the screen with every picture for the first six minutes. The gameplay film showed it.
+
+| Test (`face_*`) | Before | After |
+|---|---|---|
+| First words of the raid ("The ways out sleep for another 6:59. Fill your pack.") | 0 % bright, nobody ever read them | 100 % |
+| Name of the room one walks into | 0 % | 90 % |
+| List of a case that is being searched | 31 % at 60 pictures a second | 100 % |
+| Wheel with the medicine | 62 % | 100 % |
+| Eight minutes into the raid | all right | all right |
+| A second raid | | starts with a clean screen |
+
+Hints for new players and what C. says about a room hang on the same memory and were missing too.
 
 ### The line breaks
 

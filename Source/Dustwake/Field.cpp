@@ -500,6 +500,7 @@ void FSheet::Gun(){
     Face.Gun-=D;const float Named=FMath::Clamp(Face.Gun,0.f,1.f);
     const int32 Size=FMath::Max(1,R->MagSize());const bool Low=R->Magazine*4<=Size;
     // How much is left is the biggest thing on the glass. Everything else about the gun is on the gun.
+    Pen.Smudge(Rx-128,By-104,128,112,34,Tone(Dark,.40f));                         // white tiles lie under it in half of the rooms
     const float Back=Pen.Say(FString::FromInt(R->Reserve),Rx,By-10,24,Tone(R->Reserve?Muted:Red),Plain,1);
     Pen.Count(FString::FromInt(R->Magazine),Rx-FMath::Max(Back,34.f)-12,By-17,54,Tone(R->Magazine?Low?Amber:Bone:Red),Strong,1);
     const float Long=150,Cell=Long/Size;
@@ -557,6 +558,7 @@ void FSheet::Found(){
         if(N.How==0){continue;}                             // seen, not taken. The list next to the hands shows it
         const float X=Rx+26*(1-Ease(N.Age*4.5f));const bool Things=Haul::Real(N.Id);const int32 Rank=Things?Haul::Colour(Haul::Thing(N.Id).Rank):Physic::Is(N.Id)?Red:Bone;
         const FString Name=Things?FString(Haul::Thing(N.Id).Name):FString(Physic::Is(N.Id)?Physic::Of(N.Id-Physic::Found).Name:TEXT("Ammunition"));
+        const float Long=Wide(Name,18,Plain)+(Things?52.f:12.f)+(N.How>1?80.f:0.f);Pen.Smudge(X-Long,V-8,Long,16,18,Tone(Dark,.52f*A));
         Pen.Bar(X-3,V-9,3,18,Tone(Rank,A));
         float T=X-12;if(Things){T-=Pen.Say(FString::Printf(TEXT("%s%d"),N.How==3?TEXT("-"):TEXT(""),Haul::Worth(N.Id)),T,V,17,Tone(Rank,A),Strong,1)+10;}
         Pen.Say(N.How==2?Name+TEXT("   (no room)"):N.How==3?Name+TEXT("   (put back)"):Name,T,V,18,Tone(N.How==1?Bone:Muted,A),Plain,1);
@@ -648,7 +650,7 @@ void FSheet::Prompt(){
     }
     if(Me->NoticeTime>0&&!Me->Notice.IsEmpty()){
         const float A=FMath::Min(1.f,Me->NoticeTime*2.5f),Long=Wide(Me->Notice,19,Typed),V=Y+(Verb.IsEmpty()?0:Part>=0?52:38);
-        Pen.Smudge(X-Long*.5f-4,V-11,Long+8,22,22,Tone(Dark,.46f*A));Pen.Say(Me->Notice,X,V,19,Tone(Bone,A),Typed,0);
+        Pen.Smudge(X-Long*.5f-4,V-11,Long+8,22,22,Tone(Dark,.60f*A));Pen.Say(Me->Notice,X,V,19,Tone(Bone,A),Typed,0);
     }
 }
 #include "FieldMend.inl"
@@ -658,7 +660,7 @@ void FSheet::Telegram(){
     // It comes in the way a typewriter writes.
     const float A=1-FMath::SmoothStep(5.4f,6.2f,T),X=W*.5f,Y=H*.215f;const int32 n=FMath::FloorToInt32(T*24),m=FMath::FloorToInt32((T-.7f)*34);
     const float Head=Wide(Face.Head,34,TypedStrong),Line=Wide(Face.Line,19,Typed),Long=FMath::Max(Head,Line);
-    Pen.Smudge(X-Long*.5f-6,Y-22,Long+12,68,60,Tone(Dark,.46f*A*Ease(T*3)));
+    Pen.Smudge(X-Long*.5f-6,Y-22,Long+12,68,60,Tone(Dark,.66f*A*Ease(T*3)));
     Pen.Say(Face.Head.Left(n),X-Head*.5f,Y,34,Tone(Bone,A),TypedStrong);
     if(m>0)Pen.Say(Face.Line.Left(m),X-Line*.5f,Y+34,19,Tone(Amber,A),Typed);
 }

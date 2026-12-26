@@ -4,7 +4,7 @@ A picture set is two files: <name>_c.webp (colour, already darkened in its own c
 values so that nothing is lost to colour compression: the slope to the right, the slope downwards, and below them, at half the
 size, the roughness on the left and either the height (surfaces) or the metal (things) on the right.
 """
-import json, os, struct, subprocess
+import importlib.util, json, os, struct, subprocess
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 import numpy as np
@@ -12,6 +12,9 @@ from PIL import Image, ImageEnhance
 Image.MAX_IMAGE_PIXELS = None
 ROOT = Path(__file__).resolve().parents[2]
 SCANS, SAVED = ROOT / 'Supply/scans', ROOT / 'Saved'
+_ = importlib.util.spec_from_file_location('relabel', ROOT / 'Art/World/relabel.py')
+relabel = importlib.util.module_from_spec(_)
+_.loader.exec_module(relabel)                                                                    # our own signs instead of those of the place a thing was scanned in
 # What the workshop's own pieces, the guns and the clothes are made of: name in the page, scan.
 STUFF = [('steel', 'Metal055A'), ('chrome', 'Metal049C'), ('brass', 'Metal048C'), ('copper', 'Metal057C'), ('iron', 'rust_coarse_01'), ('chips', 'rusty_metal_04'), ('linen', 'rough_linen'), ('skin', 'Leather033B'),
          ('oak', 'dark_wood'), ('pine', 'rough_wood'), ('snow', 'Snow010A'), ('scratch', 'SurfaceImperfections013'), ('smear', 'SurfaceImperfections003')]
@@ -107,10 +110,10 @@ DULL = {'steel_frame_shelves': .42, 'cardboard_box': .8}
 
 def skin(job):
     key, m, out, n = job
-    done = fresh('skin_' + key, out, Path(__file__), *[SCANS / m[k] for k in ('color', 'normal', 'arm') if m[k]])
+    done = fresh('skin_' + key, out, Path(__file__) if not any(m[k] and Path(m[k]).stem in relabel.SIGNS for k in ('color', 'normal', 'arm')) else ROOT / 'Art/World/relabel.py', *[SCANS / m[k] for k in ('color', 'normal', 'arm') if m[k]])
     if done:
         return done
-    pic = lambda k: Image.open(SCANS / m[k]) if m[k] and (SCANS / m[k]).exists() else None
+    pic = lambda k: relabel.open_(SCANS / m[k]) if m[k] and (SCANS / m[k]).exists() else None
     c, nor, arm = pic('color'), pic('normal'), pic('arm')
     if c is None:
         f = [int(255 * max(0., min(1., x)) ** (1 / 2.2)) for x in m['factor'][:3]]; c = Image.new('RGB', (n, n), tuple(f))

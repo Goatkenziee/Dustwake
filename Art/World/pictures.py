@@ -32,6 +32,7 @@ def tool(name, path):
 
 
 scans, surfaces = tool('page_scans', 'Bench/web/scans.py'), tool('world_surfaces', 'Art/World/surfaces.py')     # Art/World has a scans.py too, and that one is a script
+relabel = tool('relabel', 'Art/World/relabel.py')                               # our own signs instead of those of the place a thing was scanned in
 
 SUPPLY, OUT, SKIN = ROOT / 'Supply/scans', ROOT / 'Saved/World/picture', ROOT / 'Saved/World/skin'
 SIDE, HIGH = 2048, 1024
@@ -80,7 +81,7 @@ def level(h):
 
 def skin(job):
     src, name, kind, n, dull = job
-    im = Image.open(src).convert('RGB')
+    im = relabel.open_(src).convert('RGB')
     if max(im.size) > n:
         im = im.resize((n * im.size[0] // max(im.size), n * im.size[1] // max(im.size)), Image.LANCZOS)
     if dull < 1:                                                                 # new goods from the studio that nobody has left lying in a wet hall for forty years
