@@ -42,6 +42,7 @@ if(-not (Test-Path -LiteralPath $run)){
   New-Item -ItemType Directory -Force -Path $into|Out-Null
   try{[IO.Compression.ZipFile]::ExtractToDirectory($zip,$into)}catch{Write-Host "The zip could not be unpacked: $($_.Exception.Message)" -ForegroundColor Red;Write-Host 'Maybe the download was cut off. Download it once more, then start this again.' -ForegroundColor Yellow;return}
   $run=@(Get-ChildItem -LiteralPath $into -Filter 'play_new.ps1' -Recurse -File|Select-Object -First 1).FullName
+  $env:DW_FROM=Split-Path $zip
   if(-not $run){Write-Host 'The zip is not complete. Download it once more, then start this again.' -ForegroundColor Red;return}
 }
 & $run @args

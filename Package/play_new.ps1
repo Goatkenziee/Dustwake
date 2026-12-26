@@ -44,6 +44,30 @@ if(-not $script:git){Fail 'Git is not installed. Get it from https://git-scm.com
 [void](Ask-Git lfs version);if($script:gitCode -ne 0){Fail 'Git LFS is not installed. Get it from https://git-lfs.com , then start this again.'}
 if(-not (Test-Path $bundle)){Fail 'The file dustwake-new.bundle is missing. Unpack the whole zip first (right click, Extract All), then start it from the unpacked folder.'}
 
+# The second file: the hospital with its guards and machines. Both files have to come from the same day, otherwise the walls and the light do not fit the code.
+function Stop-Here($t){Write-Host '';foreach($l in $t){Write-Host $l -ForegroundColor Yellow};exit 1}
+function Zip-Version($zip){
+  try{$z=[IO.Compression.ZipFile]::OpenRead($zip);try{$e=$z.GetEntry('version.txt');if(-not $e){return 'old'};$r=New-Object IO.StreamReader($e.Open());try{return $r.ReadToEnd().Trim()}finally{$r.Dispose()}}finally{$z.Dispose()}}catch{return 'broken'}
+}
+$house=Join-Path $here 'Hospital';$mine="$(Get-Content -LiteralPath (Join-Path $here 'version.txt') -ErrorAction SilentlyContinue|Select-Object -First 1)".Trim();$second=''
+if(-not (Test-Path (Join-Path $house 'World'))){
+  Add-Type -AssemblyName System.IO.Compression,System.IO.Compression.FileSystem -ErrorAction SilentlyContinue
+  $spots=@($env:DW_FROM,(Split-Path $here),(Split-Path (Split-Path $here)),(Join-Path $home_ 'Downloads'),(Join-Path $home_ 'Desktop'),$desk);if($env:SELF){$spots+=Split-Path $env:SELF}
+  try{$spots+=(New-Object -ComObject Shell.Application).Namespace('shell:Downloads').Self.Path}catch{}
+  $spots=@($spots|Where-Object{$_ -and (Test-Path -LiteralPath $_)}|Select-Object -Unique)
+  $zips=@($spots|ForEach-Object{Get-ChildItem -LiteralPath $_ -Filter '*ustwake hospital*.zip' -File -ErrorAction SilentlyContinue}|Sort-Object LastWriteTime -Descending)
+  $says=@($zips|ForEach-Object{[pscustomobject]@{Path=$_.FullName;Version=(Zip-Version $_.FullName)}})
+  $second="$(($says|Where-Object{$_.Version -eq $mine}|Select-Object -First 1).Path)"
+  if(-not $second){
+    # Somebody may have unpacked it by hand.
+    $open=@($spots|ForEach-Object{Get-ChildItem -LiteralPath $_ -Filter '*ustwake hospital*' -Directory -ErrorAction SilentlyContinue}|Where-Object{"$(Get-Content -LiteralPath (Join-Path $_.FullName 'version.txt') -ErrorAction SilentlyContinue|Select-Object -First 1)".Trim() -eq $mine})
+    if($open.Count){$house=$open[0].FullName}
+    elseif(@($says|Where-Object{$_.Version -eq 'broken'}).Count){Stop-Here @('The file "Dustwake hospital" is not complete. Maybe the download is still running or was cut off.','Wait until it is finished, or download it once more. Then start PLAY again.')}
+    elseif($says.Count){Stop-Here @('The file "Dustwake hospital" in your Downloads is an older one. It does not fit this version.','Download the new "Dustwake hospital" from the chat, leave it next to "Dustwake PC", and start PLAY again.')}
+    else{Stop-Here @('There is a second file, "Dustwake hospital". I cannot find it.','Download it from the chat, leave it in Downloads next to "Dustwake PC" without opening it, and start PLAY again.')}
+  }
+}
+
 # 2. The game you have now
 function Look($roots,$depth,$seconds){
   $clock=[Diagnostics.Stopwatch]::StartNew();$found=@();$now=@($roots|Where-Object{$_ -and (Test-Path $_)})
@@ -100,12 +124,10 @@ $sounds=Join-Path $here 'Foundry.dwr';$shelf=Join-Path $To 'Content/FieldTakes'
 if(Test-Path $sounds){New-Item -ItemType Directory -Force $shelf|Out-Null;Copy-Item -LiteralPath $sounds -Destination (Join-Path $shelf 'Foundry.dwr') -Force;Say 'Sounds:   the new ones are in' Green}
 $forge=Join-Path $here 'Forge';$bench=Join-Path $To 'Saved/Forge'
 if(Test-Path $forge){New-Item -ItemType Directory -Force $bench|Out-Null;Copy-Item -Path (Join-Path $forge '*') -Destination $bench -Recurse -Force;Say "Guns:     $(@(Get-ChildItem $forge -Directory).Count) new sets are in" Green}
-# The hospital: rooms, furniture, pictures and the finished light. It lies beside this script, or in a second download.
-$house=Join-Path $here 'Hospital'
-if(-not (Test-Path $house)){
-  $extra=Get-ChildItem -Path @((Split-Path $here),(Split-Path (Split-Path $here)),(Join-Path $home_ 'Downloads')) -Filter '*ustwake hospital*.zip' -ErrorAction SilentlyContinue|Sort-Object LastWriteTime -Descending|Select-Object -First 1
-  if($extra){Say 'Hospital: unpacking the second download ...';try{Expand-Archive -LiteralPath $extra.FullName -DestinationPath $house -Force}catch{Say "  It could not be unpacked: $_" Yellow}}
-}
+# The hospital: rooms, furniture, pictures, the finished light, and who lives in it. It lies beside this script, or in the second file.
+if($second){Say 'Hospital: unpacking the second file ...';try{[IO.Compression.ZipFile]::ExtractToDirectory($second,$house)}catch{Fail "The file `"Dustwake hospital`" could not be unpacked: $($_.Exception.Message) Maybe the download was cut off. Download it once more, then start this again."}}
+$crowd=Join-Path $house 'Forge'
+if(Test-Path $crowd){New-Item -ItemType Directory -Force $bench|Out-Null;Copy-Item -Path (Join-Path $crowd '*') -Destination $bench -Recurse -Force;Say "Guards:   $(@(Get-ChildItem $crowd -Directory).Count) sets of guards and machines are in" Green}
 if(Test-Path (Join-Path $house 'World')){
   foreach($d in 'World','Kit'){New-Item -ItemType Directory -Force (Join-Path $To "Saved/$d")|Out-Null;Copy-Item -Path (Join-Path $house "$d/*") -Destination (Join-Path $To "Saved/$d") -Recurse -Force}
   $lamp=Join-Path $To 'Content/Light';New-Item -ItemType Directory -Force $lamp|Out-Null;Copy-Item -Path (Join-Path $house 'Light/*') -Destination $lamp -Force -ErrorAction SilentlyContinue
