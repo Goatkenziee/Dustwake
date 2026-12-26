@@ -1,24 +1,24 @@
 {
  "head": "{rate} get out alive now. At the start it was {was}",
- "lead": "The greybox test of our map after nine rounds of changes: {raids} whole raids with 18 computer couriers each, everybody fighting for real. The goal is 45 to 60 percent. The film shows one of them, 23 minutes in 75 seconds.",
+ "lead": "The greybox test of our map after ten rounds of changes: {raids} whole raids with 18 computer couriers each, everybody fighting for real. The goal is 45 to 60 percent. The film shows one of them, 26 minutes in 75 seconds.",
  "filmsay": "The bare building, cut open above the heads, drawn from the collision the game walks on. Six crews in six colours, machines are red diamonds, thin lines are shots. Hollow figures are upstairs. Recorded on the bench with the real game code, not in Unreal.",
- "heatsay": "Warm: many people for a long time. White crosses fell to another crew, red ones to a machine. The numbers count who left there. Nobody took the paternoster this time: by luck its pair of ways opened first in only one raid of eight. Rooms nobody entered: {never}.",
+ "heatsay": "Warm: many people for a long time. White crosses fell to another crew, red ones to a machine. The numbers count who left there: all six ways out were used. Rooms nobody entered: {never}.",
  "lanesay": "The natural ways between the gates, the loot and the ways out. Three corridors carry the hospital, six aisles the warehouse.",
  "change": [
   "Every crew ran to the one lift that had power and died there. Now there are four loud ways out, two open at minute 7 and two more at minute 13, far apart, and two quiet hatches for whoever carries a key.",
   "Broken machines came back within seconds, up to 100 in a raid. Now the building needs time to send new ones.",
   "Crews fought to the last one. Now a crew that is losing runs, breaks the line of sight and heals.",
   "A pack was full after three minutes. Now it holds more, weight decides, and searching takes time and can be heard.",
-  "One entrance was unfair: 18 percent of its crews got out, against 34 to 52 from the others. It moved to the south side of the warehouse. Now every entrance gets 10 to 13 of 24 people home.",
-  "Still not right: at minute 10 only 6 of 18 are inside, I want 9. And the ropeway carries more than half of all who leave."
+  "One entrance was unfair: 18 percent of its crews got out, against 34 to 52 from the others. It moved to the south side of the warehouse and is now the second best of the six.",
+  "Still not right: at minute 10 only 8 of 18 are inside, I want 9. The ambulance bay gets 22 of 24 people home, Ward 3 only 7. And the machines cause 28 percent of the deaths, I want 30."
  ],
  "dmgsay": "The old fault is gone and stays gone: 40 of 40 tests pass. Ten rounds at the chest and ten at the head for every distance; each cell shows chest and head. Aim and reach are measured without the gun's own scatter. With it, forty single rounds at somebody who stands hit forty times at 50, 100 and 200 metres; a runner at 200 metres is missed by TIMMY II about one time in ten. Server, two clients and the delay of 150 ms are played on the bench, not on real computers.",
  "gates": [
   [
    "G1",
    "Bible, greybox, team fight",
-   "The bible (rules, game, map, assets) and the greybox: six gates, four loud ways out, two quiet hatches, 181 places to search. Nine rounds of raids, 74 raids in all, every one recorded and measured. A ledger with source and licence for every file.",
-   "All raids were played by computer couriers. No people yet, and this version has not been built in Unreal. Four files, one old striped plate, still have no known source."
+   "The bible (rules, game, map, assets) and the greybox: six gates, four loud ways out, two quiet hatches, 181 places to search. Ten rounds of raids, 82 raids in all, every one recorded and measured. A ledger with source and licence for every file.",
+   "All raids were played by computer couriers. No people yet, and this version has not been built in Unreal. One old steel plate had no known source: our own is painted, but its three old files stay until a PC has brought the new ones in."
   ],
   [
    "G2",
@@ -35,8 +35,8 @@
   [
    "G4",
    "Modular characters",
-   "One courier: 96,000 triangles, 4K, three levels of detail, on the one UE5 skeleton with 87 bones.",
-   "Not yet cut into head, arms, torso, harness, trousers, boots and backpack. No gear one can swap."
+   "The courier: 96,000 triangles, 4K, three levels of detail, on the one UE5 skeleton with 87 bones, now made of ten parts that follow one pose. New: what somebody owns can be seen. Four sizes of the pack, and four chest plates with a stripe in the colour of the crew: a lead apron, a ward sign, a boiler door, a piece of a bell.",
+   "Seen in Unreal. Coats, masks and hoods one can swap."
   ],
   [
    "G5",
@@ -48,7 +48,7 @@
    "G6",
    "Machines",
    "Patrols, a fire brute, a walking bell, a giant bell and one fast hunter. New: the KETTLE, a drum in a cage of hoops that rolls over you, and the DIAPASON, an organ pipe on three legs that shoots one note at where you are going to be. All of them warn first and have weak spots.",
-   "Seen inside Unreal. In the last eight raids the two new ones caught nobody, so they may be too easy."
+   "Seen inside Unreal. In the last sixteen raids the two new ones caught nobody, so they may be too easy."
   ],
   [
    "G7",
@@ -59,7 +59,7 @@
   [
    "G8",
    "Multiplayer",
-   "The server decides hits, ammunition, breath and loot. Joining over a local network. New: whoever loses the line finds their own courier again for three minutes.",
+   "The server decides hits, ammunition, breath and loot. Joining over a local network. Whoever loses the line finds their own courier again for three minutes. New: a fresh reviewer found twenty holes in this code, from cheating with gun swaps to a guest who could hold up the start for ever. All twenty are closed, 24 tests guard them.",
    "Dedicated server (needs Unreal built from its source). The server still believes what a player says about their own kit and money. Epic voice and Easy Anti-Cheat need your Epic account. A really broken line between two PCs was never tried."
   ],
   [
