@@ -176,4 +176,5 @@ WEB float dw_steer(float x,float y,float z){auto* R=Hero();auto* Map=Game?UWalkM
 WEB const float* dw_near(){auto* R=Hero();std::fill(Near.begin(),Near.end(),0.f);Near[3]=-1;double Best=1e18;if(R)for(TActorIterator<ASentry> I(Game->W);I;++I)if(I->Hull>0)if(const double d=FVector::DistSquared(I->GetActorLocation(),R->GetActorLocation());d<Best){Best=d;const FVector H=I->Heart(),L=I->GetActorLocation();Near={float(H.X),float(H.Y),float(H.Z),float(std::sqrt(d)),float(I->Hull),float(I->Grade),float(L.X),float(L.Y),float(L.Z),0,0,0};}return Near.data();}
 WEB void dw_post(float x,float y,float z,float Yaw,int Grade){if(Game)Game->Mode->Post(FVector(x,y,z),Yaw,Grade,0,false);}
 WEB void dw_clear(){if(Game)for(TActorIterator<ASentry> I(Game->W);I;++I)I->Destroy();}
+WEB void dw_emit(double ax,double ay,double az,double bx,double by,double bz,int Effect,int Surface){if(Game)for(TActorIterator<ADistrict> I(Game->W);I;++I){I->Emit(FVector(ax,ay,az),FVector(bx,by,bz),Effect,Surface);break;}}
 WEB float dw_hp(){auto* R=Hero();return R?float(R->Hp):0;}

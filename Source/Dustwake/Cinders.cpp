@@ -81,15 +81,18 @@ void ADistrict::Emit(FVector A,FVector B,int Effect,int Surface)
 {
     if(GetNetMode()==NM_DedicatedServer||!FApp::CanEverRender())return;
     if(!Shards[0]){
-        static const int Tint[]={0xD99A54,0xB4B9B0,0xE57F45,0xAA9988,0xFFF8BE,0x25FF76,0xFF9D22,0xFF3404,0x443F3A,0x23FF7F,0xFFB456,0xFFAF32,0x3E0605,0x191613,0x9C9488,0x8F8C86,0x7FE6FF,0xFF7E22,0xB9CFC8,0xFFB53C,0xFFE9CC,0x2BFF78};
+        static const int Tint[]={0xD99A54,0xB4B9B0,0xE57F45,0xAA9988,0xFFF8BE,0x25FF76,0xFF9D22,0xFF3404,0x443F3A,0x23FF7F,0xFFB456,0xFFAF32,0x3E0605,0x191613,0x9C9488,0x8F8C86,0x7FE6FF,0xFF7E22,0xB9CFC8,0xFFB53C,0xFFE9CC,0x2BFF78,0xFF8426};
         const TCHAR* Cards[]={TEXT("Plume"),TEXT("Plume"),TEXT("Soot"),TEXT("Sunburst"),TEXT("Sunburst"),TEXT("Flake")};
-        // 12 dark drops, 13 to 15 what a round leaves in a wall: the hole, the plaster around it, bare metal. 16 and 17 splinters of a plate that holds and of one that breaks. 18 the mist of a healing can. 19 light that stands in the air, and its splinters. 20 dust in the beam of a lamp. 21 the flame of the green flare.
-        for(int k=0;k<22;k++){
+        // 12 dark drops, 13 to 15 what a round leaves in a wall: the hole, the plaster around it, bare metal. 16 and 17 splinters of a plate that holds and of one that breaks. 18 the mist of a healing can. 19 light that stands in the air, and its splinters. 20 dust in the beam of a lamp. 21 the flame of the green flare. 22 fire: tongues that fly, tear and burn out (Art/Milestone1/Shaders/flame.hlsl).
+        auto* Fire=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/World/M_Flame.M_Flame"));
+        for(int k=0;k<23;k++){
             auto* M=Shards[k]=NewObject<UInstancedStaticMeshComponent>(this);
             M->SetupAttachment(RootComponent);
             M->SetStaticMesh(DW::Shape(k==18||k>=20?4:k>=16?0:k>=12?2:k>=6?4:k==3?0:2));
-            if((k>=6&&k<12)||k==18||k>=20){
-                auto* Mat=Foundry::Film(M,Cards[k==21?1:k==20?3:k==18?2:k-6],Tint[k],1,k==21?1.32f:k==20?.55f:k==18?1.5f:k==8?1.f:k==7?1.32f:k==6?2.6f:6.5f);
+            if(Fire&&k>=21){
+                auto* Mat=UMaterialInstanceDynamic::Create(Fire,M);Mat->SetVectorParameterValue(TEXT("Tint"),DW::C(Tint[k])*(k==21?1.1f:1.5f));M->SetMaterial(0,Mat);
+            }else if((k>=6&&k<12)||k==18||k>=20){
+                auto* Mat=Foundry::Film(M,Cards[k>=21?1:k==20?3:k==18?2:k-6],Tint[k],1,k>=21?1.32f:k==20?.55f:k==18?1.5f:k==8?1.f:k==7?1.32f:k==6?2.6f:6.5f);
                 M->SetMaterial(0,Mat);
             }else M->SetMaterial(0,DW::Surface(M,Tint[k],k==3||k==12||k==15?0:k>12&&k<16?2:1));
             M->SetCastShadow(false);M->SetCollisionEnabled(ECollisionEnabled::NoCollision);
@@ -224,8 +227,8 @@ void ADistrict::Emit(FVector A,FVector B,int Effect,int Surface)
         if(Surface==6||Surface==7){
             const bool Fire=Surface==6;
             if(Fire){
-                Add(A,FVector(0,0,20),.07f,420.f,10);Add(A,FVector(0,0,60),.16f,300.f,7);
-                for(int k=0;k<9;k++)Add(A+FMath::VRand()*20,(FMath::VRand()+FVector(0,0,.25))*FMath::FRandRange(240.f,760.f),FMath::FRandRange(.18f,.44f),FMath::FRandRange(80.f,170.f),k%3?6:7);
+                Add(A,FVector(0,0,20),.07f,420.f,10);for(int k=0;k<4;k++)Add(A+FMath::VRand()*30,FMath::VRand()*150+FVector(0,0,120),FMath::FRandRange(.14f,.24f),FMath::FRandRange(210.f,300.f),22);
+                for(int k=0;k<9;k++)Add(A+FMath::VRand()*20,(FMath::VRand()+FVector(0,0,.25))*FMath::FRandRange(240.f,760.f),FMath::FRandRange(.18f,.44f),FMath::FRandRange(80.f,170.f),22);
                 for(int k=0;k<26;k++)Add(A,(FMath::VRand()+FVector(0,0,.3))*FMath::FRandRange(500.f,1900.f),FMath::FRandRange(.25f,1.1f),FMath::FRandRange(.8f,2.4f),k%3?2:4);
                 for(int k=0;k<8;k++)Add(A,(FMath::VRand()+FVector(0,0,.5))*FMath::FRandRange(260.f,900.f),FMath::FRandRange(.7f,1.5f),FMath::FRandRange(2.f,5.f),3);
                 LightAt(A+FVector(0,0,40),DW::C(0xFF9A3C),900000.f,2300.f,.34f);
@@ -261,12 +264,12 @@ void ADistrict::Emit(FVector A,FVector B,int Effect,int Surface)
         if(Span<1)return;
         const float T=FMath::Clamp(Span/4100.f,.063f,.49f);
         for(int i=0;i<4;i++){
-            const FVector V=Ray/T+FMath::VRand()*FMath::FRandRange(55.f,228.f);
-            Add(A,V,T*FMath::FRandRange(.84f,1.f),FMath::FRandRange(54.f,112.f),i?7:6);
+            const FVector V=Ray/T+FMath::VRand()*FMath::FRandRange(40.f,210.f);
+            Add(A,V,T*FMath::FRandRange(.84f,1.f),FMath::FRandRange(44.f,96.f),22);
         }
-        Add(A,Ray/T+FMath::VRand()*106,T*.67f,62,6);
+        Add(A,Ray/T+FMath::VRand()*60,T*.5f,30,22);                 // the hot core
         Add(B,FVector(0,0,157)+FMath::VRand()*100,.62f,125,8);
-        Add(B,FVector(0,0,170)+FMath::VRand()*94,.25f,162,7);
+        Add(B,FVector(0,0,190)+FMath::VRand()*210,FMath::FRandRange(.20f,.38f),FMath::FRandRange(90.f,150.f),22);      // it spreads over what it meets and climbs
         Add(B,FVector(0,0,242)+FMath::VRand()*265,.44f,2.6f,0);
         return;
     }
@@ -412,7 +415,7 @@ void ADistrict::Tick(float Delta)
         ActiveLight=true;
     }
     if(!Shards[0])return;
-    int Used[22]={};
+    int Used[23]={};
     auto* Cam=UGameplayStatics::GetPlayerCameraManager(this,0);
     FVector Eye=Cam?Cam->GetCameraLocation():FVector::ZeroVector;
     if(Gale)Gale->Update(Delta,GetWorld()->GetTimeSeconds(),Eye);
@@ -429,6 +432,14 @@ void ADistrict::Tick(float Delta)
         Size*=Room;
         FQuat Facing=FQuat::FindBetweenNormals(FVector::UpVector,(Eye-P).GetSafeNormal());
         Draw(Kind,P,(Facing*FQuat(FVector::UpVector,Angle)).Rotator(),FVector(Size,Size,1.));
+    };
+    // A tongue of fire looks at the eye and lies along its flight. The third size of the card is free, so it carries what the material has to know: which tongue it is, and how old.
+    auto Tongue=[&](int Kind,FVector P,const FVector& Fly,float Wide,float Long,float Old,int Which){
+        const FVector To=Eye-P;const float Off=float(To.Size()),Room=FMath::Clamp((Off-24.f)/(40.f+Wide*.55f),0.f,1.f);
+        if(Room<=.02f)return;
+        const FVector Face=To/Off,Flat=Fly-Face*(Fly|Face);const double Speed=Fly.Size(),Seen=Speed>1?Flat.Size()/Speed:0;      // flying at the eye it is as round as it is wide
+        const FQuat Facing=FQuat::FindBetweenNormals(FVector::UpVector,Face);const FVector Own=Facing.UnrotateVector(Flat);
+        Draw(Kind,P,(Facing*FQuat(FVector::UpVector,Seen>.02?FMath::Atan2(Own.Y,Own.X):0.)).Rotator(),FVector(FMath::Lerp(double(Wide),double(Long),Seen)*Room,Wide*Room,(Which+.05+.9*FMath::Clamp(Old,0.f,1.f))*100));
     };
     for(int n=Flights.Num()-1;n>=0;n--){
         auto& F=Flights[n];float Start=F.Time;F.Time+=Delta;
@@ -505,7 +516,13 @@ void ADistrict::Tick(float Delta)
         if(T>=C.Duration){Cinders.RemoveAtSwap(n,1,EAllowShrinking::No);continue;}
         double Fade=1.-T/C.Duration;
         FVector P=C.Origin+C.Speed*T,V=C.Speed;
-        if(C.Kind==18){                                        // mist: it loses its speed at once and sinks
+        if(C.Kind==22){
+            // Narrow where it comes out, wide and torn where it ends. Hot gas climbs.
+            const float Old=T/C.Duration,Wide=C.Size*(.20f+.80f*FMath::Pow(Old,.7f));P.Z+=T*T*190.;
+            Tongue(22,P,C.Speed+FVector(0,0,T*380.),Wide,Wide*float(FMath::Clamp(1.2+C.Speed.Size()*.00045,1.2,3.)),Old,1+int(FMath::Abs(C.Origin.X*7.13+C.Speed.Y*3.7+C.Speed.Z*1.9))%9);
+        }else if(C.Kind==21){
+            const float Old=T/C.Duration;Tongue(21,P,C.Speed,C.Size*(.75f+.5f*Old),C.Size*(1.25f+.9f*Old),Old,1+int(FMath::Abs(C.Origin.X*7.13+C.Speed.X*5.1+C.Speed.Y*3.7))%9);
+        }else if(C.Kind==18){                                        // mist: it loses its speed at once and sinks
             // Only the thread from a hot muzzle goes up, and curls.
             const bool Wisp=C.Size<1.4f;
             P=C.Origin+C.Speed*((1.-FMath::Exp(-5.*T))*.2);if(Wisp){P.Z+=T*34;P.Y+=1.3*T*FMath::Sin(T*7+C.Origin.X);P.X+=1.1*T*FMath::Cos(T*5+C.Origin.Y);}else P.Z-=T*T*60;Card(18,P,C.Size*float(FMath::Sqrt(Fade)*(.7+2.4*(1.-Fade))),T*1.6f+C.Speed.Y*.05f);
@@ -553,7 +570,7 @@ void ADistrict::Tick(float Delta)
         }
         DustLight=0;                                             // the lamp says it again with the next picture
     }
-    for(int k=0;k<22;k++){
+    for(int k=0;k<23;k++){
         if(k>=13&&k<16)continue;                                 // the marks in the walls stay
         auto* M=Shards[k];int Old=M->GetInstanceCount();
         if(Old>Used[k]){TArray<int32> Drop;for(int j=Old-1;j>=Used[k];j--)Drop.Add(j);M->RemoveInstances(Drop,true);}

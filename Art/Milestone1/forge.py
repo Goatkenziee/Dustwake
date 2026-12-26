@@ -307,6 +307,29 @@ def torch():
     print('WORLD torch profile imported')
 
 
+def fire():
+    """M_Flame, the tongues of every jet, blast and flare (Cinders.cpp). Without it the game shows the older soft flames."""
+    code = [HERE / 'Shaders' / 'flame.hlsl', HERE / 'forge.py']
+    if not newer(code, f'{ROOT}/M_Flame'):
+        return
+    g = Graph('M_Flame', shading_model=u.MaterialShadingModel.MSM_UNLIT, blend_mode=u.BlendMode.BLEND_ALPHA_COMPOSITE, two_sided=True)
+    out, up = g.node('Constant3Vector', -1300, constant=u.LinearColor(0, 0, 1, 0)), g.node('Transform', -1100, transform_source_type=u.MaterialVectorCoordTransformSource.TRANSFORMSOURCE_LOCAL,
+                                                                                         transform_type=u.MaterialVectorCoordTransform.TRANSFORM_WORLD)
+    g.link(out, '', up, '')
+    hold = g.node('VertexInterpolator', -950)   # an instance knows its own size only where its corners are placed
+    g.link(up, '', hold, '')
+    k = g.code('flame.hlsl', {'UV': (g.node('TextureCoordinate'), ''), 'T': (g.node('Time'), ''), 'Up': (hold, ''), 'Tint': g.vector('Tint', (1., .23, .02)),
+                              'Soft': (g.node('DepthFade', opacity_default=1., fade_distance_default=26.), '')}, 3, [('Fade', 1)])
+    g.out(k, 'return', 'GLOW')
+    g.out(k, 'Fade', 'FADE')
+    g.finish('INSTANCED_STATIC_MESHES')
+    made(code, f'{ROOT}/M_Flame')
+
+
+try:
+    fire()
+except Exception as e:
+    print('WORLD note, fire keeps its older look:', str(e)[:200])
 try:
     torch()
 except Exception as e:

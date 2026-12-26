@@ -165,9 +165,17 @@ GLSL.puffV=GLSL.head+`
 layout(location=0)in vec2 p;layout(location=8)in vec4 i0;layout(location=9)in vec4 i1;layout(location=10)in vec4 i2;layout(location=11)in vec4 tint;layout(location=12)in vec4 glow;
 uniform mat4 pv;out vec2 U;out vec4 T,G;out vec3 P;void main(){U=p*2.;vec4 q=vec4(p*100.,0.,1.);P=vec3(dot(i0,q),dot(i1,q),dot(i2,q));T=tint;G=glow;gl_Position=pv*vec4(P,1.);}`;
 GLSL.puffF=GLSL.head+GLSL.light+`
+float gas(vec2 x){vec2 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y);}
 in vec2 U;in vec4 T,G;in vec3 P;out vec4 O;uniform sampler2D deep;uniform vec2 size;uniform vec2 zz;
 void main(){float r=length(U),k=G.w;float z=texelFetch(deep,ivec2(gl_FragCoord.xy),0).r;float far=zz.x/(zz.y-z*2.+1.),me=zz.x/(zz.y-gl_FragCoord.z*2.+1.);float soft=clamp((far-me)/28.,0.,1.);
   if(k<.5||k>1.5&&k<2.5){float n=noise(vec3(U*1.7,T.a*7.+dot(floor(P*.02),vec3(3,5,7))))*.5+noise(vec3(U*4.1,3.+T.a*5.))*.3;float a=clamp(1.-r+n*.45,0.,1.);a*=a*(1.-smoothstep(.75,1.,r));vec3 E=from(air(P),vec3(0,0,1));float dark=k>1.5?.25:1.;O=vec4((T.rgb*E*dark+G.rgb*a)*a*soft*.55,a*soft*(k>1.5?.7:.42));}
+  else if(k>3.5){ // fire: Art/Milestone1/Shaders/flame.hlsl, change them together
+    float t=G.y,s=floor(G.x),a=clamp((G.x-s-.05)/.9,0.,1.);vec2 q=U,w=q*vec2(1.6,2.1)+vec2(-t*5.2+s*3.7,s*7.3);
+    q+=vec2(.26,.34)*(vec2(gas(w),gas(w+vec2(17.3,9.1)))-.5)*(1.+.6*a);r=length(vec2(q.x>0.?q.x*1.12:q.x*.94,q.y*(1.+.8*clamp(-q.x,0.,1.))));
+    float n=gas(q*vec2(2.4,4.)+vec2(-t*9.+s*11.,s*5.))*.6+gas(q*vec2(5.4,9.)+vec2(-t*15.-s*4.,s*13.))*.4,d=(1.-r*r)*1.35+(n-.5)*1.5-.3-.55*a*a;
+    float body=smoothstep(0.,.28,d)*(1.-smoothstep(.84,1.,max(abs(U.x),abs(U.y))))*soft,heat=clamp(d*.95*(1.-.5*a),0.,1.),B=max(T.r,max(T.g,max(T.b,.001)));
+    vec3 K=T.rgb/B,C=mix(K*K*K*.8,K,smoothstep(.05,.5,heat));C=mix(C,mix(K,vec3(1.,.95,.8),.7),smoothstep(.5,1.,heat));
+    O=vec4(C*B*(.25+3.6*heat*heat)*body,body*(.25+.35*heat));}
   else if(k<1.5){float s=.55*pow(max(0.,1.-r),4.5)+.5*pow(max(0.,1.-abs(U.x*U.y)*44.),3.)*pow(max(0.,1.-r),1.6);O=vec4(T.rgb*s*soft*3.,0.);}
   else{ // a spray of hot splinters: thin lines away from the middle, no two alike
     float t=atan(U.y,U.x)*.159155+.5,s=.4*pow(max(0.,1.-r*2.4),3.);for(int j=0;j<2;j++){float N=j==0?15.:10.,q=t*N+float(j)*.37+T.a*17.,i=mod(floor(q),N),a=hash(vec2(i*1.7+T.a*91.,float(j)*7.+1.)),b=hash(vec2(i*3.1+2.,T.a*53.+float(j)*5.)),x=(fract(q)-.2-.6*a)/N*6.2832*r,w=.008+.012*b,lo=.06+.34*b,hi=min(1.,lo+.22+.42*a);s+=exp(-x*x/(w*w))*smoothstep(lo-.05,lo,r)*(1.-smoothstep(hi-.2,hi,r));}

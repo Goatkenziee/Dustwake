@@ -31,7 +31,7 @@ class Names:
         raise Unknown(f'{self.kind_} has no {n} (that this stand-in knows of)')
 
 
-BlendMode = Names('BlendMode', 'BLEND_OPAQUE BLEND_MASKED BLEND_TRANSLUCENT BLEND_ADDITIVE BLEND_MODULATE')
+BlendMode = Names('BlendMode', 'BLEND_OPAQUE BLEND_MASKED BLEND_TRANSLUCENT BLEND_ADDITIVE BLEND_MODULATE BLEND_ALPHA_COMPOSITE')
 MaterialShadingModel = Names('MaterialShadingModel', 'MSM_UNLIT MSM_DEFAULT_LIT')
 TranslucencyLightingMode = Names('TranslucencyLightingMode', 'TLM_VOLUMETRIC_NON_DIRECTIONAL TLM_SURFACE TLM_SURFACE_PER_PIXEL_LIGHTING')
 TextureGroup = Names('TextureGroup', 'TEXTUREGROUP_WORLD TEXTUREGROUP_WORLD_NORMAL_MAP')
@@ -62,6 +62,7 @@ LETS = {
     'MaterialExpressionCustom': 'code output_type description inputs additional_outputs',
     'MaterialExpressionScalarParameter': 'parameter_name default_value', 'MaterialExpressionVectorParameter': 'parameter_name default_value use_custom_primitive_data primitive_data_index',
     'MaterialExpressionTextureObjectParameter': 'parameter_name texture sampler_type', 'MaterialExpressionTextureSampleParameter2D': 'parameter_name texture sampler_type',
+    'MaterialExpressionDepthFade': 'opacity_default fade_distance_default',
     'MaterialExpressionConstant3Vector': 'constant', 'MaterialExpressionTextureCoordinate': 'coordinate_index', 'MaterialExpressionTransform': 'transform_source_type transform_type',
     'MaterialExpressionLocalPosition': 'local_origin', 'MaterialExpressionWorldPosition': 'world_position_shader_offset',
     'StaticMeshComponent': 'mobility cast_shadow_as_two_sided cast_shadow component_tags lightmap_type',
@@ -76,7 +77,7 @@ GIVES = {
     'TextureCoordinate': {'': 2}, 'VertexColor': {'': 3, 'RGB': 3, 'R': 1, 'G': 1, 'B': 1, 'A': 1, 'RGBA': 4}, 'WorldPosition': {'': 3}, 'VertexNormalWS': {'': 3}, 'PixelNormalWS': {'': 3},
     'CameraVectorWS': {'': 3}, 'Time': {'': 1}, 'EyeAdaptation': {'': 1}, 'ScalarParameter': {'': 1}, 'VectorParameter': {'': 3, 'RGB': 3, 'RGBA': 4, 'R': 1, 'G': 1, 'B': 1, 'A': 1},
     'TextureObjectParameter': {'': 'T'}, 'TextureSampleParameter2D': {'RGB': 3, 'R': 1, 'G': 1, 'B': 1, 'A': 1, 'RGBA': 4, '': 3}, 'PreSkinnedPosition': {'': 3}, 'PreSkinnedNormal': {'': 3},
-    'Constant3Vector': {'': 3}, 'Transform': {'': 3}, 'LocalPosition': {'': 3}, 'VertexInterpolator': None, 'AppendVector': None, 'Multiply': None, 'Custom': None, 'PerInstanceRandom': {'': 1},
+    'Constant3Vector': {'': 3}, 'Transform': {'': 3}, 'LocalPosition': {'': 3}, 'VertexInterpolator': None, 'AppendVector': None, 'Multiply': None, 'Custom': None, 'PerInstanceRandom': {'': 1}, 'DepthFade': {'': 1},
 }
 TAKES = {'TextureSampleParameter2D': ['UVs'], 'AppendVector': ['A', 'B'], 'Multiply': ['A', 'B'], 'VertexInterpolator': [''], 'Transform': ['']}
 
