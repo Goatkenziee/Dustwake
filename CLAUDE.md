@@ -103,7 +103,7 @@ Centimetres, x forward, y right, z up. Characters face +y in their mesh. Guns: o
 
 | Gate | What has to be true | State |
 |---|---|---|
-| G1 | Bible, greybox raids, team fight. 45 to 60 % get out, no deaths at the start, every way out used | 60 % get out in 8 raids of computer couriers, nobody dies at the start, all six ways out used. Open: 8.4 instead of 9 inside at minute 10, machines take 28 % instead of 30. No people yet. `TEST_RESULTS.md`, "Greybox" |
+| G1 | Bible, greybox raids, team fight. 45 to 60 % get out, no deaths at the start, every way out used | 62 % get out in 16 raids of computer couriers (63 % in the last 8), nobody dies at the start, machines take 33 %. Open: a little above the goal, 7.8 instead of 9 inside at minute 10, one of six ways out not used in the last 8. No people yet. `TEST_RESULTS.md`, "Greybox" |
 | G2 | T1 to T7: 10 of 10 at 10, 50, 100 and 200 metres inside a gun's reach | Bench: 40 of 40, aim and reach without the gun's own scatter; the scatter has its own table (T9). Two PCs: not done |
 | G3 | Movement course, noise table, breath on the server, prediction for guests | Bench, without prediction |
 | G4 | Courier in parts, gear changes what one sees, readable at 50 m | Ten parts on one skeleton, four sizes of the pack and four plates that everybody sees, in the colour of the crew: seven bench tests. At 50 m the two big packs can be told apart from every side, the two small ones not. Open: coats, masks and hoods one can swap; Unreal |

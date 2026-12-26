@@ -1,8 +1,8 @@
 {
  "head": "{rate} get out alive now. At the start it was {was}",
- "lead": "The greybox test of our map after ten rounds of changes: {raids} whole raids with 18 computer couriers each, everybody fighting for real. The goal is 45 to 60 percent. The film shows one of them, 26 minutes in 75 seconds.",
+ "lead": "The greybox test of our map after eleven rounds of changes: the last {raids} whole raids on the final code, 18 computer couriers each, everybody fighting for real. The goal is 45 to 60 percent, so this is a little too kind. With the eight raids of the afternoon it is 62 percent. The film shows one of them, 24 minutes in 60 seconds.",
  "filmsay": "The bare building, cut open above the heads, drawn from the collision the game walks on. Six crews in six colours, machines are red diamonds, thin lines are shots. Hollow figures are upstairs. Recorded on the bench with the real game code, not in Unreal.",
- "heatsay": "Warm: many people for a long time. White crosses fell to another crew, red ones to a machine. The numbers count who left there: all six ways out were used. Rooms nobody entered: {never}.",
+ "heatsay": "Warm: many people for a long time. White crosses fell to another crew, red ones to a machine. The numbers count who left there: five of the six ways out were used. Nobody took the stacks hatch this time, six did in the eight raids before. Rooms nobody entered: {never}.",
  "lanesay": "The natural ways between the gates, the loot and the ways out. Three corridors carry the hospital, six aisles the warehouse.",
  "change": [
   "Every crew ran to the one lift that had power and died there. Now there are four loud ways out, two open at minute 7 and two more at minute 13, far apart, and two quiet hatches for whoever carries a key.",
@@ -10,14 +10,14 @@
   "Crews fought to the last one. Now a crew that is losing runs, breaks the line of sight and heals.",
   "A pack was full after three minutes. Now it holds more, weight decides, and searching takes time and can be heard.",
   "One entrance was unfair: 18 percent of its crews got out, against 34 to 52 from the others. It moved to the south side of the warehouse and is now the second best of the six.",
-  "Still not right: at minute 10 only 8 of 18 are inside, I want 9. The ambulance bay gets 22 of 24 people home, Ward 3 only 7. And the machines cause 28 percent of the deaths, I want 30."
+  "Still not right: at minute 10 only 7 of 18 are inside, I want 9. The ambulance bay is the best start: over sixteen raids it gets 42 of 48 people home, the other five gates 23 to 30."
  ],
  "dmgsay": "The old fault is gone and stays gone: 40 of 40 tests pass. Ten rounds at the chest and ten at the head for every distance; each cell shows chest and head. Aim and reach are measured without the gun's own scatter. With it, forty single rounds at somebody who stands hit forty times at 50, 100 and 200 metres; a runner at 200 metres is missed by TIMMY II about one time in ten. Server, two clients and the delay of 150 ms are played on the bench, not on real computers.",
  "gates": [
   [
    "G1",
    "Bible, greybox, team fight",
-   "The bible (rules, game, map, assets) and the greybox: six gates, four loud ways out, two quiet hatches, 181 places to search. Ten rounds of raids, 82 raids in all, every one recorded and measured. Eighteen pictures of the important places are in the map bible. A ledger with source and licence for every file.",
+   "The bible (rules, game, map, assets) and the greybox: six gates, four loud ways out, two quiet hatches, 181 places to search. Eleven rounds of raids, 90 raids in all, every one recorded and measured. Eighteen pictures of the important places are in the map bible. A ledger with source and licence for every file.",
    "All raids were played by computer couriers. No people yet, and this version has not been built in Unreal. One old steel plate had no known source: our own is painted, but its three old files stay until a PC has brought the new ones in."
   ],
   [
@@ -48,7 +48,7 @@
    "G6",
    "Machines",
    "Patrols, a fire brute, a walking bell, a giant bell and one fast hunter. New: the KETTLE, a drum in a cage of hoops that rolls over you, and the DIAPASON, an organ pipe on three legs that shoots one note at where you are going to be. All of them warn first and have weak spots.",
-   "Seen inside Unreal. In the last sixteen raids the two new ones caught nobody, so they may be too easy."
+   "Seen inside Unreal. In the last twenty-four raids the two new ones caught nobody, so they may be too easy."
   ],
   [
    "G7",
@@ -75,7 +75,7 @@
    "The first build of the hospital in Unreal: that is the next step, and only your PC can do it. Frames per second there, queue time, and how many play a second raid. That needs your PC and real players."
   ]
  ],
- "cost": "Assets and services: 0 dollars, everything is our own work or free material. Work: the counter of this whole session stood at 19.5 million written tokens at its last reading (26 December, 16:13 UTC, the last hour is missing) and about 1,205 US dollars at list price, for everything since 22 December. That is an estimate; what you really pay depends on your plan, and I cannot see that. Since the last entry here that is 5.3 million tokens and 347 dollars, far above the limit of 1 million tokens or 60 dollars per gate that I wrote into the rules. So I stop after this delivery and you decide what comes next.",
+ "cost": "Assets and services: 0 dollars, everything is our own work or free material. Work: the counter of this whole session stood at 21.7 million written tokens when I read it last (26 December, 18:20 UTC) and at about 1,341 US dollars at list price, for everything since 22 December. That is an estimate; what you really pay depends on your plan, and I cannot see that. It is far above the limit of 1 million tokens or 60 dollars per gate that I wrote into the rules. So I stop after this delivery and you decide what comes next.",
  "more": [
   [
    "T5",

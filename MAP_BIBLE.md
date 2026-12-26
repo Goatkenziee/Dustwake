@@ -199,17 +199,17 @@ A computer crew keeps to its own corner for the first five minutes, and careful 
 
 ## What the raids say
 
-Eight raids with eighteen couriers of the computer each, 26 December 2026, on the building as it is now. The table with goals and all steps is in `TEST_RESULTS.md`, "Greybox".
+Sixteen raids with eighteen couriers of the computer each, 26 December 2026, on the building as it is now. The table with goals and all steps is in `TEST_RESULTS.md`, "Greybox".
 
 | | |
 |---|---|
-| Get out | 60 %. By gate, of 24 each: Bay 22, Ramp 18, Dock 14, Coal yard 13, Chapel 13, Ward 3 7 |
-| Ways out | Ropeway 40, coal hoist 21, lodge hatch 11, paternoster 8, stacks hatch 6, goods lift 1. The hoist and the paternoster opened first in three of the eight raids |
-| Where people spend their time | Stacks 21 %, Sorting Hall 8, Admissions 6, Throat 6, the two long corridors 5 each, Chapel, coal yard, Dock 4 each, Bay and Ward 3 3 each |
-| Where they fall | Throat 10, Stacks 10, South corridor 7, Admissions 5, Court 4, Sorting Hall 4, Records 3, Boiler House 3 |
-| Never entered | Cells 4, 7, 8, 10 and 12, the nursery, the north-west stairs |
+| Get out | 62 %. By gate, of 48 each: Bay 42, Chapel 30, Ramp 30, Ward 3 27, Coal yard 26, Dock 23 |
+| Ways out | Ropeway 87, coal hoist 41, lodge hatch 23, paternoster 16, stacks hatch 6, goods lift 5. The hoist and the paternoster opened first in six of the sixteen raids |
+| Where people spend their time | Stacks 22 %, Sorting Hall 8, Admissions 6, Throat 6, the two long corridors 5 each, Chapel and coal yard 4 each, Court, upper south corridor, Dock and Bay 3 each |
+| Where they fall | Stacks 20, Throat 13, Admissions 12, South corridor 12, Sorting Hall 9, Court 6, Boiler House 5, Laundry 4 |
+| Never entered | Cells 4, 7, 8, 10 and 12 |
 
-The Throat is the deadliest place on purpose: it is the shortest way between the two halves and offers little cover. The Court took 17 lives in the eight raids before and 4 in these: whoever boards the ropeway there is out of reach now, instead of standing in the open until the time is up.
+For the time people spend there the Throat is the deadliest place, together with the South corridor, and on purpose: it is the shortest way between the two halves and offers little cover. The Court took 17 lives in eight raids before it was changed, and 4 and 2 in the two times eight since: whoever boards the ropeway there is out of reach now, instead of standing in the open until the time is up.
 
 ## Where things are
 

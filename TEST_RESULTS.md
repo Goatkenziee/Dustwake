@@ -4,7 +4,7 @@
 
 ## Bench, 26 December 2026
 
-485 tests, about eight minutes on four cores: `bash Bench/bench.sh run`. Last full run 26 December, 16:47: **485 passed, 0 failed.** The run before it had two failures: the reload test asked the PRISM and the VIGIL for sounds they do not have, and the chain test called an unlucky sample of 95 throws a fault. Both tests are corrected, the game was right. The rows below are what they print.
+489 tests, about seven minutes on four cores: `bash Bench/bench.sh run`. Last full run 26 December, 18:09: **489 passed, 0 failed.** What the short tests did not see, whole raids did: three faults in one evening, all in the computer couriers, all repaired and each with a test of its own now. They are in the table "Raids and rules". The rows below are what they print.
 
 ### Damage at a distance
 
@@ -187,6 +187,10 @@ Measured in the browser preview: the nave of the warehouse, one place, one light
 | Story | All twelve letters can be played from the first to the last |
 | Is the building tight? From every place near an outer wall a body sets out in eight directions, 9,600 tries | On 26 December this found **two goods doors that had never got a door**, one beside the paternoster and one in the mortuary: one could walk out of the world there. Both are barred now, and nobody gets out |
 | Everything can be reached | All 181 places to search, all six ways out, from all six gates |
+| Both guns empty, somebody 11 m in front of them, 12 tries | **Found on 26 December:** a computer courier without a round stood in plain sight for 8.7 of 9 seconds and swapped its two empty guns 30 times a second. Now it takes cover, stays away from crates near the enemy, swaps nothing, and a leader without rounds takes the crew home. Standing in plain sight: 0.0 of 9 seconds, running through it: 1.9 |
+| Six steps of the operating theatre that no route begins at | **Found on 26 December:** whoever fell from the gallery onto the top step stayed there. No route, no clock for "stuck": one courier stood there for nineteen minutes. Now they climb back up or go down step by step: six of six are away after 0.8 s at most, unhurt. Before: none of four in 30 s |
+| Squeezed between two things while a crew mate stands in the way, 16 tries | **Found on 26 December:** they squeezed into the other one, and one ended up on their head for 13 seconds. Now they keep two body widths apart (76 cm, before 0) and nobody ends up on anybody |
+| Whole raids of up to 26 minutes, everybody looked at ten times a second | Eight raids with eight different dice, everything measured on the final code: 13 to 16 of 17 couriers get out, nobody is stuck for longer than 10 s, and all couriers of a raid together stand 14 s at most where the map knows no floor. Before the repairs of this evening: 525 s and 1,145 s in the worst raids |
 | Boxes near an entrance | Three computer couriers find 9 to 12 things each in 200 seconds. Before 26 December one of the three often found nothing: it gave a box up although it could have reached it |
 
 ### The locker and the lost property office
@@ -248,35 +252,35 @@ In the eight raids below neither of them brought anybody down. They may be too e
 
 Eighteen couriers of the computer play for eighteen people, six crews of three, on the bare building, with no protection for anybody. Eight raids with fixed seeds for every step. **They are not people**: they show where the map is broken, not whether it is fun. How to repeat it: `CLAUDE.md`, "Commands".
 
-| | The first map | Now | Goal |
-|---|---|---|---|
-| Get out alive | 21 % | 60 % (87 of 144) | 45 to 60 % |
-| Dead within 90 seconds at their own gate | 0 | 0 | under 2 % |
-| Typical death | 7:15 | 10:41 | 8:00 or later |
-| Typical way out | not noted | 8:44 | |
-| First shots between two crews | 2:58 | 3:18 | 2:30 to 5:00 |
-| Killed by couriers / by machines | 24 / 33 | 40 / 16 (28 % machines) | machines 30 to 45 % |
-| Fights a raid, how long, how far | 5, 60 s, 11 m | 9, 21 s, 11 m | |
-| A third crew joins a fight | 35 % | 48 % | |
-| Waiting beside a way out | 3 % of the time | 0.8 % of the time | under 5 % |
-| Inside at minute 5, 7, 10, 14 | not noted | 16.9, 14.9, 8.4, 2.9 | 9 or more at minute 10 |
-| Worth of what one brings home | not noted | 858 scrip | |
+| | The first map | Eight raids, afternoon of 26 December | **Eight raids on the final code, evening** | Goal |
+|---|---|---|---|---|
+| Get out alive | 21 % | 60 % (87 of 144) | **63 % (91 of 144)** | 45 to 60 % |
+| Dead within 90 seconds at their own gate | 0 | 0 | **0** | under 2 % |
+| Typical death | 7:15 | 10:41 | **8:49** | 8:00 or later |
+| Typical way out | not noted | 8:44 | **9:49** | |
+| First shots between two crews | 2:58 | 3:18 | **2:56** | 2:30 to 5:00 |
+| Killed by couriers / by machines | 24 / 33 | 40 / 16 (28 % machines) | **33 / 20 (38 % machines)** | machines 30 to 45 % |
+| Fights a raid, how long, how far | 5, 60 s, 11 m | 9, 21 s, 11 m | **10, 13 s, 12 m** | |
+| A third crew joins a fight | 35 % | 48 % | **33 %** | |
+| Waiting beside a way out | 3 % of the time | 0.8 % of the time | **1.1 % of the time** | under 5 % |
+| Inside at minute 5, 7, 10, 14 | not noted | 16.9, 14.9, 8.4, 2.9 | **16.9, 15.5, 7.2, 3.4** | 9 or more at minute 10 |
+| Worth of what one brings home | not noted | 858 scrip | **1,018 scrip** | |
 
-(The first map: four raids. Now: eight.) Two results closer than about ten points can be the same: crews live and die together, and eight raids are only 48 crews.
+(The first map: four raids.) Between the last two columns no number of the rules was changed, only faults of the computer couriers were repaired (empty guns, steps, squeezing). The difference is what eight throws of the dice can make: crews live and die together, and eight raids are only 48 crews. **All sixteen together:** 62 % get out (178 of 288), machines 33 % of all deaths, 7.8 inside at minute 10.
 
-**Not reached:** nine people inside at minute 10 (8.4). Machines 28 % of all deaths instead of 30 or more. The gates are uneven in these eight raids: 22 of 24 get out from the Bay, 7 of 24 from Ward 3, where 14 of 17 were shot by other crews. Whether that is the map or eight throws of the dice, more raids have to show.
+**Not reached:** nine people inside at minute 10 (7.2, in sixteen raids 7.8). A few more get out than wanted (63 %, at most 60). In the last eight raids nobody took the stacks hatch, so only five of the six ways out were used; in the eight before it were six couriers. The ropeway carries half of all exits (52 %, in sixteen raids 49 %).
 
-**Reached for the first time:** no way out has more than half of all exits (ropeway 46 %), and all six were used.
+**By gate, of 48 each in sixteen raids:** Bay 42, Chapel 30, Ramp 30, Ward 3 27, Coal yard 26, Dock 23. Ward 3 looked bad in the afternoon (7 of 24) and good in the evening (20 of 24): that was the dice. The Bay was the best or among the best both times (22 and 20 of 24): that is the map.
 
-A mistake of the recorder on the way: the first run of this step said that 1 of 144 got out. The ride home is new, and the recorder took everybody who rode away for dead. It now looks at who sat in the machine. The same eight raids were recorded again; everything else in them came out the same.
+By way out, sixteen raids: ropeway 87, coal hoist 41, lodge hatch 23, paternoster 16, stacks hatch 6, goods lift 5.
 
-By gate: Bay 22 of 24, Ramp 18, Dock 14, Coal yard 13, Chapel 13, Ward 3 7. By nature of the crew: the two careful ones 38 of 48, the two in the middle 31, the two bold ones 18.
+Machines, sixteen raids: stoker 16, carillon 10, host 7, Vielle 2, the Queen 1. The KETTLE and the DIAPASON have now caught nobody in twenty-four raids: probably too easy, or too far from where people walk.
 
-By way out: ropeway 40, coal hoist 21, lodge hatch 11, paternoster 8, stacks hatch 6, goods lift 1.
+Never entered by anybody in sixteen raids: Cells 4, 7, 8, 10 and 12, five of 60 rooms.
 
-Machines: stoker 7, carillon 5, host 2, Vielle 2, the two new ones nobody. The KETTLE and the DIAPASON have now caught nobody in sixteen raids: probably too easy, or too far from where people walk.
+A mistake of the recorder on the way: the first run of step 10 said that 1 of 144 got out. The ride home was new, and the recorder took everybody who rode away for dead. It now looks at who sat in the machine.
 
-Never entered by anybody: Cells 4, 7, 8, 10 and 12, the nursery and the north-west stairs, seven of 60 rooms.
+By nature of the crew, in the afternoon: the two careful ones 38 of 48, the two in the middle 31, the two bold ones 18.
 
 What each step changed, eight raids each (the first two: four and six):
 
@@ -293,6 +297,7 @@ What each step changed, eight raids each (the first two: four and six):
 | 8 | A case in every open cell, two cells that could not be reached opened up | 39 % | 8:41 |
 | 9 | The sixth entrance moved from the cells to the south side of the warehouse | 47 % | 8:21 |
 | 10 | Coal hoist built, more to search near four gates, boxes no longer given up, the ride out, twenty repairs in the multiplayer code | 60 % | 10:41 |
+| 11 | Only repairs: couriers with empty guns, on steps, squeezed in | 63 % | 8:49 |
 
 The entrance in Cell 7 was unfair: over 32 raids 18 % of its crews came out, against 34 to 52 % from the other five. From the ramp that replaced it 10 of 24 came out.
 
