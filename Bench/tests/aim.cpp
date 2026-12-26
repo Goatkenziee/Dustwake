@@ -8,8 +8,8 @@
 #include "Components/CapsuleComponent.h"
 using namespace Stage;
 namespace {
-const FKey Keys[13]={EKeys::Four,EKeys::Two,EKeys::Three,EKeys::One,EKeys::Five,EKeys::Six,EKeys::Seven,EKeys::Eight,EKeys::Nine,EKeys::Zero,EKeys::Hyphen,EKeys::Equals,EKeys::BackSpace};
-const char* Names[13]={"CINDER","VESPERS","KNELL","TIMMY II","WREN","RUSH-9","OXIDE","RIPSAW-9","TOCSIN","LITANY","PRISM","VIGIL","HARROW"};
+const FKey Keys[14]={EKeys::Four,EKeys::Two,EKeys::Three,EKeys::One,EKeys::Five,EKeys::Six,EKeys::Seven,EKeys::Eight,EKeys::Nine,EKeys::Zero,EKeys::Hyphen,EKeys::Equals,EKeys::BackSpace,EKeys::Backslash};
+const char* Names[14]={"CINDER","VESPERS","KNELL","TIMMY II","WREN","RUSH-9","OXIDE","RIPSAW-9","TOCSIN","LITANY","PRISM","VIGIL","HARROW","COMPLINE"};
 struct Lane{ // the great hall, alone, with fifty metres in front
     Raid R{NM_ListenServer,true,TEXT("?Bots=0")};ARelayPilot* P=nullptr;ARunner* M=nullptr;ARunner* Other=nullptr;
     explicit Lane(int Gun=3,bool Second=false){

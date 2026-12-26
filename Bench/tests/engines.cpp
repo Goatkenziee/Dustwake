@@ -23,7 +23,8 @@ TEST(engines_never_look_at_a_gate){
 TEST(engines_drums_come_at_their_time){
     // Nobody hears a drum before the crews leave their corners. Then two, and two more with the bells, each on a round of its own, and each round can be rolled from end to end.
     Raid R(NM_ListenServer,true,TEXT("?Bots=0"));auto* P=R.Join(true);R.Run(.6);P->Pick(0);R.Run(.8);auto* Map=Ground(R);auto* S=ARaidState::Of(R.Mode);R.Mode->Bots=true;
-    std::string W;auto* M=R.Man(0);auto Age=[&](float A){R.W->Time_+=A-S->Age();M->TimeLeft=1e6;M->Invulnerable=1e6;R.Mode->SendClock=99;R.Mode->DrumClock=0;for(int k=0;k<4;k++){R.Run(3.2);M->TimeLeft=1e6;R.Mode->SendClock=99;}return int(R.Find<AKettle>().size());};
+    // The worst place for it: whoever stands in the bay looks down the whole Throat, a sniper sits at the north corridor, and the first drum has the south one.
+    std::string W;auto* M=R.Man(0);M->SetActorLocation(FVector(-10150,-65,97));auto Age=[&](float A){R.W->Time_+=A-S->Age();M->TimeLeft=1e6;M->Invulnerable=1e6;R.Mode->SendClock=99;R.Mode->DrumClock=0;for(int k=0;k<4;k++){R.Run(3.2);M->TimeLeft=1e6;R.Mode->SendClock=99;}return int(R.Find<AKettle>().size());};
     const int Early=Age(200),Two=Age(ARaidState::Own+1),Later=Age(900),Four=Age(ARaidState::Bells+1);W=Text("drums: %d at 3:20, %d after 5:01, %d at 15:00, %d after 18:01; ",Early,Two,Later,Four);
     EXPECT(Early==0);EXPECT(Two==2);EXPECT(Later==2);EXPECT(Four==4);
     int Same=0;const auto All=R.Find<AKettle>();for(auto* A:All)for(auto* B:All)Same+=A!=B&&(A->Lane[0].Equals(B->Lane[0],80)||A->Lane[0].Equals(B->Lane[1],80));EXPECT(Same==0);

@@ -1,19 +1,20 @@
-# Project state, 25 December 2026
+# Project state, 26 December 2026
 
 What was done last, and what is open right now. How to work with the project: [HANDOFF.md](HANDOFF.md). Order of work: [DEVELOPMENT_ROADMAP.md](DEVELOPMENT_ROADMAP.md).
 
 ## The most important sentence
 
-The branch `claude/hospital-chain-crews` holds four days of work that **no Unreal has compiled yet**. It was written in a cloud session without Unreal. It compiles with two compilers against our own stand-in, passes 364 tests there, and its import scripts were rehearsed. The first real build on a PC is the next step, and something will come up.
+The branch `claude/hospital-chain-crews` holds five days of work that **no Unreal has compiled yet**. It was written in a cloud session without Unreal. It compiles with two compilers against our own stand-in, passes 411 tests there, and its import scripts were rehearsed. The first real build on a PC is the next step, and something will come up.
 
 ## Newest
 
-- The hospital and its warehouse are furnished, lit (by our own calculation, no Lightmass), and playable in code: six gates, four loud ways out that wake in two pairs, two quiet hatches, 164 places to search, guards, a sniper made of an organ pipe, a roller made of a kettledrum, the Vielle asleep in the nursery.
+- The hospital and its warehouse are furnished, lit (by our own calculation, no Lightmass), and playable in code: six gates, four loud ways out that wake in two pairs, two quiet hatches, 181 places to search, guards, a sniper made of an organ pipe, a roller made of a kettledrum, the Vielle asleep in the nursery.
 - Six crews of three with computer couriers that search, share, fight, run away and ring for peace, a calm line-up before the start, a raid of 26 minutes.
-- Thirteen guns with flying rounds, honest accuracy, own sounds and own weight. The live chain bites everything, tears furniture loose, and holds its owner under the ceiling.
+- Fourteen guns with flying rounds, honest accuracy, own sounds and own weight. The live chain bites everything, tears furniture loose, and holds its owner under the ceiling.
 - Health, plate, breath; medicine with visible hands; going down and getting up.
-- Twelve letters tell a story. Armoury, shooting range, sound room, settings.
-- 764 sounds, made from real recordings, in a new player with rooms, walls and doors.
+- Twelve letters tell a story. Armoury, shooting range, lost property office, sound room, settings.
+- The locker is a book: every raid has a number, what one takes along is written down before the door opens, and the raid is paid once. A copy is kept while saving.
+- 833 sounds, made from real recordings, in a new player with rooms, walls and doors.
 - Two downloads for the owner's PC (`Package/`), and a browser preview of the same game code.
 
 ## Not finished

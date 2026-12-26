@@ -8,7 +8,7 @@ A top-quality extraction shooter with its own style: realistic weapons with one 
 
 ## The very first thing
 
-**Build it and repair what breaks.** The branch `claude/hospital-chain-crews` was written for four days in a cloud session that has no Unreal. It compiles there against a stand-in for the engine, with strict warnings and a second compiler set to Windows sizes, and 364 tests pass. Epic's own compiler and editor have not seen it.
+**Build it and repair what breaks.** The branch `claude/hospital-chain-crews` was written for five days in a cloud session that has no Unreal. It compiles there against a stand-in for the engine, with strict warnings and a second compiler set to Windows sizes, and 411 tests pass. Epic's own compiler and editor have not seen it.
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File setup.ps1 -Build
@@ -25,16 +25,18 @@ Send every fix back as its own commit, so the stand-in can learn from it (`Bench
 | Street map `/Game/Choir`, local network game, scripted tests | Works in Unreal (22 December), before this branch |
 | Hospital and warehouse, 60 rooms, own light | Bench. Import script rehearsed |
 | Raid with six crews, computer couriers, guards, the Vielle | Bench |
-| Thirteen guns, armoury, shooting range | Bench |
+| Fourteen guns, armoury, shooting range | Bench |
 | Live chain: pull, hang, grab, hurl | Bench |
 | Movement, breath, weight, falls, noise | Bench |
 | Health, plate, medicine, going down | Bench |
 | Story in twelve letters | Bench |
-| Sound: 764 takes, rooms, walls, doors | Bench, judged by measurements only |
+| Quiet way out with a key, sewn-in pocket, peace bell | Bench |
+| Locker, lost property office, book of raids | Bench. Lies on the player's own PC |
+| Sound: 833 takes, rooms, walls, doors | Bench, judged by measurements only |
 
 ## What is missing
 
-Badges and Posts, open microphone, quiet way out with a key, new bodies for Hosts and Stokers, online play for strangers, prediction for joining players, doors that move. Details in [PROJECT_STATE.md](PROJECT_STATE.md), order in [DEVELOPMENT_ROADMAP.md](DEVELOPMENT_ROADMAP.md).
+Badges and Posts, open microphone, new bodies for Hosts and Stokers, online play for strangers, prediction for joining players, doors and lifts that move. Details in [PROJECT_STATE.md](PROJECT_STATE.md), order in [DEVELOPMENT_ROADMAP.md](DEVELOPMENT_ROADMAP.md).
 
 ## Where things are
 

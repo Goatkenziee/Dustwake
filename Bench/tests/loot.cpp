@@ -64,10 +64,15 @@ TEST(loot_the_fallen_leave_a_bag){
     const size_t N=R.Find<ABoxCache>().size();B->Finish(true);R.Run(.1);EXPECT(R.Find<ABoxCache>().size()==N);
 }
 TEST(loot_comes_home_into_the_locker){
-    Raid R(NM_Standalone);Quiet(R);auto* M=In(R,1,Yard);auto* P=R.Pilots[0]->Profile.Get();P->Store.Reset();P->Shelf=0;P->Bank=0;const int Was=P->Scrip;
+    Raid R(NM_Standalone);Quiet(R);auto* M=In(R,1,Yard);auto* P=R.Pilots[0]->Profile.Get();P->Store.Reset();P->Shelf=0;P->Bank=0;P->Asked={-1,-1,-1};P->Leaves(false);M->Booked=P->Raid;const int Was=P->Scrip;
     M->Things={25,25,44};M->Cargo=3;M->Value=Haul::Worth(M->Things);M->Finish(true);R.Run(.1);
     EXPECT(P->Store.Num()==Haul::Count);EXPECT(P->Store[25]==2);EXPECT(P->Store[44]==1);EXPECT(P->Shelf==((int64(1)<<25)|(int64(1)<<44)));EXPECT(P->Bank==Haul::Worth(25)*2+Haul::Worth(44));EXPECT(P->Scrip>Was);EXPECT(R.Pilots[0]->Brought.Num()==3);
-    R.Run(.5);R.Pilots[0]->Pick(9);EXPECT(P->Bank==0);int Left=0;for(int32 n:P->Store)Left+=n;EXPECT(Left==0);EXPECT(P->Shelf!=0);
+    P->Asked={-1,-1,-1};R.Run(.5);R.Pilots[0]->Pick(9);EXPECT(P->Bank==0);int Left=0;for(int32 n:P->Store)Left+=n;EXPECT(Left==0);EXPECT(P->Shelf!=0);
+}
+// Somebody who was put into the building by a script has no number in the book: the run ends like any other, and nothing is paid.
+TEST(loot_without_a_number_pays_nothing){
+    Raid R(NM_Standalone);Quiet(R);auto* M=In(R,1,Yard);auto* P=R.Pilots[0]->Profile.Get();const int Was=P->Scrip,Pile=P->Bank,Runs=P->Runs;
+    M->Things={25,25,44};M->Cargo=3;M->Value=Haul::Worth(M->Things);M->Finish(true);R.Run(.1);EXPECT(R.Pilots[0]->Screen==4);EXPECT(R.Pilots[0]->Success);EXPECT(P->Scrip==Was);EXPECT(P->Bank==Pile);EXPECT(P->Runs==Runs);
 }
 TEST(loot_every_place_in_the_hospital_can_be_searched){
     Raid R(NM_ListenServer,true);auto* Map=R.W->GetSubsystem<UWalkMap>();Stage::Paths(Map);for(auto* G:R.Find<ASentry>())G->Destroy();for(auto* C:R.Find<ABoxCache>())C->Destroy();

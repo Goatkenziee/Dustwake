@@ -91,7 +91,8 @@ TEST(loose_chain_tears_out_furniture){
             const bool Got=Y.R.Until(3.2,[&]{const auto* L=Y.M->Carries();return L&&L->State==ALoose::Held;});Came+=Got;
             const auto* L=Y.M->Carries();if(!Got)Names+=Text("%s %.0f cm away state %d, stood at %.0f %.0f from %.0f %.0f; ",Bench::Narrow(FString(Name).Std_()).c_str(),L?FVector::Dist(L->Body.At,Y.M->ViewOrigin()):-1,L?int(L->State):-1,Mid.X,Mid.Y,Y.M->GetActorLocation().X,Y.M->GetActorLocation().Y);
             else{EXPECT(Census(Y.R.W).Num()<Before);Y.R.Run(.5);EXPECT(FVector::Dist(L->Body.At,L->Post())<60+L->Wide()*.6);}
-            Y.M->Reel(true);Y.R.Run(.2);EXPECT(!Y.M->ChainKind);
+            if(Y.M->ChainKind)Y.M->Reel(true);             // it may have let go by itself, when the thing stood in the second row. Another pull would throw it again
+            Y.R.Run(.2);EXPECT(!Y.M->ChainKind);
         }
     }
     Note=Text("%d tried, %d in the hand, %d not taken. ",Tried,Came,Missed)+Names;EXPECT(Tried>=16);EXPECT(Missed==0);EXPECT(Came>=Tried*.85);

@@ -48,10 +48,10 @@ The files come from `github.com/zuujis-cc0`, which mirrors Poly Haven, ambientCG
 
 | Asset | How | Where |
 |---|---|---|
-| Thirteen guns, medicine, arms, courier, the Vielle | Sculpted, unwrapped, baked and painted at 4096 by our own C++ workshop, the Forge | `Art/Milestone1/Atelier/arms_*.cpp`, `crew_*.cpp`, `meds.cpp`, `vielle*` |
+| Fourteen guns, medicine, arms, courier, the Vielle, the KETTLE, the DIAPASON | Sculpted, unwrapped, baked and painted at 4096 by our own C++ workshop, the Forge | `Art/Milestone1/Atelier/arms_*.cpp`, `crew_*.cpp`, `meds.cpp`, `vielle*` |
 | Hosts, Stokers, walking bells | The same workshop, older method | `Art/Milestone1/Atelier` → `Content/World/Cast` |
 | Hospital and warehouse: building, 139 kinds of own furniture, light | Our own generator and light calculation | `Art/World` |
-| Every sound that is not a recording, and every mix of recordings | Our own sound foundry, 764 takes in 241 groups | `Art/Milestone1/Sound` |
+| Every sound that is not a recording, and every mix of recordings | Our own sound foundry, 833 takes in 274 groups | `Art/Milestone1/Sound` |
 | Street buildings and older guns | Blender | `Art/Foundry`, `Art/Works`, `Art/Switchyard`, `Art/Reclaim` |
 | Materials and shaders | Our own | `Art/Milestone1/Shaders`, `Art/World/Shaders` |
 | Letters, notes and names of the story | Written for this game | `Source/Dustwake/Story.cpp` |

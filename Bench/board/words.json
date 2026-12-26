@@ -12,12 +12,12 @@
   "One entrance was unfair: 18 percent of its crews got out, against 34 to 52 from the others. It moved to the south side of the warehouse. Now every entrance gets 10 to 13 of 24 people home.",
   "Still not right: at minute 10 only 6 of 18 are inside, I want 9. And the ropeway carries more than half of all who leave."
  ],
- "dmgsay": "The old fault is gone and stays gone: 40 of 40 tests pass. Ten rounds at the chest and ten at the head for every distance; each cell shows chest and head. The head shots are measured without the gun's own scatter. Server, two clients and the delay of 150 ms are played on the bench, not on real computers.",
+ "dmgsay": "The old fault is gone and stays gone: 40 of 40 tests pass. Ten rounds at the chest and ten at the head for every distance; each cell shows chest and head. Aim and reach are measured without the gun's own scatter. With it, forty single rounds at somebody who stands hit forty times at 50, 100 and 200 metres; a runner at 200 metres is missed by TIMMY II about one time in ten. Server, two clients and the delay of 150 ms are played on the bench, not on real computers.",
  "gates": [
   [
    "G1",
    "Bible, greybox, team fight",
-   "The bible (rules, game, map, assets) and the greybox: six gates, four loud ways out, two quiet hatches, 164 places to search. Nine rounds of raids, 74 raids in all, every one recorded and measured. A ledger with source and licence for every file.",
+   "The bible (rules, game, map, assets) and the greybox: six gates, four loud ways out, two quiet hatches, 181 places to search. Nine rounds of raids, 74 raids in all, every one recorded and measured. A ledger with source and licence for every file.",
    "All raids were played by computer couriers. No people yet, and this version has not been built in Unreal. Four files, one old striped plate, still have no known source."
   ],
   [
@@ -41,8 +41,8 @@
   [
    "G5",
    "Weapons",
-   "Thirteen own guns with moving parts, reload, aim, inspect, an armoury with twelve parts and a shooting range.",
-   "No pistol yet. Sights cannot be swapped. The sounds were measured, but nobody has listened to them."
+   "Fourteen own guns with moving parts, reload, aim, inspect, an armoury with twelve parts and a shooting range. New: COMPLINE, a quiet pistol. A guard 15 metres away does not hear it.",
+   "Sights cannot be swapped. The sounds were measured, but nobody has listened to them."
   ],
   [
    "G6",
@@ -53,8 +53,8 @@
   [
    "G7",
    "Loot and extract",
-   "Free kit, furniture to search, weight, one sewn-in thing that survives, stash, building guns, twelve jobs that tell the story.",
-   "Trader. Accounts on a server, so a changed save file is not caught yet."
+   "Free kit, furniture to search, weight, one sewn-in thing that survives, stash, building guns, twelve jobs that tell the story. New: a lost property counter that trades, asks for things, and can hand you back a gun you lost. Every raid has a number and is paid once, even if somebody pulls the plug.",
+   "The stash still lies on the player's own PC, so a changed save file is not caught yet. Moving it to a server belongs to G8."
   ],
   [
    "G8",
@@ -65,7 +65,7 @@
   [
    "G9",
    "Art and sound",
-   "60 furnished rooms with their own light, 819 own sounds built on real recordings.",
+   "60 furnished rooms with their own light, 833 own sounds built on real recordings.",
    "Fifteen to twenty pictures out of Unreal itself. The new guards."
   ],
   [
@@ -80,7 +80,7 @@
   [
    "T5",
    "How long a round lives",
-   "Each of 12 guns ends its rounds exactly at its own range, 55 to 250 m, no more than a fiftieth of a second off, and leaves none in the air."
+   "Each gun ends its rounds exactly at its own range, 55 to 250 m, no more than a fiftieth of a second off, and leaves none in the air."
   ],
   [
    "T6",

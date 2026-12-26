@@ -15,9 +15,11 @@ Written and tested on our own bench (`Bench/`), **not yet compiled or played in 
 
 - A quiet way out: two hatches in the floor, a porter's key, four seconds, nobody comes. One small thing is sewn into the coat and survives.
 - A bell on the wrist says "no harm". Crews may ring back and keep the peace, and some lie.
+- The lost property office at the station: it sells what nobody came back for, pays for what it asks for on three slips, and now and then it has the gun one lost in the last raid. Every raid has a number and is paid once.
+- 181 places to search. Whatever stands near an entrance always holds something, so the quiet first minutes are never empty.
 
 **Guns**
-- Six new ones: RIPSAW-9, TOCSIN, LITANY, PRISM, VIGIL (lever rifle), HARROW (steam machine gun). All thirteen painted at 4096, each with moving parts.
+- Seven new ones: RIPSAW-9, TOCSIN, LITANY, PRISM, VIGIL (lever rifle), HARROW (steam machine gun), COMPLINE (quiet pistol). All fourteen painted at 4096, each with moving parts.
 - Real flying rounds, checked against the picture the shooter saw. Damage works at every distance inside a gun's reach.
 - Accuracy that tells the truth: the crosshair is exactly the cone. Recoil, spread and visible kick are three separate systems.
 - Every gun has its own recordings, its own speed and its own weight in the hand. The copper guns burn green.
@@ -35,11 +37,14 @@ Written and tested on our own bench (`Bench/`), **not yet compiled or played in 
 - The Vielle, a hunter with her own body, gait and voice. Guards do not know at once what they see. Flinching, limping, falling.
 
 **Sound**
-- New player with places, walls, doors and rooms; 764 takes made from real recordings.
+- New player with places, walls, doors and rooms; 833 takes made from real recordings.
 
 **Fixed**
 - Eight of the nine open defects of the audit at `8816032`, see `DEVELOPMENT_ROADMAP.md`.
 - After six minutes the screen called the lifts SHUT although they worked.
+- The coal hoist, way out 1, was an empty spot on the floor: its model was a chain block that hung upside down in the ground. Now there is a hoist with headframe, cage, rope and steam winch, two boilers that feed it, and the level writer refuses a way out without a model.
+- A computer courier sometimes gave up a box it could have reached and then found nothing for minutes. The way there was measured only to the end of an older way.
+- Whoever left the line-up could not go in again for eight seconds.
 
 **Tools**
 - `Bench/`: compile, test and rehearse the import without Unreal. `Package/`: two downloads and one double-click for the owner's PC. A browser preview.

@@ -20,7 +20,7 @@ FPeak Fire(ARunner& M,int32 Rounds,double Gap,float Aim){
 }
 TEST(weight_every_gun_kicks_its_own_way){
     Raid R(NM_Standalone);auto* P=R.Join(true);R.Run(.6);P->Pick(0);R.Run(1);auto* M=R.Man(0);for(TActorIterator<ASentry> I(R.W);I;++I)I->Destroy();std::vector<std::array<double,6>> All;
-    static const TCHAR* Names[]={TEXT("CINDER"),TEXT("VESPERS"),TEXT("KNELL"),TEXT("TIMMY"),TEXT("WREN"),TEXT("RUSH"),TEXT("OXIDE"),TEXT("RIPSAW"),TEXT("TOCSIN"),TEXT("LITANY"),TEXT("PRISM"),TEXT("VIGIL"),TEXT("HARROW")};static_assert(UE_ARRAY_COUNT(Names)==size_t(Arsenal::Count));
+    static const TCHAR* Names[]={TEXT("CINDER"),TEXT("VESPERS"),TEXT("KNELL"),TEXT("TIMMY"),TEXT("WREN"),TEXT("RUSH"),TEXT("OXIDE"),TEXT("RIPSAW"),TEXT("TOCSIN"),TEXT("LITANY"),TEXT("PRISM"),TEXT("VIGIL"),TEXT("HARROW"),TEXT("COMPLINE")};static_assert(UE_ARRAY_COUNT(Names)==size_t(Arsenal::Count));
     for(int32 s=0;s<Arsenal::Count;s++){
         M->Act(40+s);R.Run(.6);if(M->GunId()!=s){Note+=Text("slot %d is not in the hand (%d); ",s,M->GunId());continue;}
         const auto One=Fire(*M,1,1,0),Many=Fire(*M,8,M->FireGap(),0),Aimed=Fire(*M,8,M->FireGap(),1);

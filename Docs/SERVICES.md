@@ -38,7 +38,8 @@ Do not turn this round. An anti-cheat in front of a stash on your own disk prote
 
 - Hits, loot in the building, doors, lifts and healing are decided by the server (`Rounds.cpp`, `Haul.cpp`, `Physic.cpp`, `Raid.cpp`). A dedicated server needs no new rules, only a server target and a host.
 - `ARunner::Enter` asks `ARelayMode::Seat` for a place in a crew and sends people home once the doors are shut, so a matchmaker can fill a raid until then.
-- `URelayProfile` is the only place that reads and writes what somebody owns. Moving the stash to a server means replacing this class and nothing else.
+- `URelayProfile` is the only place that reads and writes what somebody owns.
+- `Backend/` holds the same locker for Nakama, tested against a real server: nothing lost, nothing doubled, also when server and database are killed in the middle (`TEST_RESULTS.md`). What is missing is the piece of the game that asks it, and a rented machine.
 
 ## Sources
 

@@ -182,7 +182,7 @@ M_SodiumSkin1.uasset	content	Content/Relay/Foundry/M_SodiumSkin1.uasset	Blender 
 M_SodiumSkin2.uasset	content	Content/Relay/Foundry/M_SodiumSkin2.uasset	Blender import with its own skin: a Poly Haven model (CREDITS.txt), which one is not recorded	free download	2026-12-22	CC0-1.0	-	-	-	-	-	-	relay
 M_Soot.uasset	content	Content/Relay/Foundry/M_Soot.uasset	Kenney Particle Pack 1.1	free download	2026-12-22	CC0-1.0	Kenney	-	-	-	-	-	relay
 M_SteelCream.uasset	content	Content/Relay/Foundry/M_SteelCream.uasset	origin of the picture not recorded (Art/Foundry/Maps)	-	2026-12-22	-	-	-	-	-	-	-	relay
-M_SteelNight.uasset	content	Content/Relay/Foundry/M_SteelNight.uasset	polyhaven.com/a/metal_plate_02, found by comparing it with every Poly Haven scan	free download	2026-12-22	CC0-1.0	Metal Plate 02 by Rob Tuytel	-	-	-	-	-	relay
+M_SteelNight.uasset	content	Content/Relay/Foundry/M_SteelNight.uasset	polyhaven.com/a/metal_plate_02, found by comparing it with every Poly Haven scan	free download	2026-12-22	CC0-1.0	Rob Tuytel	-	-	-	-	-	relay
 M_Suit.uasset	content	Content/World/M_Suit.uasset	own, Art/Milestone1 (materials.py, kit.py, cast.py)	own tool	2026-12-22	own work	-	-	-	-	-	-	world
 M_Sunburst.uasset	content	Content/Relay/Foundry/M_Sunburst.uasset	Kenney Particle Pack 1.1	free download	2026-12-22	CC0-1.0	Kenney	-	-	-	-	-	relay
 M_TamariskSkin0.uasset	content	Content/Relay/Foundry/M_TamariskSkin0.uasset	Blender import with its own skin: a Poly Haven model (CREDITS.txt), which one is not recorded	free download	2026-12-22	CC0-1.0	-	-	-	-	-	-	relay
@@ -482,9 +482,9 @@ T_SodiumSkin2_N.uasset	content	Content/Relay/Foundry/T_SodiumSkin2_N.uasset	Blen
 T_SteelCream_A.uasset	content	Content/Relay/Foundry/T_SteelCream_A.uasset	origin of the picture not recorded (Art/Foundry/Maps)	-	2026-12-22	-	-	-	-	-	-	-	relay
 T_SteelCream_D.uasset	content	Content/Relay/Foundry/T_SteelCream_D.uasset	origin of the picture not recorded (Art/Foundry/Maps)	-	2026-12-22	-	-	-	-	-	-	-	relay
 T_SteelCream_N.uasset	content	Content/Relay/Foundry/T_SteelCream_N.uasset	origin of the picture not recorded (Art/Foundry/Maps)	-	2026-12-22	-	-	-	-	-	-	-	relay
-T_SteelNight_A.uasset	content	Content/Relay/Foundry/T_SteelNight_A.uasset	polyhaven.com/a/metal_plate_02, found by comparing it with every Poly Haven scan	free download	2026-12-22	CC0-1.0	Metal Plate 02 by Rob Tuytel	-	-	-	-	-	relay
-T_SteelNight_D.uasset	content	Content/Relay/Foundry/T_SteelNight_D.uasset	polyhaven.com/a/metal_plate_02, found by comparing it with every Poly Haven scan	free download	2026-12-22	CC0-1.0	Metal Plate 02 by Rob Tuytel	-	-	-	-	-	relay
-T_SteelNight_N.uasset	content	Content/Relay/Foundry/T_SteelNight_N.uasset	polyhaven.com/a/metal_plate_02, found by comparing it with every Poly Haven scan	free download	2026-12-22	CC0-1.0	Metal Plate 02 by Rob Tuytel	-	-	-	-	-	relay
+T_SteelNight_A.uasset	content	Content/Relay/Foundry/T_SteelNight_A.uasset	polyhaven.com/a/metal_plate_02, found by comparing it with every Poly Haven scan	free download	2026-12-22	CC0-1.0	Rob Tuytel	-	-	-	-	-	relay
+T_SteelNight_D.uasset	content	Content/Relay/Foundry/T_SteelNight_D.uasset	polyhaven.com/a/metal_plate_02, found by comparing it with every Poly Haven scan	free download	2026-12-22	CC0-1.0	Rob Tuytel	-	-	-	-	-	relay
+T_SteelNight_N.uasset	content	Content/Relay/Foundry/T_SteelNight_N.uasset	polyhaven.com/a/metal_plate_02, found by comparing it with every Poly Haven scan	free download	2026-12-22	CC0-1.0	Rob Tuytel	-	-	-	-	-	relay
 T_TamariskSkin0_A.uasset	content	Content/Relay/Foundry/T_TamariskSkin0_A.uasset	Blender import with its own skin: a Poly Haven model (CREDITS.txt), which one is not recorded	free download	2026-12-22	CC0-1.0	-	-	-	-	-	-	relay
 T_TamariskSkin0_D.uasset	content	Content/Relay/Foundry/T_TamariskSkin0_D.uasset	Blender import with its own skin: a Poly Haven model (CREDITS.txt), which one is not recorded	free download	2026-12-22	CC0-1.0	-	-	-	-	-	-	relay
 T_TamariskSkin0_N.uasset	content	Content/Relay/Foundry/T_TamariskSkin0_N.uasset	Blender import with its own skin: a Poly Haven model (CREDITS.txt), which one is not recorded	free download	2026-12-22	CC0-1.0	-	-	-	-	-	-	relay
@@ -713,7 +713,23 @@ cinder/mag	forge	Saved/Forge/cinder/mag_0.fmd	the Forge, Art/Milestone1/Atelier/
 cinder/selector	forge	Saved/Forge/cinder/selector_0.fmd	the Forge, Art/Milestone1/Atelier/arms_cinder.cpp	own tool	2026-12-23	own work	-	2.2x1.0x1.4	joint at -1.6,-2.2,5.5	768/209/89	BC,E,N,ORM 4096px (shared by the set)	3	mesh
 cinder/trigger	forge	Saved/Forge/cinder/trigger_0.fmd	the Forge, Art/Milestone1/Atelier/arms_cinder.cpp	own tool	2026-12-23	own work	-	1.4x0.9x3.6	joint at 5.0,0.0,3.4	852/138/14	BC,E,N,ORM 4096px (shared by the set)	3	mesh
 cinder/witness	forge	Saved/Forge/cinder/witness_0.fmd	the Forge, Art/Milestone1/Atelier/arms_cinder.cpp	own tool	2026-12-23	own work	-	4.7x0.7x0.7	joint at -4.5,0.0,7.4	513/55/7	BC,E,N,ORM 4096px (shared by the set)	3	mesh
+compline/body	forge	Saved/Forge/compline/body_0.fmd	the Forge, Art/Milestone1/Atelier/arms_compline.cpp	own tool	-	own work	-	46.3x5.4x23.9	joint at 0.0,0.0,0.0	38875/13216/3706	BC,E,N,ORM 4096px (shared by the set)	3	mesh
+compline/bolt	forge	Saved/Forge/compline/bolt_0.fmd	the Forge, Art/Milestone1/Atelier/arms_compline.cpp	own tool	-	own work	-	8.6x5.9x3.3	joint at 14.3,0.0,6.4	3277/1139/344	BC,E,N,ORM 4096px (shared by the set)	3	mesh
+compline/glass	forge	Saved/Forge/compline/glass_0.fmd	the Forge, Art/Milestone1/Atelier/arms_compline.cpp	own tool	-	own work	-	37.7x2.5x3.1	joint at 0.0,0.0,0.0	1843/489/91	BC,E,N,ORM 4096px (shared by the set)	3	mesh
+compline/mag	forge	Saved/Forge/compline/mag_0.fmd	the Forge, Art/Milestone1/Atelier/arms_compline.cpp	own tool	-	own work	-	4.6x2.7x13.1	joint at 16.6,0.0,1.6	8047/2428/706	BC,E,N,ORM 4096px (shared by the set)	3	mesh
+compline/selector	forge	Saved/Forge/compline/selector_0.fmd	the Forge, Art/Milestone1/Atelier/arms_compline.cpp	own tool	-	own work	-	2.2x1.0x1.5	joint at -1.6,-1.7,5.5	972/312/102	BC,E,N,ORM 4096px (shared by the set)	3	mesh
+compline/trigger	forge	Saved/Forge/compline/trigger_0.fmd	the Forge, Art/Milestone1/Atelier/arms_compline.cpp	own tool	-	own work	-	1.4x0.9x3.6	joint at 5.0,0.0,3.4	912/278/36	BC,E,N,ORM 4096px (shared by the set)	3	mesh
+compline/witness	forge	Saved/Forge/compline/witness_0.fmd	the Forge, Art/Milestone1/Atelier/arms_compline.cpp	own tool	-	own work	-	3.7x0.7x0.7	joint at -4.3,0.0,7.2	697/137/15	BC,E,N,ORM 4096px (shared by the set)	3	mesh
 courier/body	forge	Saved/Forge/courier/body_0.fmd	the Forge, Art/Milestone1/Atelier/crew_courier.cpp, MakeHuman CC0 body under it	own tool	2026-12-25	own work	-	131.2x63.9x183.4	joint at 0.0,0.0,0.0	95999/24000/9703	BC,E,N,ORM 4096px (shared by the set)	3	skinned mesh
+diapason/board	forge	Saved/Forge/diapason/board_0.fmd	the Forge, Art/Milestone1/Atelier/arms_diapason.cpp	own tool	-	own work	-	44.4x23.8x20.9	joint at -30.0,0.0,-13.2	1057/161/69	BC,E,N,ORM 4096px (shared by the set)	3	mesh
+diapason/folds	forge	Saved/Forge/diapason/folds_0.fmd	the Forge, Art/Milestone1/Atelier/arms_diapason.cpp	own tool	-	own work	-	45.3x22.5x20.5	joint at -30.0,0.0,-13.2	11429/5627/5333	BC,E,N,ORM 4096px (shared by the set)	3	mesh
+diapason/fork	forge	Saved/Forge/diapason/fork_0.fmd	the Forge, Art/Milestone1/Atelier/arms_diapason.cpp	own tool	-	own work	-	12.8x36.6x34.6	joint at 0.0,0.0,0.0	4565/558/276	BC,E,N,ORM 4096px (shared by the set)	3	mesh
+diapason/hub	forge	Saved/Forge/diapason/hub_0.fmd	the Forge, Art/Milestone1/Atelier/arms_diapason.cpp	own tool	-	own work	-	26.7x30.8x21.8	joint at 0.0,0.0,-36.0	4762/640/348	BC,E,N,ORM 4096px (shared by the set)	3	mesh
+diapason/lens	forge	Saved/Forge/diapason/lens_0.fmd	the Forge, Art/Milestone1/Atelier/arms_diapason.cpp	own tool	-	own work	-	3.0x19.0x19.0	joint at 0.0,0.0,0.0	1728/704/600	BC,E,N,ORM 4096px (shared by the set)	3	mesh
+diapason/pipe	forge	Saved/Forge/diapason/pipe_0.fmd	the Forge, Art/Milestone1/Atelier/arms_diapason.cpp	own tool	-	own work	-	207.3x30.4x33.3	joint at 0.0,0.0,0.0	30936/6652/5391	BC,E,N,ORM 4096px (shared by the set)	3	mesh
+diapason/shards	forge	Saved/Forge/diapason/shards_0.fmd	the Forge, Art/Milestone1/Atelier/arms_diapason.cpp	own tool	-	own work	-	2.4x19.0x19.0	joint at 0.0,0.0,0.0	1023/289/231	BC,E,N,ORM 4096px (shared by the set)	3	mesh
+diapason/shin	forge	Saved/Forge/diapason/shin_0.fmd	the Forge, Art/Milestone1/Atelier/arms_diapason.cpp	own tool	-	own work	-	68.3x7.2x7.2	joint at 0.0,90.0,0.0	1118/160/64	BC,E,N,ORM 4096px (shared by the set)	3	mesh
+diapason/thigh	forge	Saved/Forge/diapason/thigh_0.fmd	the Forge, Art/Milestone1/Atelier/arms_diapason.cpp	own tool	-	own work	-	67.1x10.7x5.4	joint at 0.0,60.0,0.0	1382/208/130	BC,E,N,ORM 4096px (shared by the set)	3	mesh
 harrow/body	forge	Saved/Forge/harrow/body_0.fmd	the Forge, Art/Milestone1/Atelier/arms_harrow.cpp	own tool	2026-12-25	own work	-	107.3x9.6x26.8	joint at 0.0,0.0,0.0	62765/17129/6643	BC,E,N,ORM 4096px (shared by the set)	3	mesh
 harrow/bolt	forge	Saved/Forge/harrow/bolt_0.fmd	the Forge, Art/Milestone1/Atelier/arms_harrow.cpp	own tool	2026-12-25	own work	-	8.6x6.1x3.4	joint at 14.3,0.0,6.4	2696/645/263	BC,E,N,ORM 4096px (shared by the set)	3	mesh
 harrow/glass	forge	Saved/Forge/harrow/glass_0.fmd	the Forge, Art/Milestone1/Atelier/arms_harrow.cpp	own tool	2026-12-25	own work	-	55.0x8.7x5.6	joint at 0.0,0.0,0.0	4044/808/517	BC,E,N,ORM 4096px (shared by the set)	3	mesh
@@ -729,6 +745,11 @@ harrow/tube4	forge	Saved/Forge/harrow/tube4_0.fmd	the Forge, Art/Milestone1/Atel
 harrow/vents	forge	Saved/Forge/harrow/vents_0.fmd	the Forge, Art/Milestone1/Atelier/arms_harrow.cpp	own tool	2026-12-25	own work	-	1.8x3.1x0.4	joint at 31.6,-3.0,6.7	262/48/22	BC,E,N,ORM 4096px (shared by the set)	3	mesh
 harrow/wheel	forge	Saved/Forge/harrow/wheel_0.fmd	the Forge, Art/Milestone1/Atelier/arms_harrow.cpp	own tool	2026-12-25	own work	-	6.6x1.8x6.6	joint at 8.7,-3.4,6.2	3600/886/328	BC,E,N,ORM 4096px (shared by the set)	3	mesh
 harrow/witness	forge	Saved/Forge/harrow/witness_0.fmd	the Forge, Art/Milestone1/Atelier/arms_harrow.cpp	own tool	2026-12-25	own work	-	4.1x0.7x0.7	joint at -4.6,0.0,7.4	384/48/2	BC,E,N,ORM 4096px (shared by the set)	3	mesh
+kettle/beater	forge	Saved/Forge/kettle/beater_0.fmd	the Forge, Art/Milestone1/Atelier/arms_kettle.cpp	own tool	-	own work	-	35.3x8.7x8.8	joint at -19.0,-26.0,18.6	658/105/48	BC,E,N,ORM 4096px (shared by the set)	3	mesh
+kettle/cage	forge	Saved/Forge/kettle/cage_0.fmd	the Forge, Art/Milestone1/Atelier/arms_kettle.cpp	own tool	-	own work	-	108.3x107.4x108.3	joint at 0.0,0.0,0.0	20465/4438/2698	BC,E,N,ORM 4096px (shared by the set)	3	mesh
+kettle/hide	forge	Saved/Forge/kettle/hide_0.fmd	the Forge, Art/Milestone1/Atelier/arms_kettle.cpp	own tool	-	own work	-	64.1x64.0x5.9	joint at 0.0,0.0,0.0	2035/475/263	BC,E,N,ORM 4096px (shared by the set)	3	mesh
+kettle/pot	forge	Saved/Forge/kettle/pot_0.fmd	the Forge, Art/Milestone1/Atelier/arms_kettle.cpp	own tool	-	own work	-	86.7x94.0x45.4	joint at 0.0,0.0,0.0	17128/5000/3673	BC,E,N,ORM 4096px (shared by the set)	3	mesh
+kettle/rag	forge	Saved/Forge/kettle/rag_0.fmd	the Forge, Art/Milestone1/Atelier/arms_kettle.cpp	own tool	-	own work	-	64.0x64.0x10.2	joint at 0.0,0.0,0.0	5714/1982/1548	BC,E,N,ORM 4096px (shared by the set)	3	mesh
 knell/body	forge	Saved/Forge/knell/body_0.fmd	the Forge, Art/Milestone1/Atelier/arms_knell.cpp	own tool	2026-12-23	own work	-	116.0x5.4x26.6	joint at 0.0,0.0,0.0	43667/13683/3722	BC,E,N,ORM 4096px (shared by the set)	3	mesh
 knell/bolt	forge	Saved/Forge/knell/bolt_0.fmd	the Forge, Art/Milestone1/Atelier/arms_knell.cpp	own tool	2026-12-23	own work	-	12.0x7.0x3.8	joint at 14.3,0.0,6.4	3689/1112/409	BC,E,N,ORM 4096px (shared by the set)	3	mesh
 knell/glass	forge	Saved/Forge/knell/glass_0.fmd	the Forge, Art/Milestone1/Atelier/arms_knell.cpp	own tool	2026-12-23	own work	-	31.7x4.5x9.4	joint at 0.0,0.0,0.0	8617/1306/364	BC,E,N,ORM 4096px (shared by the set)	3	mesh
@@ -942,10 +963,12 @@ o_pier	kit	Saved/Kit/o_pier_0.kit	own generator, Art/World/Kit/o_yard.cpp	own to
 s_belt	kit	Saved/Kit/s_belt_0.kit	own generator, Art/World/Kit/s_works.cpp	own tool	2026-12-25	own work	-	400.0x112.0x105.4	box starts at 0.0,-56.0,0.0	2456/1152/264	shared kit materials	3	hospital, placed 12x
 s_belt_end	kit	Saved/Kit/s_belt_end_0.kit	own generator, Art/World/Kit/s_works.cpp	own tool	2026-12-25	own work	-	102.0x152.0x98.0	box starts at -28.0,-58.0,0.0	1964/1312/366	shared kit materials	3	hospital, placed 1x
 s_belt_up	kit	Saved/Kit/s_belt_up_0.kit	own generator, Art/World/Kit/s_works.cpp	own tool	2026-12-25	own work	-	718.8x120.0x501.1	box starts at -9.4,-60.0,0.0	5364/2700/654	shared kit materials	3	hospital, placed 2x
+s_boiler	kit	Saved/Kit/s_boiler_0.kit	own generator, Art/World/Kit	own tool	2026-12-25	own work	-	834.0x560.4x1062.2	box starts at -417.0,-134.4,-10.2	71454/23968/5764	shared kit materials	3	hospital, placed 1x
 s_boxcar	kit	Saved/Kit/s_boxcar_0.kit	own generator, Art/World/Kit/s_works.cpp	own tool	2026-12-25	own work	-	1054.0x295.2x368.7	box starts at -527.0,-146.2,-8.0	17342/12014/3226	shared kit materials	3	hospital, placed 3x
 s_brace	kit	Saved/Kit/s_brace_0.kit	own generator, Art/World/Kit/s_structure.cpp	own tool	2026-12-22	own work	-	772.0x24.0x594.0	box starts at 14.0,-11.4,4.0	2294/720/34	shared kit materials	3	hospital, placed 6x
 s_bridge	kit	Saved/Kit/s_bridge_0.kit	own generator, Art/World/Kit/s_walks.cpp	own tool	2026-12-22	own work	-	1603.4x168.0x143.0	box starts at -1.7,-84.0,-31.0	19848/3020/180	shared kit materials	3	hospital, placed 3x
 s_buffer	kit	Saved/Kit/s_buffer_0.kit	own generator, Art/World/Kit/s_works.cpp	own tool	2026-12-25	own work	-	277.7x256.0x122.0	box starts at -196.7,-128.0,-4.0	3512/2864/692	shared kit materials	3	hospital, placed 1x
+s_coaltub	kit	Saved/Kit/s_coaltub_0.kit	own generator, Art/World/Kit	own tool	2026-12-25	own work	-	163.1x88.2x105.0	box starts at -81.5,-44.1,-1.9	13446/3261/784	shared kit materials	3	hospital, placed 5x
 s_column	kit	Saved/Kit/s_column_0.kit	own generator, Art/World/Kit/s_nave.cpp	own tool	2026-12-22	own work	-	146.0x84.0x1600.0	box starts at -52.0,-42.0,0.0	22012/3904/968	shared kit materials	3	hospital, placed 14x
 s_column_b	kit	Saved/Kit/s_column_b_0.kit	own generator, Art/World/Kit/s_nave.cpp	own tool	2026-12-22	own work	-	146.0x84.0x1600.0	box starts at -52.0,-42.0,0.0	24002/4120/1044	shared kit materials	3	hospital, placed 6x
 s_column_wall	kit	Saved/Kit/s_column_wall_0.kit	own generator, Art/World/Kit/s_nave.cpp	own tool	2026-12-22	own work	-	104.0x84.0x1250.0	box starts at -52.0,-42.0,0.0	18024/2876/716	shared kit materials	3	imported by world.py, not placed
@@ -960,6 +983,7 @@ s_crane_trolley	kit	Saved/Kit/s_crane_trolley_0.kit	own generator, Art/World/Kit
 s_dock_edge	kit	Saved/Kit/s_dock_edge_0.kit	own generator, Art/World/Kit/s_works.cpp	own tool	2026-12-25	own work	-	400.0x36.0x16.0	box starts at 0.0,-24.0,-4.0	280/280/74	shared kit materials	3	hospital, placed 3x
 s_girt	kit	Saved/Kit/s_girt_0.kit	own generator, Art/World/Kit/s_structure.cpp	own tool	2026-12-22	own work	-	798.0x10.0x400.0	box starts at 1.0,0.0,-200.0	668/84/8	shared kit materials	3	imported by world.py, not placed
 s_hatch	kit	Saved/Kit/s_hatch_0.kit	own generator, Art/World/Kit/s_ways.cpp	own tool	2026-12-25	own work	-	162.4x126.0x160.0	box starts at -96.4,-63.0,-3.0	6712/2822/978	shared kit materials	3	hospital, placed 2x
+s_hoist	kit	Saved/Kit/s_hoist_0.kit	own generator, Art/World/Kit	own tool	2026-12-25	own work	-	745.2x628.0x897.0	box starts at -275.2,-196.0,-4.0	84524/33422/7393	shared kit materials	3	hospital, placed 1x
 s_jar	kit	Saved/Kit/s_jar_0.kit	own generator, Art/World/Kit/s_jars.cpp	own tool	2026-12-22	own work	-	16.5x17.6x29.3	box starts at -8.2,-8.4,0.0	9005/3397/271	shared kit materials	3	imported by world.py, not placed
 s_jar_b	kit	Saved/Kit/s_jar_b_0.kit	own generator, Art/World/Kit/s_jars.cpp	own tool	2026-12-22	own work	-	50.6x49.5x21.8	box starts at -22.0,-21.1,-1.2	7469/2287/1043	shared kit materials	3	imported by world.py, not placed
 s_jar_dead	kit	Saved/Kit/s_jar_dead_0.kit	own generator, Art/World/Kit/s_jars.cpp	own tool	2026-12-22	own work	-	16.5x16.5x29.3	box starts at -8.2,-8.2,0.0	7667/3291/1449	shared kit materials	3	imported by world.py, not placed
@@ -976,7 +1000,7 @@ s_organ_console	kit	Saved/Kit/s_organ_console_0.kit	own generator, Art/World/Kit
 s_organ_pipe_a	kit	Saved/Kit/s_organ_pipe_a_0.kit	own generator, Art/World/Kit/s_works.cpp	own tool	2026-12-25	own work	-	104.2x64.4x568.8	box starts at -72.0,-32.2,-6.0	3329/1357/534	shared kit materials	3	hospital, placed 6x
 s_organ_pipe_b	kit	Saved/Kit/s_organ_pipe_b_0.kit	own generator, Art/World/Kit/s_works.cpp	own tool	2026-12-25	own work	-	112.2x72.4x808.8	box starts at -76.0,-36.2,-6.0	4640/1433/572	shared kit materials	3	hospital, placed 8x
 s_organ_pipe_c	kit	Saved/Kit/s_organ_pipe_c_0.kit	own generator, Art/World/Kit/s_works.cpp	own tool	2026-12-25	own work	-	120.2x80.4x1088.8	box starts at -80.0,-40.2,-6.0	5309/1474/601	shared kit materials	3	hospital, placed 12x
-s_pater	kit	Saved/Kit/s_pater_0.kit	own generator, Art/World/Kit	own tool	2026-12-25	own work	-	389.8x193.0x1088.7	box starts at -171.8,161.0,-0.7	57132/23819/3413	shared kit materials	3	hospital, placed 1x
+s_pater	kit	Saved/Kit/s_pater_0.kit	own generator, Art/World/Kit/s_exits.cpp	own tool	2026-12-25	own work	-	389.8x193.0x1088.7	box starts at -171.8,161.0,-0.7	57132/23819/3413	shared kit materials	3	hospital, placed 1x
 s_purlin	kit	Saved/Kit/s_purlin_0.kit	own generator, Art/World/Kit/s_nave.cpp	own tool	2026-12-22	own work	-	813.0x9.4x18.0	box starts at -14.0,-2.4,0.0	648/92/8	shared kit materials	3	hospital, placed 108x
 s_rack_bay	kit	Saved/Kit/s_rack_bay_0.kit	own generator, Art/World/Kit/s_nave.cpp	own tool	2026-12-22	own work	-	411.4x247.7x1200.0	box starts at -9.4,-125.2,0.0	17128/1320/112	shared kit materials	3	hospital, placed 66x
 s_rack_bay_b	kit	Saved/Kit/s_rack_bay_b_0.kit	own generator, Art/World/Kit/s_nave.cpp	own tool	2026-12-22	own work	-	458.5x326.0x1200.0	box starts at -56.5,-203.5,0.0	17848/1432/180	shared kit materials	3	hospital, placed 2x
@@ -999,10 +1023,10 @@ s_relay	kit	Saved/Kit/s_relay_0.kit	own generator, Art/World/Kit/s_ways.cpp	own 
 s_ridge	kit	Saved/Kit/s_ridge_0.kit	own generator, Art/World/Kit/s_nave.cpp	own tool	2026-12-22	own work	-	806.0x546.3x132.7	box starts at -3.0,-283.8,-98.4	4124/2078/822	shared kit materials	3	hospital, placed 9x
 s_roof	kit	Saved/Kit/s_roof_0.kit	own generator, Art/World/Kit/s_nave.cpp	own tool	2026-12-22	own work	-	800.2x213.5x15.8	box starts at -0.1,-12.8,-9.7	2596/540/4	shared kit materials	3	imported by world.py, not placed
 s_roof_b	kit	Saved/Kit/s_roof_b_0.kit	own generator, Art/World/Kit/s_nave.cpp	own tool	2026-12-22	own work	-	800.2x213.5x89.5	box starts at -0.1,-12.8,-83.4	10026/1776/608	shared kit materials	3	imported by world.py, not placed
-s_rope	kit	Saved/Kit/s_rope_0.kit	own generator, Art/World/Kit	own tool	2026-12-25	own work	-	565.0x561.8x513.5	box starts at -283.0,-519.0,-4.5	25381/10301/3681	shared kit materials	3	hospital, placed 1x
-s_ropecar	kit	Saved/Kit/s_ropecar_0.kit	own generator, Art/World/Kit	own tool	2026-12-25	own work	-	216.0x142.6x326.7	box starts at -108.0,-71.3,-303.3	15813/5726/1726	shared kit materials	3	hospital, placed 2x
-s_ropeline	kit	Saved/Kit/s_ropeline_0.kit	own generator, Art/World/Kit	own tool	2026-12-25	own work	-	5490.2x209.2x919.8	box starts at -140.0,-429.6,318.1	2400/1596/924	shared kit materials	3	hospital, placed 1x
-s_ropemast	kit	Saved/Kit/s_ropemast_0.kit	own generator, Art/World/Kit	own tool	2026-12-25	own work	-	256.0x304.0x1234.2	box starts at -128.0,-152.0,-5.0	12330/6741/2243	shared kit materials	3	hospital, placed 1x
+s_rope	kit	Saved/Kit/s_rope_0.kit	own generator, Art/World/Kit/s_exits.cpp	own tool	2026-12-25	own work	-	565.0x561.8x513.5	box starts at -283.0,-519.0,-4.5	25381/10301/3681	shared kit materials	3	hospital, placed 1x
+s_ropecar	kit	Saved/Kit/s_ropecar_0.kit	own generator, Art/World/Kit/s_exits.cpp	own tool	2026-12-25	own work	-	216.0x142.6x326.7	box starts at -108.0,-71.3,-303.3	15813/5726/1726	shared kit materials	3	hospital, placed 2x
+s_ropeline	kit	Saved/Kit/s_ropeline_0.kit	own generator, Art/World/Kit/s_exits.cpp	own tool	2026-12-25	own work	-	5490.2x209.2x919.8	box starts at -140.0,-429.6,318.1	2400/1596/924	shared kit materials	3	hospital, placed 1x
+s_ropemast	kit	Saved/Kit/s_ropemast_0.kit	own generator, Art/World/Kit/s_exits.cpp	own tool	2026-12-25	own work	-	256.0x304.0x1234.2	box starts at -128.0,-152.0,-5.0	12330/6741/2243	shared kit materials	3	hospital, placed 1x
 s_row	kit	Saved/Kit/s_row_0.kit	own generator, Art/World/Kit/s_jars.cpp	own tool	2026-12-22	own work	-	326.0x86.7x56.6	box starts at -183.9,-46.5,0.0	1488/584/280	shared kit materials	3	hospital, placed 574x
 s_row_b	kit	Saved/Kit/s_row_b_0.kit	own generator, Art/World/Kit	own tool	2026-12-25	own work	-	369.4x87.8x62.6	box starts at -185.8,-45.2,0.0	1488/584/280	shared kit materials	3	imported by world.py, not placed
 s_row_c	kit	Saved/Kit/s_row_c_0.kit	own generator, Art/World/Kit	own tool	2026-12-25	own work	-	364.7x85.3x66.6	box starts at -178.1,-44.6,0.0	1488/584/280	shared kit materials	3	imported by world.py, not placed
@@ -1012,6 +1036,7 @@ s_shelf_b	kit	Saved/Kit/s_shelf_b_0.kit	own generator, Art/World/Kit	own tool	20
 s_shelf_c	kit	Saved/Kit/s_shelf_c_0.kit	own generator, Art/World/Kit	own tool	2026-12-25	own work	-	365.0x93.7x66.8	box starts at -178.1,-51.5,0.0	7988/1488/584	shared kit materials	3	imported by world.py, not placed
 s_shutter	kit	Saved/Kit/s_shutter_0.kit	own generator, Art/World/Kit/s_works.cpp	own tool	2026-12-25	own work	-	54.0x496.0x572.0	box starts at 26.0,-248.0,0.0	26608/8272/152	shared kit materials	3	hospital, placed 2x
 s_shutter_b	kit	Saved/Kit/s_shutter_b_0.kit	own generator, Art/World/Kit/s_works.cpp	own tool	2026-12-25	own work	-	54.0x496.0x572.0	box starts at 26.0,-248.0,0.0	26776/8320/152	shared kit materials	3	hospital, placed 1x
+s_shutter_c	kit	Saved/Kit/s_shutter_c_0.kit	own generator, Art/World/Kit/s_works.cpp	own tool	2026-12-25	own work	-	54.0x496.0x581.0	box starts at 26.0,-248.0,-9.0	26896/8368/160	shared kit materials	3	hospital, placed 1x
 s_sorter	kit	Saved/Kit/s_sorter_0.kit	own generator, Art/World/Kit/s_works.cpp	own tool	2026-12-25	own work	-	567.0x261.5x1286.0	box starts at -267.0,-130.0,0.0	10184/5948/1776	shared kit materials	3	hospital, placed 2x
 s_stacker	kit	Saved/Kit/s_stacker_0.kit	own generator, Art/World/Kit/s_works.cpp	own tool	2026-12-25	own work	-	242.0x114.4x400.0	box starts at -116.0,-64.0,0.0	23818/8964/1036	shared kit materials	3	hospital, placed 2x
 s_stair	kit	Saved/Kit/s_stair_0.kit	own generator, Art/World/Kit/s_walks.cpp	own tool	2026-12-22	own work	-	626.7x144.0x686.6	box starts at -22.7,-72.0,-0.6	14554/1312/220	shared kit materials	3	imported by world.py, not placed
@@ -1217,7 +1242,7 @@ plastic_crate_02	scan-model	Supply/scans/plastic_crate_02	polyhaven.com/a/plasti
 plastic_monobloc_chair_01	scan-model	Supply/scans/plastic_monobloc_chair_01	polyhaven.com/a/plastic_monobloc_chair_01 (Art/World/supply.json)	CC0 mirror	2026-12-22	CC0-1.0	-	-	-	-	3 maps 2048px	-	props and surfaces
 portable_generator	scan-model	Supply/scans/portable_generator	polyhaven.com/a/portable_generator (Art/World/supply.json)	CC0 mirror	2026-12-22	CC0-1.0	James Ray Cock	-	-	-	4 maps 2048px	-	assetswind.py, props and surfaces
 portable_searchlight	scan-model	Supply/scans/portable_searchlight	polyhaven.com/a/portable_searchlight (Art/World/supply.json)	CC0 mirror	2026-12-22	CC0-1.0	-	-	-	-	3 maps 2048px	-	props and surfaces
-power_box_01	scan-model	Supply/scans/power_box_01	polyhaven.com/a/power_box_01 (Art/World/supply.json)	CC0 mirror	2026-12-22	CC0-1.0	Rico Cilliers and Yann Kervran	-	-	-	3 maps 2048px	-	assetswind.py, props and surfaces
+power_box_01	scan-model	Supply/scans/power_box_01	polyhaven.com/a/power_box_01 (Art/World/supply.json)	CC0 mirror	2026-12-22	CC0-1.0	Rico Cilliers, Yann Kervran	-	-	-	3 maps 2048px	-	assetswind.py, props and surfaces
 projector_screen	scan-model	Supply/scans/projector_screen	polyhaven.com/a/projector_screen (Art/World/supply.json)	CC0 mirror	2026-12-22	CC0-1.0	-	-	-	-	6 maps 2048px	-	props and surfaces
 propane_tank	scan-model	Supply/scans/propane_tank	polyhaven.com/a/propane_tank (Art/World/supply.json)	CC0 mirror	2026-12-22	CC0-1.0	-	-	-	-	3 maps 2048px	-	props and surfaces
 rollershutter_door	scan-model	Supply/scans/rollershutter_door	polyhaven.com/a/rollershutter_door (Art/World/supply.json)	CC0 mirror	2026-12-22	CC0-1.0	-	-	-	-	4 maps 2048px	-	props and surfaces
@@ -1256,7 +1281,7 @@ barrel_c	scan-piece	Saved/World/scan/barrel_c.kit	cut by Art/World/scans.py from
 barrier	scan-piece	Saved/World/scan/barrier.kit	cut by Art/World/scans.py from concrete_road_barrier (polyhaven.com)	CC0 mirror	2026-12-25	CC0-1.0	-	63.8x154.6x83.1	box starts at -31.9,-77.3,0.0	60928/-/-	3 maps 2k	1	hospital, placed 2x
 beaker_a	scan-piece	Saved/World/scan/beaker_a.kit	cut by Art/World/scans.py from chemistry_set (polyhaven.com)	CC0 mirror	2026-12-25	CC0-1.0	-	9.4x10.8x31.2	box starts at -4.7,-5.4,0.0	808/-/-	3 maps 2k	1	imported, not placed
 beaker_b	scan-piece	Saved/World/scan/beaker_b.kit	cut by Art/World/scans.py from chemistry_set (polyhaven.com)	CC0 mirror	2026-12-25	CC0-1.0	-	9.0x9.6x12.1	box starts at -4.5,-4.8,0.0	1340/-/-	3 maps 2k	1	imported, not placed
-bed	scan-piece	Saved/World/scan/bed.kit	cut by Art/World/scans.py from old_bed_frame (polyhaven.com)	CC0 mirror	2026-12-25	CC0-1.0	-	200.2x90.4x120.1	box starts at -100.1,-45.2,0.0	49990/-/-	3 maps 2k	1	hospital, placed 50x
+bed	scan-piece	Saved/World/scan/bed.kit	cut by Art/World/scans.py from old_bed_frame (polyhaven.com)	CC0 mirror	2026-12-25	CC0-1.0	-	200.2x90.4x120.1	box starts at -100.1,-45.2,0.0	49990/-/-	3 maps 2k	1	hospital, placed 51x
 bench	scan-piece	Saved/World/scan/bench.kit	cut by Art/World/scans.py from painted_wooden_bench (polyhaven.com)	CC0 mirror	2026-12-25	CC0-1.0	-	49.6x116.4x88.9	box starts at -24.8,-58.2,0.0	630/-/-	3 maps 2k	1	hospital, placed 32x
 bin	scan-piece	Saved/World/scan/bin.kit	cut by Art/World/scans.py from metal_trash_can (polyhaven.com)	CC0 mirror	2026-12-25	CC0-1.0	-	55.0x77.4x90.6	box starts at -27.5,-38.7,0.0	7532/-/-	3 maps 2k	1	hospital, placed 13x
 binder	scan-piece	Saved/World/scan/binder.kit	cut by Art/World/scans.py from binder_notebook (polyhaven.com)	CC0 mirror	2026-12-25	CC0-1.0	-	20.0x17.0x2.5	box starts at -10.0,-8.5,0.0	9056/-/-	3 maps 2k	1	hospital, placed 5x
@@ -1264,13 +1289,13 @@ binder_open	scan-piece	Saved/World/scan/binder_open.kit	cut by Art/World/scans.p
 bleach	scan-piece	Saved/World/scan/bleach.kit	cut by Art/World/scans.py from bleach_bottle (polyhaven.com)	CC0 mirror	2026-12-25	CC0-1.0	-	6.2x8.8x29.4	box starts at -3.1,-4.4,0.0	4052/-/-	3 maps 2k	1	imported, not placed
 books	scan-piece	Saved/World/scan/books.kit	cut by Art/World/scans.py from book_encyclopedia_set_01 (polyhaven.com)	CC0 mirror	2026-12-25	CC0-1.0	-	16.4x55.2x23.7	box starts at -8.2,-27.6,0.0	67306/-/-	6 maps 2k	1	hospital, placed 6x
 boots	scan-piece	Saved/World/scan/boots.kit	cut by Art/World/scans.py from rubber_boots (polyhaven.com)	CC0 mirror	2026-12-25	CC0-1.0	-	26.6x29.0x37.3	box starts at -13.3,-14.5,0.0	28064/-/-	3 maps 2k	1	imported, not placed
-cabinet_file	scan-piece	Saved/World/scan/cabinet_file.kit	cut by Art/World/scans.py from drawer_cabinet (polyhaven.com)	CC0 mirror	2026-12-25	CC0-1.0	-	48.8x114.2x188.1	box starts at -24.4,-57.1,0.0	26406/-/-	3 maps 2k	1	hospital, placed 52x
+cabinet_file	scan-piece	Saved/World/scan/cabinet_file.kit	cut by Art/World/scans.py from drawer_cabinet (polyhaven.com)	CC0 mirror	2026-12-25	CC0-1.0	-	48.8x114.2x188.1	box starts at -24.4,-57.1,0.0	26406/-/-	3 maps 2k	1	hospital, placed 54x
 cabinet_glass	scan-piece	Saved/World/scan/cabinet_glass.kit	cut by Art/World/scans.py from vintage_cabinet_01 (polyhaven.com)	CC0 mirror	2026-12-25	CC0-1.0	-	67.0x202.2x223.5	box starts at -33.5,-101.1,0.0	61096/-/-	7 maps 2k	1	hospital, placed 12x
-cabinet_wood	scan-piece	Saved/World/scan/cabinet_wood.kit	cut by Art/World/scans.py from painted_wooden_cabinet (polyhaven.com)	CC0 mirror	2026-12-25	CC0-1.0	-	61.6x119.4x118.2	box starts at -30.8,-59.7,0.0	2227/-/-	3 maps 2k	1	hospital, placed 15x
+cabinet_wood	scan-piece	Saved/World/scan/cabinet_wood.kit	cut by Art/World/scans.py from painted_wooden_cabinet (polyhaven.com)	CC0 mirror	2026-12-25	CC0-1.0	-	61.6x119.4x118.2	box starts at -30.8,-59.7,0.0	2227/-/-	3 maps 2k	1	hospital, placed 19x
 camera	scan-piece	Saved/World/scan/camera.kit	cut by Art/World/scans.py from security_camera_01 (polyhaven.com)	CC0 mirror	2026-12-25	CC0-1.0	-	55.3x17.0x28.6	box starts at -30.3,-8.5,-2.5	13571/-/-	3 maps 2k	1	hospital, placed 1x
 car	scan-piece	Saved/World/scan/car.kit	cut by Art/World/scans.py from covered_car (polyhaven.com)	CC0 mirror	2026-12-25	CC0-1.0	MP	438.0x178.8x141.1	box starts at -219.0,-89.4,0.0	12592/-/-	3 maps 2k	1	hospital, placed 2x
-cart	scan-piece	Saved/World/scan/cart.kit	cut by Art/World/scans.py from industrial_storage_cart (polyhaven.com)	CC0 mirror	2026-12-25	CC0-1.0	Jule Bielitz	110.2x160.4x137.7	box starts at -55.1,-80.2,0.0	18902/-/-	3 maps 2k	1	hospital, placed 9x
-carton	scan-piece	Saved/World/scan/carton.kit	cut by Art/World/scans.py from cardboard_box_01 (polyhaven.com)	CC0 mirror	2026-12-25	CC0-1.0	-	51.6x38.8x34.2	box starts at -25.8,-19.4,0.0	16952/-/-	3 maps 2k	1	hospital, placed 27x
+cart	scan-piece	Saved/World/scan/cart.kit	cut by Art/World/scans.py from industrial_storage_cart (polyhaven.com)	CC0 mirror	2026-12-25	CC0-1.0	Jule Bielitz	110.2x160.4x137.7	box starts at -55.1,-80.2,0.0	18902/-/-	3 maps 2k	1	hospital, placed 12x
+carton	scan-piece	Saved/World/scan/carton.kit	cut by Art/World/scans.py from cardboard_box_01 (polyhaven.com)	CC0 mirror	2026-12-25	CC0-1.0	-	51.6x38.8x34.2	box starts at -25.8,-19.4,0.0	16952/-/-	3 maps 2k	1	hospital, placed 30x
 cement	scan-piece	Saved/World/scan/cement.kit	cut by Art/World/scans.py from cement_bag (polyhaven.com)	CC0 mirror	2026-12-25	CC0-1.0	PierreB3D	70.0x46.2x18.0	box starts at -35.0,-23.1,0.0	844/-/-	3 maps 2k	1	hospital, placed 5x
 chalkboard	scan-piece	Saved/World/scan/chalkboard.kit	cut by Art/World/scans.py from standing_chalkboard_01 (polyhaven.com)	CC0 mirror	2026-12-25	CC0-1.0	-	75.8x92.0x150.9	box starts at -37.9,-46.0,0.0	2372/-/-	6 maps 2k	1	hospital, placed 3x
 chemistry	scan-piece	Saved/World/scan/chemistry.kit	cut by Art/World/scans.py from chemistry_set (polyhaven.com)	CC0 mirror	2026-12-25	CC0-1.0	-	35.4x107.8x42.9	box starts at -17.7,-53.9,0.0	41958/-/-	3 maps 2k	1	hospital, placed 3x
@@ -1278,16 +1303,16 @@ clipboard	scan-piece	Saved/World/scan/clipboard.kit	cut by Art/World/scans.py fr
 clock_a	scan-piece	Saved/World/scan/clock_a.kit	cut by Art/World/scans.py from wall_clock (polyhaven.com)	CC0 mirror	2026-12-25	CC0-1.0	-	4.7x32.0x32.0	box starts at 0.0,-16.0,-16.0	3658/-/-	4 maps 2k	1	hospital, placed 2x
 clock_b	scan-piece	Saved/World/scan/clock_b.kit	cut by Art/World/scans.py from vintage_telephone_wall_clock (polyhaven.com)	CC0 mirror	2026-12-25	CC0-1.0	-	19.3x34.3x50.2	box starts at 0.0,-16.7,-7.4	15864/-/-	3 maps 2k	1	hospital, placed 2x
 compressor	scan-piece	Saved/World/scan/compressor.kit	cut by Art/World/scans.py from old_military_compressor (polyhaven.com)	CC0 mirror	2026-12-25	CC0-1.0	-	167.6x59.8x117.9	box starts at -83.8,-29.9,0.0	79042/-/-	3 maps 2k	1	hospital, placed 1x
-crate_a	scan-piece	Saved/World/scan/crate_a.kit	cut by Art/World/scans.py from wooden_crate_01 (polyhaven.com)	CC0 mirror	2026-12-25	CC0-1.0	James Ray Cock	40.8x82.6x35.0	box starts at -20.4,-41.3,0.0	6576/-/-	3 maps 2k	1	hospital, placed 4x
-crate_b	scan-piece	Saved/World/scan/crate_b.kit	cut by Art/World/scans.py from wooden_crate_02 (polyhaven.com)	CC0 mirror	2026-12-25	CC0-1.0	-	116.6x53.0x46.4	box starts at -58.3,-26.5,0.0	5176/-/-	3 maps 2k	1	hospital, placed 16x
-crate_c	scan-piece	Saved/World/scan/crate_c.kit	cut by Art/World/scans.py from plastic_crate_01 (polyhaven.com)	CC0 mirror	2026-12-25	CC0-1.0	-	40.8x29.8x26.4	box starts at -20.4,-14.9,0.0	18320/-/-	3 maps 2k	1	hospital, placed 15x
+crate_a	scan-piece	Saved/World/scan/crate_a.kit	cut by Art/World/scans.py from wooden_crate_01 (polyhaven.com)	CC0 mirror	2026-12-25	CC0-1.0	James Ray Cock	40.8x82.6x35.0	box starts at -20.4,-41.3,0.0	6576/-/-	3 maps 2k	1	hospital, placed 8x
+crate_b	scan-piece	Saved/World/scan/crate_b.kit	cut by Art/World/scans.py from wooden_crate_02 (polyhaven.com)	CC0 mirror	2026-12-25	CC0-1.0	-	116.6x53.0x46.4	box starts at -58.3,-26.5,0.0	5176/-/-	3 maps 2k	1	hospital, placed 22x
+crate_c	scan-piece	Saved/World/scan/crate_c.kit	cut by Art/World/scans.py from plastic_crate_01 (polyhaven.com)	CC0 mirror	2026-12-25	CC0-1.0	-	40.8x29.8x26.4	box starts at -20.4,-14.9,0.0	18320/-/-	3 maps 2k	1	hospital, placed 20x
 crate_d	scan-piece	Saved/World/scan/crate_d.kit	cut by Art/World/scans.py from plastic_crate_02 (polyhaven.com)	CC0 mirror	2026-12-25	CC0-1.0	-	40.6x50.6x25.4	box starts at -20.3,-25.3,0.0	5840/-/-	3 maps 2k	1	imported, not placed
-crate_mil	scan-piece	Saved/World/scan/crate_mil.kit	cut by Art/World/scans.py from wooden_military_crate (polyhaven.com)	CC0 mirror	2026-12-25	CC0-1.0	-	52.0x124.2x46.5	box starts at -26.0,-62.1,0.0	22986/-/-	3 maps 2k	1	hospital, placed 16x
+crate_mil	scan-piece	Saved/World/scan/crate_mil.kit	cut by Art/World/scans.py from wooden_military_crate (polyhaven.com)	CC0 mirror	2026-12-25	CC0-1.0	-	52.0x124.2x46.5	box starts at -26.0,-62.1,0.0	22986/-/-	3 maps 2k	1	hospital, placed 17x
 crutch	scan-piece	Saved/World/scan/crutch.kit	cut by Art/World/scans.py from vintage_crutches_01 (polyhaven.com)	CC0 mirror	2026-12-25	CC0-1.0	-	11.2x26.2x160.5	box starts at -5.6,-13.1,0.0	5348/-/-	3 maps 2k	1	imported, not placed
 daybed	scan-piece	Saved/World/scan/daybed.kit	cut by Art/World/scans.py from vintage_day_bed (polyhaven.com)	CC0 mirror	2026-12-25	CC0-1.0	-	85.4x197.2x112.7	box starts at -42.7,-98.6,0.0	2715/-/-	3 maps 2k	1	hospital, placed 10x
-desk	scan-piece	Saved/World/scan/desk.kit	cut by Art/World/scans.py from metal_office_desk (polyhaven.com)	CC0 mirror	2026-12-25	CC0-1.0	-	94.8x200.0x78.8	box starts at -47.4,-100.0,0.0	6898/-/-	3 maps 2k	1	hospital, placed 16x
+desk	scan-piece	Saved/World/scan/desk.kit	cut by Art/World/scans.py from metal_office_desk (polyhaven.com)	CC0 mirror	2026-12-25	CC0-1.0	-	94.8x200.0x78.8	box starts at -47.4,-100.0,0.0	6898/-/-	3 maps 2k	1	hospital, placed 18x
 desklamp	scan-piece	Saved/World/scan/desklamp.kit	cut by Art/World/scans.py from desk_lamp_arm_01 (polyhaven.com)	CC0 mirror	2026-12-25	CC0-1.0	-	61.4x20.2x89.3	box starts at -30.7,-10.1,0.0	24102/-/-	3 maps 2k	1	hospital, placed 11x
-drawers	scan-piece	Saved/World/scan/drawers.kit	cut by Art/World/scans.py from vintage_wooden_drawer_01 (polyhaven.com)	CC0 mirror	2026-12-25	CC0-1.0	-	100.6x171.6x109.1	box starts at -50.3,-85.8,0.0	5184/-/-	3 maps 2k	1	hospital, placed 1x
+drawers	scan-piece	Saved/World/scan/drawers.kit	cut by Art/World/scans.py from vintage_wooden_drawer_01 (polyhaven.com)	CC0 mirror	2026-12-25	CC0-1.0	-	100.6x171.6x109.1	box starts at -50.3,-85.8,0.0	5184/-/-	3 maps 2k	1	hospital, placed 2x
 drill	scan-piece	Saved/World/scan/drill.kit	cut by Art/World/scans.py from drill_press_01 (polyhaven.com)	CC0 mirror	2026-12-25	CC0-1.0	-	59.8x35.4x90.1	box starts at -29.9,-17.7,0.0	58526/-/-	3 maps 2k	1	hospital, placed 1x
 duct_1	scan-piece	Saved/World/scan/duct_1.kit	cut by Art/World/scans.py from modular_airduct_rectangular_01 (polyhaven.com)	CC0 mirror	2026-12-25	CC0-1.0	-	60.0x66.4x51.3	box starts at -30.0,-33.2,-51.3	3128/-/-	6 maps 2k	1	imported, not placed
 duct_2	scan-piece	Saved/World/scan/duct_2.kit	cut by Art/World/scans.py from modular_airduct_rectangular_01 (polyhaven.com)	CC0 mirror	2026-12-25	CC0-1.0	-	120.0x66.4x51.3	box starts at -60.0,-33.2,-51.3	3152/-/-	6 maps 2k	1	imported, not placed
@@ -1296,10 +1321,10 @@ duct_fan	scan-piece	Saved/World/scan/duct_fan.kit	cut by Art/World/scans.py from
 duct_round	scan-piece	Saved/World/scan/duct_round.kit	cut by Art/World/scans.py from modular_airduct_circular_01 (polyhaven.com)	CC0 mirror	2026-12-25	CC0-1.0	-	47.4x37.0x37.1	box starts at -23.7,-18.5,-37.1	512/-/-	3 maps 2k	1	imported, not placed
 extinguisher	scan-piece	Saved/World/scan/extinguisher.kit	cut by Art/World/scans.py from korean_fire_extinguisher_01 (polyhaven.com)	CC0 mirror	2026-12-25	CC0-1.0	-	36.8x28.0x65.9	box starts at -18.4,-14.0,0.0	9913/-/-	9 maps 2k	1	hospital, placed 1x
 fan	scan-piece	Saved/World/scan/fan.kit	cut by Art/World/scans.py from ceiling_fan (polyhaven.com)	CC0 mirror	2026-12-25	CC0-1.0	-	146.2x146.2x51.6	box starts at -73.1,-73.1,-51.6	16356/-/-	4 maps 2k	1	hospital, placed 2x
-fusebox	scan-piece	Saved/World/scan/fusebox.kit	cut by Art/World/scans.py from power_box_01 (polyhaven.com)	CC0 mirror	2026-12-25	CC0-1.0	Rico Cilliers and Yann Kervran	39.9x46.1x50.4	box starts at -4.7,-17.5,-25.2	21272/-/-	3 maps 2k	1	hospital, placed 3x
+fusebox	scan-piece	Saved/World/scan/fusebox.kit	cut by Art/World/scans.py from power_box_01 (polyhaven.com)	CC0 mirror	2026-12-25	CC0-1.0	Rico Cilliers, Yann Kervran	39.9x46.1x50.4	box starts at -4.7,-17.5,-25.2	21272/-/-	3 maps 2k	1	hospital, placed 3x
 gasmask	scan-piece	Saved/World/scan/gasmask.kit	cut by Art/World/scans.py from old_gas_mask (polyhaven.com)	CC0 mirror	2026-12-25	CC0-1.0	-	30.8x21.0x112.6	box starts at -15.4,-10.5,-112.6	18900/-/-	3 maps 2k	1	hospital, placed 1x
 generator	scan-piece	Saved/World/scan/generator.kit	cut by Art/World/scans.py from portable_generator (polyhaven.com)	CC0 mirror	2026-12-25	CC0-1.0	James Ray Cock	56.4x81.8x57.7	box starts at -28.2,-40.9,0.0	26419/-/-	3 maps 2k	1	hospital, placed 1x
-hoist	scan-piece	Saved/World/scan/hoist.kit	cut by Art/World/scans.py from overhead_crane (polyhaven.com)	CC0 mirror	2026-12-25	CC0-1.0	Timothy3D	122.2x458.2x454.1	box starts at -61.1,-229.1,-454.1	40284/-/-	6 maps 2k	1	hospital, placed 1x
+hoist	scan-piece	Saved/World/scan/hoist.kit	cut by Art/World/scans.py from overhead_crane (polyhaven.com)	CC0 mirror	2026-12-25	CC0-1.0	Timothy3D	122.2x458.2x454.1	box starts at -61.1,-229.1,-454.1	40284/-/-	6 maps 2k	1	imported, not placed
 ladder	scan-piece	Saved/World/scan/ladder.kit	cut by Art/World/scans.py from ladder_sectioned_01 (polyhaven.com)	CC0 mirror	2026-12-25	CC0-1.0	-	9.8x66.2x213.5	box starts at -4.9,-33.1,0.0	10748/-/-	3 maps 2k	1	hospital, placed 1x
 lamp_cage	scan-piece	Saved/World/scan/lamp_cage.kit	cut by Art/World/scans.py from caged_hanging_light (polyhaven.com)	CC0 mirror	2026-12-25	CC0-1.0	-	31.4x116.2x75.0	box starts at -15.7,-58.1,-75.0	22893/-/-	4 maps 2k	1	imported, not placed
 lamp_pendant	scan-piece	Saved/World/scan/lamp_pendant.kit	cut by Art/World/scans.py from hanging_industrial_lamp (polyhaven.com)	CC0 mirror	2026-12-25	CC0-1.0	-	55.0x55.0x135.5	box starts at -27.5,-27.5,-135.5	9530/-/-	5 maps 2k	1	imported, not placed
@@ -1322,12 +1347,12 @@ shutter_door	scan-piece	Saved/World/scan/shutter_door.kit	cut by Art/World/scans
 stepladder	scan-piece	Saved/World/scan/stepladder.kit	cut by Art/World/scans.py from wooden_ladder (polyhaven.com)	CC0 mirror	2026-12-25	CC0-1.0	-	50.0x96.0x133.5	box starts at -25.0,-48.0,0.0	8492/-/-	3 maps 2k	1	hospital, placed 1x
 stool_a	scan-piece	Saved/World/scan/stool_a.kit	cut by Art/World/scans.py from metal_stool_01 (polyhaven.com)	CC0 mirror	2026-12-25	CC0-1.0	-	35.4x35.2x88.3	box starts at -17.7,-17.6,0.0	8334/-/-	3 maps 2k	1	hospital, placed 15x
 stool_b	scan-piece	Saved/World/scan/stool_b.kit	cut by Art/World/scans.py from metal_stool_02 (polyhaven.com)	CC0 mirror	2026-12-25	CC0-1.0	-	47.4x44.8x45.8	box starts at -23.7,-22.4,0.0	6532/-/-	3 maps 2k	1	hospital, placed 4x
-switchbox_a	scan-piece	Saved/World/scan/switchbox_a.kit	cut by Art/World/scans.py from utility_box_01 (polyhaven.com)	CC0 mirror	2026-12-25	CC0-1.0	James Ray Cock	43.2x52.0x112.0	box starts at -21.6,-26.0,0.0	4404/-/-	3 maps 2k	1	imported, not placed
-switchbox_b	scan-piece	Saved/World/scan/switchbox_b.kit	cut by Art/World/scans.py from utility_box_02 (polyhaven.com)	CC0 mirror	2026-12-25	CC0-1.0	-	43.2x92.0x112.0	box starts at -21.6,-46.0,0.0	6268/-/-	3 maps 2k	1	imported, not placed
+switchbox_a	scan-piece	Saved/World/scan/switchbox_a.kit	cut by Art/World/scans.py from utility_box_01 (polyhaven.com)	CC0 mirror	2026-12-25	CC0-1.0	James Ray Cock	43.2x52.0x112.0	box starts at -21.6,-26.0,0.0	4404/-/-	3 maps 2k	1	hospital, placed 1x
+switchbox_b	scan-piece	Saved/World/scan/switchbox_b.kit	cut by Art/World/scans.py from utility_box_02 (polyhaven.com)	CC0 mirror	2026-12-25	CC0-1.0	-	43.2x92.0x112.0	box starts at -21.6,-46.0,0.0	6268/-/-	3 maps 2k	1	hospital, placed 1x
 tape	scan-piece	Saved/World/scan/tape.kit	cut by Art/World/scans.py from medical_tape (polyhaven.com)	CC0 mirror	2026-12-25	CC0-1.0	-	4.6x4.6x2.5	box starts at -2.3,-2.3,0.0	1408/-/-	3 maps 2k	1	hospital, placed 1x
-toolcart	scan-piece	Saved/World/scan/toolcart.kit	cut by Art/World/scans.py from tool_cart (polyhaven.com)	CC0 mirror	2026-12-25	CC0-1.0	-	75.4x127.4x96.5	box starts at -37.7,-63.7,0.0	29394/-/-	3 maps 2k	1	hospital, placed 1x
-tote	scan-piece	Saved/World/scan/tote.kit	cut by Art/World/scans.py from industrial_pastic_container (polyhaven.com)	CC0 mirror	2026-12-25	CC0-1.0	Galo Benivegna	63.2x45.8x41.9	box starts at -31.6,-22.9,0.0	7118/-/-	3 maps 2k	1	hospital, placed 8x
-trolley	scan-piece	Saved/World/scan/trolley.kit	cut by Art/World/scans.py from hand_truck (polyhaven.com)	CC0 mirror	2026-12-25	CC0-1.0	Mutanzom3D	69.2x59.4x140.3	box starts at -34.6,-29.7,0.0	13220/-/-	3 maps 2k	1	hospital, placed 12x
+toolcart	scan-piece	Saved/World/scan/toolcart.kit	cut by Art/World/scans.py from tool_cart (polyhaven.com)	CC0 mirror	2026-12-25	CC0-1.0	-	75.4x127.4x96.5	box starts at -37.7,-63.7,0.0	29394/-/-	3 maps 2k	1	hospital, placed 4x
+tote	scan-piece	Saved/World/scan/tote.kit	cut by Art/World/scans.py from industrial_pastic_container (polyhaven.com)	CC0 mirror	2026-12-25	CC0-1.0	Galo Benivegna	63.2x45.8x41.9	box starts at -31.6,-22.9,0.0	7118/-/-	3 maps 2k	1	hospital, placed 14x
+trolley	scan-piece	Saved/World/scan/trolley.kit	cut by Art/World/scans.py from hand_truck (polyhaven.com)	CC0 mirror	2026-12-25	CC0-1.0	Mutanzom3D	69.2x59.4x140.3	box starts at -34.6,-29.7,0.0	13220/-/-	3 maps 2k	1	hospital, placed 13x
 tube_a	scan-piece	Saved/World/scan/tube_a.kit	cut by Art/World/scans.py from mounted_fluorescent_lights (polyhaven.com)	CC0 mirror	2026-12-25	CC0-1.0	-	4.0x91.2x3.5	box starts at -2.0,-45.6,-3.5	2920/-/-	4 maps 2k	1	hospital, placed 55x
 tube_b	scan-piece	Saved/World/scan/tube_b.kit	cut by Art/World/scans.py from mounted_fluorescent_lights (polyhaven.com)	CC0 mirror	2026-12-25	CC0-1.0	-	4.2x91.0x3.2	box starts at -2.1,-45.5,-3.2	2676/-/-	4 maps 2k	1	hospital, placed 32x
 tube_c	scan-piece	Saved/World/scan/tube_c.kit	cut by Art/World/scans.py from mounted_fluorescent_lights (polyhaven.com)	CC0 mirror	2026-12-25	CC0-1.0	-	5.0x90.6x2.7	box starts at -2.5,-45.3,-2.7	792/-/-	4 maps 2k	1	hospital, placed 22x
@@ -1442,7 +1467,7 @@ leather_white	scan-texture	Supply/scans/leather_white	polyhaven.com/a/leather_wh
 linoleum_brown	scan-texture	Supply/scans/linoleum_brown	polyhaven.com/a/linoleum_brown (Art/World/supply.json)	CC0 mirror	2026-12-22	CC0-1.0	-	-	-	-	4 maps 2048px	-	building surfaces
 long_white_tiles	scan-texture	Supply/scans/long_white_tiles	polyhaven.com/a/long_white_tiles (Art/World/supply.json)	CC0 mirror	2026-12-22	CC0-1.0	-	-	-	-	4 maps 2048px	-	building surfaces, kit materials
 metal_plate	scan-texture	Supply/scans/metal_plate	polyhaven.com/a/metal_plate (Art/World/supply.json)	CC0 mirror	2026-12-22	CC0-1.0	-	-	-	-	4 maps 2048px	-	kit materials, world surfaces
-metal_plate_02	scan-texture	Supply/scans/metal_plate_02	polyhaven.com/a/metal_plate_02 (Art/World/supply_extra.json)	CC0 mirror	2026-12-25	CC0-1.0	Metal Plate 02 by Rob Tuytel	-	-	-	4 maps 2048px	-	downloaded, no program names it
+metal_plate_02	scan-texture	Supply/scans/metal_plate_02	polyhaven.com/a/metal_plate_02 (Art/World/supply_extra.json)	CC0 mirror	2026-12-25	CC0-1.0	Rob Tuytel	-	-	-	4 maps 2048px	-	downloaded, no program names it
 oak_veneer_05	scan-texture	Supply/scans/oak_veneer_05	polyhaven.com/a/oak_veneer_05 (Art/World/supply_extra.json)	CC0 mirror	2026-12-25	CC0-1.0	-	-	-	-	4 maps 2048px	-	downloaded, no program names it
 old_linoleum_flooring_01	scan-texture	Supply/scans/old_linoleum_flooring_01	polyhaven.com/a/old_linoleum_flooring_01 (Art/World/supply.json)	CC0 mirror	2026-12-22	CC0-1.0	-	-	-	-	4 maps 2048px	-	building surfaces
 old_mosaic_floor	scan-texture	Supply/scans/old_mosaic_floor	polyhaven.com/a/old_mosaic_floor (Art/World/supply.json)	CC0 mirror	2026-12-22	CC0-1.0	-	-	-	-	4 maps 2048px	-	downloaded, no program names it
@@ -1484,249 +1509,276 @@ worn_cracked_plaster	scan-texture	Supply/scans/worn_cracked_plaster	polyhaven.co
 worn_planks	scan-texture	Supply/scans/worn_planks	polyhaven.com/a/worn_planks (Art/World/supply_extra.json)	CC0 mirror	2026-12-25	CC0-1.0	-	-	-	-	4 maps 2048px	-	downloaded, no program names it
 worn_plaster_wall	scan-texture	Supply/scans/worn_plaster_wall	polyhaven.com/a/worn_plaster_wall (Art/World/supply.json)	CC0 mirror	2026-12-22	CC0-1.0	-	-	-	-	4 maps 2048px	-	building surfaces, kit materials, paint of guns and clothes
 worn_tile_floor	scan-texture	Supply/scans/worn_tile_floor	polyhaven.com/a/worn_tile_floor (Art/World/supply.json)	CC0 mirror	2026-12-22	CC0-1.0	-	-	-	-	4 maps 2048px	-	downloaded, no program names it
-Foundry.dwr	sound-bank	Content/FieldTakes/Foundry.dwr	own sound foundry, CC0 recordings inside; built locally, ignored by Git	own tool	2026-12-25	own work	-	-	-	-	-	-	774 takes in 247 groups
-BadgeDrop	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	2 takes from number 661 of Foundry.dwr
-BadgeStamp	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	2 takes from number 665 of Foundry.dwr
-BadgeTake	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	2 takes from number 663 of Foundry.dwr
-BellFall	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	1 takes from number 501 of Foundry.dwr
-BellServo	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	4 takes from number 494 of Foundry.dwr
-BellStep	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	5 takes from number 489 of Foundry.dwr
-BellToll	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	3 takes from number 498 of Foundry.dwr
-BellowsIn	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	2 takes from number 502 of Foundry.dwr
-BellowsOut	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	2 takes from number 504 of Foundry.dwr
-BikeBell	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	3 takes from number 761 of Foundry.dwr
-Blast	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	3 takes from number 751 of Foundry.dwr
-BlastFar	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	2 takes from number 754 of Foundry.dwr
-BoltBack	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	3 takes from number 255 of Foundry.dwr
-BoltHome	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	3 takes from number 258 of Foundry.dwr
-Breath	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	4 takes from number 585 of Foundry.dwr
-CaseMetal	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	4 takes from number 306 of Foundry.dwr
-CaseStone	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	8 takes from number 298 of Foundry.dwr
-CellHum	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	1 takes from number 702 of Foundry.dwr
-CellIn	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	2 takes from number 700 of Foundry.dwr
-ChainBite	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	4 takes from number 396 of Foundry.dwr
-ChainDrop	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	2 takes from number 408 of Foundry.dwr
-ChainFire	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	3 takes from number 392 of Foundry.dwr
-ChainLand	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	3 takes from number 402 of Foundry.dwr
-ChainReady	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	1 takes from number 410 of Foundry.dwr
-ChainRun	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	1 takes from number 395 of Foundry.dwr
-ChainSlack	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	3 takes from number 405 of Foundry.dwr
-ChainVolt	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	1 takes from number 400 of Foundry.dwr
-ChainWinch	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	1 takes from number 401 of Foundry.dwr
+Foundry.dwr	sound-bank	Content/FieldTakes/Foundry.dwr	own sound foundry, CC0 recordings inside; built locally, ignored by Git	own tool	2026-12-25	own work	-	-	-	-	-	-	833 takes in 274 groups
+BadgeDrop	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	2 takes from number 675 of Foundry.dwr
+BadgeStamp	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	2 takes from number 679 of Foundry.dwr
+BadgeTake	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	2 takes from number 677 of Foundry.dwr
+BellFall	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	1 takes from number 515 of Foundry.dwr
+BellServo	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	4 takes from number 508 of Foundry.dwr
+BellStep	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	5 takes from number 503 of Foundry.dwr
+BellToll	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	3 takes from number 512 of Foundry.dwr
+BellowsIn	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	2 takes from number 516 of Foundry.dwr
+BellowsOut	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	2 takes from number 518 of Foundry.dwr
+BikeBell	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	3 takes from number 775 of Foundry.dwr
+Blast	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	3 takes from number 765 of Foundry.dwr
+BlastFar	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	2 takes from number 768 of Foundry.dwr
+BoltBack	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	3 takes from number 269 of Foundry.dwr
+BoltHome	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	3 takes from number 272 of Foundry.dwr
+Breath	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	4 takes from number 599 of Foundry.dwr
+CaseMetal	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	4 takes from number 320 of Foundry.dwr
+CaseStone	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	8 takes from number 312 of Foundry.dwr
+CellHum	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	1 takes from number 716 of Foundry.dwr
+CellIn	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	2 takes from number 714 of Foundry.dwr
+ChainBite	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	4 takes from number 410 of Foundry.dwr
+ChainDrop	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	2 takes from number 422 of Foundry.dwr
+ChainFire	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	3 takes from number 406 of Foundry.dwr
+ChainLand	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	3 takes from number 416 of Foundry.dwr
+ChainReady	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	1 takes from number 424 of Foundry.dwr
+ChainRun	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	1 takes from number 409 of Foundry.dwr
+ChainSlack	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	3 takes from number 419 of Foundry.dwr
+ChainVolt	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	1 takes from number 414 of Foundry.dwr
+ChainWinch	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	1 takes from number 415 of Foundry.dwr
 CinderAir	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	2 takes from number 6 of Foundry.dwr
 CinderFar	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	2 takes from number 12 of Foundry.dwr
 CinderHall	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	2 takes from number 8 of Foundry.dwr
 CinderNave	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	2 takes from number 10 of Foundry.dwr
 CinderShot	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	6 takes from number 0 of Foundry.dwr
-Coin	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	5 takes from number 656 of Foundry.dwr
-CrashDrum	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	4 takes from number 730 of Foundry.dwr
-CrashFrail	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	4 takes from number 737 of Foundry.dwr
-CrashSoft	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	3 takes from number 734 of Foundry.dwr
-CrashSteel	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	5 takes from number 725 of Foundry.dwr
-CrashWood	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	5 takes from number 720 of Foundry.dwr
-Creak	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	5 takes from number 600 of Foundry.dwr
-Crow	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	4 takes from number 605 of Foundry.dwr
-DoorSwing	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	4 takes from number 626 of Foundry.dwr
-Drip	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	8 takes from number 618 of Foundry.dwr
-DryClick	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	4 takes from number 280 of Foundry.dwr
-FarBell	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	3 takes from number 609 of Foundry.dwr
-FarShot	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	6 takes from number 238 of Foundry.dwr
-FlareBurn	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	1 takes from number 707 of Foundry.dwr
-FlareStrike	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	1 takes from number 706 of Foundry.dwr
-Fluoro	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	1 takes from number 630 of Foundry.dwr
-FluoroPop	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	3 takes from number 631 of Foundry.dwr
-GasHiss	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	1 takes from number 756 of Foundry.dwr
-Gear	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	6 takes from number 567 of Foundry.dwr
-GreenHit	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	4 takes from number 107 of Foundry.dwr
-HarrowAir	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	2 takes from number 213 of Foundry.dwr
-HarrowFar	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	2 takes from number 219 of Foundry.dwr
-HarrowHall	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	2 takes from number 215 of Foundry.dwr
-HarrowNave	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	2 takes from number 217 of Foundry.dwr
-HarrowRun	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	1 takes from number 221 of Foundry.dwr
-HarrowShot	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	6 takes from number 207 of Foundry.dwr
-HarrowVent	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	2 takes from number 222 of Foundry.dwr
-HatchOpen	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	2 takes from number 757 of Foundry.dwr
-HatchShut	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	2 takes from number 759 of Foundry.dwr
-Heart	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	1 takes from number 595 of Foundry.dwr
-Heave	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	3 takes from number 747 of Foundry.dwr
-HitBrick	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	6 takes from number 322 of Foundry.dwr
-HitCloth	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	5 takes from number 359 of Foundry.dwr
-HitGlass	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	5 takes from number 354 of Foundry.dwr
-HitMachine	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	8 takes from number 364 of Foundry.dwr
-HitMetal	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	9 takes from number 328 of Foundry.dwr
-HitSand	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	4 takes from number 350 of Foundry.dwr
-HitSheet	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	6 takes from number 337 of Foundry.dwr
-HitStone	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	8 takes from number 314 of Foundry.dwr
-HitTick	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	3 takes from number 389 of Foundry.dwr
-HitWood	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	7 takes from number 343 of Foundry.dwr
-HostCall	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	3 takes from number 479 of Foundry.dwr
-HostFall	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	3 takes from number 486 of Foundry.dwr
-HostHurt	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	4 takes from number 482 of Foundry.dwr
-HostSing	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	4 takes from number 472 of Foundry.dwr
-HostTurn	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	3 takes from number 476 of Foundry.dwr
-Hurt	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	6 takes from number 589 of Foundry.dwr
-JarHum	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	1 takes from number 650 of Foundry.dwr
-Jump	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	2 takes from number 577 of Foundry.dwr
-KillKnock	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	2 takes from number 387 of Foundry.dwr
+Coin	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	5 takes from number 670 of Foundry.dwr
+ComplineAir	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	2 takes from number 62 of Foundry.dwr
+ComplineFar	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	2 takes from number 68 of Foundry.dwr
+ComplineHall	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	2 takes from number 64 of Foundry.dwr
+ComplineNave	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	2 takes from number 66 of Foundry.dwr
+ComplineShot	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	6 takes from number 56 of Foundry.dwr
+CrashDrum	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	4 takes from number 744 of Foundry.dwr
+CrashFrail	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	4 takes from number 751 of Foundry.dwr
+CrashSoft	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	3 takes from number 748 of Foundry.dwr
+CrashSteel	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	5 takes from number 739 of Foundry.dwr
+CrashWood	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	5 takes from number 734 of Foundry.dwr
+Creak	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	5 takes from number 614 of Foundry.dwr
+Crow	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	4 takes from number 619 of Foundry.dwr
+DoorSwing	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	4 takes from number 640 of Foundry.dwr
+Drip	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	8 takes from number 632 of Foundry.dwr
+DryClick	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	4 takes from number 294 of Foundry.dwr
+FarBell	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	3 takes from number 623 of Foundry.dwr
+FarShot	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	6 takes from number 252 of Foundry.dwr
+FlareBurn	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	1 takes from number 721 of Foundry.dwr
+FlareStrike	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	1 takes from number 720 of Foundry.dwr
+Fluoro	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	1 takes from number 644 of Foundry.dwr
+FluoroPop	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	3 takes from number 645 of Foundry.dwr
+GasHiss	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	1 takes from number 770 of Foundry.dwr
+Gear	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	6 takes from number 581 of Foundry.dwr
+GreenHit	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	4 takes from number 121 of Foundry.dwr
+HarrowAir	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	2 takes from number 227 of Foundry.dwr
+HarrowFar	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	2 takes from number 233 of Foundry.dwr
+HarrowHall	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	2 takes from number 229 of Foundry.dwr
+HarrowNave	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	2 takes from number 231 of Foundry.dwr
+HarrowRun	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	1 takes from number 235 of Foundry.dwr
+HarrowShot	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	6 takes from number 221 of Foundry.dwr
+HarrowVent	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	2 takes from number 236 of Foundry.dwr
+HatchOpen	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	2 takes from number 771 of Foundry.dwr
+HatchShut	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	2 takes from number 773 of Foundry.dwr
+Heart	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	1 takes from number 609 of Foundry.dwr
+Heave	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	3 takes from number 761 of Foundry.dwr
+HitBrick	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	6 takes from number 336 of Foundry.dwr
+HitCloth	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	5 takes from number 373 of Foundry.dwr
+HitGlass	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	5 takes from number 368 of Foundry.dwr
+HitMachine	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	8 takes from number 378 of Foundry.dwr
+HitMetal	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	9 takes from number 342 of Foundry.dwr
+HitSand	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	4 takes from number 364 of Foundry.dwr
+HitSheet	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	6 takes from number 351 of Foundry.dwr
+HitStone	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	8 takes from number 328 of Foundry.dwr
+HitTick	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	3 takes from number 403 of Foundry.dwr
+HitWood	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	7 takes from number 357 of Foundry.dwr
+HostCall	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	3 takes from number 493 of Foundry.dwr
+HostFall	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	3 takes from number 500 of Foundry.dwr
+HostHurt	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	4 takes from number 496 of Foundry.dwr
+HostSing	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	4 takes from number 486 of Foundry.dwr
+HostTurn	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	3 takes from number 490 of Foundry.dwr
+Hurt	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	6 takes from number 603 of Foundry.dwr
+JarHum	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	1 takes from number 664 of Foundry.dwr
+Jump	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	2 takes from number 591 of Foundry.dwr
+KettleBlow	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	3 takes from number 798 of Foundry.dwr
+KettleClonk	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	2 takes from number 809 of Foundry.dwr
+KettleCold	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	1 takes from number 811 of Foundry.dwr
+KettleCrash	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	2 takes from number 803 of Foundry.dwr
+KettleRam	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	2 takes from number 805 of Foundry.dwr
+KettleRip	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	2 takes from number 807 of Foundry.dwr
+KettleRoll	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	1 takes from number 788 of Foundry.dwr
+KettleRush	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	1 takes from number 797 of Foundry.dwr
+KettleTap	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	6 takes from number 789 of Foundry.dwr
+KettleTip	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	2 takes from number 801 of Foundry.dwr
+KettleWind	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	2 takes from number 795 of Foundry.dwr
+KillKnock	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	2 takes from number 401 of Foundry.dwr
 KnellAir	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	2 takes from number 34 of Foundry.dwr
 KnellFar	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	2 takes from number 40 of Foundry.dwr
 KnellHall	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	2 takes from number 36 of Foundry.dwr
 KnellNave	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	2 takes from number 38 of Foundry.dwr
 KnellShot	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	6 takes from number 28 of Foundry.dwr
-LanceShot	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	4 takes from number 178 of Foundry.dwr
-Land	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	3 takes from number 579 of Foundry.dwr
-LiftHorn	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	2 takes from number 648 of Foundry.dwr
-LiftRun	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	1 takes from number 646 of Foundry.dwr
-LiftStop	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	1 takes from number 647 of Foundry.dwr
-LitanyAir	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	2 takes from number 152 of Foundry.dwr
-LitanyDrum	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	4 takes from number 160 of Foundry.dwr
-LitanyFar	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	2 takes from number 158 of Foundry.dwr
-LitanyHall	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	2 takes from number 154 of Foundry.dwr
-LitanyNave	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	2 takes from number 156 of Foundry.dwr
-LitanyShot	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	6 takes from number 146 of Foundry.dwr
-Loot	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	5 takes from number 651 of Foundry.dwr
-Lower	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	3 takes from number 287 of Foundry.dwr
-MagIn	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	5 takes from number 248 of Foundry.dwr
-MagOut	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	4 takes from number 244 of Foundry.dwr
-MagTap	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	2 takes from number 253 of Foundry.dwr
-Mantle	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	3 takes from number 582 of Foundry.dwr
-MedOpen	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	3 takes from number 680 of Foundry.dwr
-MedPull	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	2 takes from number 691 of Foundry.dwr
-MedTear	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	3 takes from number 683 of Foundry.dwr
-MedWrap	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	5 takes from number 686 of Foundry.dwr
-NaveTone	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	1 takes from number 599 of Foundry.dwr
-OrganPlay	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	1 takes from number 719 of Foundry.dwr
-OxideAir	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	2 takes from number 91 of Foundry.dwr
-OxideCharge	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	2 takes from number 99 of Foundry.dwr
-OxideFar	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	2 takes from number 97 of Foundry.dwr
-OxideHall	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	2 takes from number 93 of Foundry.dwr
-OxideNave	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	2 takes from number 95 of Foundry.dwr
-OxideShot	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	6 takes from number 85 of Foundry.dwr
-OxideTrail	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	3 takes from number 104 of Foundry.dwr
-OxideVent	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	3 takes from number 101 of Foundry.dwr
-PaterCall	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	2 takes from number 769 of Foundry.dwr
-PaterRun	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	1 takes from number 771 of Foundry.dwr
-PaterStop	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	2 takes from number 772 of Foundry.dwr
-PianoNote	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	4 takes from number 642 of Foundry.dwr
-PrismAir	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	2 takes from number 170 of Foundry.dwr
-PrismCell	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	2 takes from number 186 of Foundry.dwr
-PrismFar	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	2 takes from number 176 of Foundry.dwr
-PrismHall	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	2 takes from number 172 of Foundry.dwr
-PrismHum	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	1 takes from number 182 of Foundry.dwr
-PrismNave	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	2 takes from number 174 of Foundry.dwr
-PrismShot	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	6 takes from number 164 of Foundry.dwr
-PrismVent	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	3 takes from number 183 of Foundry.dwr
-PumpBack	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	3 takes from number 261 of Foundry.dwr
-PumpHome	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	3 takes from number 264 of Foundry.dwr
-RadioBed	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	1 takes from number 671 of Foundry.dwr
-RadioClose	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	2 takes from number 669 of Foundry.dwr
-RadioOpen	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	2 takes from number 667 of Foundry.dwr
-Raise	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	3 takes from number 284 of Foundry.dwr
-Rattle	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	4 takes from number 290 of Foundry.dwr
-ReedAir	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	2 takes from number 230 of Foundry.dwr
-ReedFar	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	2 takes from number 236 of Foundry.dwr
-ReedHall	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	2 takes from number 232 of Foundry.dwr
-ReedNave	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	2 takes from number 234 of Foundry.dwr
-ReedShot	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	6 takes from number 224 of Foundry.dwr
-Ricochet	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	5 takes from number 376 of Foundry.dwr
-RifleBack	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	2 takes from number 274 of Foundry.dwr
-RifleDown	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	2 takes from number 278 of Foundry.dwr
-RifleHome	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	2 takes from number 276 of Foundry.dwr
-RifleUp	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	2 takes from number 272 of Foundry.dwr
-Roll	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	2 takes from number 575 of Foundry.dwr
-RollDrum	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	1 takes from number 750 of Foundry.dwr
-RopeCall	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	2 takes from number 764 of Foundry.dwr
-RopeRun	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	1 takes from number 766 of Foundry.dwr
-RopeStop	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	2 takes from number 767 of Foundry.dwr
-RushAir	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	2 takes from number 62 of Foundry.dwr
-RushFar	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	2 takes from number 68 of Foundry.dwr
-RushHall	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	2 takes from number 64 of Foundry.dwr
-RushNave	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	2 takes from number 66 of Foundry.dwr
-RushShot	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	6 takes from number 56 of Foundry.dwr
-RushWhine	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	1 takes from number 70 of Foundry.dwr
-Scuff	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	4 takes from number 563 of Foundry.dwr
-Sheet	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	3 takes from number 715 of Foundry.dwr
-ShellIn	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	5 takes from number 267 of Foundry.dwr
-ShellStone	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	4 takes from number 310 of Foundry.dwr
-ShrikeAir	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	2 takes from number 117 of Foundry.dwr
-ShrikeFar	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	2 takes from number 123 of Foundry.dwr
-ShrikeHall	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	2 takes from number 119 of Foundry.dwr
-ShrikeNave	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	2 takes from number 121 of Foundry.dwr
-ShrikeRun	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	3 takes from number 125 of Foundry.dwr
-ShrikeShot	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	6 takes from number 111 of Foundry.dwr
-Slide	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	2 takes from number 573 of Foundry.dwr
-SpikeHit	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	2 takes from number 704 of Foundry.dwr
-SpikeWhine	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	1 takes from number 703 of Foundry.dwr
-Splinter	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	3 takes from number 741 of Foundry.dwr
-SprayBall	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	2 takes from number 697 of Foundry.dwr
-SprayRun	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	1 takes from number 699 of Foundry.dwr
-StepGlass	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	8 takes from number 535 of Foundry.dwr
-StepGrate	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	8 takes from number 555 of Foundry.dwr
-StepMetal	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	6 takes from number 523 of Foundry.dwr
-StepSand	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	8 takes from number 515 of Foundry.dwr
-StepSnow	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	8 takes from number 547 of Foundry.dwr
-StepStone	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	6 takes from number 509 of Foundry.dwr
-StepTile	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	6 takes from number 529 of Foundry.dwr
-StepWater	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	4 takes from number 543 of Foundry.dwr
-StimCap	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	2 takes from number 693 of Foundry.dwr
-StimJab	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	2 takes from number 695 of Foundry.dwr
-TapePlay	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	1 takes from number 718 of Foundry.dwr
-Tear	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	3 takes from number 744 of Foundry.dwr
-Tick	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	4 takes from number 294 of Foundry.dwr
-TimmyAir	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	2 takes from number 77 of Foundry.dwr
-TimmyFar	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	2 takes from number 83 of Foundry.dwr
-TimmyHall	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	2 takes from number 79 of Foundry.dwr
-TimmyNave	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	2 takes from number 81 of Foundry.dwr
-TimmyShot	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	6 takes from number 71 of Foundry.dwr
-TocsinAir	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	2 takes from number 134 of Foundry.dwr
-TocsinFar	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	2 takes from number 140 of Foundry.dwr
-TocsinHall	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	2 takes from number 136 of Foundry.dwr
-TocsinNave	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	2 takes from number 138 of Foundry.dwr
-TocsinShot	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	6 takes from number 128 of Foundry.dwr
-TocsinTrain	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	4 takes from number 142 of Foundry.dwr
-TorchRun	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	1 takes from number 508 of Foundry.dwr
-TorchStart	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	2 takes from number 506 of Foundry.dwr
-TubeArrive	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	2 takes from number 616 of Foundry.dwr
-TubePass	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	4 takes from number 612 of Foundry.dwr
-TypeBell	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	1 takes from number 714 of Foundry.dwr
-TypeRun	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	6 takes from number 708 of Foundry.dwr
-UiBack	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	1 takes from number 676 of Foundry.dwr
-UiDeny	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	1 takes from number 677 of Foundry.dwr
-UiMoney	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	2 takes from number 678 of Foundry.dwr
-UiMove	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	2 takes from number 672 of Foundry.dwr
-UiPick	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	2 takes from number 674 of Foundry.dwr
+LanceShot	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	4 takes from number 192 of Foundry.dwr
+Land	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	3 takes from number 593 of Foundry.dwr
+LiftHorn	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	2 takes from number 662 of Foundry.dwr
+LiftRun	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	1 takes from number 660 of Foundry.dwr
+LiftStop	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	1 takes from number 661 of Foundry.dwr
+LitanyAir	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	2 takes from number 166 of Foundry.dwr
+LitanyDrum	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	4 takes from number 174 of Foundry.dwr
+LitanyFar	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	2 takes from number 172 of Foundry.dwr
+LitanyHall	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	2 takes from number 168 of Foundry.dwr
+LitanyNave	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	2 takes from number 170 of Foundry.dwr
+LitanyShot	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	6 takes from number 160 of Foundry.dwr
+Loot	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	5 takes from number 665 of Foundry.dwr
+Lower	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	3 takes from number 301 of Foundry.dwr
+MagIn	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	5 takes from number 262 of Foundry.dwr
+MagOut	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	4 takes from number 258 of Foundry.dwr
+MagTap	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	2 takes from number 267 of Foundry.dwr
+Mantle	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	3 takes from number 596 of Foundry.dwr
+MedOpen	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	3 takes from number 694 of Foundry.dwr
+MedPull	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	2 takes from number 705 of Foundry.dwr
+MedTear	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	3 takes from number 697 of Foundry.dwr
+MedWrap	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	5 takes from number 700 of Foundry.dwr
+NaveTone	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	1 takes from number 613 of Foundry.dwr
+OrganPlay	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	1 takes from number 733 of Foundry.dwr
+OxideAir	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	2 takes from number 105 of Foundry.dwr
+OxideCharge	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	2 takes from number 113 of Foundry.dwr
+OxideFar	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	2 takes from number 111 of Foundry.dwr
+OxideHall	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	2 takes from number 107 of Foundry.dwr
+OxideNave	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	2 takes from number 109 of Foundry.dwr
+OxideShot	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	6 takes from number 99 of Foundry.dwr
+OxideTrail	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	3 takes from number 118 of Foundry.dwr
+OxideVent	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	3 takes from number 115 of Foundry.dwr
+PaterCall	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	2 takes from number 783 of Foundry.dwr
+PaterRun	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	1 takes from number 785 of Foundry.dwr
+PaterStop	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	2 takes from number 786 of Foundry.dwr
+PianoNote	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	4 takes from number 656 of Foundry.dwr
+PipeBlind	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	1 takes from number 830 of Foundry.dwr
+PipeBreath	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	2 takes from number 815 of Foundry.dwr
+PipeFall	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	1 takes from number 832 of Foundry.dwr
+PipeFind	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	2 takes from number 813 of Foundry.dwr
+PipeHum	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	1 takes from number 812 of Foundry.dwr
+PipeNote	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	3 takes from number 817 of Foundry.dwr
+PipeNoteFar	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	2 takes from number 822 of Foundry.dwr
+PipeNoteHall	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	2 takes from number 820 of Foundry.dwr
+PipeSag	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	2 takes from number 824 of Foundry.dwr
+PipeStep	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	4 takes from number 826 of Foundry.dwr
+PipeTorn	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	1 takes from number 831 of Foundry.dwr
+PrismAir	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	2 takes from number 184 of Foundry.dwr
+PrismCell	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	2 takes from number 200 of Foundry.dwr
+PrismFar	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	2 takes from number 190 of Foundry.dwr
+PrismHall	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	2 takes from number 186 of Foundry.dwr
+PrismHum	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	1 takes from number 196 of Foundry.dwr
+PrismNave	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	2 takes from number 188 of Foundry.dwr
+PrismShot	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	6 takes from number 178 of Foundry.dwr
+PrismVent	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	3 takes from number 197 of Foundry.dwr
+PumpBack	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	3 takes from number 275 of Foundry.dwr
+PumpHome	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	3 takes from number 278 of Foundry.dwr
+RadioBed	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	1 takes from number 685 of Foundry.dwr
+RadioClose	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	2 takes from number 683 of Foundry.dwr
+RadioOpen	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	2 takes from number 681 of Foundry.dwr
+Raise	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	3 takes from number 298 of Foundry.dwr
+Rattle	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	4 takes from number 304 of Foundry.dwr
+ReedAir	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	2 takes from number 244 of Foundry.dwr
+ReedFar	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	2 takes from number 250 of Foundry.dwr
+ReedHall	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	2 takes from number 246 of Foundry.dwr
+ReedNave	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	2 takes from number 248 of Foundry.dwr
+ReedShot	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	6 takes from number 238 of Foundry.dwr
+Ricochet	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	5 takes from number 390 of Foundry.dwr
+RifleBack	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	2 takes from number 288 of Foundry.dwr
+RifleDown	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	2 takes from number 292 of Foundry.dwr
+RifleHome	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	2 takes from number 290 of Foundry.dwr
+RifleUp	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	2 takes from number 286 of Foundry.dwr
+Roll	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	2 takes from number 589 of Foundry.dwr
+RollDrum	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	1 takes from number 764 of Foundry.dwr
+RopeCall	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	2 takes from number 778 of Foundry.dwr
+RopeRun	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	1 takes from number 780 of Foundry.dwr
+RopeStop	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	2 takes from number 781 of Foundry.dwr
+RushAir	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	2 takes from number 76 of Foundry.dwr
+RushFar	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	2 takes from number 82 of Foundry.dwr
+RushHall	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	2 takes from number 78 of Foundry.dwr
+RushNave	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	2 takes from number 80 of Foundry.dwr
+RushShot	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	6 takes from number 70 of Foundry.dwr
+RushWhine	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	1 takes from number 84 of Foundry.dwr
+Scuff	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	4 takes from number 577 of Foundry.dwr
+Sheet	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	3 takes from number 729 of Foundry.dwr
+ShellIn	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	5 takes from number 281 of Foundry.dwr
+ShellStone	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	4 takes from number 324 of Foundry.dwr
+ShrikeAir	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	2 takes from number 131 of Foundry.dwr
+ShrikeFar	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	2 takes from number 137 of Foundry.dwr
+ShrikeHall	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	2 takes from number 133 of Foundry.dwr
+ShrikeNave	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	2 takes from number 135 of Foundry.dwr
+ShrikeRun	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	3 takes from number 139 of Foundry.dwr
+ShrikeShot	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	6 takes from number 125 of Foundry.dwr
+Slide	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	2 takes from number 587 of Foundry.dwr
+SpikeHit	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	2 takes from number 718 of Foundry.dwr
+SpikeWhine	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	1 takes from number 717 of Foundry.dwr
+Splinter	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	3 takes from number 755 of Foundry.dwr
+SprayBall	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	2 takes from number 711 of Foundry.dwr
+SprayRun	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	1 takes from number 713 of Foundry.dwr
+StepGlass	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	8 takes from number 549 of Foundry.dwr
+StepGrate	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	8 takes from number 569 of Foundry.dwr
+StepMetal	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	6 takes from number 537 of Foundry.dwr
+StepSand	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	8 takes from number 529 of Foundry.dwr
+StepSnow	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	8 takes from number 561 of Foundry.dwr
+StepStone	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	6 takes from number 523 of Foundry.dwr
+StepTile	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	6 takes from number 543 of Foundry.dwr
+StepWater	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	4 takes from number 557 of Foundry.dwr
+StimCap	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	2 takes from number 707 of Foundry.dwr
+StimJab	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	2 takes from number 709 of Foundry.dwr
+TapePlay	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	1 takes from number 732 of Foundry.dwr
+Tear	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	3 takes from number 758 of Foundry.dwr
+Tick	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	4 takes from number 308 of Foundry.dwr
+TimmyAir	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	2 takes from number 91 of Foundry.dwr
+TimmyFar	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	2 takes from number 97 of Foundry.dwr
+TimmyHall	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	2 takes from number 93 of Foundry.dwr
+TimmyNave	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	2 takes from number 95 of Foundry.dwr
+TimmyShot	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	6 takes from number 85 of Foundry.dwr
+TocsinAir	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	2 takes from number 148 of Foundry.dwr
+TocsinFar	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	2 takes from number 154 of Foundry.dwr
+TocsinHall	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	2 takes from number 150 of Foundry.dwr
+TocsinNave	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	2 takes from number 152 of Foundry.dwr
+TocsinShot	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	6 takes from number 142 of Foundry.dwr
+TocsinTrain	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	4 takes from number 156 of Foundry.dwr
+TorchRun	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	1 takes from number 522 of Foundry.dwr
+TorchStart	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	2 takes from number 520 of Foundry.dwr
+TubeArrive	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	2 takes from number 630 of Foundry.dwr
+TubePass	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	4 takes from number 626 of Foundry.dwr
+TypeBell	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	1 takes from number 728 of Foundry.dwr
+TypeRun	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	6 takes from number 722 of Foundry.dwr
+UiBack	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	1 takes from number 690 of Foundry.dwr
+UiDeny	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	1 takes from number 691 of Foundry.dwr
+UiMoney	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	2 takes from number 692 of Foundry.dwr
+UiMove	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	2 takes from number 686 of Foundry.dwr
+UiPick	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	2 takes from number 688 of Foundry.dwr
 VespersAir	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	2 takes from number 20 of Foundry.dwr
 VespersFar	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	2 takes from number 26 of Foundry.dwr
 VespersHall	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	2 takes from number 22 of Foundry.dwr
 VespersNave	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	2 takes from number 24 of Foundry.dwr
 VespersShot	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	6 takes from number 14 of Foundry.dwr
-VielleCreak	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	6 takes from number 437 of Foundry.dwr
-VielleDeath	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	1 takes from number 471 of Foundry.dwr
-VielleDrone	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	1 takes from number 425 of Foundry.dwr
-VielleGallop	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	4 takes from number 451 of Foundry.dwr
-VielleHum	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	3 takes from number 468 of Foundry.dwr
-VielleJam	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	3 takes from number 465 of Foundry.dwr
-VielleNote	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	14 takes from number 411 of Foundry.dwr
-VielleRise	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	2 takes from number 432 of Foundry.dwr
-VielleShred	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	1 takes from number 455 of Foundry.dwr
-VielleSnap	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	6 takes from number 459 of Foundry.dwr
-VielleSpit	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	3 takes from number 456 of Foundry.dwr
-VielleStep	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	8 takes from number 443 of Foundry.dwr
-VielleStop	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	3 takes from number 434 of Foundry.dwr
-VielleString	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	6 takes from number 426 of Foundry.dwr
-VigilAir	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	2 takes from number 194 of Foundry.dwr
-VigilFar	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	2 takes from number 200 of Foundry.dwr
-VigilGreen	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	2 takes from number 205 of Foundry.dwr
-VigilHall	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	2 takes from number 196 of Foundry.dwr
-VigilLever	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	3 takes from number 202 of Foundry.dwr
-VigilNave	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	2 takes from number 198 of Foundry.dwr
-VigilShot	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	6 takes from number 188 of Foundry.dwr
-WardTone	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	1 takes from number 598 of Foundry.dwr
-WeakBell	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	4 takes from number 372 of Foundry.dwr
-Wheelchair	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	2 takes from number 640 of Foundry.dwr
-Whisper	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	6 takes from number 634 of Foundry.dwr
-Whizz	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	6 takes from number 381 of Foundry.dwr
-Wind	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	2 takes from number 596 of Foundry.dwr
+VielleCreak	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	6 takes from number 451 of Foundry.dwr
+VielleDeath	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	1 takes from number 485 of Foundry.dwr
+VielleDrone	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	1 takes from number 439 of Foundry.dwr
+VielleGallop	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	4 takes from number 465 of Foundry.dwr
+VielleHum	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	3 takes from number 482 of Foundry.dwr
+VielleJam	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	3 takes from number 479 of Foundry.dwr
+VielleNote	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	14 takes from number 425 of Foundry.dwr
+VielleRise	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	2 takes from number 446 of Foundry.dwr
+VielleShred	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	1 takes from number 469 of Foundry.dwr
+VielleSnap	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	6 takes from number 473 of Foundry.dwr
+VielleSpit	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	3 takes from number 470 of Foundry.dwr
+VielleStep	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	8 takes from number 457 of Foundry.dwr
+VielleStop	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	3 takes from number 448 of Foundry.dwr
+VielleString	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	6 takes from number 440 of Foundry.dwr
+VigilAir	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	2 takes from number 208 of Foundry.dwr
+VigilFar	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	2 takes from number 214 of Foundry.dwr
+VigilGreen	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	2 takes from number 219 of Foundry.dwr
+VigilHall	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	2 takes from number 210 of Foundry.dwr
+VigilLever	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	3 takes from number 216 of Foundry.dwr
+VigilNave	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	2 takes from number 212 of Foundry.dwr
+VigilShot	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	6 takes from number 202 of Foundry.dwr
+WardTone	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	1 takes from number 612 of Foundry.dwr
+WeakBell	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	4 takes from number 386 of Foundry.dwr
+Wheelchair	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	2 takes from number 654 of Foundry.dwr
+Whisper	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	6 takes from number 648 of Foundry.dwr
+Whizz	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	6 takes from number 395 of Foundry.dwr
+Wind	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	2 takes from number 610 of Foundry.dwr
 WrenAir	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	2 takes from number 48 of Foundry.dwr
 WrenFar	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	2 takes from number 54 of Foundry.dwr
 WrenHall	sound-group	Source/Dustwake/Takes.h	own sound foundry (Art/Milestone1/Sound/foundry.cpp)	own tool	2026-12-25	own work	-	-	-	-	-	-	2 takes from number 50 of Foundry.dwr
@@ -1806,6 +1858,7 @@ hammer-on-anvil	sound-pack	Supply/sound/hammer-on-anvil	https://opengameart.org/
 handgun-reload-sound-effect	sound-pack	Supply/sound/handgun-reload-sound-effect	https://opengameart.org/content/handgun-reload-sound-effect	CC0 mirror	2026-12-23	CC0-1.0	-	-	-	-	-	-	1 files, cut into the sound bank
 heartbeat-single-sound	sound-pack	Supply/sound/heartbeat-single-sound	https://opengameart.org/content/heartbeat-single-sound	CC0 mirror	2026-12-23	CC0-1.0	-	-	-	-	-	-	1 files, cut into the sound bank
 hit-sounds	sound-pack	Supply/sound/hit-sounds	https://opengameart.org/content/hit-sounds	CC0 mirror	2026-12-23	CC0-1.0	-	-	-	-	-	-	21 files, cut into the sound bank
+horde-war-drums-loop	sound-pack	Supply/sound/horde-war-drums-loop	https://opengameart.org/content/horde-war-drums-loop	CC0 mirror	2026-12-23	CC0-1.0	-	-	-	-	-	-	1 files, cut into the sound bank
 horror-breathing	sound-pack	Supply/sound/horror-breathing	https://opengameart.org/content/horror-breathing	CC0 mirror	2026-12-23	CC0-1.0	-	-	-	-	-	-	3 files, in stock, not in the game
 horror-hit-soundpack-1	sound-pack	Supply/sound/horror-hit-soundpack-1	https://opengameart.org/content/horror-hit-soundpack-1	CC0 mirror	2026-12-23	CC0-1.0	-	-	-	-	-	-	56 files, in stock, not in the game
 ice-breakingshattering	sound-pack	Supply/sound/ice-breakingshattering	https://opengameart.org/content/ice-breakingshattering	CC0 mirror	2026-12-23	CC0-1.0	-	-	-	-	-	-	5 files, cut into the sound bank

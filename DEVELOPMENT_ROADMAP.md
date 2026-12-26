@@ -5,7 +5,7 @@ One map, one complete experience, before anything grows. A step is finished when
 | # | Step | Done when | State |
 |---|---|---|---|
 | 1 | Hospital and warehouse map | Six gates, two ways out, every room reachable, 60 frames per second at 1080p on an RX 6500 XT | Bench. **Next: first build and frame times on the PC** |
-| 2 | Signature guns | Thirteen guns with 4K painted surfaces, clear sights, green light on the copper ones | Bench |
+| 2 | Signature guns | Fourteen guns with 4K painted surfaces, clear sights, green light on the copper ones | Bench |
 | 3 | Live chain | Real chain with red voltage, own sound; pulls you, bites everything, shocks machines, drags friends, tears furniture loose | Bench |
 | 4 | The Vielle | Fast hunter with her own body, brain and horror sound | Bench. To do: judge her close up, set her loudness |
 | 5 | Sound | Real recordings, floors, rooms, walls, doors | Bench. To do: a person has to listen |

@@ -1,10 +1,10 @@
 # Test results
 
-**Read this first.** Everything under "Bench" was measured with our own stand-in for Unreal (`Bench/`, no graphics, simulated network). It runs the real game code against real collision, so it proves the rules of the game. It does **not** prove that Unreal agrees, how the game looks, how it sounds or how fast it is. The version of 25 December has **not been compiled or started in Unreal yet**.
+**Read this first.** Everything under "Bench" was measured with our own stand-in for Unreal (`Bench/`, no graphics, simulated network). It runs the real game code against real collision, so it proves the rules of the game. It does **not** prove that Unreal agrees, how the game looks, how it sounds or how fast it is. The version of 26 December has **not been compiled or started in Unreal yet**.
 
-## Bench, 25 December 2026
+## Bench, 26 December 2026
 
-366 tests, about four minutes on four cores: `bash Bench/bench.sh run`. The rows below are what they print.
+411 tests, about five minutes on four cores: `bash Bench/bench.sh run`. The rows below are what they print.
 
 ### Damage at a distance
 
@@ -19,8 +19,9 @@ What was wrong: a round was checked against the place where the target *had been
 | T5 life of a round | Ends at its reach, within a frame of the due time |
 | T6 damage is the table | 89 rounds compared with a table written by hand, 0 wrong |
 | T7 one metre before and behind the end of the reach | 10 of 10, 0 of 10 |
+| T9 forty single rounds at the chest of somebody who stands, sights at rest, with everything the gun scatters by itself | 40 of 40 for eleven guns at 50 m, 40 of 40 at 100 m and at 200 m for all that reach so far |
 
-The head shots were fired with the gun's own scatter taken out: at 200 m that alone is wider than a head, and the test asks about aim and reach. T2 to T4 play the network here, not over a real line.
+T1 to T7 are fired with the gun's own scatter taken out, because they ask about aim, reach and delay. **Until 26 December the ten chest rounds still had it.** So the 10 of 10 of TIMMY II at 200 m were partly luck: over the sights its rounds land within 24 cm there, and a runner seen from the side is narrower than that. With the scatter it hits such a runner about nine times out of ten. T2 to T4 play the network here, not over a real line.
 
 Time until somebody with the light plate is down, every round a hit at the body, and rounds needed:
 
@@ -39,12 +40,15 @@ Time until somebody with the light plate is down, every round a hit at the body,
 | PRISM | 2.21 s, 3 (open) | | 3.17 s, 3 (line) | |
 | VIGIL | 2.02 s, 4 | 2.02 | 2.05 | 2.72 |
 | HARROW | 1.47 s, 14 | 1.47 | 1.62 | 1.87 |
+| COMPLINE | 1.62 s, 7 | 2.18 s, 9 | not with 17 rounds | |
+
+COMPLINE is the quiet one: 19 points at the body, 36 at the head, ten rounds. A guard hears it at 6 m and not at 15; WREN is heard at all three distances that were tried (6, 15, 26 m).
 
 ### The chain
 
 | Test | Result |
 |---|---|
-| 88 throws at whatever was in front, from random places of the whole building | 66 pulled the courier (7 m on average), 15 pulled something here, 4 ended after a step at something tall, 3 found no way (a corner between fence and pier, inside a belt frame). Never stuck, never lost |
+| 93 throws at whatever was in front, from random places of the whole building | 72 pulled the courier (7.2 m on average, never slower than 6 m/s), 15 pulled something here, 2 ended after a step at something tall, 4 found no way. Never stuck, never lost. Until 26 December a ride could end after 3 m because the shoulder brushed a beam; now one is pushed aside by a finger's width and goes on |
 | Loose things | 439 pieces of 45 kinds can be torn out, held and hurled. 110 random throws, none lost |
 | Hurled at a guard | School chair 84 points, crate 121, barrel 127, trolley bed 115 |
 | Held crate as a shield | Stops nine rifle rounds, then breaks |
@@ -88,10 +92,67 @@ Down: 30 seconds to bleed, then 20, then 12. Stopping the blood 1.6 s, raising b
 | Lifts | Open until the end; the screen says what is true at every minute |
 | Armoury, 2,000 random clicks | Nothing lost, nothing doubled |
 | Story | All twelve letters can be played from the first to the last |
+| Everything can be reached | All 181 places to search, all six ways out, from all six gates |
+| Boxes near an entrance | Three computer couriers find 9 to 12 things each in 200 seconds. Before 26 December one of the three often found nothing: it gave a box up although it could have reached it |
+
+### The locker and the lost property office
+
+The locker is a book. What one takes along is written down before the raid under a number, and that number is paid once.
+
+| Test | Result |
+|---|---|
+| 2,244 random deeds in 12 lockers: 511 raids (142 home, 184 not, the rest broken off), 404 bought, 28 fetched, 151 slips filled, 108 visits at the bench, 180 times the plug pulled | Nothing lost, nothing doubled. 536 wishes were refused, each with its reason |
+| The light goes out while the locker is being saved, at 384 different places | 128 times the locker from before is there, 256 times the one from after, never a third thing |
+| The plug is pulled at 236 moments around a raid | Nobody was richer afterwards, no gun was missing. The guns lie at the counter for the usual fee, the loot of that raid is gone |
+| One way out reported three times | Paid once: 670 scrip, then nothing, nothing |
+| Five clicks on GO IN | One raid |
+| Leaving the line-up three times | Nothing missing, and one can go in again at once |
+| 120 guns lost in raids | 68 came back to the counter (three in five is the rule) |
+| 36 kinds of slips over 400 raids | All 36 came up |
+
+**In the game** the locker still lies on the player's own PC. Whoever can edit a file can edit it.
+
+### The online locker (`Backend/`)
+
+The same locker on a server nobody else can write to: Nakama 3.43.1 (Apache-2.0) with PostgreSQL 16, both real, both running here. `NAKAMA=... bash Backend/test/all.sh`.
+
+| Test | Result |
+|---|---|
+| 4,080 random deeds through the game's own code and through the server's rules, whole book compared after each | 0 different |
+| 24 players at once, 2,640 deeds, 1,852 wishes sent again as a bad line does it | Every book as it should be |
+| 60 hands reach for the same thing in the same moment | One gets it, the purse pays once |
+| 60 reports of the end of the same raid | Paid once, 59 are told so |
+| Five clicks on GO IN, three raid servers want the same seat | One raid, one seat |
+| 61 tricks: writing one's own book, deleting it, playing raid server, numbers that do not exist, somebody else's gun | None got through |
+| Nobody ever reports how a raid ended | Broken off after 45 minutes, guns at the counter |
+| Server killed four times, database killed four times in the middle of 3,405 deeds | 12 of 12 books as if nothing had happened |
+
+The first run against the real server found a fault that no test of our own could have shown: guns that went into a raid were missing from the book, because Nakama hands out lists that forget what is added to them.
+
+**Not done:** the game does not talk to it yet, and nobody has rented a server.
+
+### The two new machines
+
+| | KETTLE, the roller | DIAPASON, the sniper |
+|---|---|---|
+| Speed, reach | Rolls 61 to 72 m a minute on its round, 7.6 m/s when it charges | Stands. Sees 75 m |
+| Warning | Drums for 1.15 s, first blow 2.45 s after the drumming began | Breathes in, the note comes 2.15 s later at where one is going to be |
+| Harm | Run over 32. The ring when it lands: 38 at 1.2 m, 24 at 3.5 m, nothing at 6 m | 58 |
+| How to get away | Step aside. If it hits a wall it lies open for 3.6 s | Turn, roll, duck or stop when the light turns white: 0 points each time. Running straight on: hit |
+| What it hears and sees | People and noise | A lamp, a movement, a shot. Found after 0.5 s at 9 m, 1.5 s at 72 m |
+| Weak spot | The hide, fire twice as much | Glass out after 2 of 9 rounds, bellows after 3 of 12. Blind, it answers 6 of 6 noises and hits 1 |
+| Computer couriers hit | clumsy 1 of 6, skilled 0 of 6 | clumsy 3 of 6, skilled 1 of 6 |
+| When | Two at 5:00, two more at 18:00 | Two from the start |
+
+In the eight raids below neither of them brought anybody down. They may be too easy.
+
+### Sound
+
+833 takes in 274 groups, 0 faults (clicks, silence, overload). 258 of 269 groups were heard to begin in the game while the tests played (before COMPLINE). Own shots lie between -11.5 and -14 LUFS, COMPLINE at -18.5, somebody else's steps at -26 to -33. **Nobody has listened to them.** A recogniser (YAMNet) calls the guns gunfire.
 
 ### Greybox: whole raids with computer couriers
 
-Eighteen couriers of the computer play for eighteen people, six crews of three, on the bare building, with no protection for anybody. Eight raids with fixed seeds for every step. **They are not people**: they show where the map is broken, not whether it is fun. How to repeat it: `CLAUDE.md`, "Commands".
+Eighteen couriers of the computer play for eighteen people, six crews of three, on the bare building, with no protection for anybody. Eight raids with fixed seeds for every step, all of them before the changes of 26 December (coal hoist, more to search near four gates, boxes no longer given up). **They are not people**: they show where the map is broken, not whether it is fun. How to repeat it: `CLAUDE.md`, "Commands".
 
 | | The first map | Now | Goal |
 |---|---|---|---|
@@ -138,7 +199,7 @@ The entrance in Cell 7 was unfair: over 32 raids 18 % of its crews came out, aga
 
 ### Hospital for Unreal, rehearsed
 
-`Bench/editor/run.sh` runs the import scripts against a stand-in of the editor and compiles every shader with both Microsoft compilers: 60 rooms, 3,854 pieces, 392 textures, 312 meshes, nothing missing. **Not Unreal.**
+`Bench/editor/run.sh` runs the import scripts against a stand-in of the editor and compiles every shader with both Microsoft compilers: 60 rooms, 3,935 pieces, 392 textures, 323 meshes, nothing missing. **Not Unreal.**
 
 ## Browser preview
 

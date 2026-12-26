@@ -23,8 +23,8 @@ struct Wants { const char* room; int least, most, tier; };  // a room without en
 static const Wants WANTS[] = {{"Bay", 1, 3, 1}, {"Admissions", 3, 6, 1}, {"Registry", 2, 5, 1}, {"Waiting", 1, 3, 1}, {"Matron", 3, 5, 3}, {"Porters", 2, 5, 1}, {"Throat", 2, 6, 1}, {"Court", 1, 2, 1},
     {"DayRoom", 2, 4, 1}, {"Kitchen", 2, 4, 1}, {"NightOffice", 2, 4, 2}, {"NorthWay", 2, 6, 1}, {"Ward1", 4, 6, 1}, {"Ward2", 4, 6, 2}, {"Ward3", 4, 6, 2}, {"Theatre", 2, 3, 3}, {"Scrub", 1, 3, 2},
     {"XRay", 2, 4, 2}, {"Records", 3, 9, 2}, {"Dispensary", 3, 6, 3}, {"Linen", 2, 4, 1}, {"LiftLobby", 1, 3, 1}, {"SouthWay", 2, 6, 1}, {"Mortuary", 3, 5, 2}, {"Autopsy", 1, 3, 3}, {"Laundry", 3, 5, 1},
-    {"Boiler", 3, 5, 2}, {"MiddleUp", 1, 4, 2}, {"NorthUp", 3, 5, 2}, {"SouthUp", 3, 6, 2}, {"Nursery", 1, 2, 4}, {"QuietRoom", 1, 2, 3}, {"Labs", 3, 6, 3}, {"Chapel", 5, 7, 2}, {"Terrace", 3, 4, 2},
-    {"Sorting", 6, 12, 2}, {"Stacks", 16, 32, 2}, {"Dock", 6, 10, 2}, {"CoalYard", 2, 4, 1}};
+    {"Boiler", 3, 5, 2}, {"MiddleUp", 1, 4, 2}, {"NorthUp", 3, 5, 2}, {"SouthUp", 3, 6, 2}, {"Nursery", 1, 2, 4}, {"QuietRoom", 1, 2, 3}, {"Labs", 3, 6, 3}, {"Chapel", 9, 12, 2}, {"Terrace", 5, 7, 2},
+    {"Sorting", 6, 12, 2}, {"Stacks", 16, 32, 2}, {"Dock", 9, 14, 2}, {"CoalYard", 4, 6, 1}};
 inline void holders() {
     struct Pick { V tag; float yaw; int kind, room; }; vector<Pick> all; Rnd q(4711);
     for (auto& s : spots) for (auto& h : HOLDERS) if (s.piece == h.piece) {
@@ -59,6 +59,9 @@ inline float outlook(V p, float yaw) {
 inline void crew(float x, float y, float z, float yaw) { float a = yaw * PI / 180; for (int i = 0; i < 4; i++) { V p = V(x, y, z) + V(-std::sin(a), std::cos(a), 0) * ((i % 2 ? 1.f : -1.f) * .65f) + V(-std::cos(a), -std::sin(a), 0) * (i / 2 * 1.2f); if (!settle(p, .38f)) printf("  crew at %.1f %.1f does not fit\n", x, y); starts.push_back({p, outlook(p, yaw), int(starts.size()) / 4, i}); } }
 inline void place_marks() {
     load_sizes(); for (auto& g : GATES) crew(g[0], g[1], g[2], g[3]);
+    // Every way out has to stand there and be taller than a person. The coal hoist was once a chain block that hung upside down under the floor, and nobody noticed for weeks.
+    auto stands_there = [&](const char* piece, V where) { for (auto& s : spots) if (s.piece == piece && len(s.at.t - where * 100.f) < 60) { auto it = sizes.find(s.piece); return it != sizes.end() && s.at.t.z + it->second.hi.z > where.z * 100 + (piece[2] == 'h' && piece[3] == 'a' ? 1 : 200); } return false; };
+    { const char* names[] = {"s_hoist", "s_rope", "s_pater", "s_lift"}; for (int i = 0; i < 4; i++) if (!stands_there(names[i], V(LOUDS[i][0], LOUDS[i][1], LOUDS[i][2]))) { printf("NO MODEL at way out %d: %s is missing\n", i + 1, names[i]); exit(1); } for (auto& h : HATCHES) if (!stands_there("s_hatch", V(h[0], h[1], h[2]))) { printf("NO MODEL at the hatch %.1f %.1f\n", h[0], h[1]); exit(1); } }
     for (int i = 0; i < 4; i++) outs.push_back({V(LOUDS[i][0], LOUDS[i][1], LOUDS[i][2]), 0, i + 1, 0}); for (int i = 0; i < 3; i++) relays.push_back({RELAYS[i], 0, i, 0}); for (int i = 0; i < 2; i++) hatches.push_back({V(HATCHES[i][0], HATCHES[i][1], HATCHES[i][2]), HATCHES[i][3], i, 0});
     holders();
     // people who were left here

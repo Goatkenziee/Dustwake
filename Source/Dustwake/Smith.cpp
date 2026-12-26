@@ -3,29 +3,29 @@
 
 namespace Smith {
 // All: every gun the bench has ever had in pieces. Nobody has found out how to open the PRISM, so nothing fits onto it and there is nothing to learn.
-constexpr int32 Ci=1,Ve=2,Kn=4,Ti=8,Wr=16,Ru=32,Ox=64,Sh=128,To=256,Li=512,Vi=2048,Ha=4096,All=1023|Vi|Ha;
+constexpr int32 Ci=1,Ve=2,Kn=4,Ti=8,Wr=16,Ru=32,Ox=64,Sh=128,To=256,Li=512,Vi=2048,Ha=4096,Co=8192,All=1023|Vi|Ha|Co;
 const FPiece& Piece(int32 i){
     static const FPiece List[Pieces]={
         //                                                                                                         climb  side  cone  grow  sway  aim   load rounds rate  fast  noise first
-        {TEXT("FELT SLEEVE"),TEXT("Heard half as far. The rounds fly a little slower."),Muzzle,All&~(Ox|Vi|Ha),              1.f,  1.f,  1.f,  1.f,  1.f,  1.f,  1.f,  1.f,  1.f, .92f, .45f, 1.f},
-        {TEXT("SLOTTED COLLAR"),TEXT("The gas goes up, the gun does not."),Muzzle,All&~(Ox|Vi|Ha),                           .80f, .94f, 1.f,  1.f,  1.f,  1.f,  1.f,  1.f,  1.f,  1.f, 1.12f, 1.f},
-        {TEXT("CHOKE RING"),TEXT("Keeps the shot together. On a rifle it steadies the hip."),Muzzle,All&~Ox,         1.f,  1.f, .74f, .90f,  1.f,  1.f,  1.f,  1.f,  1.f,  1.f,  1.f,  1.f},
-        {TEXT("LONG MAGAZINE"),TEXT("Two more for every five. It takes a little longer to seat."),Feed,Ci|Ti|Wr|Ru|Sh|To|Vi, 1.f,1.f,1.f,1.f,1.f,1.f,1.12f,1.4f,1.f, 1.f,  1.f,  1.f},
-        {TEXT("TAPED PAIR"),TEXT("Two magazines, one strip of tape. Turn it over and go on."),Feed,Ci|Kn|Wr|Sh|To|Vi,   1.f,  1.f,  1.f,  1.f,  1.f,  1.f, .76f,  1.f,  1.f,  1.f,  1.f,  1.f},
+        {TEXT("FELT SLEEVE"),TEXT("Heard half as far. The rounds fly a little slower."),Muzzle,All&~(Ox|Vi|Ha|Co),              1.f,  1.f,  1.f,  1.f,  1.f,  1.f,  1.f,  1.f,  1.f, .92f, .45f, 1.f},
+        {TEXT("SLOTTED COLLAR"),TEXT("The gas goes up, the gun does not."),Muzzle,All&~(Ox|Vi|Ha|Co),                           .80f, .94f, 1.f,  1.f,  1.f,  1.f,  1.f,  1.f,  1.f,  1.f, 1.12f, 1.f},
+        {TEXT("CHOKE RING"),TEXT("Keeps the shot together. On a rifle it steadies the hip."),Muzzle,All&~(Ox|Co),         1.f,  1.f, .74f, .90f,  1.f,  1.f,  1.f,  1.f,  1.f,  1.f,  1.f,  1.f},
+        {TEXT("LONG MAGAZINE"),TEXT("Two more for every five. It takes a little longer to seat."),Feed,Ci|Ti|Wr|Ru|Sh|To|Vi|Co, 1.f,1.f,1.f,1.f,1.f,1.f,1.12f,1.4f,1.f, 1.f,  1.f,  1.f},
+        {TEXT("TAPED PAIR"),TEXT("Two magazines, one strip of tape. Turn it over and go on."),Feed,Ci|Kn|Wr|Sh|To|Vi|Co,   1.f,  1.f,  1.f,  1.f,  1.f,  1.f, .76f,  1.f,  1.f,  1.f,  1.f,  1.f},
         {TEXT("PEG GRIP"),TEXT("Something to hold on to. It stops wandering to the sides."),Fore,Ci|Ti|Wr|Ru|Sh|To|Ha,  1.f, .62f,  1.f, .94f,  1.f,  1.f,  1.f,  1.f,  1.f,  1.f,  1.f,  1.f},
-        {TEXT("WRAPPED FORE-END"),TEXT("Linen and tar. The gun climbs less and comes up a little slower."),Fore,All&~Vi, .82f,  1.f,  1.f,  1.f, .92f, .92f,  1.f,  1.f,  1.f,  1.f,  1.f,  1.f},
+        {TEXT("WRAPPED FORE-END"),TEXT("Linen and tar. The gun climbs less and comes up a little slower."),Fore,All&~(Vi|Co), .82f,  1.f,  1.f,  1.f, .92f, .92f,  1.f,  1.f,  1.f,  1.f,  1.f,  1.f},
         {TEXT("BROKEN GOVERNOR"),TEXT("It used to hold the gun back. Faster, and harder to hold."),Works,Ci|Ti|Wr|Ru|Sh|To|Li|Vi|Ha, 1.20f,1.20f,1.f,1.f,1.f,1.f, 1.f,  1.f, 1.15f, 1.f,  1.f,  1.f},
         {TEXT("HARD SPRING"),TEXT("The rounds fly a quarter faster. The gun takes its time."),Works,All&~Ox,         1.f,  1.f,  1.f,  1.f,  1.f,  1.f,  1.f,  1.f, .94f, 1.25f, 1.f,  1.f},
         {TEXT("WATCHMAKER'S SEAR"),TEXT("No jolt with the first round."),Works,All&~(Ve|Li),                         1.f,  1.f,  1.f, .90f,  1.f,  1.f,  1.f,  1.f,  1.f,  1.f,  1.f, .69f},
-        {TEXT("FELT PAD"),TEXT("Lies softly at the shoulder. The cone opens later and less."),Butt,All,              .96f, 1.f,  1.f, .68f, .80f,  1.f,  1.f,  1.f,  1.f,  1.f,  1.f,  1.f},
-        {TEXT("SAWN STOCK"),TEXT("Up in an instant. It kicks for it."),Butt,All&~(Sh|Kn|Ha),                            1.14f, 1.f, 1.f,  1.f, 1.05f, 1.35f, 1.f,  1.f,  1.f,  1.f,  1.f,  1.f}};
+        {TEXT("FELT PAD"),TEXT("Lies softly at the shoulder. The cone opens later and less."),Butt,All&~Co,              .96f, 1.f,  1.f, .68f, .80f,  1.f,  1.f,  1.f,  1.f,  1.f,  1.f,  1.f},
+        {TEXT("SAWN STOCK"),TEXT("Up in an instant. It kicks for it."),Butt,All&~(Sh|Kn|Ha|Co),                            1.14f, 1.f, 1.f,  1.f, 1.05f, 1.35f, 1.f,  1.f,  1.f,  1.f,  1.f,  1.f}};
     return List[FMath::Clamp(i,0,Pieces-1)];
 }
 const TCHAR* PlaceName(int32 P){static const TCHAR* const N[]={TEXT("MUZZLE"),TEXT("MAGAZINE"),TEXT("FORE-END"),TEXT("WORKS"),TEXT("STOCK")};return N[FMath::Clamp(P,0,Places-1)];}
 const TCHAR* Stage(int32 L){static const TCHAR* const N[]={TEXT("I"),TEXT("II"),TEXT("III"),TEXT("IV")};return N[FMath::Clamp(L,0,3)];}
 bool Takes(int32 Gun,int32 i){return i>=0&&i<Pieces&&(Piece(i).Fits>>Gun&1);}
 bool Lent(int32 Gun){return Gun==3||Gun==4;}
-int32 Price(int32 Gun){static constexpr int32 P[]={300,260,420,0,0,360,520,340,400,380,640,480,560};return P[FMath::Clamp(Gun,0,Arsenal::Count-1)];}
+int32 Price(int32 Gun){static constexpr int32 P[]={300,260,420,0,0,360,520,340,400,380,640,480,560,440};return P[FMath::Clamp(Gun,0,Arsenal::Count-1)];}
 int32 Lesson(int32 Gun,int32 Level){if(Level<0||Level>2||Gun==Arsenal::Lamp)return 0;static constexpr int32 Step[]={120,220,360};return Step[Level]+(Lent(Gun)?0:Price(Gun)/8);}
 // Four bits for the gun, two for the level, four for each of the five places.
 int32 FBuild::Code() const{int32 C=(Gun&15)|(Level&3)<<4;for(int32 p=0;p<Places;p++)C|=int32(Part[p]&15)<<(6+4*p);return C;}
@@ -63,7 +63,8 @@ const TCHAR* Tale(int32 Gun){
         TEXT("Six chambers and the end of a church pew. It says the same thing six times."),
         TEXT("The signal lamp from the coal quay. Tap, and the whole room hears it. Hold, and it speaks to one."),
         TEXT("It let trains in for forty years. Pull the lever, wait for the lamp. Green means go."),
-        TEXT("A pile hammer from the quay. It steadies while it speaks. Watch the glass: when all five are green, it screams.")};
+        TEXT("A pile hammer from the quay. It steadies while it speaks. Watch the glass: when all five are green, it screams."),
+        TEXT("A carrier of the tube post, packed with felt. The slip inside says where to: night ward, hush.")};
     return T[FMath::Clamp(Gun,0,Arsenal::Count-1)];
 }
 const TCHAR* BarName(int32 i){

@@ -65,10 +65,10 @@ struct Scene{
 }
 TEST(earful_shelf){
     if(!Here()){Note="no bank here";return;}
-    Scene S;S.P->Page(9);S.P->Booth=1;Ear::Stand(S.P,1);S.Go(.4);int Quiet=0;const auto L=Ear::Shelf();
-    for(int i=0;i<L.Num();i++){S.Out.clear();const float T=Ear::Show(S.P,i);EXPECT(T>.4f);S.Go(T);const auto V=Measure(S.Out);std::string N=Bench::Narrow(L[i].Name);for(char& c:N)if(c==' ')c='_';
-        std::printf("  %-10s %5.1f s  %6.1f LUFS  loudest %6.1f  peak %.2f\n",N.c_str(),T,V.All,V.Short,V.Peak);Write(("shelf_"+N).c_str(),S.Out);if(V.Peak<.03||V.Short<-46){Quiet++;std::printf("  %s cannot be heard\n",N.c_str());}}
-    Note=Text("%d things on the shelf, %d of them too quiet",L.Num(),Quiet);EXPECT(Quiet==0);
+    Scene S;S.P->Page(9);S.P->Booth=1;Ear::Stand(S.P,1);S.Go(.4);int Quiet=0;const auto L=Ear::Shelf();static int Began_;UHearing::Spy=[](int32,float,float,bool,const FVector*,float){Began_++;};
+    for(int i=0;i<L.Num();i++){S.Out.clear();Began_=0;const float T=Ear::Show(S.P,i);EXPECT(T>.4f);EXPECT(Began_>0);S.Go(T);const auto V=Measure(S.Out);std::string N=Bench::Narrow(L[i].Name);for(char& c:N)if(c==' ')c='_';
+        std::printf("  %-10s %5.1f s  %6.1f LUFS  loudest %6.1f  peak %.2f\n",N.c_str(),T,V.All,V.Short,V.Peak);Write(("shelf_"+N).c_str(),S.Out);if(V.Peak<.03||V.Short<-40){Quiet++;std::printf("  %s cannot be heard\n",N.c_str());}}
+    UHearing::Spy=nullptr;Note=Text("%d things on the shelf, %d of them too quiet",L.Num(),Quiet);EXPECT(Quiet==0);
 }
 TEST(earful_walk){
     if(!Here()){Note="no bank here";return;}
@@ -90,7 +90,7 @@ static void Range(const FKey& Gun,const char* Name,std::string& Note){
     const struct{const char* Name;FVector At;double Yaw;}Places[]={{"corridor",FVector(-6400,-60,96),0},{"hall",FVector(3200,0,96),0},{"yard",FVector(-3300,-500,96),180}};
     for(const auto& W:Places){
         S.At(W.At,W.Yaw,2);S.Tap(Gun);S.Go(1.6);M->Magazine=M->MagSize();S.Out.clear();for(int i=0;i<4;i++){S.Tap(EKeys::LeftMouseButton,.05);S.Go(1.95);}
-        const auto L=Measure(S.Out);Low=FMath::Min(Low,L.Short);EXPECT(L.Peak<=.9);EXPECT(L.Short>-18);Write((std::string("gun_")+Name+"_"+W.Name).c_str(),S.Out);
+        const auto L=Measure(S.Out);Low=FMath::Min(Low,L.Short);EXPECT(L.Peak<=.9);if(Gun==EKeys::Backslash){EXPECT(L.Short>-26);EXPECT(L.Short<-15);}else EXPECT(L.Short>-18);Write((std::string("gun_")+Name+"_"+W.Name).c_str(),S.Out);
     }
     Note=Text("the quietest place reaches %.1f LUFS",Low);
 }
@@ -106,6 +106,7 @@ TEST(earful_gun_tocsin){Range(EKeys::Nine,"tocsin",Note);}
 TEST(earful_gun_litany){Range(EKeys::Zero,"litany",Note);}
 TEST(earful_gun_vigil){Range(EKeys::Equals,"vigil",Note);}
 TEST(earful_gun_harrow){Range(EKeys::BackSpace,"harrow",Note);}
+TEST(earful_gun_compline){Range(EKeys::Backslash,"compline",Note);}
 TEST(earful_warehouse){
     if(!Here()){Note="no bank here";return;}
     Scene S;S.M->Enter(0,0,0,1,0,false);S.P->Page(0);S.Alone();S.Go(1);S.At(FVector(3200,0,96),0,4);S.Go(5);

@@ -72,6 +72,8 @@ TEST(signal_old_lockers_get_both){
     Raid R(NM_Standalone,true,TEXT("?Bots=0?Guns=0"));auto* P=R.Join(true);R.Run(.6);auto* L=P->Profile.Get();L->Rack.SetNum(11);L->Smithed.SetNum(11);L->GunOne=7;L->GunTwo=10;L->Unpack();
     EXPECT(L->Has(11));EXPECT(L->Has(12));EXPECT(L->GunOne==11);EXPECT(L->GunTwo==12);P->Pick(0);R.Run(1.);auto* M=R.Man(0);EXPECT(M->GunId()==11);EXPECT(M->Magazine==8);
     R.Press(P,EKeys::Two);R.Run(.1);R.Release(P,EKeys::Two);R.Run(.6);EXPECT(M->GunId()==12);EXPECT(M->Magazine==60);
+    // Whoever has both of them already finds the next new one on the back, and what they liked over the shoulder stays there.
+    auto* K=NewObject<URelayProfile>();K->Unpack();K->Rack.SetNum(13);K->Smithed.SetNum(13);K->GunOne=8;K->GunTwo=12;K->Unpack();EXPECT(K->GunOne==8);EXPECT(K->GunTwo==Arsenal::Count-1);EXPECT(K->Has(Arsenal::Felt));
     // And whoever begins today gets the same two.
     auto* N=NewObject<URelayProfile>();N->Unpack();EXPECT(N->GunOne==11);EXPECT(N->GunTwo==12);
 }

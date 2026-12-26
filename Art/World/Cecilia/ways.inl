@@ -42,7 +42,7 @@ inline void mark_ways() {
     for (auto& f : flights) for (int top = 0; top < 2; top++) { V side = cross(V(0, 0, 1), f.go) * (f.w / 2), a = f.foot + (top ? f.go * (f.n * f.run) + V(0, 0, f.n * f.rise) : V(0, 0, 0)), b = a + f.go * (top ? 130.f : -130.f), p = a - side, q = b + side; clears.push_back({V(min(p.x, q.x), min(p.y, q.y), a.z), V(max(p.x, q.x), max(p.y, q.y), a.z + 200)}); }
     for (auto& g : GATES) clears.push_back({V(g[0] - 1.6f, g[1] - 1.6f, g[2]) * 100.f, V(g[0] + 1.6f, g[1] + 1.6f, g[2] + 2) * 100.f});
     for (auto& r : RELAYS) clears.push_back({(r - V(.9f, .8f, 0)) * 100.f, (r + V(.9f, 1.1f, 2)) * 100.f});
-    for (int i : {1, 2}) { auto& o = LOUDS[i]; float back = i == 1 ? -6.4f : 1.6f, front = i == 1 ? 2.6f : -3.0f; clears.push_back({V(o[0] - 3.2f, o[1] + min(back, front), o[2]) * 100.f, V(o[0] + 3.2f, o[1] + max(back, front), o[2] + 3) * 100.f}); }
+    for (int i : {0, 1, 2}) { auto& o = LOUDS[i]; float back = i == 1 ? -6.4f : 1.6f, front = i == 1 ? 2.6f : i ? -3.0f : -2.4f; clears.push_back({V(o[0] - 3.2f, o[1] + min(back, front), o[2]) * 100.f, V(o[0] + 3.2f, o[1] + max(back, front), o[2] + 3) * 100.f}); }
     for (auto& h : HATCHES) clears.push_back({V(h[0] - 1.7f, h[1] - 1.7f, h[2]) * 100.f, V(h[0] + 1.7f, h[1] + 1.7f, h[2] + 2) * 100.f});
 }
 // Whatever stands in the way slides along its wall until it does not. What fits nowhere is left out. Things standing on it go with it.

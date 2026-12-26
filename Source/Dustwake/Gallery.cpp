@@ -9,7 +9,7 @@ static const FExhibit Things[]={
     {TEXT("CINDER"),TEXT("Four rounds and a fresh magazine."),0},{TEXT("VESPERS"),TEXT("Nine balls at once, and the pump."),0},{TEXT("KNELL"),TEXT("The long rifle. One round, one bolt."),0},
     {TEXT("TIMMY II"),TEXT("The guards carry its older brother."),0},{TEXT("WREN"),TEXT("Small, fast, and never far from you."),0},{TEXT("RUSH-9"),TEXT("Copper in the chamber: it hurries."),0},{TEXT("OXIDE"),TEXT("The green one. The line hangs in the air, then six vents open."),0},
     {TEXT("RIPSAW-9"),TEXT("It was a sewing machine. The wheel runs on when you stop."),0},{TEXT("TOCSIN"),TEXT("Every round lets the tower clock fall on by two teeth."),0},{TEXT("LITANY"),TEXT("Six chambers. The drum counts them for you."),0},{TEXT("PRISM"),TEXT("A signal lamp. One word for the room, then one down the street."),0},
-    {TEXT("VIGIL"),TEXT("A lever out of a signal box. The bell says: line clear."),0},{TEXT("HARROW"),TEXT("A pile hammer. At the end it has boiled, and screams."),0},
+    {TEXT("VIGIL"),TEXT("A lever out of a signal box. The bell says: line clear."),0},{TEXT("HARROW"),TEXT("A pile hammer. At the end it has boiled, and screams."),0},{TEXT("COMPLINE"),TEXT("The quiet one. You hear the bolt, not the shot."),0},
     {TEXT("THROW"),TEXT("Three claws, and forty links behind them."),1},{TEXT("LIVE"),TEXT("The red current that runs along it."),1},{TEXT("HAUL"),TEXT("The winch on your arm pulls you there."),1},
     {TEXT("HOST"),TEXT("It hums to itself until it hears you."),2},{TEXT("STOKER"),TEXT("Bellows, and what comes out of them."),2},{TEXT("CARILLON"),TEXT("Bells that walk."),2},{TEXT("BELLMOTHER"),TEXT("You feel her before you hear her."),2},{TEXT("VIELLE"),TEXT("If the music stops, do not move."),2},
     {TEXT("STONE"),TEXT("The court."),3},{TEXT("TILE"),TEXT("Clinics, laundry, the dead house."),3},{TEXT("METAL"),TEXT("Lifts and catwalks."),3},{TEXT("GRATE"),TEXT("The walks above the jars."),3},{TEXT("GLASS"),TEXT("Everybody hears you on this one."),3},{TEXT("WATER"),TEXT("Where the pipes gave up."),3},{TEXT("SNOW"),TEXT("Where the roof did."),3},{TEXT("SAND"),TEXT("Dust and plaster."),3},
@@ -46,7 +46,7 @@ float Show(ARelayPilot* Me,int32 Which){
         static const FAct Guns[]={{CinderShot,CinderAir,CinderHall,CinderNave,.80f,.74f,.128f,4},{VespersShot,VespersAir,VespersHall,VespersNave,.97f,1.f,.74f,2},{KnellShot,KnellAir,KnellHall,KnellNave,1.f,1.f,1.2f,1},
             {TimmyShot,TimmyAir,TimmyHall,TimmyNave,.76f,.66f,.097f,8},{WrenShot,WrenAir,WrenHall,WrenNave,.76f,.62f,.072f,10},{RushShot,RushAir,RushHall,RushNave,.74f,.60f,.052f,15},{OxideShot,OxideAir,OxideHall,OxideNave,.96f,.95f,.62f,2},
             {ShrikeShot,ShrikeAir,ShrikeHall,ShrikeNave,.75f,.60f,.0612f,14},{TocsinShot,TocsinAir,TocsinHall,TocsinNave,.92f,.92f,.182f,4},{LitanyShot,LitanyAir,LitanyHall,LitanyNave,.96f,.95f,.42f,3},{PrismShot,PrismAir,PrismHall,PrismNave,1.05f,1.1f,1.09f,2},
-            {VigilShot,VigilAir,VigilHall,VigilNave,.96f,1.f,.66f,3},{HarrowShot,HarrowAir,HarrowHall,HarrowNave,.86f,.82f,.112f,14}};
+            {VigilShot,VigilAir,VigilHall,VigilNave,.96f,1.f,.66f,3},{HarrowShot,HarrowAir,HarrowHall,HarrowNave,.86f,.82f,.112f,14},{ComplineShot,ComplineAir,ComplineHall,ComplineNave,.86f,.70f,.25f,5}};
         const auto& G=Guns[Which];
         for(int32 i=0;i<G.Many;i++){
             FTone T(G.Loud*Vary(.03f),900,Vary(.012f),.05f+i*G.Gap,FTone::Guns);T.Wet=.1f;H->Any(G.Shot,nullptr,T);
@@ -76,7 +76,8 @@ float Show(ARelayPilot* Me,int32 Which){
     if(Which==Hits){
         // As the game plays them: three rounds into the plate, the one that breaks it, two into the coat, the head, down. Then my own plate, twice held and once gone.
         auto* R=Cast<ARunner>(Me->GetPawn());if(!R)return 0;static constexpr int32 Say[]={13,13,13,12,14,14,14,17,11,15,15,16};static constexpr float When[]={.05f,.17f,.29f,.41f,.75f,.87f,.99f,.99f,1.35f,2.7f,3.1f,3.6f};
-        for(int32 i=0;i<12;i++)Ear::Note(R,Say[i],When[i]);
+        // What the server tells a courier comes from the building, and the building is shut while one stands in here. For these twelve its door is open.
+        const bool Was=H->Shut;H->Shut=false;for(int32 i=0;i<12;i++)Ear::Note(R,Say[i],When[i]);H->Shut=Was;
         return 5.2f;
     }
     switch(Which-Arsenal::Count){                              // what stands behind the guns

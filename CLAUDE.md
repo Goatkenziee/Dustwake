@@ -55,6 +55,7 @@ One writer per folder at a time. Whoever needs a change next door asks for it.
 | `Art/Milestone1/Atelier` | guns, people, machines | hand |
 | `Art/Milestone1/Sound` | sounds | hand |
 | `Bench` | tests, stand-in for Unreal, browser preview | hand |
+| `Backend` | the online locker for a Nakama server. `rules.js` and `modules/` are written by tools | hand |
 | `Saved`, `Supply` | results and downloads, not in Git | tools |
 
 At most three to five agents at once, each in its own worktree. Architecture and review: the strongest model. Building: the middle one. Searching and reading logs: the small one.
@@ -102,12 +103,12 @@ Centimetres, x forward, y right, z up. Characters face +y in their mesh. Guns: o
 | Gate | What has to be true | State |
 |---|---|---|
 | G1 | Bible, greybox raids, team fight. 45 to 60 % get out, no deaths at the start, every way out used | 47 % get out in 8 raids of computer couriers, nobody dies at the start, the paternoster was not used in the last 8. No people yet. `TEST_RESULTS.md`, "Greybox" |
-| G2 | T1 to T7: 10 of 10 at 10, 50, 100 and 200 metres inside a gun's reach | Bench: 40 of 40. Two PCs: not done |
+| G2 | T1 to T7: 10 of 10 at 10, 50, 100 and 200 metres inside a gun's reach | Bench: 40 of 40, aim and reach without the gun's own scatter; the scatter has its own table (T9). Two PCs: not done |
 | G3 | Movement course, noise table, breath on the server, prediction for guests | Bench, without prediction |
 | G4 | Courier in parts, gear changes what one sees, readable at 50 m | One soft body made of 100 named pieces; changing them in the game: not done |
-| G5 | Role and time-to-kill table for every gun | Table done. A pistol is missing |
+| G5 | Role and time-to-kill table for every gun | Fourteen guns, the pistol COMPLINE included, table done. Bench only |
 | G6 | Patrol, roller, sniper, brute, giant | All five and the Vielle: model, voice, code, bench tests. Not seen in Unreal |
-| G7 | Free kit, stash, bench, trader, requests; nothing lost or doubled | Trader and server checks missing |
+| G7 | Free kit, stash, bench, trader, requests; nothing lost or doubled | Built: the lost property office trades and asks, every raid has a number and is paid once. Bench: 2,244 random deeds, nothing lost or doubled. The same locker for a server (`Backend/`, Nakama) passes against the real thing: 24 players at once, 61 tricks, eight crashes. The game does not talk to it yet |
 | G8 | Dedicated server, voice, reconnect, checks | Listen server only |
 | G9 | Everything in its final look and sound | Guards still wear their old bodies |
 | G10 | Numbers of real raids, 60 frames on the target PC | Not measurable here |

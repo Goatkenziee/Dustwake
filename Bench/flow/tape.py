@@ -2,7 +2,7 @@
 Everything here is measured with couriers of the computer in place of people, in the bench, not in Unreal."""
 import collections,json,math,pathlib,sys
 root=pathlib.Path(__file__).resolve().parents[2]
-GUNS=['CINDER','VESPERS','KNELL','TIMMY II','WREN','RUSH-9','OXIDE','RIPSAW-9','TOCSIN','LITANY','PRISM','VIGIL','HARROW']
+GUNS=['CINDER','VESPERS','KNELL','TIMMY II','WREN','RUSH-9','OXIDE','RIPSAW-9','TOCSIN','LITANY','PRISM','VIGIL','HARROW','COMPLINE']
 WAYS=['coal hoist','ropeway','paternoster','goods lift','lodge hatch','stacks hatch']
 # recordings from before the fourth way out was built
 OLD={1:dict(name='coal hoist',at=(-3350,3660,0),wakes=321,quiet=False),2:dict(name='goods lift',at=(9700,-3100,0),wakes=681,quiet=False),3:dict(name='lodge hatch',at=(-6900,1700,0),wakes=0,quiet=True),4:dict(name='stacks hatch',at=(3000,3500,0),wakes=0,quiet=True)}

@@ -84,7 +84,7 @@ static const FReport& Gun(int32 Id){
         {CinderShot,CinderAir,CinderHall,CinderNave,CinderFar,.80f,.74f},{VespersShot,VespersAir,VespersHall,VespersNave,VespersFar,.97f,1.f},{KnellShot,KnellAir,KnellHall,KnellNave,KnellFar,1.f,1.f},
         {TimmyShot,TimmyAir,TimmyHall,TimmyNave,TimmyFar,.76f,.66f},{WrenShot,WrenAir,WrenHall,WrenNave,WrenFar,.76f,.62f},{RushShot,RushAir,RushHall,RushNave,RushFar,.74f,.60f},{OxideShot,OxideAir,OxideHall,OxideNave,OxideFar,.96f,.95f},
         {ShrikeShot,ShrikeAir,ShrikeHall,ShrikeNave,ShrikeFar,.75f,.60f},{TocsinShot,TocsinAir,TocsinHall,TocsinNave,TocsinFar,.92f,.92f},{LitanyShot,LitanyAir,LitanyHall,LitanyNave,LitanyFar,.96f,.95f},{PrismShot,PrismAir,PrismHall,PrismNave,PrismFar,1.05f,1.1f},
-        {VigilShot,VigilAir,VigilHall,VigilNave,VigilFar,.96f,1.f},{HarrowShot,HarrowAir,HarrowHall,HarrowNave,HarrowFar,.86f,.82f}};
+        {VigilShot,VigilAir,VigilHall,VigilNave,VigilFar,.96f,1.f},{HarrowShot,HarrowAir,HarrowHall,HarrowNave,HarrowFar,.86f,.82f},{ComplineShot,ComplineAir,ComplineHall,ComplineNave,ComplineFar,.86f,.70f}};
     return All[FMath::Clamp(Id,0,Arsenal::Count-1)];
 }
 static const FSet& Answer(const FReport& G,const Site::FRoom* Room,bool Roof){return !Roof?G.Air:Room&&(Room->Kind==2||Room->Style==17||Room->Volume()>1.6e9)?G.Nave:G.Hall;}
@@ -109,7 +109,7 @@ bool Shot(ARunner* Who,int32 Index,const FVector& To,int32 Surface,float Closed)
     const int32 Id=Who->GunId();const auto& G=Gun(Id);const FSet& Report=Id==Arsenal::Lamp&&Closed>=.6f?LanceShot:G.Shot;
     const bool Own=Mine(Who),Fast=Index==3||Index==0,Again=Fast&&Who->RunIndex>0,Copper=Arsenal::Burns(Id)>0&&(Id!=Arsenal::Hammer||Who->RunIndex%3==0);
     // A felt sleeve swallows the blast and lets the works be heard.
-    const float Felt=Who->Gear().Noise,Open=.34f+.66f*FMath::Clamp((Felt-.45f)/.55f,0.f,1.f);
+    const float Felt=Who->Gear().Noise,Open=.34f+.66f*FMath::Clamp((Felt-.45f)/.55f,0.f,1.f);const bool Hush=Open<.9f||Id==Arsenal::Felt;
     const FVector From=Own?Who->MuzzleAt():Who->ViewOrigin()+(To-Who->ViewOrigin()).GetSafeNormal()*60;const FVector Way=(To-From).GetSafeNormal();
     const uint32 Key=(Who->GetUniqueID()<<1)|1;const float Gap=Fast?Who->FireGap():0;
     const double Fast_=Who->Gear().Hand.Speed*100.;const float Off=Far(H,From),Travel=float(FVector::Dist(From,To)/Fast_);
@@ -156,8 +156,8 @@ bool Shot(ARunner* Who,int32 Index,const FVector& To,int32 Surface,float Closed)
     }
     // Somebody else. Near: the report itself. Far: only what the walls and the air leave of it.
     const float Near=1-FMath::SmoothStep(1500.f,6200.f,Off);
-    FTone T(G.Loud*Open*(.16f+.84f*Near)*Beside(H,Who,.52f,.80f),2500*(.5f+.5f*Open),Vary(.012f),0,FTone::Guns);T.Key=Key;T.Gap=Gap;T.Who=Who;T.Wet=.26f;H->Any(Report,&From,T);
-    if(Off>1300){FTone D(1.25f*(Open<.9f?.12f:1.f)*FMath::SmoothStep(1300.f,6200.f,Off)*(Again?.6f:1.f),11000,Vary(.02f),.004f,FTone::Guns);D.Key=Key+1;D.Who=Who;D.Wet=.5f;H->Any(G.Far,&From,D);}
+    FTone T(G.Loud*Open*(.16f+.84f*Near)*Beside(H,Who,.52f,.80f),Id==Arsenal::Felt?1000.f:2500*(.5f+.5f*Open),Vary(.012f),0,FTone::Guns);T.Key=Key;T.Gap=Gap;T.Who=Who;T.Wet=.26f;H->Any(Report,&From,T);
+    if(Off>1300){FTone D(1.25f*(Hush?.12f:1.f)*FMath::SmoothStep(1300.f,6200.f,Off)*(Again?.6f:1.f),11000,Vary(.02f),.004f,FTone::Guns);D.Key=Key+1;D.Who=Who;D.Wet=.5f;H->Any(G.Far,&From,D);}
     else{FTone D(G.Tail*Open*Open*(Again?.28f:.48f)*Beside(H,Who,.6f,.9f),2200,Vary(.02f),.006f,FTone::Guns);D.Key=Key+1;D.Who=Who;D.Wet=.2f;H->Any(Answer(G,Site::RoomAt(From),Site::Hospital),&From,D);}
     // It went past an ear.
     const FVector E=H->Ear();const double Along=(E-From)|Way,Long=FVector::Dist(From,To);

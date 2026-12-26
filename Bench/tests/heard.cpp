@@ -52,7 +52,7 @@ struct FBook{
     int Heard()const{int n=0;for(int t:Times)n+=t>0;return n;}
 };
 }
-// All thirteen guns, in one's own hands and in somebody else's, near and far.
+// All fourteen guns, in one's own hands and in somebody else's, near and far.
 TEST(heard_guns){
     FBook B("guns");auto* M=B.M;const FVector To=M->GetActorLocation()+M->GetActorForwardVector()*900;auto* O=B.R.W->SpawnActor<ARunner>(To+FVector(0,300,0),FRotator::ZeroRotator);EXPECT(O);
     for(ARunner* Who:{M,O})for(int g=0;g<Arsenal::Count;g++){

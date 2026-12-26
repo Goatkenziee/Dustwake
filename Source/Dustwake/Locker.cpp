@@ -2,12 +2,13 @@
 #include "Haul.h"
 // The locker between two raids: which guns hang in it, what the bench made of them, and which two one takes along.
 void URelayProfile::Unpack(){
-    // Whoever was here before a gun was built gets one of it, and finds it on the back. If there are two of them, the older one is over the shoulder.
+    // Whoever was here before a gun was built gets one of it. The two with the green light are at once in their hands, a later one hangs on their back.
     const int32 Known=Rack.Num();const bool New=!Known;if(Known<Arsenal::Count)Rack.SetNumZeroed(Arsenal::Count);
-    for(int32 i=Known;i<Arsenal::Count;i++){Rack[i]=Smith::Lent(i)?0:1;if(!New){if(GunTwo>=Known)GunOne=GunTwo;GunTwo=i;}}
+    for(int32 i=Known;i<Arsenal::Count;i++)Rack[i]=Smith::Lent(i)?0:1;
+    if(!New&&Known<Arsenal::Count){if(Known<=Arsenal::Box)GunOne=Arsenal::Box;GunTwo=Known<=Arsenal::Hammer?Arsenal::Hammer:Arsenal::Count-1;}
     if(Smithed.Num()<Arsenal::Count)Smithed.SetNumZeroed(Arsenal::Count);
     for(int32 i=0;i<Arsenal::Count;i++){Rack[i]=FMath::Clamp(Rack[i],0,99);if((Smithed[i]&15)!=i)Smithed[i]=(Smithed[i]&~15)|i;}
-    Settle();
+    if(!Luck)NextDay();if(!Raid)Settle();
 }
 bool URelayProfile::Has(int32 Gun) const{return Smith::Lent(Gun)||(Rack.IsValidIndex(Gun)&&Rack[Gun]>0);}
 // TIMMY II and the two copper guns have learned their own way since the beginning. All others learn at the bench.

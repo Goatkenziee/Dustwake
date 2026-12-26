@@ -10,7 +10,7 @@ First-person extraction shooter. Six crews of three go into the abandoned hospit
 
 1. **Bring minds home.** Nine named people are held in jars somewhere in the building. A jar is heavy, it glows, it hums, and everybody nearby can hear it. *Built.*
 2. **Find out who C. is.** Somebody types letters to you. Twelve of them, each one is the task of a raid, and the last asks for all nine minds. Then you decide what happens to the jars, and it begins again with a reward. *Built.*
-3. **Build the gun you want.** Thirteen guns, twelve parts, four levels each. A gun you die with is gone; two are lent to you for ever. *Built.*
+3. **Build the gun you want.** Fourteen guns, twelve parts, four levels each. A gun you die with is gone; two are lent to you for ever. *Built.*
 4. **Build your Post.** A Post is a community. It has one badge, and its founder issues it. Fallen couriers drop theirs: return it, or keep it. *Designed.*
 
 ## One run
@@ -70,6 +70,16 @@ Keys lie in desks, filing cabinets, nurses' stations and post bags. One from the
 
 **The lining.** One small thing (up to 0.85 kg, not a relic, not a gun) is sewn into the coat and comes home even if its owner does not: always the best one that fits, marked SEWN IN in the pack. Whoever gives up keeps nothing.
 
+## The lost property office
+
+The counter at the station, page LOST PROPERTY. It sells what nobody came back for, and it asks for things. What lies there changes with every raid, not with the clock: nobody has to be there at a certain hour.
+
+- **Three slips.** Two ask for things ("The picture house has light on Saturdays. It has nothing to show."), one asks for a deed: a certain way out, four machines, the way home without one shot. Things pay between one and a half times and twice and a half what the junk dealer gives. Deeds are paid at the door.
+- **Six goods.** Two medicines that go along into the next raid, more often than not a porter's key, pieces for the bench, one used gun below the price of the bench.
+- **Your own gun.** Whoever falls loses both guns. Three out of five are handed in after the next raid and can be fetched for half their worth, with everything that was on them. They wait for three raids.
+
+**The book.** Every raid has a number. What goes in with you leaves the locker first, and that is saved before the doors open. The raid is settled once, and only under its own number. Pulling the plug in there helps nobody: the guns lie at the counter for the usual fee, and the loot of that raid is gone.
+
 ## The bell
 
 Our own way of saying "do not shoot". A bicycle bell on a strap round the left wrist, key N: the hand goes up, the wrist turns twice, and people within 26 metres hear it, muffled by walls like everything else.
@@ -92,7 +102,7 @@ Our own answer to every grappling hook. It bites whatever it hits within 22 metr
 
 ## Guns
 
-Each has one job, one sound and one shape: see `ART_DIRECTION.md` for the thirteen, `Source/Dustwake/Arsenal.h` for the numbers, `TEST_RESULTS.md` for what they do at every distance. Parts change handling, never damage.
+Each has one job, one sound and one shape: see `ART_DIRECTION.md` for the fourteen, `Source/Dustwake/Arsenal.h` for the numbers, `TEST_RESULTS.md` for what they do at every distance. Parts change handling, never damage.
 
 ## Enemies
 
@@ -111,6 +121,6 @@ They do not know at once what they see. A guard notices, turns, comes closer, an
 ## Planned next
 
 - **Open microphone:** whoever is near hears you, muffled by walls; the crew has a radio.
-- Mail that drops in the middle of the raid, three small requests a day.
+- Mail that drops in the middle of the raid.
 
 Needs decisions from the owner: online play for strangers (servers, accounts, a store account), and what a Post costs to run. See `Docs/SERVICES.md`. Money only ever buys looks, never strength.

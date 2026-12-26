@@ -39,10 +39,12 @@ TEST(pages_fit_every_window){
     const int Size[][2]={{1920,1080},{1440,810},{1280,720},{2560,1080},{1024,768},{844,390},{3840,2160},{740,360}};
     for(int Money=0;Money<2;Money++){
         if(Money)Rich(P);
-        for(int Page:{1,2,4,5,8,9,10,11,12})for(const auto& s:Size){
+        for(int Page:{1,2,4,5,8,9,10,11,12,13})for(const auto& s:Size){
             if(Page==11)P->Looked=int32((&s-Size)%Arsenal::Count);
             // the letters: the first one alone, one in the middle, the longest, the question and the goodbye
             if(Page==12){const int k=int(&s-Size)+Money*4;P->Profile->Chapter=k%5==0?0:k%5==1?6:Tale::Count;P->Profile->Freed=k%5==4?3:511;P->Letter=k%5==2?9:-1;P->Profile->Opened=k%3?20:0;}
+            // the counter: every slip once, a poor and a rich courier, and up to three guns of one's own
+            if(Page==13||Page==2){auto* L=P->Profile.Get();const int k=int(&s-Size)+Money*8;L->Asked={k*3%36,(k*3+1)%36,k%4==3?-1:(k*3+2)%36};L->Luck=1000+k*77;L->Sold=k%5==1?0x15:0;L->Extra=k%3?(1+k%7)|(1+(k+3)%7)<<3:0;L->Kept.Reset();L->KeptFor.Reset();for(int g=0;g<k%4;g++){L->Kept.Add(L->Build(12-g)|(g?0:0x40));L->KeptFor.Add(1+g);}}
             if(Page==4)P->Answered=(&s-Size)%2?Tale::First+3+int(&s-Size)%8:0;
             P->Success=Money!=0;P->Page(Page);for(int k=0;k<50;k++){R.Run(1/30.);Paint(P,s[0],s[1]);}
             const auto All=Paint(P,s[0],s[1]);Seen+=int(All.size());EXPECT(All.size()>6);EXPECT(P->Shown.Num()>0);
@@ -70,7 +72,8 @@ TEST(pages_do_what_they_say){
     };
     EXPECT(P->Screen==1);
     EXPECT(Click("LOCKER"));EXPECT(P->Screen==2);
-    // The pieces for the bench and the porter's keys are not junk: they stay when everything else is sold.
+    // The pieces for the bench and the porter's keys are not junk: they stay when everything else is sold. So does what a slip at the counter asks for, and here none does.
+    P->Profile->Asked={-1,-1,-1};
     P->Profile->Store[Haul::Key]=FMath::Max(1,P->Profile->Store[Haul::Key]);{int32 All=0;for(int32 i=0;i<P->Profile->Store.Num();i++)All+=P->Profile->Store[i]*Haul::Worth(uint8(i));P->Profile->Bank=All;}
     int32 Kept=Haul::Worth(uint8(Haul::Key))*P->Profile->Store[Haul::Key];for(int32 i=0;i<Smith::Pieces;i++)Kept+=Haul::Worth(uint8(Smith::First+i))*P->Profile->Store[Smith::First+i];const int32 Had=P->Profile->Scrip,Pile=P->Profile->Bank-Kept;
     EXPECT(Click("SELL EVERYTHING"));EXPECT(P->Profile->Scrip==Had+Pile);EXPECT(P->Profile->Bank==Kept);EXPECT(Kept>0);

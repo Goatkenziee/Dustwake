@@ -20,7 +20,7 @@ import unreal as u
 BASE = Path(u.Paths.convert_relative_path_to_full(u.Paths.project_dir())).resolve()
 exec((BASE / 'Art' / 'Milestone1' / 'materials.py').read_text('utf-8').split('def main')[0])
 ROOT, FORGE = '/Game/World/Forge', BASE / 'Saved' / 'Forge'
-SETS = os.environ.get('SETS', 'timmy arms courier meds cinder vespers knell wren rush oxide shrike tocsin litany prism vigil harrow vielle kettle diapason').split()
+SETS = os.environ.get('SETS', 'timmy arms courier meds cinder vespers knell wren rush oxide shrike tocsin litany prism vigil harrow compline vielle kettle diapason').split()
 SKELETON = '/Game/Characters/Mannequins/Meshes/SK_Mannequin'
 FRESH = os.environ.get('FRESH') == '1'
 PICTURES = {'C': ('BC', 'colour'), 'N': ('N', 'normal'), 'S': ('ORM', 'pack'), 'E': ('E', 'pack')}

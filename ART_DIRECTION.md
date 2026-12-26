@@ -36,7 +36,7 @@ Colours: black iron, dusty bone, brick, dead olive. Accents are small and mean s
 
 Every courier gun carries a **witness**: a finger-thick glass tube set in the receiver, facing the shooter. It holds light. It drains with every shot, and fills when a fresh magazine seats. No number on screen is needed to know what is left. Amber in the powder guns, green in the copper ones.
 
-## The thirteen guns
+## The fourteen guns
 
 Each is built from another machine that once had an honest job. That is our own twist: nobody made guns for the couriers, they made them out of what stood around.
 
@@ -55,6 +55,7 @@ Each is built from another machine that once had an honest job. That is our own 
 | **PRISM** | Cone or lance | A ship's signal lamp | Amber light that breaks into splinters |
 | **VIGIL** | Rifle with a lever | A railway signal box | The red signalman's lever, a tiny semaphore, a lamp that turns green when it is ready |
 | **HARROW** | Heavy, 60 rounds | A traction engine | Five green gauge pipes, a flywheel. After 46 rounds it boils over and screams |
+| **COMPLINE** | Quiet pistol, one by one | A brass carrier of the hospital's tube post, packed with felt | It coughs. The slip behind the little window says where it goes: night ward, hush |
 
 Family marks: a gauge glass on the slope behind the sight, black japan or worn blueing, slotted and hexagonal screws with paint witness lines, stamped plates with the maker's name, walnut or cloth where hands go. No scroll work except on the sewing machine, no cartoon badges, no gold.
 

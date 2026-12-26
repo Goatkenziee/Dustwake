@@ -3,6 +3,8 @@
 #include "Press.h"
 #include "Raid.h"
 #include "Haul.h"
+#include "Counter.h"
+#include "Physic.h"
 #include "Story.h"
 #include "Smith.h"
 #include "Airwave.h"
@@ -118,6 +120,7 @@ struct FFront
     void Locker();
     void Armoury();
     void Letters();
+    void Office();
     int32 Mail()const{return FMath::Min(P->Chapter,Tale::Count-1)+1+int32(P->Chapter>=Tale::Count);}         // how many sheets have come. The thirteenth is a question
     bool News()const{return Site::Hospital&&P->Opened<Mail();}
     float Leaf(const FString& Text,float X,float Y,float Wide,float Size,float Step,float Age,int32 Ink,float Alpha);
@@ -200,14 +203,15 @@ void FFront::Home(){
     // The list gets closer together the longer it is.
     const bool Street=Solo&&!Front::Elsewhere().IsEmpty(),Hunt=Solo&&!Site::Hospital;const int32 Lines=6+int32(Site::Hospital)+int32(Solo)+int32(Street)+int32(Hunt)+int32(!Front::InPage());
     float Y=H*.52f;const float Step=FMath::Min(FMath::Clamp(H*.072f,46.f,58.f),(H-74-Y)/(float(Lines)-.78f+.5f)),Small=FMath::Min(Tall?33.f:29.f,Step*.66f);int32 i=2;
-    Word(News()&&!Late?330:0,TEXT("GO IN"),M,Y,Tall?52:44,News()&&!Late?FString(TEXT("C. has written. The letter first, then the door.")):Late?FString::Printf(TEXT("The doors are shut. The next run starts in %s."),*Clock(State->Left())):Site::Hospital?P->TakesKey&&P->Store.IsValidIndex(Haul::Key)&&P->Store[Haul::Key]>0?FString(TEXT("Saint Cecilia. Six crews, two lifts, and you have the key to a third way.")):FString(TEXT("Saint Cecilia. Twenty minutes, six crews, two lifts.")):FString(TEXT("The Choir District. The street, and whatever still walks on it.")),i++,true);Y+=Step*1.22f;
+    Word(News()&&!Late?330:0,TEXT("GO IN"),M,Y,Tall?52:44,News()&&!Late?FString(TEXT("C. has written. The letter first, then the door.")):Late?FString::Printf(TEXT("The doors are shut. The next run starts in %s."),*Clock(State->Left())):Site::Hospital?P->TakesKey&&P->Store.IsValidIndex(Haul::Key)&&P->Store[Haul::Key]>0?FString(TEXT("Saint Cecilia. Six crews, four ways out, and you have the key to another one.")):FString(TEXT("Saint Cecilia. Twenty-six minutes, six crews, four ways out.")):FString(TEXT("The Choir District. The street, and whatever still walks on it.")),i++,true);Y+=Step*1.22f;
     if(Site::Hospital){
         if(News())Pen.Diamond(M-20,Y,5.5f,0,Tone(Amber,(.62f+.38f*FMath::Sin(float(Face.Last)*3.4f))*A));
         Word(300,TEXT("LETTERS"),M,Y,Small,News()?FString(TEXT("A new one has come.")):FString(TEXT("What C. wrote, and what you found.")),i++);Y+=Step;
     }
-    Word(220,TEXT("ARMOURY"),M,Y,Small,TEXT("Thirteen guns, twelve pieces, and what the bench makes of them."),i++);Y+=Step;
-    if(Solo){Word(221,TEXT("SHOOTING RANGE"),M,Y,Small,TEXT("All thirteen guns, and nobody who shoots back."),i++);Y+=Step;}
-    Word(2,TEXT("LOCKER"),M,Y,Small,TEXT("What you carried home, and what it buys."),i++);Y+=Step;
+    Word(220,TEXT("ARMOURY"),M,Y,Small,TEXT("Fourteen guns, twelve pieces, and what the bench makes of them."),i++);Y+=Step;
+    if(Solo){Word(221,TEXT("SHOOTING RANGE"),M,Y,Small,TEXT("All fourteen guns, and nobody who shoots back."),i++);Y+=Step;}
+    const int32 Waits_=P->Calls();if(Waits_)Pen.Diamond(M-20,Y,4.5f,0,Tone(Amber,(.62f+.38f*FMath::Sin(float(Face.Last)*3.4f+1))*A));
+    Word(2,TEXT("LOCKER"),M,Y,Small,Waits_?FString(TEXT("What you carried home. The lost property office has something for you.")):FString(TEXT("What you carried home, and what it buys.")),i++);Y+=Step;
     Word(20,TEXT("CREW"),M,Y,Small,TEXT("Who you go in with. Open your door to friends."),i++);Y+=Step;
     if(Hunt){Word(36,TEXT("HUNT"),M,Y,Small,TEXT("Straight to the Bellmother, alone."),i++);Y+=Step;}
     if(Street){Word(112,Site::Hospital?TEXT("THE STREET"):TEXT("SAINT CECILIA"),M,Y,Small,Site::Hospital?TEXT("The Choir District, where the trams still run by themselves."):TEXT("The hospital on the hill, and the warehouse behind it."),i++);Y+=Step;}
@@ -243,7 +247,7 @@ void FFront::Armoury(){
     const float Lw=FMath::Clamp(W*.205f,214.f,330.f),Rw=FMath::Clamp(W*.30f,340.f,470.f),X=W-M-Rw;int32 n=1;
     Pen.Say(TEXT("ARMOURY"),M,Tall?86:58,Tall?46:32,Tone(Bone,Ease(Face.Age/.4f)),Heavy,-1,.01f);
     // ---- the rack
-    const float Top=Tall?150:96,St=FMath::Min(Tall?56.f:42.f,(H-(Tall?92:66)-Top)/Arsenal::Count),Rh=St-(Tall?7:4);static constexpr int32 Order[]={3,4,0,7,8,12,5,6,11,1,9,10,2};
+    const float Top=Tall?150:96,St=FMath::Min(Tall?56.f:42.f,(H-(Tall?92:66)-Top)/Arsenal::Count),Rh=St-(Tall?7:4);static constexpr int32 Order[]={3,4,13,0,7,8,12,5,6,11,1,9,10,2};
     for(int32 i=0;i<Arsenal::Count;i++){
         const int32 g=Order[i];const float V=Top+i*St+Rh*.5f,A=In(1+i/2);const bool On=g==G,Have=P->Has(g);const int32 Which=P->GunOne==g?1:P->GunTwo==g?2:0;
         const float Gl=Glow(200+g,Over(200+g,M,V-Rh*.5f,Lw,Rh,Smith::Tale(g))||On);
@@ -339,7 +343,7 @@ void FFront::Locker(){
     Buy(10,Arsenal::Plate(P->Armor).Name,P->Armor,155,*FString::Printf(TEXT("Next: %s. %s"),Arsenal::Plate(P->Armor+1).Name,Arsenal::Plate(P->Armor+1).Says));
     Buy(11,TEXT("PACK"),P->Pockets,100,TEXT("Room for more."));
     const int32 Tier=FMath::Clamp(int32(Me->Deck.Rank),0,3);Buy(51,TEXT("TIMMY II"),Tier,75*(Tier+1),TEXT("Starts one step further. Eight hits add another one in there."));
-    Plate(220,TEXT("ARMOURY"),FString::Printf(TEXT("%s, %s"),Arsenal::Name(P->GunOne),Arsenal::Name(P->GunTwo)),X,Y,Rw,TEXT("Thirteen guns, twelve pieces, and what the bench makes of them."),n++,true,false,Tall?44:40);Y+=St;
+    {const int32 Waits_=P->Calls();Plate(140,TEXT("LOST PROPERTY"),Waits_?FString::Printf(TEXT("%d for you"),Waits_):FString(TEXT("the counter")),X,Y,Rw,TEXT("It sells what nobody came back for, and it asks for things. Sometimes it has your gun."),n++,true,Waits_>0,Tall?44:40);Y+=St;}
     Plate(8,TEXT("SIGHT"),DW::Optic(P->Optic),X,Y,Rw,TEXT("Halo, split or needle. All three are the same glass."),n++,true,false,Tall?44:40);Y+=St;
     Plate(12,TEXT("VIEW"),P->First?TEXT("FIRST PERSON"):TEXT("OVER THE SHOULDER"),X,Y,Rw,TEXT("V changes it in there as well."),n++,true,false,Tall?44:40);Y+=St;
     Plate(52,TEXT("COAT AND COLOURS"),TEXT(""),X,Y,Rw,TEXT("Turn around in front of the mirror."),n++,true,false,Tall?44:40);Y+=St;
@@ -360,6 +364,7 @@ void FFront::Results(){
     auto Line=[&](const TCHAR* Name,const FString& Figure,int32 C){Pen.Say(Name,X,Y,18,Tone(Muted,B),Plain);Pen.Say(Figure,X+Rw,Y,24,Tone(C,B),Strong,1);Rule(X,Y+17,Rw,.6f*B);Y+=Tall?42:36;};
     Head(TEXT("THE RUN"),X,Y,B);Y+=Tall?40:34;
     Line(TEXT("Things carried"),FString::FromInt(n),Bone);Line(Won?TEXT("Worth"):TEXT("Left behind"),Money(Me->Earned),Won?Amber:Red);Line(TEXT("Machines stopped"),FString::FromInt(Me->Fragged),Bone);
+    for(const int32 s:Me->Filled)Line(*Counter::Wants(Counter::Slip(s)),FString::Printf(TEXT("+%d"),Counter::Slip(s).Pays),Amber);
     if(R&&R->Carried)Line(Won?TEXT("Carried out"):TEXT("Lost again"),Reclaim::Names(R->Carried),Won?Verdigris:Red);
     if(!Won&&Me->Sewn>=0&&Me->Sewn<Haul::Count)Line(TEXT("Sewn into the lining"),FString(Haul::Things[Me->Sewn].Name),Verdigris);
     if(!Won&&Me->Gone.Num()){FString Names;for(uint8 g:Me->Gone)Names+=(Names.IsEmpty()?TEXT(""):TEXT(", "))+FString(Arsenal::Name(g));Line(Me->Gone.Num()==1?TEXT("Your gun"):TEXT("Your guns"),Names,Red);}
@@ -478,9 +483,10 @@ void FFront::Crew(){
         Pen.Bar(X,V-Size*.75f,Long,Size*1.5f,Tone(Dark,.6f*B));Pen.Frame(X,V-Size*.75f,Long,Size*1.5f,1.2f,Tone(Bone,.5f*B));Pen.Say(K[0],X+Long*.5f,V,Size,Tone(Bone,B),Strong,0);Pen.Say(K[1],X+118,V,Tall?19:17,Tone(Bone,.88f*B),Plain);}
 }
 #include "FrontStory.inl"
+#include "FrontCounter.inl"
 void FFront::Draw(){
     Ground();if(Me->Screen!=5)Purse();
-    switch(Me->Screen){case 1:Home();break;case 2:Locker();break;case 4:Results();break;case 5:Pause();break;case 9:Sounds();break;case 10:Settings();break;case 11:Armoury();break;case 12:Letters();break;default:Crew();break;}
+    switch(Me->Screen){case 1:Home();break;case 2:Locker();break;case 4:Results();break;case 5:Pause();break;case 9:Sounds();break;case 10:Settings();break;case 11:Armoury();break;case 12:Letters();break;case 13:Office();break;default:Crew();break;}
     Foot();Pen.Flush();
 }
 }

@@ -449,7 +449,7 @@ bool FTrail::Parts(const FVector& Feet,const TArray<FVector>& Other) const{
 FVector FTrail::Steer(const UWalkMap& Map,const FVector& Feet,const FVector& To,double Girth,float D){
     Clock-=D;
     const double Left=FVector::Dist2D(Feet,To);
-    if(Left<24&&FMath::Abs(Feet.Z-To.Z)<130){Way.Reset();Next=0;Goal=To;Held=0;return FVector::ZeroVector;}
+    if(Left<24&&FMath::Abs(Feet.Z-To.Z)<130){Way.Reset();Next=0;Goal=To;Held=0;Beyond=0;return FVector::ZeroVector;}
     // Pushed against something for a while: think again.
     Held=FVector::Dist2D(Feet,Last)<22*D?Held+D:0;Last=Feet;
     const bool Moved=FVector::Dist(Goal,To)>FMath::Clamp(Left*.16,30.,320.),Over=Next>=Way.Num();
@@ -458,8 +458,9 @@ FVector FTrail::Steer(const UWalkMap& Map,const FVector& Feet,const FVector& To,
         const bool Free=Held<=.7f;TArray<FVector> Fresh;
         const bool None=!Map.Route(Feet,To,Girth,Fresh);
         // Two ways of nearly the same length: it stays on the one it has taken. Otherwise it would turn round with every step of whoever it is after.
-        if(!None&&Free&&!Over&&!Lost&&Parts(Feet,Fresh)&&Length(Feet,Fresh,0)>.88*(Length(Feet,Way,Next)+Map.Far(Way.Last(),To))-60){Goal=To;Clock=.75f;}
-        else{Lost=None;Way=MoveTemp(Fresh);Next=0;Goal=To;Held=0;Clock=Lost?1.6f:Left>1800?.75f:.34f;}
+        const double After=Over?0:Map.Far(Way.Last(),To);
+        if(!None&&Free&&!Over&&!Lost&&Parts(Feet,Fresh)&&Length(Feet,Fresh,0)>.88*(Length(Feet,Way,Next)+After)-60){Goal=To;Beyond=After;Clock=.75f;}
+        else{Lost=None;Beyond=0;Way=MoveTemp(Fresh);Next=0;Goal=To;Held=0;Clock=Lost?1.6f:Left>1800?.75f:.34f;}
     }
     // A corner is cut only where the next leg is open from here already.
     while(Next<Way.Num()&&FMath::Abs(Feet.Z-Way[Next].Z)<110){
@@ -467,7 +468,8 @@ FVector FTrail::Steer(const UWalkMap& Map,const FVector& Feet,const FVector& To,
         if(Off<(End?20:12)||(!End&&Off<60&&Map.Straight(Feet,Way[Next+1],Girth,true)))Next++;else break;
     }
     // Moving is not the same as getting there. Seven seconds without coming any closer means there is no way for this body.
-    double Rest=Next<Way.Num()?FVector::Dist2D(Feet,Way[Next]):Left;
+    // An old way that is still good for a new goal ends somewhere before it. What comes after counts as well, or the new way looks like a step back and everything beyond is given up.
+    double Rest=Next<Way.Num()?FVector::Dist2D(Feet,Way[Next])+Beyond:FMath::Max(Left,Beyond);
     for(int32 i=Next+1;i<Way.Num();i++)Rest+=FVector::Dist2D(Way[i-1],Way[i]);
     if(Rest<Best-24){Best=Rest;Slow=0;}else if((Slow+=D)>7){Slow=0;Best=1e9;Lost=true;}
     // The last corner is behind it. Where the goal itself stands behind a desk, this is as near as it gets.

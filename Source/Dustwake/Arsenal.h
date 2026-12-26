@@ -1,10 +1,10 @@
 #pragma once
 #include "CoreMinimal.h"
-// The thirteen guns, sculpted in Art/Milestone1/Atelier. Gun space: origin in the right palm, x along the barrel,
+// The fourteen guns, sculpted in Art/Milestone1/Atelier. Gun space: origin in the right palm, x along the barrel,
 // y to the right, z up, centimetres. They share one grip, one bore height and one magazine well.
 namespace Arsenal {
 constexpr double Bore=6.4;
-constexpr int Count=13,Animal=3,Lamp=10,Box=11,Hammer=12;                       // Animal: TIMMY II, the one everybody starts with. Lamp: the PRISM, which speaks when the finger lets go. Box: the VIGIL out of a signal box, worked with a lever. Hammer: the HARROW, which boils
+constexpr int Count=14,Animal=3,Lamp=10,Box=11,Hammer=12,Felt=13;                       // Animal: TIMMY II, the one everybody starts with. Lamp: the PRISM, which speaks when the finger lets go. Box: the VIGIL out of a signal box, worked with a lever. Hammer: the HARROW, which boils. Felt: the COMPLINE, which hardly anybody hears
 // The hand works the next round in: seconds after the shot. The picture (Works.cpp) and the sound (Earshot.cpp) both read them here.
 struct FHandwork{float Up,Upped,Back,Backed,Home,Homed,Down,Downed;};
 constexpr FHandwork Bolt{.24f,.33f,.33f,.45f,.54f,.66f,.66f,.76f},Pump{0,0,.22f,.34f,.40f,.54f,0,0};
@@ -36,7 +36,8 @@ inline const FFall& Fall(int Slot){
         {  800, 1550,.58f, 2300,.16f, 5500},      // LITANY
         {  700, 1300,.72f, 2000,.50f, 2600},      // PRISM with its shutter open: half of it at twenty metres, and behind that only light
         { 6500,10000,.90f,14000,.80f,24000},      // VIGIL: signals are made to be seen from afar
-        { 5500, 9000,.80f,13000,.62f,24000}};     // HARROW
+        { 5500, 9000,.80f,13000,.62f,24000},      // HARROW
+        { 1500, 3500,.50f, 5000,.35f, 8000}};     // COMPLINE: for a room and the corridor behind it. A quiet round is a slow round
     return T[FMath::Clamp(Slot,0,Count-1)];
 }
 // ---- the shutter of the PRISM. It closes while the finger holds the trigger: a cone of nine shards becomes a single line that is as strong at a hundred metres as at one.
@@ -55,9 +56,9 @@ inline float Share(int Slot,float Went,float Focus=0){
     return F.Floor;
 }
 // What a place on a body is worth: 1 the head, 2 the trunk, 3 an arm, 4 a leg.
-inline float Part(int Slot,int Place){static constexpr float Head[]={1.5f,1.5f,2.f,1.5f,1.5f,1.5f,1.5f,2.f,1.7f,1.5f,1.f,1.9f,1.4f};return Place==1?Head[FMath::Clamp(Slot,0,Count-1)]:Place==3?.9f:Place==4?.8f:1.f;}
+inline float Part(int Slot,int Place){static constexpr float Head[]={1.5f,1.5f,2.f,1.5f,1.5f,1.5f,1.5f,2.f,1.7f,1.5f,1.f,1.9f,1.4f,1.9f};return Place==1?Head[FMath::Clamp(Slot,0,Count-1)]:Place==3?.9f:Place==4?.8f:1.f;}
 // And what gets through the shell of a walking bell. A swarm of needles hardly does, light does best.
-inline float Steel(int Slot){static constexpr float S[]={1,1,1.25f,1,1,.8f,1.25f,.2f,1.15f,1,1.5f,1.27f,1.3f};return S[FMath::Clamp(Slot,0,Count-1)];}
+inline float Steel(int Slot){static constexpr float S[]={1,1,1.25f,1,1,.8f,1.25f,.2f,1.15f,1,1.5f,1.27f,1.3f,.6f};return S[FMath::Clamp(Slot,0,Count-1)];}
 // ---- the plate under the coat. The whole weight of a blow wears it away, and it holds back a share of that blow. It is no second life: what it lets through is felt at once.
 struct FPlate{const TCHAR* Name;int32 Charge;float Share,Slow;const TCHAR* Says;};
 inline const FPlate& Plate(int32 Coat){
@@ -93,13 +94,14 @@ inline const FHandle& Handle(int Slot){
         {4.4f, .6f, 0.f, 2.50f,.25f, 0.f,  1, 3.0f,.55f,460},     // LITANY: six times the same thing
         {5.2f, .4f, 0.f, 3.60f,.20f, 0.f,  1, 3.4f,.60f,2400},    // PRISM: light does not take its time. This is the open shutter, ARunner::Spread closes it
         {2.8f,1.7f,2.0f,  .0f ,.24f,.45f,  2, 2.3f,.38f,940},     // VIGIL: one stroke, and it rings
-        {1.5f,2.4f,3.2f,  .10f,.90f,.85f, 14, .50f,.30f,760}};    // HARROW: the other way round. It begins wide and closes while it speaks, see Settles
+        {1.5f,2.4f,3.2f,  .10f,.90f,.85f, 14, .50f,.30f,760},     // HARROW: the other way round. It begins wide and closes while it speaks, see Settles
+        {1.2f, .4f,1.7f,  .03f,.14f,.50f,  4, 1.05f,.22f,330}};   // COMPLINE: light in the hand and slower than sound. Aim a little ahead
     return Hands[FMath::Clamp(Slot,0,Count-1)];
 }
 // The climb of a gun is its own and always the same, so that a hand can learn it: a jolt, straight up, and after a dozen rounds more to the sides than up.
 struct FClimb{float Up,Side;};
 inline FClimb Climb(const FHandle& H,int Slot,int Round,float Jolt=1.45f){
-    static constexpr float Turn[]={.9f,2.1f,1.7f,.40f,.52f,.61f,1.1f,.47f,.83f,1.9f,1.4f,1.3f,.33f},Lead[]={.4f,.9f,2.6f,0.f,2.9f,.8f,.2f,1.7f,1.3f,2.2f,.6f,.7f,1.1f};
+    static constexpr float Turn[]={.9f,2.1f,1.7f,.40f,.52f,.61f,1.1f,.47f,.83f,1.9f,1.4f,1.3f,.33f,.71f},Lead[]={.4f,.9f,2.6f,0.f,2.9f,.8f,.2f,1.7f,1.3f,2.2f,.6f,.7f,1.1f,1.9f};
     const int i=FMath::Clamp(Slot,0,Count-1);const float n=float(Round);
     const float Late=FMath::SmoothStep(2.f,9.f,n);
     // The threes of the CINDER are out of the barrel before the shoulder feels them: all of the kick comes with the last one.
@@ -107,20 +109,20 @@ inline FClimb Climb(const FHandle& H,int Slot,int Round,float Jolt=1.45f){
     return {H.Up*(Round==0?Jolt:FMath::Lerp(1.f,.42f,FMath::SmoothStep(8.f,20.f,n))),H.Side*(H.Open>6?.25f+.75f*Late:1.f)*FMath::Sin(n*Turn[i]+Lead[i])};
 }
 // The same guns by the names the new workshop uses (Forged.h).
-inline const TCHAR* Set(int Slot){static const TCHAR* Names[]={TEXT("Cinder"),TEXT("Vespers"),TEXT("Knell"),TEXT("Timmy"),TEXT("Wren"),TEXT("Rush"),TEXT("Oxide"),TEXT("Shrike"),TEXT("Tocsin"),TEXT("Litany"),TEXT("Prism"),TEXT("Vigil"),TEXT("Harrow")};return Names[FMath::Clamp(Slot,0,Count-1)];}
+inline const TCHAR* Set(int Slot){static const TCHAR* Names[]={TEXT("Cinder"),TEXT("Vespers"),TEXT("Knell"),TEXT("Timmy"),TEXT("Wren"),TEXT("Rush"),TEXT("Oxide"),TEXT("Shrike"),TEXT("Tocsin"),TEXT("Litany"),TEXT("Prism"),TEXT("Vigil"),TEXT("Harrow"),TEXT("Compline")};return Names[FMath::Clamp(Slot,0,Count-1)];}
 // And by the names that are stamped on them.
-inline const TCHAR* Name(int Slot){static const TCHAR* Names[]={TEXT("CINDER"),TEXT("VESPERS"),TEXT("KNELL"),TEXT("TIMMY II"),TEXT("WREN"),TEXT("RUSH-9"),TEXT("OXIDE"),TEXT("RIPSAW-9"),TEXT("TOCSIN"),TEXT("LITANY"),TEXT("PRISM"),TEXT("VIGIL"),TEXT("HARROW")};return Names[FMath::Clamp(Slot,0,Count-1)];}
+inline const TCHAR* Name(int Slot){static const TCHAR* Names[]={TEXT("CINDER"),TEXT("VESPERS"),TEXT("KNELL"),TEXT("TIMMY II"),TEXT("WREN"),TEXT("RUSH-9"),TEXT("OXIDE"),TEXT("RIPSAW-9"),TEXT("TOCSIN"),TEXT("LITANY"),TEXT("PRISM"),TEXT("VIGIL"),TEXT("HARROW"),TEXT("COMPLINE")};return Names[FMath::Clamp(Slot,0,Count-1)];}
 // A courier holds a gun as a Kit and a Tool: the Tool says how it shoots (0 threes, 1 shells, 2 one by one, 3 for as long as one wants), the Kit whose it is.
 inline int KitOf(int Slot){return Slot>4?Slot-4:0;}
-inline int ToolOf(int Slot){static constexpr int T[]={0,1,2,3,3,3,2,3,3,1,1,2,3};return T[FMath::Clamp(Slot,0,Count-1)];}
-inline int Rounds(int Slot){static constexpr int N[]={24,6,8,30,30,42,12,20,14,6,8,8,60};return N[FMath::Clamp(Slot,0,Count-1)];}      // what a magazine holds
-inline float Beat(int Slot){static constexpr float P[]={.386f,.74f,1.05f,.097f,.072f,.052f,.236f,.0612f,.182f,.40f,1.09f,.66f,.112f};return P[FMath::Clamp(Slot,0,Count-1)];}      // seconds from one shot to the next
+inline int ToolOf(int Slot){static constexpr int T[]={0,1,2,3,3,3,2,3,3,1,1,2,3,2};return T[FMath::Clamp(Slot,0,Count-1)];}
+inline int Rounds(int Slot){static constexpr int N[]={24,6,8,30,30,42,12,20,14,6,8,8,60,10};return N[FMath::Clamp(Slot,0,Count-1)];}      // what a magazine holds
+inline float Beat(int Slot){static constexpr float P[]={.386f,.74f,1.05f,.097f,.072f,.052f,.236f,.0612f,.182f,.40f,1.09f,.66f,.112f,.25f};return P[FMath::Clamp(Slot,0,Count-1)];}      // seconds from one shot to the next
 // TIMMY II wakes up. It starts like an old engine, and every eight hits it beats faster.
 inline float Fury(int Stage){return .097f-.0093f*FMath::Clamp(Stage,0,3);}
 // Copper burns green. 0 powder, 1 a small flame, 2 one that lights a room, 3 the one that hangs in the air behind the shot.
 inline int Burns(int Slot){return Slot==5?1:Slot==6?3:Slot==Box||Slot==Hammer?2:0;}
 // How far away a shot is heard, in centimetres, by those who listen for it.
-inline float Loud(int Slot){static constexpr float L[]={3600,4900,3600,3600,3600,3600,3600,3600,4300,4900,6200,4200,5200};return L[FMath::Clamp(Slot,0,Count-1)];}
+inline float Loud(int Slot){static constexpr float L[]={3600,4900,3600,3600,3600,3600,3600,3600,4300,4900,6200,4200,5200,1000};return L[FMath::Clamp(Slot,0,Count-1)];}
 // ---- the lever of the VIGIL. The left hand pulls it down and lets it come up again: seconds after the shot. The sound has the same clock (guns.cpp, VigilLever).
 struct FLever{float Down,Downed,Up,Upped;};
 constexpr FLever Lever{.070f,.235f,.300f,.375f};
@@ -144,7 +146,8 @@ inline const FGun& Get(int Slot){
         {TEXT("GunVespers"),TEXT("MagDrum"),61.7,10.4,10.45,31,2.60f,64,1.30f,  13, 44,17,   .27f},
         {TEXT("GunOxide"),  TEXT("MagBox"), 56.4, 9.6,13.5,29, 3.20f,58,1.35f,  17, 52,15,   .3268f},
         {TEXT("GunOxide"),  TEXT("MagBox"), 75.2, 8.4,13.3,28, 2.70f,50,1.22f,  62, 50,17,   .47f},
-        {TEXT("GunCinder"), TEXT("MagSlab"),77.0,10.2,14.3,31, 4.60f,55,1.70f,  26, 46,22,   .34f}};
+        {TEXT("GunCinder"), TEXT("MagSlab"),77.0,10.2,14.3,31, 4.60f,55,1.70f,  26, 46,22,   .34f},
+        {TEXT("GunWren"),   TEXT("MagWren"),38.9, 7.6,11.4,24, 1.45f,62, .62f,  46, 26,30,   .413f}};
     return Guns[FMath::Clamp(Slot,0,Count-1)];
 }
 }

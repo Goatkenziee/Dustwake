@@ -278,8 +278,9 @@ void ARelayMode::Drums(float D){
     const int32 Want=S->Age()<ARaidState::Own?0:S->Age()<ARaidState::Bells?2:4;if(Rolling>=Want||(DrumClock-=D)>0)return;
     DrumClock=3;const Site::FMark *From=nullptr,*To=nullptr;double Best=-1;
     const int32 Ends=UE_ARRAY_COUNT(Site::Rounds);
-    for(int32 i=0;i<Ends;i++){
-        const auto& P=Site::Rounds[i];const auto& O=Site::Rounds[i^1];if(P.A!=(Rolling&1))continue;
+    // Hospital and warehouse take turns. If somebody has every free corridor of the one in sight, it comes in the other: a crew that camps at a door must not keep it away.
+    for(int32 Turn=0;Turn<2&&!From;Turn++)for(int32 i=0;i<Ends;i++){
+        const auto& P=Site::Rounds[i];const auto& O=Site::Rounds[i^1];if(P.A!=((Rolling+Turn)&1))continue;
         bool Held=false;for(TActorIterator<ASentry> I(GetWorld());I;++I)if(I->Hull>0&&I->Grade>=5)Held|=I->Grade==5?I->Lane[0].Equals(P.At(),60)||I->Lane[1].Equals(P.At(),60):FVector::Dist(I->GetActorLocation(),FMath::ClosestPointOnSegment(I->GetActorLocation(),P.At(),O.At()))<900;
         if(Held)continue;
         bool Seen;const double L=Lonely(GetWorld(),*Map,P.At(4),Seen);if(Seen||L<2400)continue;

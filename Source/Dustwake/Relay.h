@@ -27,6 +27,7 @@ class UPoseableMeshComponent;
 class UCarillonRig;
 struct FStreamableHandle;
 namespace Flow {struct FEdge;}
+namespace Counter {enum EAnswer:uint8;struct FHome;struct FPaid;}
 enum class EVerdict:uint8;
 struct FSignalFlight {FVector Origin; float Time; bool Royal; float Rise=0;};
 struct FHaulNote {uint8 Id,How; float Age;};
@@ -83,6 +84,34 @@ public:
     UPROPERTY() int32 Opened=0;                                 // and how many were read at home
     UPROPERTY() int32 Nines=0;                                  // how often nine of them were let go
     UPROPERTY() int64 Heard=0;                                  // which rooms C. has already said something about
+    // Counter.cpp. The lost property office, and the book in which every raid stands once.
+    UPROPERTY() int64 Edition=0;                                // counts up with every save. Of two files the later one is right (Vault.h)
+    UPROPERTY() int32 Raid=0;                                   // the number of the raid this courier is out in. 0: at home
+    UPROPERTY() int32 Numbers=0;                                // how many numbers were given out so far
+    UPROPERTY() TArray<int32> Along;                            // the guns that went along, with everything on them. Meanwhile they are not in the locker
+    UPROPERTY() int32 AlongToo=0;                               // and what else: 1 a porter's key, above that the bought medicine
+    UPROPERTY() int32 Luck=0;                                   // what lies behind the window is drawn from this number. After every raid it is another one
+    UPROPERTY() int32 Sold=0;                                   // what of it is gone, one bit each
+    UPROPERTY() int32 Extra=0;                                  // medicine bought for the next raid: two places of three bits, the kind and one
+    UPROPERTY() TArray<int32> Asked;                            // three slips: which one, or -1
+    UPROPERTY() int32 LastSlip=-1;
+    UPROPERTY() int32 Served=0;                                 // how many of them were filled so far
+    UPROPERTY() TArray<int32> Kept;                             // one's own guns that stayed in there. Some of them are handed in
+    UPROPERTY() TArray<int32> KeptFor;                          // for how many raids they have been lying at the counter. 0: nobody has found them yet
+    int32 Leaves(bool Key);                                     // goes into a raid: what one carries is no longer in the house. The number of that raid
+    bool Returns(int32 Number,bool Alive);                      // comes back from it, once. False: it is settled already
+    bool Pays(const Counter::FHome& H,Counter::FPaid& Out);     // the whole sum at the end of a raid. False: it belongs to no open raid and changes nothing
+    void TurnsBack(int32 Number);                               // the doors were shut. Everything is back where it was
+    bool Vanished();                                            // the game ended in the middle of a raid: settled when it starts again
+    void NextDay();
+    void Away(int32 Code,int32 Since);                          // a gun that stayed in there
+    void Back(int32 Code);                                      // a gun that came home
+    Counter::EAnswer Buys(int32 i);
+    Counter::EAnswer Fetches(int32 i);                          // one's own gun
+    Counter::EAnswer Hands(int32 i);                            // fills a slip out of the locker
+    void Fills(int32 i);
+    int32 Wanted(int32 Id) const;                               // how many of this thing the slips ask for
+    int32 Calls() const;                                        // how many things at the counter are worth going there for
     void Unpack();                                              // a new locker, or one from before the bench: one of each to try
     bool Has(int32 Gun) const;
     int32 Level(int32 Gun) const;
@@ -490,6 +519,7 @@ public:
     UPROPERTY(Replicated) FVector ReelGoal=FVector::ZeroVector;
     UPROPERTY(Replicated) float ReelSpan=0;
     UPROPERTY(Replicated) float ReelHop=0;
+    FVector Nudge=FVector::ZeroVector;                         // how far the ride was pushed aside by things it only brushed against
     UPROPERTY(Replicated) float ReelTime=0;
     UPROPERTY(Replicated) float ReelCooldown=0;
     UPROPERTY(Replicated) bool CableOut=false;
@@ -552,12 +582,14 @@ public:
     UFUNCTION(Client,Reliable) void Message(const FString& Text,int32 Cue);
     UFUNCTION(Client,Unreliable) void Struck(FVector From,uint8 Weight);  // so that the screen can point at whoever did it
     TArray<FBlow> Blows;
-    UFUNCTION(Client,Reliable) void Debrief(bool Survived,int32 Worth,int32 Count,int32 Frags,bool Job,int32 Signals,int32 People,const TArray<uint8>& Brought,int32 Sewn);
+    UFUNCTION(Client,Reliable) void Debrief(bool Survived,int32 Worth,int32 Count,int32 Frags,bool Job,int32 Signals,int32 People,const TArray<uint8>& Brought,int32 Sewn,int32 Number,int32 Deeds);
+    UFUNCTION(Server,Reliable) void Books(int32 Number);         // the number this raid has in the courier's own book. It comes back with the result, and only once
+    int32 Booked=0,Loosed=0;                             // server only: that number, and how many shots they fired since
     UFUNCTION(Server,Unreliable) void Radio(const TArray<uint8>& Data);
     UFUNCTION(Client,Unreliable) void Receive(ARunner* Sender,const TArray<uint8>& Data);
     UFUNCTION() void OnRep_Active();
     UFUNCTION(Client,Reliable) void Arrive(FVector Start,float Yaw);
-    UFUNCTION(Client,Reliable) void TurnedAway();         // the doors are shut
+    UFUNCTION(Client,Reliable) void TurnedAway(bool Shut); // it never began: the doors were shut, or they walked out of the line-up. Everything goes back into the locker
     UPROPERTY(ReplicatedUsing=OnRep_Active) bool Active=false;
     UPROPERTY(Replicated) int32 CrewId=0;
     UPROPERTY(Replicated) int32 SuitColor=0;
@@ -725,6 +757,7 @@ public:
     void Page(int32 Next);
     void Pick(int32 Item);
     void Upgrade(int32 Which);
+    void Errand(int32 Item);                                                // what somebody wants at the counter
     void Smithy(int32 Item);                                                // what the armoury page asks for
     void PushToTalk(bool On);
     void MixMusic(float D);
@@ -773,7 +806,9 @@ public:
     int32 Booth=1,Playing=-1,Nudge=0;                    // the sound room: where one stands and what is on. Nudge: a gamepad pushes a slider
     double PlayedTo=0;
     TArray<FHaulNote> Feed;                              // what the hands found last, newest first
-    int32 Sewn=-1;bool TookKey=false;                         // what the lining saved, and whether a key of one's own went along
+    int32 Sewn=-1;                                            // what the lining saved
+    TArray<int32> Filled;                                     // the slips of the counter that were done in there
+    double WentAt=-1e9;                                       // when they last asked to be let in. Until the server answers nobody asks twice
     TArray<uint8> Brought,Gone;int64 New=0;                   // the last run: what came home, and which of it nobody had seen before
     bool Success=false,Completed=false,Talk=false,ShowMap=false,ShowBag=false,WasFast=false,WasZoom=false,Muted=false;
     FString Notice,SaveNote;

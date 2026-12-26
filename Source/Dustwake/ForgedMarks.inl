@@ -147,6 +147,14 @@ static const FPart HarrowParts[]={
     {TEXT("Vents"),FVector(31.6,2.9949,6.7016),FQuat(.5,-.5,-.5,-.5),FVector(0,-1,0),0.000f,62.00f},
     {TEXT("Vents"),FVector(39,2.9949,6.7016),FQuat(.5,-.5,-.5,-.5),FVector(0,-1,0),0.000f,62.00f},
     {TEXT("Vents"),FVector(46.4,2.9949,6.7016),FQuat(.5,-.5,-.5,-.5),FVector(0,-1,0),0.000f,62.00f}};
+static const FPart ComplineParts[]={
+    {TEXT("Body"),FVector(0,0,0),FQuat(0,0,0,1),FVector(1,0,0),0.000f,0.00f},
+    {TEXT("Mag"),FVector(16.6,0,1.6),FQuat(0,0,0,1),FVector(0,0,-1),14.000f,0.00f},
+    {TEXT("Bolt"),FVector(14.3,0,6.4),FQuat(0,0,0,1),FVector(-1,0,0),5.800f,0.00f},
+    {TEXT("Trigger"),FVector(5,0,3.4),FQuat(0,0,0,1),FVector(0,1,0),0.000f,11.00f},
+    {TEXT("Selector"),FVector(-1.6,-1.74,5.55),FQuat(0,0,0,1),FVector(0,1,0),0.000f,70.00f},
+    {TEXT("Witness"),FVector(-4.2636,0,7.2293),FQuat(0,-.2676,0,.9635),FVector(1,0,0),3.650f,0.00f},
+    {TEXT("Glass"),FVector(0,0,0),FQuat(0,0,0,1),FVector(1,0,0),0.000f,0.00f}};
 static const FPart ArmsParts[]={
     {TEXT("Skin"),FVector(0,0,0),FQuat(0,0,0,1),FVector(1,0,0),0.000f,0.00f},
     {TEXT("Winch"),FVector(0,0,0),FQuat(0,0,0,1),FVector(1,0,0),0.000f,0.00f},
@@ -181,5 +189,6 @@ static const FSet Sets[]={
     {TEXT("Prism"),FLinearColor(1.000f,0.460f,0.085f),FVector(13.8,2.3,6.7),FVector(-.222,.889,.4),FVector(14.05,3.85,7.63),PrismParts,23},
     {TEXT("Vigil"),FLinearColor(0.100f,1.000f,0.360f),FVector(13.8,2.3,6.7),FVector(-.222,.889,.4),FVector(14.05,3.85,7.63),VigilParts,10},
     {TEXT("Harrow"),FLinearColor(0.100f,1.000f,0.360f),FVector(13.8,2.3,6.7),FVector(-.222,.889,.4),FVector(14.05,3.85,7.63),HarrowParts,20},
+    {TEXT("Compline"),FLinearColor(1.000f,0.400f,0.070f),FVector(13.8,2.3,6.7),FVector(-.222,.889,.4),FVector(14.05,3.85,7.63),ComplineParts,7},
     {TEXT("Arms"),FLinearColor(1.000f,0.070f,0.030f),FVector(16,6.95,0),FVector(1,0,0),FVector(0,0,0),ArmsParts,5},
     {TEXT("Meds"),FLinearColor(1.000f,0.045f,0.030f),FVector(0,0,0),FVector(1,0,0),FVector(0,0,0),MedsParts,13}};

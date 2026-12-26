@@ -113,6 +113,13 @@ World/Forge/SM_Harrow_Tube4
 World/Forge/SM_Harrow_Wheel
 World/Forge/SM_Harrow_Needle
 World/Forge/SM_Harrow_Vents
+World/Forge/SM_Compline_Body
+World/Forge/SM_Compline_Mag
+World/Forge/SM_Compline_Bolt
+World/Forge/SM_Compline_Trigger
+World/Forge/SM_Compline_Selector
+World/Forge/SM_Compline_Witness
+World/Forge/SM_Compline_Glass
 World/Forge/SK_Arms_Skin
 World/Forge/SM_Arms_Winch
 World/Forge/SM_Arms_Drum

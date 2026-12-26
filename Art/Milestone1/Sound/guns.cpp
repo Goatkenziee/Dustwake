@@ -49,6 +49,8 @@ const Load Lance  {"Lance",  1.02,2.4,{  1,  1,  0,  1, 2},{{{0,-10},{16,0},{110
 const Load Vigil  {"Vigil",   .90,1.8,{  4,  3,  1,  0,-3},{{{0,-3},{12,0},{80,-2},{180,-10},{380,-25},{800,-48},{1500,-78}},{{0,0},{44,-3},{160,-13},{380,-27},{800,-48},{1500,-78}},{{0,0},{9,-5},{80,-16},{300,-29},{760,-50},{1500,-78}},{{0,0},{5,-5},{50,-16},{220,-29},{660,-52},{1400,-78}},{{0,0},{4,-7},{40,-20},{180,-36},{560,-62},{1200,-80}}},.60,.58,.50,1.0,0,2.7,.44};
 // HARROW. A steam hammer: it does not crack, it works.
 const Load Harrow {"Harrow",   .92,2.6,{  2,  2,  2, -1,-4},{{{0,0},{40,-1},{82,-8},{130,-22},{260,-44},{700,-76}},{{0,0},{30,-2},{74,-10},{130,-23},{280,-44},{700,-76}},{{0,0},{12,-5},{56,-14},{120,-27},{280,-48},{700,-78}},{{0,0},{6,-6},{40,-17},{110,-33},{300,-58},{700,-80}},{{0,0},{4,-8},{32,-21},{96,-40},{280,-68},{600,-80}}},.62,.58,.30,.8,0,3.2,.24};
+// COMPLINE. A cough behind a hand. Felt keeps the top of it, and what is left over is iron going to and fro.
+const Load Compline{"Compline",.90,1.5,{ -1,  1,  1,-13,-24},{{{0,-3},{6,0},{26,-5},{58,-22},{120,-48},{400,-80}},{{0,-2},{5,0},{22,-6},{52,-22},{110,-42},{300,-68},{600,-80}},{{0,-2},{4,0},{16,-7},{42,-22},{90,-40},{260,-66},{600,-80}},{{0,-4},{5,0},{16,-9},{40,-25},{90,-44},{240,-68},{500,-80}},{{0,-4},{5,0},{14,-10},{36,-28},{80,-48},{200,-72},{400,-80}}},.22,.52,0,0,1.7,1.4,.10};
 const Load Reed   {"Reed",    .97,1.3,{ -2,  2,  1, -5,-10},{{{0,0},{40,-2},{130,-10},{260,-22},{520,-44},{1200,-74}},{{0,0},{50,-3},{160,-11},{400,-26},{800,-46},{1300,-74}},{{0,0},{30,-6},{140,-16},{400,-30},{800,-50},{1300,-76}},{{0,0},{14,-9},{100,-23},{340,-42},{800,-70}},{{0,0},{8,-11},{70,-29},{260,-54},{600,-80}}},.42,.66,.10,.4,.8,2.6,.32};
 
 Load vary(Rng& C,Load P){P.Speed=C.about(P.Speed,.018);P.Slow=C.about(P.Slow,.03);for(double& V:P.Top)V+=C.u(-.9,.9);P.Under*=dB(C.u(-1,1));P.Snap*=dB(C.u(-1.2,1.2));return P;}
@@ -91,10 +93,10 @@ Ste elsewhere(Rng& C,std::vector<Round> Fight,int Through,double Seconds){
     X=distant(X,Through==2?320:170);if(Through==0)X=through(X,{Bq::lp(620,.6),Bq::bell(210,.8,5),Bq::bell(92,1.1,4)});if(Through==1)X=through(X,{Bq::lp(1500,.6),Bq::bell(130,.8,4)});
     Ste Room=Through==0?wards():Through==1?stacks():far(C,2.6),Wet=level(through(X,Room,N(Seconds)),1);Ste O(X,X);O=level(O,1);O.add(Wet,0,Through==0?.30:Through==1?.36:.42);O.draw([=](double T){return ease(T,-.004,.004)*(1-ease(T,Seconds-.8,Seconds));});return O;}
 
-void family(Bank& B,const Load& P,double Seconds,double Loudness,Near Hands,bool Shots=true){
+void family(Bank& B,const Load& P,double Seconds,double Loudness,Near Hands,bool Shots=true,double Down=0){
     std::string Gun=P.Name;if(Shots)B.loud(Gun+"Shot",6,-1,Loudness,[=](Rng& C,int i){return shot(C,P,i,Seconds,Hands);});
-    B.loud(Gun+"Air",2,-9,-20.5,[=](Rng& C,int i){return outdoors(C,P,i,2.0);});B.loud(Gun+"Hall",2,-8,-17,[=](Rng& C,int i){return indoors(C,P,i,2.2);});
-    B.loud(Gun+"Nave",2,-9,-17.5,[=](Rng& C,int i){return vast(C,P,i,5);});B.loud(Gun+"Far",2,-11,-23,[=](Rng& C,int i){return farther(C,P,i,2.7);});}
+    B.loud(Gun+"Air",2,-9,-20.5-Down,[=](Rng& C,int i){return outdoors(C,P,i,2.0);});B.loud(Gun+"Hall",2,-8,-17-Down,[=](Rng& C,int i){return indoors(C,P,i,2.2);});
+    B.loud(Gun+"Nave",2,-9,-17.5-Down,[=](Rng& C,int i){return vast(C,P,i,5);});B.loud(Gun+"Far",2,-11,-23-Down,[=](Rng& C,int i){return farther(C,P,i,2.7);});}
 }
 
 void guns(Bank& B){
@@ -108,6 +110,9 @@ void guns(Bank& B){
         Buf F(N(.05));clack(C,F,.0004,1,.0009,1);Ste G=bell(C,C.about(98,.01),1.1).ring(F,2.1);G.eq({Bq::hp(90),Bq::high(3200,-6)});G.draw([](double T){return ease(T,.03,.20)*(1-ease(T,1.3,2.1));});own(O,G,.100,.075,-.1);});
     // WREN. A folded steel box, a puff, and a bird in it: gas that leaves through a slit.
     family(B,Wren,.85,-14,[](Rng& C,Ste& O,int i){mark(C,O,"HitSheet/Real",i,.0085,.24,1.55,1.85,.045,800);const double F0=C.u(4700,5600)*(i%3==2?.84:1);own(O,pipe(C,.16,F0,F0*.62,.030,15,.0025,.024),.012,.24,C.u(-.1,.1));if(i%2)own(O,pipe(C,.12,F0*1.2,F0*.9,.02,17,.002,.014),.036,.14,.1);steel(C,O,"BoltHome/Real",i+1,.028,.17,1.45,1.7);});
+    // COMPLINE. A cough into a felt hat. The breath comes out of the front of the carrier, the bolt goes home, and the brass has heard it.
+    family(B,Compline,.70,-18.5,[](Rng& C,Ste& O,int i){mark(C,O,"HitCloth/Real",i,.0050,.40,.78,.92,.07,110,3000);own(O,pipe(C,.20,C.u(1500,1800),620,.050,1.3,.004,.034),.003,.42,C.u(-.08,.08));steel(C,O,"BoltBack/Real",i,.014,.26,1.25,1.42);steel(C,O,"BoltHome/Real",i+2,.046,.42,1.28,1.5);
+        Buf F(N(.03));clack(C,F,.0004,1,.0006,1);Ste G=tube(C,Brass,22,1.2,157,.07,-.4).ring(through(F,{Bq::lp(3800)}),.5);own(O,G,.007,.10,-.1);},true,7);
     // RUSH-9. Copper bobbins let go of what they hold. No bolt, no brass: current.
     family(B,Rush,.80,-14,[](Rng& C,Ste& O,int i){mark(C,O,"Arc/Real",i,.0050,.54,1.25,1.6,.06,900);mark(C,O,"Arc/Real",i+1,.0200,.34,1.7,2.1,.05,1500);Buf H=hum(C,.2,3.6,.7,200);shape(H,[](double T){return hump(T-.004,.006,.022);});own(O,through(H,{Bq::hp(300),Bq::lp(6000)}),0,.30);Buf Q=arcs(C,.3,[](double T){return 1500*std::exp(-T/.035)+40*std::exp(-T/.1);},.5,2.2,.02);own(O,through(Q,{Bq::hp(1700)}),.004,.34,C.u(-.2,.2));});
     // What the bobbins sound like as long as the finger stays there.

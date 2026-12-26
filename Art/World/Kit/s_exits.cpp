@@ -2,16 +2,12 @@
 //   kit.sh s_exits             writes all pieces
 //   kit.sh s_exits look NAME   writes one piece and takes its pictures
 #include "s_look.inl"
+#include "s_wheel.inl"
 
 static const float TRACK = -225, OTHER = -425, HEAD = 357;   // the two lines of the ropeway seen from the way out, and how high the car's wheels run in the station
 static const float MAST = 2150, SADDLE = 1212, FAR_ = 5350;  // where the lattice mast stands, how high its shoes are, and where the ropes go through the wall of the sorting hall
 
 static void ringlet(Kit& k, V c, float R, float r, V n = EZ) { vector<V> p; Pose f = facing(c, n, std::fabs(n.z) > .9f ? EX : EZ); const int m = k.sides(20); for (int i = 0; i < m; i++) { float a = 2 * PI * i / m; p.push_back(f.out(V(R * std::cos(a), R * std::sin(a), 0))); } k.tube(p, r, k.sides(8), true, 0); }
-// A cast wheel with a groove for a rope. Its rim is hollow, so is the space between hub and rim.
-static void sheave(Kit& k, V p, V axis, float r, float w, int spokes, float hub) {
-    auto h = k.into(aim(p, axis, sideways(axis))); const float g = min(w * .34f, r * .16f), in = r - g * 2.6f; k.lathe({{in, -w * .36f}, {r - g * .9f, -w * .42f}, {r, -w * .5f}, {r - g * .1f, -w * .34f}, {r - g, 0}, {r - g * .1f, w * .34f}, {r, w * .5f}, {r - g * .9f, w * .42f}, {in, w * .36f}, {in, -w * .36f}}, k.sides(r > 40 ? 44 : 26), .12f); k.lathe({{0, -w * .74f}, {hub * .82f, -w * .74f}, {hub, -w * .6f}, {hub, w * .6f}, {hub * .82f, w * .74f}, {0, w * .74f}}, k.sides(18), .3f);
-    for (int i = 0; i < spokes; i++) { float a = 2 * PI * (i + .5f) / spokes; V o(std::cos(a), std::sin(a), 0); if (r > 40) k.bar(rect(w * .5f, w * .22f), o * (hub * .8f), o * (in + .6f), .4f, EZ); else k.rod(o * (hub * .8f), o * (in + .5f), w * .16f, k.sides(8), 0, 0); }
-}
 // ---------------------------------------------------------------- the car
 // Hangs from the rope: z = 0 is the middle of the rope, x runs along it. The arm bows out to +y, where the platform is.
 static void car(Kit& k) {

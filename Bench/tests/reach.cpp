@@ -14,8 +14,8 @@
 #include <fstream>
 using namespace Stage;
 namespace {
-const FKey Keys_[13]={EKeys::Four,EKeys::Two,EKeys::Three,EKeys::One,EKeys::Five,EKeys::Six,EKeys::Seven,EKeys::Eight,EKeys::Nine,EKeys::Zero,EKeys::Hyphen,EKeys::Equals,EKeys::BackSpace};
-const char* Names_[13]={"CINDER","VESPERS","KNELL","TIMMY II","WREN","RUSH-9","OXIDE","RIPSAW-9","TOCSIN","LITANY","PRISM","VIGIL","HARROW"};
+const FKey Keys_[14]={EKeys::Four,EKeys::Two,EKeys::Three,EKeys::One,EKeys::Five,EKeys::Six,EKeys::Seven,EKeys::Eight,EKeys::Nine,EKeys::Zero,EKeys::Hyphen,EKeys::Equals,EKeys::BackSpace,EKeys::Backslash};
+const char* Names_[14]={"CINDER","VESPERS","KNELL","TIMMY II","WREN","RUSH-9","OXIDE","RIPSAW-9","TOCSIN","LITANY","PRISM","VIGIL","HARROW","COMPLINE"};
 constexpr double High=50000,West=-10000;
 void Floor(Raid& R){auto* F=R.W->SpawnActor<AStaticMeshActor>(FVector(0,0,High-100),FRotator::ZeroRotator);F->GetStaticMeshComponent()->SetStaticMesh(DW::Shape(0));F->GetStaticMeshComponent()->SetRelativeScale3D(FVector(700,100,2));}
 struct Flat{
@@ -60,8 +60,8 @@ static void Alone(std::initializer_list<int> Guns,const char* File,bool Behind=f
         Flat L(g);const size_t All=0;L.M->ThirdPerson=Behind;if(Behind)L.R.Run(1.2);L.R.Press(L.P,EKeys::RightMouseButton);L.R.Run(1.);std::string Line=Text("T1%s %-8s",Behind?" shoulder":"",Names_[g]);
         for(double Far:{10.,50.,100.,200.}){
             L.Post(Far);int Hits[2]={},Top=0;double Took=0;const bool In=Far*100<Arsenal::Fall(g).End;
-            // Ten at the chest as the gun shoots. Ten at the head with the scatter taken out: at two hundred metres that alone is wider than a head, and this asks about the aim and the reach.
-            for(int Head=0;Head<2;Head++)for(int i=0;i<10;i++){FFlight::Exact=Head!=0;const size_t From=Bench::Logs.size();Shoot(L,Far,Head!=0);FFlight::Exact=false;const auto C=Count(From);EXPECT(C.Fired>=1);EXPECT(C.Passed==1);Hits[Head]+=C.Applied>0;Top+=Head&&C.Head>0;Took+=C.Raw;}
+            // The scatter of the gun is taken out: at two hundred metres it can be wider than a head and as wide as a chest, and this asks about the aim and the reach. T9 is about the scatter.
+            for(int Head=0;Head<2;Head++)for(int i=0;i<10;i++){FFlight::Exact=true;const size_t From=Bench::Logs.size();Shoot(L,Far,Head!=0);FFlight::Exact=false;const auto C=Count(From);EXPECT(C.Fired>=1);EXPECT(C.Passed==1);Hits[Head]+=C.Applied>0;Top+=Head&&C.Head>0;Took+=C.Raw;}
             Line+=Text(" | %3.0f m: chest %2d/10 head %2d/10, %5.1f",Far,Hits[0],Hits[1],Took/20);
             if(In){EXPECT(Hits[0]==10);EXPECT(Hits[1]==10);EXPECT(Top==10);}else{EXPECT(Hits[0]+Hits[1]==0);}
         }
@@ -73,6 +73,22 @@ TEST(reach_t1_alone_b){Alone({0,2,6},"T1b");}
 TEST(reach_t1_alone_c){Alone({7,8},"T1c");}
 TEST(reach_t1_alone_d){Alone({1,9},"T1d");}
 TEST(reach_t1_alone_e){Alone({11,12},"T1f");}
+TEST(reach_t1_alone_f){Alone({13},"T1g");}
+// T9. The same with everything the gun does by itself. Forty rounds at the chest of somebody who stands, one by one, the sights at rest: how many of them does its own scatter let through?
+static void Scatter(std::initializer_list<int> Guns){
+    for(int g:Guns){
+        Flat L(g);L.R.Press(L.P,EKeys::RightMouseButton);L.R.Run(1.);std::string Line=Text("T9 %-8s",Names_[g]);
+        for(double Far:{50.,100.,200.}){
+            if(Far*100>=Arsenal::Fall(g).End){Line+=Text(" | %3.0f m: out of reach",Far);continue;}
+            L.Post(Far);FMath::RandInit(1000+g);int Hits=0;for(int i=0;i<40;i++){const size_t From=Bench::Logs.size();Shoot(L,Far,false);Hits+=Count(From).Applied>0;}
+            Line+=Text(" | %3.0f m: %2d of 40",Far,Hits);if(Arsenal::ToolOf(g)!=1){EXPECT(Hits>=(Far<=100?38:28));}
+        }
+        std::printf("%s\n",Line.c_str());
+    }
+}
+TEST(reach_t9_scatter_a){Scatter({0,2,3,4});}
+TEST(reach_t9_scatter_b){Scatter({5,6,7,8});}
+TEST(reach_t9_scatter_c){Scatter({11,12,13});}
 TEST(reach_t1_from_the_shoulder){Alone({3,0},"T1e",true);}
 // T2, T3, T4. A server without a screen and two people on other computers. The line between them is played here: what the shooter sees is as old as the way of the
 // news, and what they do arrives just as late. The shooter aims at the middle of the picture they have. In the last ones both of them walk or run sideways meanwhile.
@@ -107,7 +123,7 @@ void Line(const char* Name,double Rtt,double Go,double Mine,std::initializer_lis
             if(Far*100>Arsenal::Fall(g).End)continue;
             W.Far=Far;for(int k=0;k<40;k++)W.Tick();int Hits[2]={};std::string Why;
             for(int Head=0;Head<2;Head++)for(int i=0;i<10;i++){
-                W.A->Magazine=W.A->MagSize();W.A->WrenHeat=0;W.A->WeaponReady=0;W.A->BurstLeft=0;W.A->Rise=W.A->SidePull=0;W.A->Feel.Climb=W.A->Feel.Swerve=0;const bool Was=FFlight::Exact;FFlight::Exact=Was||Head;const size_t From=Bench::Logs.size();W.Pull(Head!=0);for(int k=0;k<52+i%5;k++)W.Tick();FFlight::Exact=Was;
+                W.A->Magazine=W.A->MagSize();W.A->WrenHeat=0;W.A->WeaponReady=0;W.A->BurstLeft=0;W.A->Rise=W.A->SidePull=0;W.A->Feel.Climb=W.A->Feel.Swerve=0;const bool Was=FFlight::Exact;FFlight::Exact=true;const size_t From=Bench::Logs.size();W.Pull(Head!=0);for(int k=0;k<52+i%5;k++)W.Tick();FFlight::Exact=Was;
                 const auto C=Count(From);Hits[Head]+=C.Applied>0;EXPECT(C.Passed==1);Why+=C.Reasons;
             }
             Out+=Text(" | %3.0f m: chest %2d/10 head %2d/10",Far,Hits[0],Hits[1]);EXPECT(Hits[0]==10);EXPECT(Hits[1]==10);if(!Why.empty())Out+=" "+Why;
@@ -146,7 +162,7 @@ TEST(reach_t5_how_long_a_round_lives){
 }
 // The falloff written out once more by hand: full up to, middle and its share, floor from and its share, end. In metres.
 struct FHandTable{double Near,Mid,At,Far,Floor,End,Power;};
-static const FHandTable Hand_[Arsenal::Count]={{60,100,.85,150,.70,240,28},{9,17,.60,26,.16,60,18},{200,200,1,200,1,250,112},{50,80,.82,110,.65,240,20},{45,75,.80,105,.60,240,15.5},{25,45,.72,70,.50,160,8.5},{70,110,.85,150,.70,240,63},{12,25,.50,45,.25,120,8},{60,100,.86,140,.72,240,34},{8,15.5,.58,23,.16,55,13},{0,0,1,0,1,0,0},{65,100,.90,140,.80,240,62},{55,90,.80,130,.62,240,26}};      // the PRISM has two ways to shoot and a table of its own, in prism.cpp
+static const FHandTable Hand_[Arsenal::Count]={{60,100,.85,150,.70,240,28},{9,17,.60,26,.16,60,18},{200,200,1,200,1,250,112},{50,80,.82,110,.65,240,20},{45,75,.80,105,.60,240,15.5},{25,45,.72,70,.50,160,8.5},{70,110,.85,150,.70,240,63},{12,25,.50,45,.25,120,8},{60,100,.86,140,.72,240,34},{8,15.5,.58,23,.16,55,13},{0,0,1,0,1,0,0},{65,100,.90,140,.80,240,62},{55,90,.80,130,.62,240,26},{15,35,.50,50,.35,80,46}};      // the PRISM has two ways to shoot and a table of its own, in prism.cpp
 static double ByHand(int g,double M){const auto& T=Hand_[g];if(M>T.End)return 0;if(M<=T.Near)return 1;if(M<T.Mid)return 1+(T.At-1)*(M-T.Near)/(T.Mid-T.Near);if(M<T.Far)return T.At+(T.Floor-T.At)*(M-T.Mid)/(T.Far-T.Mid);return T.Floor;}
 // T6. The damage is the one in the table. The table here is written out by hand, so that the game is not measured with its own ruler.
 TEST(reach_t6_damage_is_the_table){
@@ -179,6 +195,7 @@ TEST(reach_t7_edge){
 }
 static double Streak_(int g,double Far,double Speed,double Step,int& All){
     Flat L(g);L.Post(Far);double Y=0,Way=1;L.R.Press(L.P,EKeys::RightMouseButton);L.R.Run(1.0);L.M->Magazine=L.M->MagSize();const size_t From=Bench::Logs.size();
+    FMath::RandInit(4711);                                 // the same dice for both. Forty rounds with dice of their own can differ by fifteen in a hundred out of pure luck
     for(double t=0;t<3.6;t+=Step){
         Y+=Way*Speed*Step;if(FMath::Abs(Y)>300)Way=-Way;
         // The hand follows what the last picture showed.
@@ -226,6 +243,7 @@ TEST(reach_t8_how_long_b){Down({0,2,6});}
 TEST(reach_t8_how_long_c){Down({7,8});}
 TEST(reach_t8_how_long_d){Down({1,9});}
 TEST(reach_t8_how_long_e){Down({11,12});}
+TEST(reach_t8_how_long_f){Down({13});}
 // The body one sees is the body that gets hit: the middle of the drawn head and chest, in everything a person or a guard does.
 TEST(reach_body_guard){
     for(int Grade:{0,1}){

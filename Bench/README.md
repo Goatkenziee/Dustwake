@@ -8,7 +8,7 @@ the engine that Dustwake uses. They were written for this project and hold no en
 bash Bench/bench.sh check          # compile every file twice, as the game and as the editor, and check the includes
 bash Bench/windows.sh              # once more with the sizes of Windows (a long is 4 bytes) and every warning
 bash Bench/bench.sh build          # build the game as a program
-bash Bench/bench.sh run            # play every test raid (366)
+bash Bench/bench.sh run            # play every test raid (411)
 bash Bench/bench.sh run street -v  # only the tests with "street" in the name, with the game's own log
 ```
 

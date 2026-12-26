@@ -26,15 +26,16 @@ Benchmarks for quality, not to copy: the grimy, tiled, badly lit state hospital 
 | Admissions, courtyard | Snow light from above, no lamps |
 | Theatre | One white pool, everything else falls into black |
 | Morgue | Teal, wet, a single lamp left on |
-| Laundry, boiler house | Red and orange, steam |
+| Laundry | Red and orange, steam |
+| Boiler house | Black, with the light of one open fire door low on the floor, cold windows high up, and four lamps at the hoist |
 | Sorting Hall | Warm brass, dusty |
 | The Stacks | Amber from the jars, cold beams from the ridge light |
 
-The light is calculated once by our own tool (`Art/World/Cecilia/bake.inl`) and lies inside the materials, so walls bounce colour the way real walls do, and nothing has to be baked in Unreal. 365 lamps, windows and glowing jars, 66 of the lamps dead, 14 flicker. Moving things and people take their light from the same calculation, room by room. Twenty rooms are marked dark: there one needs the lamp, and whoever switches it off is hard to see.
+The light is calculated once by our own tool (`Art/World/Cecilia/bake.inl`) and lies inside the materials, so walls bounce colour the way real walls do, and nothing has to be baked in Unreal. 370 lamps, windows and glowing jars, 66 of the lamps dead, 14 flicker. Moving things and people take their light from the same calculation, room by room. Twenty rooms are marked dark: there one needs the lamp, and whoever switches it off is hard to see.
 
 ## Plan
 
-Metres. x runs east, y runs south, z up. The numbers come from the game's own table, `Source/Dustwake/CeciliaMarks.inl`; the floor plan itself is `Art/World/Cecilia/plan.inl`. 60 rooms, 207 doors, windows and gaps, 3,903 pieces of 209 kinds, 365 lamps and windows, 164 places to search.
+Metres. x runs east, y runs south, z up. The numbers come from the game's own table, `Source/Dustwake/CeciliaMarks.inl`; the floor plan itself is `Art/World/Cecilia/plan.inl`. 60 rooms, 207 doors, windows and gaps, 3,935 pieces of 213 kinds, 370 lamps and windows, 181 places to search.
 
 ![Both floors with gates, ways out, loot, posts and rounds](Docs/plan.jpg)
 
@@ -74,7 +75,7 @@ The sheet is drawn from the tables of the game: `python3 Bench/flow/plan.py`. Af
 | Mortuary | -92.6 to -76 | 26.4 to 38 | 0 | 4 | Cold drawers |
 | Autopsy | -75.6 to -65 | 26.4 to 38 | 0 | 4 |  |
 | Laundry | -64.6 to -42 | 26.4 to 41 | 0 | 5.4 | Drums, steam, hanging sheets |
-| Boiler | -41.6 to -16.1 | 26.4 to 41 | 0 | 10.4 | Two boilers. **Coal hoist, way out 1**, at -33.5, 36.6 |
+| Boiler | -41.6 to -16.1 | 26.4 to 41 | 0 | 10.4 | Two boilers behind one iron front, MARTHA and AGNES. Martha burns with her door open, and somebody has chalked WHO FEEDS HER? on it. **Coal hoist, way out 1**, at -33.5, 36.6: red headframe, cage, steam winch, rails with tubs |
 | StairSE | -15.68 to -7.68 | 26.4 to 36.6 | 0 | 9 |  |
 
 ### Upper floor
@@ -162,31 +163,31 @@ The two ways of a pair lie 147 m (hoist and paternoster) and 169 m (ropeway and 
 
 ## Loot heat
 
-164 places to search. The better the place, the farther it lies from the gates: within sixteen metres of a gate there is only what nobody wanted. Every cell that is not locked holds one case, so nobody walks along that corridor for nothing.
+181 places to search. The better the place, the farther it lies from the gates: within sixteen metres of a gate there is only what nobody wanted. What lies within thirty metres of a gate always holds something; farther in every third place of the lower two ranks is empty. Every cell that is not locked holds one case, so nobody walks along that corridor for nothing.
 
 | Heat | Rooms and places | Why one hesitates |
 |---|---|---|
 | Red (rank 4 and 5) | Nursery 1, archive in Records 1 | She sleeps in the Nursery. The archive has the raid's best papers and one door |
 | Orange (rank 3) | Stacks 11 of 31, Labs 6, Matron 3, Dispensary 3, Theatre 2, Cells 2, Autopsy 1, Quiet Room 1 | Long views, single doors, brutes |
-| Yellow (rank 2) | Sorting 12, Stacks 12, Records 9, Ward 2 6, Chapel 4, Dock 4, Ward 3, Mortuary, Boiler, Terrace, the upper corridors and the Cells 3 each | In the middle of everybody's way |
-| Pale (rank 1) | Stacks 8, all of them at the ramp, NorthWay 6, Registry 5, Cells 5, Ward 1 4, Admissions 3, SouthWay 3, Laundry 3 and the rest | Next to the gates: the quiet first minutes |
+| Yellow (rank 2) | Sorting 12, Stacks 12, Records 9, Terrace 7, Ward 2 6, Chapel 4, Dock 4, Ward 3, Mortuary, Boiler, the upper corridors and the Cells 3 each | In the middle of everybody's way |
+| Pale (rank 1) | Stacks 8, all of them at the ramp, Chapel 8, NorthWay 6, Registry 5, Dock 5, Coal yard 5, Cells 5, Ward 1 4, Admissions 3, SouthWay 3, Laundry 3 and the rest | Next to the gates: the quiet first minutes |
 
 What a crew finds near its own entrance in the first five minutes, all three together:
 
 | Gate | Places within 15 m on foot | 28 m | 42 m | 56 m |
 |---|---|---|---|---|
-| 1 Bay | 1 | 7 | 20 | 32 |
-| 2 Ramp | 8 | 9 | 10 | 13 |
-| 3 Ward 3 | 2 | 6 | 15 | 22 |
-| 4 Chapel | 2 | 6 | 8 | 10 |
-| 5 Dock | 2 | 5 | 8 | 11 |
-| 6 Coal yard | 2 | 4 | 11 | 23 |
+| 1 Bay | 1 | 6 | 20 | 32 |
+| 2 Ramp | 8 | 9 | 10 | 14 |
+| 3 Ward 3 | 2 | 6 | 14 | 25 |
+| 4 Chapel | 7 | 15 | 19 | 21 |
+| 5 Dock | 4 | 8 | 11 | 15 |
+| 6 Coal yard | 5 | 7 | 14 | 30 |
 
 A computer crew keeps to its own corner for the first five minutes, and careful ones walk around the place where others shoot.
 
 ## What the raids say
 
-Eight raids with eighteen couriers of the computer each, 25 December 2026. The table with goals and all steps is in `TEST_RESULTS.md`, "Greybox".
+Eight raids with eighteen couriers of the computer each, 25 December 2026, before the coal hoist got its model and before Chapel, Terrace, Dock and coal yard got more to search. The table with goals and all steps is in `TEST_RESULTS.md`, "Greybox".
 
 | | |
 |---|---|

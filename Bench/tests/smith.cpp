@@ -31,10 +31,10 @@ TEST(smith_every_piece_does_what_it_says){
     double Last=9;for(int l=0;l<4;l++){B.Level=l;const auto T=Smith::Tune(B);EXPECT(T.Hand.Most+T.Hand.Side+T.Gun.Load<Last);Last=T.Hand.Most+T.Hand.Side+T.Gun.Load;}
 }
 // A new locker holds one of each to try. One goes in with two of them, and only with those.
-struct FKit{Raid R;ARelayPilot* P;ARunner* M;FKit(int A=7,int B=9,const TCHAR* More=TEXT("?Guns=0")):R(NM_ListenServer,true,More){P=R.Join(true);R.Run(.6);P->Profile->GunOne=A;P->Profile->GunTwo=B;P->Pick(0);R.Run(.8);M=R.Man(0);for(auto* S:R.Find<ASentry>())S->Destroy();}
+struct FKit{Raid R;ARelayPilot* P;ARunner* M;FKit(int A=7,int B=9,const TCHAR* More=TEXT("?Guns=0"),int Build=0):R(NM_ListenServer,true,More){P=R.Join(true);R.Run(.6);P->Profile->GunOne=A;P->Profile->GunTwo=B;if(Build)P->Profile->Smithed[Build&15]=Build;P->Pick(0);R.Run(.8);M=R.Man(0);for(auto* S:R.Find<ASentry>())S->Destroy();}
     void Tap(const FKey& K){R.Press(P,K);R.Run(.1);R.Release(P,K);R.Run(.5);}};
 TEST(smith_two_guns_go_in){
-    FKit K;auto* L=K.P->Profile.Get();EXPECT(L->Rack.Num()==Arsenal::Count);for(int g=0;g<Arsenal::Count;g++)EXPECT(L->Has(g));
+    FKit K;auto* L=K.P->Profile.Get();EXPECT(L->Rack.Num()==Arsenal::Count);for(int g=0;g<Arsenal::Count;g++)EXPECT(L->Has(g)==(g!=7&&g!=9));      // what one has over the shoulder is not at home as well
     EXPECT(K.M->Slung.Num()==2);EXPECT(K.M->GunId()==7);EXPECT(K.M->Magazine==20);K.Tap(EKeys::Two);EXPECT(K.M->GunId()==9);EXPECT(K.M->Magazine==6);K.Tap(EKeys::Three);EXPECT(K.M->GunId()==9);
     K.Tap(EKeys::MouseScrollDown);EXPECT(K.M->GunId()==7);K.Tap(EKeys::MouseScrollUp);EXPECT(K.M->GunId()==9);K.Tap(EKeys::One);EXPECT(K.M->GunId()==7);K.M->Act(12);EXPECT(K.M->GunId()==7);
     // What was fired is still missing when it comes back into the hand.
@@ -48,7 +48,7 @@ TEST(smith_a_fitted_gun_shoots_like_one){
     K.M->SetActorLocation(FVector(-6300,0,96));K.P->SetControlRotation(FRotator(0,0,0));K.R.Run(.6);K.R.Press(K.P,EKeys::LeftMouseButton);K.R.Run(1.,1/120.);K.R.Release(K.P,EKeys::LeftMouseButton);const int Gone=35-K.M->Magazine;EXPECT(Gone>=17);EXPECT(Gone<=20);Note=Text("%d rounds in a second",Gone);
 }
 TEST(smith_what_falls_stays_there){
-    FKit K(7,3);auto* L=K.P->Profile.Get();FBuild B;B.Gun=7;B.Level=2;B.Part[Smith::Muzzle]=1;B.Part[Smith::Works]=8;L->Smithed[7]=B.Code();K.M->Active=false;K.M->Sling(L->Build(7),L->Build(3));K.M->Active=true;
+    FBuild B;B.Gun=7;B.Level=2;B.Part[Smith::Muzzle]=1;B.Part[Smith::Works]=8;FKit K(7,3,TEXT("?Guns=0"),B.Code());auto* L=K.P->Profile.Get();
     K.M->SetActorLocation(FVector(-6300,0,96));K.R.Run(.5);K.M->Finish(false);                          // looked at in the same moment: the building is swept as soon as the last one has left
     EXPECT(L->Rack[7]==0);EXPECT(!L->Has(7));EXPECT(L->Level(7)==2);EXPECT(FBuild::Of(L->Build(7)).Part[Smith::Works]==0);EXPECT(L->Has(3));EXPECT(K.P->Gone.Num()==1);EXPECT(L->GunOne!=7);EXPECT(L->GunOne!=L->GunTwo);
     // The bag has the gun and both pieces, not the one that is lent to everybody.
@@ -58,8 +58,8 @@ TEST(smith_what_falls_stays_there){
 TEST(smith_a_found_gun_goes_onto_the_rack){
     FKit K(3,4);auto* L=K.P->Profile.Get();const int Had=L->Rack[8],Bank=L->Bank;K.M->Things={uint8(Haul::Guns+8),uint8(Smith::First+7),uint8(27)};K.M->Cargo=3;K.M->Value=Haul::Worth(K.M->Things);K.M->Finish(true);K.R.Run(.5);
     EXPECT(L->Rack[8]==Had+1);EXPECT(L->Store[Smith::First+7]==1);EXPECT(L->Bank==Bank+Haul::Worth(Smith::First+7)+Haul::Worth(27));EXPECT(K.P->Gone.IsEmpty());
-    // Selling everything leaves the pieces for the bench.
-    K.P->Page(2);K.R.Run(.4);const int Scrip=L->Scrip;K.P->Pick(9);EXPECT(L->Scrip==Scrip+Haul::Worth(27));EXPECT(L->Store[Smith::First+7]==1);EXPECT(L->Bank==Haul::Worth(Smith::First+7));
+    // Selling everything leaves the pieces for the bench, and what the counter has asked for. Today it asks for nothing.
+    L->Asked={-1,-1,-1};K.P->Page(2);K.R.Run(.4);const int Scrip=L->Scrip;K.P->Pick(9);EXPECT(L->Scrip==Scrip+Haul::Worth(27));EXPECT(L->Store[Smith::First+7]==1);EXPECT(L->Bank==Haul::Worth(Smith::First+7));
 }
 // Computer couriers carry two guns like everybody, and leave them behind when they fall.
 TEST(smith_couriers_carry_two){

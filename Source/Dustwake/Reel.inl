@@ -12,8 +12,8 @@ int32 ARunner::PostHere() const {
 // How far the body gets on its way before something is in it. Last: the last place where it was free.
 bool ARunner::WireWay(const FVector& End,uint8 Kind,double Hop,FVector& Last) const {
     const FVector A=Last;const FCollisionQueryParams Q(NAME_None,false,this);const auto Shape=FCollisionShape::MakeCapsule(37.5,93);
-    for(int i=1;i<=20;i++){
-        const FVector Next=Claw::Path(A,End,i*.05,Kind,Hop);
+    for(int i=1;i<=26;i++){
+        const FVector Next=Claw::Path(A,End,i<=12?i*.025:.3+(i-12)*.05,Kind,Hop);      // while the winch lifts, the way bends the most
         if(GetWorld()->SweepTestByChannel(Last,Next,FQuat::Identity,ECC_Pawn,Shape,Q))return false;
         Last=Next;
     }
@@ -96,14 +96,22 @@ void ARunner::ReelTick(float D){
     Move->StopMovementImmediately();
     FHitResult Block;
     float Remaining=D;
-    if(Fading)ReelTime=0;
+    if(Fading)ReelTime=0;if(ReelTime>=ReelSpan-.001f)Nudge=FVector::ZeroVector;
     while(Remaining>0&&ReelTime>0){
         const float StepTime=FMath::Min(.016f,Remaining);
         Remaining-=StepTime;ReelTime=FMath::Max(0.f,ReelTime-StepTime);
         const FVector Was=GetActorLocation();
         // The way over an edge has been measured before the first step. The legs fold on it, which a capsule cannot.
         if(!CableOut)SetActorLocation(Flow::Path(ReelOrigin,ReelGoal,1.-ReelTime/ReelSpan,Climb,ClimbRise,ClimbPace),false);
-        else SetActorLocation(Claw::Path(ReelOrigin,ReelGoal,1.-ReelTime/ReelSpan,ChainKind,ReelHop),true,&Block);
+        else{
+            const FVector There=Claw::Path(ReelOrigin,ReelGoal,1.-ReelTime/ReelSpan,ChainKind,ReelHop),Heading=(There+Nudge-Was).GetSafeNormal();SetActorLocation(There+Nudge,true,&Block);
+            // Whoever only brushes against something is pushed aside by a finger's width and goes on. Head on it still ends the ride.
+            for(int32 k=0;k<8&&Block.bBlockingHit&&!Block.bStartPenetrating&&Nudge.SizeSquared()<200&&FVector::DotProduct(Block.ImpactNormal,Heading)>-.35;k++){
+                const FVector Off=FVector(Block.ImpactNormal)*1.4,Beside=GetActorLocation()+Off;const auto* Round=GetCapsuleComponent();
+                if(GetWorld()->OverlapBlockingTestByChannel(Beside,FQuat::Identity,ECC_Pawn,FCollisionShape::MakeCapsule(Round->GetScaledCapsuleRadius(),Round->GetScaledCapsuleHalfHeight()),FCollisionQueryParams(NAME_None,false,this)))break;
+                Nudge+=Off;SetActorLocation(Beside);SetActorLocation(There+Nudge,true,&Block);
+            }
+        }
         if(Block.bBlockingHit){ReelTime=0;Fling=FVector::ZeroVector;break;}
         Fling=(GetActorLocation()-Was)/StepTime;
     }

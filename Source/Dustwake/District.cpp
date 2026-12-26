@@ -40,9 +40,11 @@ void ARelayMode::BeginPlay(){
     Populate();
 }
 // Saint Cecilia: the generator says which furniture can hold something and who stands guard. Two pieces in three do, and the good ones always.
+// Around the six gates every one does: some of them have a handful of places and others twenty, and nobody's raid begins with three minutes of nothing.
 void ARelayMode::Furnish(){
     for(const auto& P:Site::Caches){
-        if(P.A<3&&FMath::FRand()<.34f)continue;
+        bool Door=false;for(const auto& S:Site::Starts)Door|=FMath::Abs(S.Z-P.Z)<260&&FVector::Dist2D(S.At(),P.At())<3000;
+        if(P.A<3&&FMath::FRand()<.34f&&!Door)continue;
         const FTransform At(P.Turn(),P.At(P.B?0:5));
         auto* Cache=GetWorld()->SpawnActorDeferred<ABoxCache>(ABoxCache::StaticClass(),At);
         Cache->Kind=uint8(P.B);Cache->Tier=P.A>=5?5:FMath::Min(4,P.A+(FMath::FRand()<.3f?1:0));Cache->FinishSpawning(At);

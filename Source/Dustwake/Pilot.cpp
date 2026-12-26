@@ -9,6 +9,7 @@
 #include "Airwave.h"
 #include "Front.h"
 #include "Haul.h"
+#include "Counter.h"
 #include "Story.h"
 #include "Physic.h"
 #include "Showcase.h"
@@ -45,7 +46,7 @@ void ARelayPilot::BeginPlay(){
     SaveNote=Kept==Vault::Restored?TEXT("Your last save was damaged. The one before it is loaded."):Kept==Vault::Broken?TEXT("Your save cannot be read. It is kept in Saved/SaveGames."):TEXT("");
     Deck.Load(ProfileName(),Testing);
     // The starting tier was paid for, so it belongs to the progress as well.
-    Profile->TimmyRank=FMath::Clamp(FMath::Max<int32>(Profile->TimmyRank,Deck.Rank),0,3);Deck.Rank=uint8(Profile->TimmyRank);Profile->Unpack();
+    Profile->TimmyRank=FMath::Clamp(FMath::Max<int32>(Profile->TimmyRank,Deck.Rank),0,3);Deck.Rank=uint8(Profile->TimmyRank);Profile->Unpack();const bool Broke=Profile->Vanished();if(Broke)Commit();
     if(GetWorld()->GetAudioDevice().IsValid()){
         CloseTrack=NewObject<UWrenTrack>(this);
         if(CloseTrack->OpenBank()){
@@ -58,7 +59,7 @@ void ARelayPilot::BeginPlay(){
     Profile->GunTone=FMath::Clamp(Profile->GunTone,0,2);
     Profile->SignalTone=FMath::Clamp(Profile->SignalTone,0,2);
     Profile->BootTone=FMath::Clamp(Profile->BootTone,0,2);
-    Page(1);LoadTheme(0);
+    Page(1);LoadTheme(0);if(Broke){Notice=TEXT("Your last raid broke off. What you had with you was found on the tracks: LOCKER, LOST PROPERTY.");NoticeTime=14;}
     UE_LOG(LogTemp,Display,TEXT("DUSTWAKE pilot ready. NetMode %d"),(int)GetNetMode());
 }
 void ARelayPilot::Picture(){Pictures=GetWorld()->GetTimeSeconds();}
@@ -187,6 +188,14 @@ void ARelayPilot::Smithy(int32 Item){
         if(R->Active){R->ThirdPerson=!P->First;Page(0);}
     }else if(Item>=230&&Item<230+Smith::Pieces)Say(P->Fit(G,Item-230),Ear::Stamp);
 }
+// The counter: 140 the page, 141 to 146 what lies behind the window, 150 to 152 one's own guns, 160 to 162 the slips.
+void ARelayPilot::Errand(int32 Item){
+    WaitInput=.10f;auto* P=Profile.Get();
+    if(Item==140){Ear::Ui(this,Ear::Press);Page(13);return;}
+    const Counter::EAnswer A=Item<150?P->Buys(Item-141):Item<160?P->Fetches(Item-150):P->Hands(Item-160);
+    Ear::Ui(this,A!=Counter::Done?Ear::Deny:Item>=160?Ear::Stamp:Ear::Money);
+    if(A==Counter::Done)Commit();else{Notice=Counter::Why(A);NoticeTime=2.6f;}
+}
 // The letters: 300 the page, 301 to 313 one of them, 320 the answer to the last question, 330 in at once, but a new letter comes first.
 void ARelayPilot::Mail(int32 Item){
     WaitInput=.10f;auto* P=Profile.Get();const bool All=P->Chapter>=Tale::Count;
@@ -219,6 +228,7 @@ void ARelayPilot::Pick(int32 Item){
     if(Item>=300){Mail(Item);return;}
     if(Item>=200){Smithy(Item);return;}
     if(Item>=170)return;                                    // a slider: the page itself moves it
+    if(Item>=140&&Item<170){Errand(Item);return;}
     if(Item>=120){
         WaitInput=.12f;
         if(Item<=121)Page(Item==120?9:10);
@@ -243,8 +253,16 @@ void ARelayPilot::Pick(int32 Item){
         if(R->Active){Page(0);return;}
         Hunt=Item==36&&GetNetMode()==NM_Standalone;
         if(!R->Active){
-            TookKey=Site::Hospital&&!Hunt&&Profile->TakesKey&&Profile->Store.IsValidIndex(Haul::Key)&&Profile->Store[Haul::Key]>0;
-            Profile->TimmyRank=Deck.Rank;R->Sling(Profile->Build(Profile->GunOne),Profile->Build(Profile->GunTwo));R->Enter(Profile->Armor,Profile->Pockets,(Profile->Dye&3)|(Deck.Rank<<2)|(Deck.Pack<<4)|((Profile->RushLevel&3)<<6)|((Profile->OxideLevel&3)<<8)|(TookKey?1024:0),Crew,Site::Hospital?Tale::Next(Profile->Chapter,Profile->Runs):Profile->Story,Hunt);}
+            // The book is open already: the server has been asked and has not answered yet. A second click on a slow line must not give the first pair of guns up for lost.
+            // Whoever never got an answer has not been anywhere, and everything is back where it was.
+            const double Now=GetWorld()->GetRealTimeSeconds();
+            if(Profile->Raid){if(Now-WentAt<8){Page(0);return;}Profile->TurnsBack(Profile->Raid);}
+            WentAt=Now;
+            // What goes in with them leaves the locker now, and that is on the disk before the door falls shut. Whoever pulls the plug in there has not saved anything.
+            const bool Key=Site::Hospital&&!Hunt&&Profile->TakesKey&&Profile->Store.IsValidIndex(Haul::Key)&&Profile->Store[Haul::Key]>0;Profile->TimmyRank=Deck.Rank;
+            const int32 One=Profile->Build(Profile->GunOne),Two=Profile->Build(Profile->GunTwo);int32 Packed=0;if(!Hunt){Profile->Leaves(Key);Packed=Profile->AlongToo>>1&63;Commit();}
+            R->Sling(One,Two);R->Books(Profile->Raid);R->Enter(Profile->Armor,Profile->Pockets,(Profile->Dye&3)|(Deck.Rank<<2)|(Deck.Pack<<4)|((Profile->RushLevel&3)<<6)|((Profile->OxideLevel&3)<<8)|(Key?1024:0)|(Packed<<11),Crew,Site::Hospital?Tale::Next(Profile->Chapter,Profile->Runs):Profile->Story,Hunt);
+            if(R->HasAuthority()&&!R->Active)return;}          // the doors were shut, and the page says so
         R->ThirdPerson=Hunt||!Profile->First;Page(0);return;
     }
     switch(Item){
@@ -272,8 +290,8 @@ void ARelayPilot::Pick(int32 Item){
         case 7: Profile->Dye=(Profile->Dye+1)%3;break;
         case 8: Profile->Optic=(Profile->Optic+1)%3;break;
         case 9:{
-            // Everything but the pieces for the bench and the porters' keys.
-            int32 Kept=0;for(int32 i=0;i<Profile->Store.Num();i++)if((i>=Smith::First&&i<Smith::First+Smith::Pieces)||i==Haul::Key)Kept+=Haul::Worth(i)*Profile->Store[i];else Profile->Store[i]=0;
+            // Everything but the pieces for the bench, the porters' keys, and what the counter has asked for.
+            int32 Kept=0;for(int32 i=0;i<Profile->Store.Num();i++){if(!((i>=Smith::First&&i<Smith::First+Smith::Pieces)||i==Haul::Key))Profile->Store[i]=FMath::Min(Profile->Store[i],Profile->Wanted(i));Kept+=Haul::Worth(i)*Profile->Store[i];}
             Kept=FMath::Min(Kept,Profile->Bank);Profile->Scrip+=Profile->Bank-Kept;Profile->Bank=Kept;break;}
         case 10: if(Profile->Armor<3&&Profile->Scrip>=155){Profile->Scrip-=155;Profile->Armor++;}break;
         case 11: if(Profile->Pockets<3&&Profile->Scrip>=100){Profile->Scrip-=100;Profile->Pockets++;}break;
@@ -386,7 +404,7 @@ void ARelayPilot::PostProcessInput(float D,bool Paused){
             return;
         }
         // The whole rack is open.
-        static constexpr int32 Order[]={3,1,2,0,4,5,6,7,8,9,10,11,12};const FKey Keys[]={EKeys::One,EKeys::Two,EKeys::Three,EKeys::Four,EKeys::Five,EKeys::Six,EKeys::Seven,EKeys::Eight,EKeys::Nine,EKeys::Zero,EKeys::Hyphen,EKeys::Equals,EKeys::BackSpace};
+        static constexpr int32 Order[]={3,1,2,0,4,5,6,7,8,9,10,11,12,13};const FKey Keys[]={EKeys::One,EKeys::Two,EKeys::Three,EKeys::Four,EKeys::Five,EKeys::Six,EKeys::Seven,EKeys::Eight,EKeys::Nine,EKeys::Zero,EKeys::Hyphen,EKeys::Equals,EKeys::BackSpace,EKeys::Backslash};
         for(int32 k=0;k<Arsenal::Count;k++)if(Tap(Keys[k]))R->Act(40+Order[k]);
         if(Wheel){int32 i=0;while(i<Arsenal::Count-1&&Order[i]!=R->GunId())++i;R->Act(40+Order[(i+(Other||Tap(EKeys::MouseScrollDown)?1:Arsenal::Count-1))%Arsenal::Count]);}
     };

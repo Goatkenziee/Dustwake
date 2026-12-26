@@ -20,6 +20,7 @@ constexpr FWeight::FGun Guns[]={
 	{   66,  -14,  0,   -46,   6,  -20,    9,    8,   .92f, .03f, 21,   1   },   // PRISM       light has no kick: it only leans on the arm
 	{   96,   60, 11,   300,  52,   30,   19,   17,   .64f, 0,     0,   .6f },   // VIGIL       a light rifle and a big round: the muzzle jumps up and is back at once, and then comes the lever
 	{   88,    6,  9,    46,  34,   84,   14,   11,   .44f, .06f,  8.9f,.25f},   // HARROW      it hardly climbs. The whole of it shakes, like a cart on cobbles
+	{   46,   26,  5,    88,  26,   34,   27,   23,   .70f, 0,     0,   .4f },   // COMPLINE    a nod: the felt swallows most of the blow before the wrist hears of it
 };
 static_assert(UE_ARRAY_COUNT(Guns)==Arsenal::Count);
 // Three slow waves that never meet: hands are never still, and never the same twice.
