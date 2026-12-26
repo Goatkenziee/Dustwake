@@ -15,6 +15,10 @@ cp Content/FieldTakes/Foundry.dwr "$OUT/files/Foundry.dwr"
 git bundle create "$OUT/files/dustwake-new.bundle" "$BASE..$BRANCH" 2>/dev/null
 git rev-parse --short=10 HEAD | tee "$OUT/files/version.txt" > "$OUT/files/Hospital/version.txt"   # the two files only work as a pair
 rm -rf "$OUT/files/Hospital/Forge"; if [ -n "$TWO" ]; then mkdir -p "$OUT/files/Hospital/Forge"; for s in host stoker vielle kettle diapason; do mv "$OUT/files/Forge/$s" "$OUT/files/Hospital/Forge/"; done; fi
+# A bundle carries only what stands in Git itself. Large files (Git LFS) that are not on GitHub yet have to go along by hand, otherwise they arrive as empty placeholders.
+rm -rf "$OUT/files/lfs"; mkdir -p "$OUT/files/lfs"; there=$(mktemp); git lfs ls-files -l "$BASE" | cut -d' ' -f1 | sort -u > "$there"
+git lfs ls-files -l "$BRANCH" | cut -d' ' -f1 | sort -u | comm -23 - "$there" | while read -r o; do d=objects/${o:0:2}/${o:2:2}; mkdir -p "$OUT/files/lfs/$d"; cp ".git/lfs/$d/$o" "$OUT/files/lfs/$d/"; done
+echo "large files that are not on GitHub yet: $(find "$OUT/files/lfs" -type f | wc -l)"; rm "$there"
 rm -f "$OUT"/*.cmd "$OUT"/*.txt
 cp Package/PLAY.cmd "Package/READ ME FIRST.txt" "Package/FOR CLAUDE.txt" "$OUT/"; cp Package/play_new.ps1 "$OUT/files/"
 python3 - "$OUT" "Saved/Show/Dustwake PC.zip" "$TWO" <<'P'

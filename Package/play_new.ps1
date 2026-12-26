@@ -118,6 +118,7 @@ Step 3 'Adding the new version'
 [void](Ask-Git -C $To fetch --force $bundle "refs/heads/${branch}:refs/remotes/claude/new");if($script:gitCode -ne 0){Fail 'The new version could not be read from the bundle.'}
 [void](Ask-Git -C $To checkout -B $branch refs/remotes/claude/new);if($script:gitCode -ne 0){Fail 'The new version could not be unpacked.'}
 Remove-Item Env:GIT_LFS_SKIP_SMUDGE -ErrorAction SilentlyContinue
+$large=Join-Path $here 'lfs';if(Test-Path $large){$into=Join-Path $To '.git/lfs';New-Item -ItemType Directory -Force $into|Out-Null;Copy-Item -Path (Join-Path $large '*') -Destination $into -Recurse -Force}      # large files that are not on GitHub yet
 [void](Ask-Git -C $To lfs install --local);[void](Ask-Git -C $To lfs checkout)
 $new=@(Ask-Git -C $To log -1 '--format=%h %s')[0];Say "Version:  $new" Green
 $sounds=Join-Path $here 'Foundry.dwr';$shelf=Join-Path $To 'Content/FieldTakes'
