@@ -9,6 +9,7 @@
 #include "../../host.h"
 #include "xatlas.h"
 #include "mikktspace.h"
+#undef FAR  // Windows says FAR means far, and atelier.h has taken that word back: zlib brings its own
 #include "zlib.h"
 namespace forge {
 #include "forge_mesh.inl"
