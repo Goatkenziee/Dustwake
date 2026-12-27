@@ -7,6 +7,7 @@ The names are the ones Source/Dustwake/Forged.cpp asks for. A set that is missin
 """
 import array
 import hashlib
+import itertools
 import json
 import math
 import os
@@ -31,23 +32,24 @@ LINEAR, COLOUR, BUMP = u.MaterialSamplerType.SAMPLERTYPE_LINEAR_COLOR, u.Materia
 LEDGER = FORGE / 'imported.json'
 DONE = json.loads(LEDGER.read_text('utf-8')) if LEDGER.exists() else {}
 SUMS = {}
+SEWN = 'every bone turned like its parent'     # how things with bones are fitted. Another word here brings them all in again.
 
 
-def digest(sources):
-    """What is in the files, not when they were written: they travel in archives and copies."""
+def digest(sources, how=''):
+    """What is in the files, not when they were written: they travel in archives and copies. how: a word for the way they are brought in, when that has changed."""
     for f in map(str, sources):
         if f not in SUMS:
             SUMS[f] = hashlib.sha1(Path(f).read_bytes()).hexdigest()
-    return hashlib.sha1(''.join(SUMS[str(f)] for f in sources).encode()).hexdigest()
+    return hashlib.sha1((''.join(SUMS[str(f)] for f in sources) + how).encode()).hexdigest()
 
 
-def newer(sources, path):
+def newer(sources, path, how=''):
     """True when the asset is missing or was made from other files."""
-    return FRESH or not (BASE / 'Content' / (path.replace('/Game/', '') + '.uasset')).exists() or DONE.get(path) != digest(sources)
+    return FRESH or not (BASE / 'Content' / (path.replace('/Game/', '') + '.uasset')).exists() or DONE.get(path) != digest(sources, how)
 
 
-def made(sources, *paths):
-    DONE.update({p: digest(sources) for p in paths})
+def made(sources, *paths, how=''):
+    DONE.update({p: digest(sources, how) for p in paths})
     LEDGER.write_text(json.dumps(DONE, indent=0, sort_keys=True), 'utf-8')
 
 
@@ -186,16 +188,37 @@ def axes(t):
             2 * (x * z + w * y), 2 * (y * z - w * x), 1 - 2 * (x * x + y * y)]
 
 
-def fit(v, bones, mine, real):
+# The 24 ways to name the axes of a box: which axis of the workshop's bone is axis 0, 1, 2 of the real one, and whether it points the other way.
+NAMES = [(p, s) for p in itertools.permutations(range(3)) for s in itertools.product((1, -1), repeat=3) if s[0] * s[1] * s[2] * (1 if p in ((0, 1, 2), (1, 2, 0), (2, 0, 1)) else -1) == 1]
+
+
+def turns(mine, real, up):
+    """How every bone has to turn to lie as in the real skeleton. The workshop does not always name the axes of a bone the way Unreal's mannequin does: the x of a leg points
+    down there and up here, and an arm is rolled by a quarter. Taken at its word that puts the boots on upside down. But a bone turns about as its parent does, and that tells which axes are the same ones."""
+    got = {}
+
+    def way(b):
+        if b in got:
+            return got[b]
+        like = way(up[b]) if up.get(b) in mine and up.get(b) in real else [[1, 0, 0], [0, 1, 0], [0, 0, 1]]
+        a, c = mine[b][3:], real[b][3:]
+        each = [[[sum(s[k] * c[3 * k + r] * a[3 * p[k] + q] for k in range(3)) for q in range(3)] for r in range(3)] for p, s in NAMES]
+        got[b] = max(each, key=lambda m: sum(m[r][q] * like[r][q] for r in range(3) for q in range(3)))
+        return got[b]
+
+    return {b: way(b) for b in mine if b in real}
+
+
+def fit(v, bones, mine, real, up):
     """The workshop sews on a body of its own. Every point goes with its bones to where this skeleton has them. Returns the farthest a joint had to move."""
-    move, far = [], (0., '')
+    move, far, turn = [], (0., ''), turns(mine, real, up)
     used = {int(v[24 * i + 16 + k]) for i in range(len(v) // 24) for k in range(4) if v[24 * i + 20 + k] > .002}
     for i, b in enumerate(bones):
         if i not in used:
             move.append(None)
             continue
         a, c = mine[b], real[b]
-        m = [[sum(c[3 + 3 * k + r] * a[3 + 3 * k + q] for k in range(3)) for q in range(3)] for r in range(3)]
+        m = turn[b]
         move.append((m, [c[r] - sum(m[r][q] * a[q] for q in range(3)) for r in range(3)]))
         far = max(far, (math.dist(a[:3], c[:3]), b))
     for i in range(0, len(v), 24):
@@ -225,7 +248,8 @@ def limbs(path, files, skin, rest):
         W.copy_bones_from_skeleton(sk, m)
         info = next(x for x in W.get_all_bones_info(m) if not isinstance(x, u.DynamicMesh))
         at, real = {str(x.name): x.index for x in info}, {str(x.name): axes(x.world_transform) for x in info}
-        far = fit(v, bones, rest, real)
+        named = {x.index: str(x.name) for x in info}
+        far = fit(v, bones, rest, real, {str(x.name): named.get(x.parent_index) for x in info})
         n = range(0, len(v), 24)
         b = u.GeometryScriptSimpleMeshBuffers()
         put(b, vertices=[u.Vector(*v[i:i + 3]) for i in n], normals=[u.Vector(*v[i + 3:i + 6]) for i in n], uv0=[u.Vector2D(*v[i + 10:i + 12]) for i in n],
@@ -269,9 +293,9 @@ def forge(name):
         bent = [f for f in (folder / f'{part}_{k}.fms' for k in range(3)) if f.exists()]
         if bent:
             path = f'{ROOT}/SK_{title}_{part.capitalize()}'
-            if newer(bent, path):
+            if newer(bent, path, SEWN):
                 limbs(path, bent, skins[0], info['rest'])
-                made(bent, path)
+                made(bent, path, how=SEWN)
                 count += 1
             else:
                 kept += 1
