@@ -16,6 +16,7 @@
 #include "Reclaim.h"
 #include "Lifts.h"
 #include "Parley.h"
+#include "Badge.h"
 #include "Physic.h"
 #include "Engine/Canvas.h"
 #include "GameFramework/PlayerState.h"
@@ -36,7 +37,7 @@ struct FFieldFace
     float Loud=0,SoleAge=0;uint8 Sole=0;
     float Sheet=99,Shy=0,Word=0,Hush=12;int32 Says=-1;bool Knew=false;      // the paper one has just read, and what C. says about a room
     float Wheel=0,Beat=0,Pulse=1;
-    struct FMate{TWeakObjectPtr<ARunner> Who;FString Name;bool Down=false,Gone=false,Home=false;};TArray<FMate> Mates;     // the crew as it was, so that nobody simply vanishes from the list
+    struct FMate{TWeakObjectPtr<ARunner> Who;FString Name;Badge::FLook Look;bool Pinned=false,Down=false,Gone=false,Home=false;};TArray<FMate> Mates;     // the crew as it was, so that nobody simply vanishes from the list
     int32 JobWas=-1,Tool=-1,Patches=-1,Stage=-1,Awake=0;
     bool Met=false;
     const Site::FRoom* Room=nullptr;const Site::FRoom* Next=nullptr;
@@ -55,6 +56,8 @@ const FWayOut& Out(int32 i){
     return Site::Hospital?House[FMath::Clamp(i,1,DW::Exits())-1]:Quay[i==1?0:1];
 }
 FString Way(int32 i){return Out(i).Name;}
+// What somebody is called: a courier of the computer by call sign, a person by the name on their badge.
+FString Named(const ARunner* I,const FString& Else){return I->Alias?FString(ACourierMind::Name(I->Alias)):I->Emblem.Number>0&&!I->Emblem.Owner.IsEmpty()&&I->Emblem.Owner!=TEXT("THE FOUNDER")?I->Emblem.Owner:Else;}
 float Ease(float X){X=FMath::Clamp(X,0.f,1.f);return 1-(1-X)*(1-X)*(1-X);}
 struct FSheet
 {
@@ -88,7 +91,7 @@ struct FSheet
     void Times();
     void Contract();
     void World();
-    void Mark(const FVector& Where,int32 Sign,const FString& Name,const FString& Small,const FLinearColor& C,bool Edge=false);
+    void Mark(const FVector& Where,int32 Sign,const FString& Name,const FString& Small,const FLinearColor& C,bool Edge=false,const Badge::FLook* Coin=nullptr);
     void Aim();
     void Blows();
     void Watched();
@@ -107,6 +110,7 @@ struct FSheet
     void Busy();
     void Satchel(float X,float Y,float Long);
     void Telegram();
+    void Medal();
     void Paper();
     void Whisper();
     void Boss();
@@ -225,8 +229,8 @@ void FSheet::Contract(){
     Pen.Say(Met?TEXT("DONE. GET OUT."):Tale::Is(R->ContractId)?TEXT("A LETTER FROM C."):TEXT("CONTRACT"),X+14,Y+7,15,Tone(Met?Verdigris:Amber,A),Strong,-1,.06f);
     Pen.Smudge(X,Y-2,FMath::Min(Room,Press::Wide(Front::Task(R->ContractId),18,Plain)+20),20+23*n,30,Tone(Dark,.44f*A));Pen.Bar(X,Y,3,18+23*n,Tone(Met?Verdigris:Amber,A));
 }
-// Sign: 0 diamond, 20 and the number of a way out, 3 a mate, 4 a mate on the ground, 5 the hook, 6 danger
-void FSheet::Mark(const FVector& Where,int32 Sign,const FString& Name,const FString& Small,const FLinearColor& C,bool Edge){
+// Sign: 0 diamond, 20 and the number of a way out, 3 a mate, 4 a mate on the ground, 5 the hook, 6 danger, 10 nothing but the badge
+void FSheet::Mark(const FVector& Where,int32 Sign,const FString& Name,const FString& Small,const FLinearColor& C,bool Edge,const Badge::FLook* Coin){
     float U,V;const bool In=Spot(Where,U,V);if(!In&&!Edge)return;
     const float Off=FVector2D(U-W*.5f,V-H*.5f).Size();FLinearColor K=C;
     if(In){
@@ -236,7 +240,8 @@ void FSheet::Mark(const FVector& Where,int32 Sign,const FString& Name,const FStr
         Taken.Emplace(U,V);
     }
     if(Sign>20)Lift(Sign-20,U,V,DW::Hatch(Sign-20)?13:16,K.A);
-    else if(Sign==9)Bell(U,V,15,K);
+    else if(Sign==9){Bell(U,V,15,K);if(Coin)Badge::Draw(Pen,*Coin,U+20,V,8.5f,K.A);}
+    else if(Sign==10){if(Coin)Badge::Draw(Pen,*Coin,U,V,10,K.A);}
     else if(Sign==3)Pen.Disc(U,V,3.4f,K);
     else if(Sign==7){                                       // the sign that beats, and a ring that runs out
         const float P=FMath::Fmod(float(Face.Last)*1.25f,1.f),Beat=1+.18f*FMath::Exp(-18*P)+(P>.24f?.12f*FMath::Exp(-16*(P-.24f)):0.f);
@@ -247,7 +252,8 @@ void FSheet::Mark(const FVector& Where,int32 Sign,const FString& Name,const FStr
     else if(Sign==6){const FVector2D P[3]={{U-6.,V-5.},{U+6.,V-5.},{U,V+6.}};Pen.Shape(P,3,K);}
     else{Pen.Diamond(U,V,7,3.6f,FLinearColor(0,0,0,.45f*K.A));Pen.Diamond(U,V,7,1.7f,K);}
     // The name in the colour of the thing, and how far it is next to it. One line, so that two marks need little room.
-    const float A=Name.IsEmpty()?0:Wide(Name,16,Strong),B=Small.IsEmpty()?0:Wide(Small,15,Plain)+(A>0?7:0),X=U-(A+B)*.5f,Y=V-(Sign==7?28:Sign>20?21:17);
+    const float A=Name.IsEmpty()?0:Wide(Name,16,Strong),B=Small.IsEmpty()?0:Wide(Small,15,Plain)+(A>0?7:0),G=Coin&&A>0&&Sign<9?20.f:0.f,X=U-(A+B-G)*.5f,Y=V-(Sign==7?28:Sign>20?21:Sign==10?20:17);
+    if(G>0)Badge::Draw(Pen,*Coin,X-11,Y,8.5f,K.A);
     if(A>0)Pen.Say(Name,X,Y,16,K,Strong);
     if(B>0)Pen.Say(Small,X+(A>0?A+7:0),Y,15,Tone(Bone,.85f*K.A),Plain);
     if(!In){const FVector2D Way2=FVector2D(U-W*.5f,V-H*.5f).GetSafeNormal(),N(-Way2.Y,Way2.X),T(U+Way2.X*26,V+Way2.Y*26);const FVector2D P[3]={T+Way2*7,T-N*6,T+N*6};Pen.Shape(P,3,K);}
@@ -257,14 +263,19 @@ void FSheet::World(){
     // The crew first, their names must not lose the fight for the room on the glass.
     for(TActorIterator<ARunner> I(R->GetWorld());I;++I){
         if(*I==R||!I->Active||!R->CrewId||I->CrewId!=R->CrewId)continue;
-        const FString Name=I->Alias?FString(ACourierMind::Name(I->Alias)):FString(TEXT("Mate"));const FVector P=I->GetActorLocation()+FVector(0,0,I->Fading>0?40:128);
+        const FString Name=Named(*I,TEXT("Mate"));const FVector P=I->GetActorLocation()+FVector(0,0,I->Fading>0?40:128);const Badge::FLook* Coin=I->Emblem.Real()?&I->Emblem.Look:nullptr;
         if(I->Fading>0){Face.Pulse=I->Fading/FMath::Max(1.f,float(I->FadeSpan));Mark(P,7,Name,FString::Printf(TEXT("%s   %d s"),*Far(P),FMath::CeilToInt32(I->Fading)),Tone(I->Recovery>0?Verdigris:I->Steady?Amber:Red),true);}
-        else{const float L=float(FVector::Dist(P,At));Mark(P,3,L>700?Name:FString(),L>1500?Far(P):FString(),Tone(Amber,.9f));}
+        else{const float L=float(FVector::Dist(P,At));Mark(P,3,L>700?Name:FString(),L>1500?Far(P):FString(),Tone(Amber,.9f),false,Coin);}
+    }
+    // Something in there wears a badge it has no right to. One's own people one knows by name, also from afar.
+    for(TActorIterator<ASentry> I(R->GetWorld());I;++I)if(I->Hull>0&&I->Emblem.Real()&&FVector::Dist(I->GetActorLocation(),At)<4500){
+        FCollisionQueryParams Q(NAME_None,false,R);Q.AddIgnoredActor(*I);const FVector Top=I->Heart()+FVector(0,0,74);
+        if(!R->GetWorld()->LineTraceTestByChannel(R->ViewOrigin(),I->Heart(),ECC_Visibility,Q)){const bool Ours=Me->Profile&&I->Emblem.Kin(Me->Profile->Own());Mark(Top,10,Ours?I->Emblem.Owner:FString(),FString(),Tone(Ours?Amber:Bone,.95f),false,&I->Emblem.Look);}
     }
     // Strangers with whom one keeps the peace carry its sign, as long as one can see them.
     if(R->Truce)for(TActorIterator<ARunner> I(R->GetWorld());I;++I)if(*I!=R&&I->Active&&I->CrewId<8&&(R->Truce>>I->CrewId&1)&&FVector::Dist(I->GetActorLocation(),At)<4200){
         FCollisionQueryParams Q(NAME_None,false,R);Q.AddIgnoredActor(*I);
-        if(!R->GetWorld()->LineTraceTestByChannel(R->ViewOrigin(),I->GetActorLocation()+FVector(0,0,46),ECC_Visibility,Q))Mark(I->GetActorLocation()+FVector(0,0,124),9,FString(),FString(),Tone(Verdigris));
+        if(!R->GetWorld()->LineTraceTestByChannel(R->ViewOrigin(),I->GetActorLocation()+FVector(0,0,46),ECC_Visibility,Q))Mark(I->GetActorLocation()+FVector(0,0,124),9,FString(),FString(),Tone(Verdigris),false,I->Emblem.Real()?&I->Emblem.Look:nullptr);
     }
     // What the letter asks for: once one stands in the same room, or close to it.
     if(FVector Told;!R->Learned&&R->Reading<=0&&R->TaleSpot(Told)){const double L=FVector::Dist(Told,At);if(L>190&&(L<700||R->Scan>0||(Face.Room&&Site::RoomAt(Told)==Face.Room)))Mark(Told+FVector(0,0,34),0,FString(Tale::Of(R->ContractId).Thing).ToUpper(),Far(Told),Tone(Amber));}
@@ -473,7 +484,7 @@ void FSheet::Crew(){
     for(TActorIterator<ARunner> I(R->GetWorld());I;++I)if(*I!=R&&I->Active&&I->CrewId==R->CrewId){
         auto* M=Face.Mates.FindByPredicate([&](const FFieldFace::FMate& Q){return Q.Who.Get()==*I;});
         if(!M){if(Face.Mates.Num()>=3)Face.Mates.RemoveAll([](const FFieldFace::FMate& Q){return Q.Gone||Q.Home;});if(Face.Mates.Num()>=3)continue;Face.Mates.AddDefaulted();M=&Face.Mates.Last();M->Who=*I;}
-        M->Name=I->Alias?FString(ACourierMind::Name(I->Alias)):FString(TEXT("Mate"));M->Down=I->Fading>0||I->Hp<=0;M->Gone=M->Home=false;
+        M->Name=Named(*I,TEXT("Mate"));if(I->Emblem.Real()){M->Look=I->Emblem.Look;M->Pinned=true;}M->Down=I->Fading>0||I->Hp<=0;M->Gone=M->Home=false;
     }
     float Y=By-64;
     for(auto& M:Face.Mates){
@@ -485,7 +496,7 @@ void FSheet::Crew(){
         }
         const bool Out=I->Fading>0;const float Life=float(I->Hp)/FMath::Max(1,I->Maximum),Then=FMath::Min(1.f,float(I->Hp+I->HpDue)/FMath::Max(1,I->Maximum));
         const FLinearColor C=Out?Tone(I->Recovery>0?Verdigris:I->Steady?Amber:Red,.75f+.25f*FMath::Sin(float(Face.Last)*6)):Tone(Bone,.92f);
-        if(Out)Sign(Lx+5,Y,8,C,true,1);else Pen.Disc(Lx+5,Y,3.6f,Tone(Amber));
+        if(Out)Sign(Lx+5,Y,8,C,true,1);else if(M.Pinned)Badge::Draw(Pen,M.Look,Lx+4,Y,8.5f,.95f);else Pen.Disc(Lx+5,Y,3.6f,Tone(Amber));
         Pen.Say(M.Name,Lx+18,Y,18,C,Plain);
         if(Out)Pen.Say(I->Recovery>0?FString(TEXT("GETTING UP")):FString::Printf(TEXT("DOWN  %d"),FMath::CeilToInt32(I->Fading)),Lx+120,Y,17,C,Strong);
         else{Pen.Bar(Lx+120,Y-2,84,4,Tone(Dark,.6f));if(Then>Life)Pen.Bar(Lx+120,Y-2,84*Then,4,Tone(Verdigris,.6f));Pen.Bar(Lx+120,Y-2,84*Life,4,Tone(Life<.36f?Red:Bone,.92f));if(I->Buffer>0)Pen.Bar(Lx+120,Y-6,84*FMath::Min(1.f,I->Buffer/float(Arsenal::Plate(I->Coat).Charge)),2,Tone(Plated,.95f));if(I->Tending)Cure(I->Tending-1,Lx+218,Y,7,.95f,true);}
@@ -647,12 +658,23 @@ void FSheet::Prompt(){
         Pen.Smudge(U-4,Y-13,Long+8,26,24,Tone(Dark,.52f));
         if(Cap1>0){Cap(Button,U,Y);U+=Cap1;}
         Pen.Say(Verb,U,Y,20,Tone(C),Strong,-1,.03f);if(B>0)Pen.Say(What,U+A+12,Y,19,Tone(Bone,.88f),Plain);
+        if(Box&&Box->Medals.Num()&&B>0&&What==Room(Box->Label())){const auto Coin=Badge::FBadge::Of(Box->Medals[0]);if(Coin.Real())Badge::Draw(Pen,Coin.Look,U+A+B+16,Y,11);}
         if(Part>=0){Pen.Bar(X-120,Y+22,240,4,Tone(Dark,.6f));Pen.Bar(X-120,Y+22,240*FMath::Clamp(Part,0.f,1.f),4,Tone(C));}
     }
     if(Me->NoticeTime>0&&!Me->Notice.IsEmpty()){
         const float A=FMath::Min(1.f,Me->NoticeTime*2.5f),Long=Wide(Me->Notice,19,Typed),V=Y+(Verb.IsEmpty()?0:Part>=0?52:38);
         Pen.Smudge(X-Long*.5f-4,V-11,Long+8,22,22,Tone(Dark,.60f*A));Pen.Say(Me->Notice,X,V,19,Tone(Bone,A),Typed,0);
     }
+}
+// A badge has been picked up. It gets a moment of its own: nothing else in a pack belongs to somebody by name.
+void FSheet::Medal(){
+    const auto B=Me->MedalTime>0?Badge::FBadge::Of(Me->Medal):Badge::FBadge();if(!B.Real()||!Me->Profile)return;
+    const float T=4.6f-Me->MedalTime,A=Ease(T*3.5f)*FMath::Min(1.f,Me->MedalTime*1.6f),Q=Thumbs?34.f:42.f,Y=H*.215f+(Face.Banner<6.2f&&!Face.Head.IsEmpty()?92.f:0.f);
+    const auto Mine=Me->Profile->Own();const bool Own=B.Kin(Mine)&&B.Number==Mine.Number,Kin=B.Kin(Badge::FBadge::Of(Me->Profile->Founded));
+    const FString Head=Own?FString(TEXT("YOUR BADGE")):B.Owner.IsEmpty()?B.Name:B.Owner,Line=Own?FString(TEXT("It is back on your coat.")):Kin?FString(TEXT("One of yours. Bring it home.")):B.Seal<=6?FString(TEXT("Bring it back to them, or keep it.")):FString(TEXT("Somebody is missing it."));
+    const float Long=FMath::Max3(Wide(Head,28,Heavy,.02f),Wide(B.Name,16,Strong,.06f),Wide(Line,17,Typed)),X=W*.5f-(2*Q+18+Long)*.5f,U=X+2*Q+18;
+    Pen.Smudge(X-6,Y-Q-4,2*Q+Long+36,2*Q+8,40,Tone(Dark,.66f*A));Badge::Draw(Pen,B.Look,X+Q,Y,Q*(1+.22f*FMath::Exp(-7*T)),A,true,FVector2D(-1.1+T*.62,.5));
+    Pen.Say(Head,U,Y-22,28,Tone(Bone,A),Heavy,-1,.02f);Pen.Say(B.Name,U,Y+4,16,Tone(Kin||Own?Amber:Muted,A),Strong,-1,.06f);Pen.Say(Line.Left(int32(FMath::Max(0.f,T-.4f)*46)),U,Y+27,17,Tone(Bone,.9f*A),Typed);
 }
 #include "FieldMend.inl"
 #include "FieldStory.inl"
@@ -789,7 +811,7 @@ void FSheet::Plan(){
     for(TActorIterator<ARunner> I(R->GetWorld());I;++I)if(*I!=R&&I->Active&&R->CrewId&&I->CrewId==R->CrewId){
         const auto O=P(I->GetActorLocation());const FLinearColor C=Tone(I->Fading>0?Red:Amber);Person(I->GetActorLocation(),I->GetActorRotation().Yaw,C,7);
         FVector2D N(O.X,O.Y-18);for(const auto& T:Said)if(FMath::Abs(T.X-N.X)<70&&FMath::Abs(T.Y-N.Y)<16)N.Y=T.Y-17;Said.Add(N);
-        Pen.Say(I->Alias?FString(ACourierMind::Name(I->Alias)):FString(TEXT("Mate")),float(N.X),float(N.Y),15,C,Strong,0);
+        Pen.Say(Named(*I,TEXT("Mate")),float(N.X),float(N.Y),15,C,Strong,0);
     }
     Person(At,Eye.Yaw,Tone(0xFFFFFF),10);
 }
@@ -798,8 +820,10 @@ void FSheet::Line(){
     const float Left=Lineup::Left(R),Age=R->Standing,Out=FMath::Clamp(Left/Lineup::Dims,0.f,1.f),A=Ease((Age-.55f)/.8f)*Out;
     Pen.Bar(0,0,W,H,Tone(0x020303,FMath::Max(1-Ease((Age-.1f)/1.1f),1-Out)));
     Pen.Fade(0,0,W,H*.24f,Tone(Dark,.84f*A),Tone(Dark,0),true);Pen.Fade(0,H*.70f,W,H*.30f,Tone(Dark,0),Tone(Dark,.94f*A),true);
-    const auto& Ours=Post::Of(R->CrewId);const float Top=54;
-    Pen.Bar(44,Top-20,5,66,Tone(Ours.Color,A));Pen.Say(Ours.Name,62,Top,40,Tone(Bone,A),Heavy,-1,.03f);Pen.Say(Ours.Motto,62,Top+36,18,Tone(Muted,A),Typed);
+    // Under whose badge one goes in: one's own, a friend's, or that of the crew. Whoever has lost theirs stands there with a tin disc.
+    const float Top=54,Coin=Thumbs?30.f:36.f;const bool Lent=!R->Emblem.Real()&&Me->Profile;const auto Ours=Lent?Me->Profile->Own():R->Emblem;const auto& Old=Post::Of(R->CrewId);const float Nx=44+2*Coin+18;
+    if(R->Emblem.Real())Badge::Draw(Pen,Ours.Look,44+Coin,Top+15,Coin,A,true,FVector2D(-.9+Age*.12,.55));else Badge::Blank(Pen,44+Coin,Top+15,Coin,A);
+    {const FString Whose=Ours.Real()?Ours.Name:FString(Old.Name);float Z=38;while(Z>18&&Wide(Whose,Z,Heavy,.03f)>W*.5f-Nx-90)Z-=1;Pen.Say(Whose,Nx,Top,Z,Tone(Bone,A),Heavy,-1,.03f);Pen.Say(R->Emblem.Real()||!Ours.Real()?Ours.Real()?Ours.Motto:FString(Old.Motto):FString(TEXT("Your badge is still in there.")),Nx,Top+36,18,Tone(R->Emblem.Real()?Muted:Red,A),Typed);}
     const auto* In=Site::Hospital?Site::RoomAt(At):nullptr;
     Pen.Say(In?Nice(In->Name).ToUpper():FString(TEXT("THE DISTRICT")),Rx,Top,30,Tone(Amber,A),Strong,1,.06f);
     const float B=A*Ease((Age-1.6f)/.8f);
@@ -812,9 +836,10 @@ void FSheet::Line(){
         Here++;const bool Self=*I==R;if(!Self)All&=I->SaidReady;
         const FVector To=Eye.UnrotateVector(I->GetActorLocation()-Cam);if(To.X<40)continue;
         const float U=W*.5f+float(To.Y/To.X)*Unit,C=A*(1-FMath::SmoothStep(W*.40f,W*.48f,FMath::Abs(U-W*.5f)));if(C<=.01f)continue;
-        const FString Name=I->Alias?FString(ACourierMind::Name(I->Alias)):Self?FString(TEXT("YOU")):I->GetPlayerState()?I->GetPlayerState()->GetPlayerName().ToUpper():FString(TEXT("MATE"));
+        const FString Name=Self?FString(TEXT("YOU")):Named(*I,I->GetPlayerState()?I->GetPlayerState()->GetPlayerName().ToUpper():FString(TEXT("MATE")));
+        if(I->Emblem.Real())Badge::Draw(Pen,I->Emblem.Look,U-Wide(Name,28,Strong,.04f)*.5f-20,Y,13,C);
         Pen.Say(Name,U,Y,28,Tone(Self?Amber:Bone,C),Strong,0,.04f);Pen.Say(Arsenal::Name(I->GunId()),U,Y+25,17,Tone(Bone,.72f*C),Plain,0,.06f);
-        if(I->Alias)Pen.Say(TEXT("COMPUTER"),U,Y-25,13,Tone(Muted,.85f*C),Plain,0,.16f);
+        if(I->Alias)Pen.Say(I->Emblem.Seal>6?FString::Printf(TEXT("COMPUTER   NUMBER %d"),I->Emblem.Number):FString(TEXT("COMPUTER")),U,Y-27,13,Tone(Muted,.85f*C),Plain,0,.16f);
         const bool Set=I->SaidReady;const FString Word=Set?TEXT("READY"):I->Alias?TEXT("COMING IN"):TEXT("NOT READY");const float Long=Wide(Word,16,Strong,.10f);
         Pen.Diamond(U-Long*.5f-13,Y+50,5,Set?0:1.4f,Tone(Set?Verdigris:Muted,C));Pen.Say(Word,U+3,Y+50,16,Tone(Set?Verdigris:Muted,C),Strong,0,.10f);
     }
@@ -845,7 +870,7 @@ void FSheet::Draw(){
     Pen.Dim=From(1.f);World();Aim();
     Pen.Dim=From(2.6f);Compass(R->Zoom?.45f:1);Times();Pen.Dim=1;Boss();
     if(!Down){Pen.Dim=From(3.2f);Contract();Pen.Dim=From(1.7f);Vital(1);Gun();Pen.Dim=1;Found();Search();}
-    Pen.Dim=From(2.1f);Crew();Pen.Dim=1;if(Face.Wheel<=0)Prompt();Fallen();Busy();Wheel();Telegram();Paper();Whisper();Pen.Dim=From(4.f);Hints();Pen.Dim=1;
+    Pen.Dim=From(2.1f);Crew();Pen.Dim=1;if(Face.Wheel<=0)Prompt();Fallen();Busy();Wheel();Telegram();Medal();Paper();Whisper();Pen.Dim=From(4.f);Hints();Pen.Dim=1;
     Pen.Flush();
 }
 }

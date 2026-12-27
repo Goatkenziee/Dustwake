@@ -13,6 +13,9 @@
 #include "Loose.h"
 #include "Lifts.h"
 #include "Hearing.h"
+#include "Badge.h"
+#include "Mind.h"
+#include "HAL/PlatformApplicationMisc.h"
 #include <unordered_map>
 #include <unordered_set>
 #include "Components/InstancedStaticMeshComponent.h"
@@ -76,6 +79,20 @@ WEB void dw_key(const char* Name,int Down){if(!Me)return;const std::wstring n(Na
 WEB void dw_axis(const char* Name,float v){if(!Me)return;const std::wstring n(Name,Name+std::strlen(Name));Me->Axes_[FKey(n.c_str()).N.Key_()]=v;}
 WEB void dw_mouse(float x,float y){if(Me){Me->MX_+=x;Me->MY_+=y;}}
 WEB void dw_cursor(float x,float y){if(Me){Me->Cursor_[0]=x;Me->Cursor_[1]=y;}}
+// While a name is being written the page sends letters instead of keys. What the game copies goes to the clipboard of the browser, and the other way round.
+WEB int dw_typing(){return Me&&Me->Screen?Me->Typing:0;}
+WEB void dw_text(const char* T,int Whole){if(!Me||!Me->Typing)return;if(Whole)Me->Writing.Reset();Me->Types(FString(UTF8_TO_TCHAR(T)));}
+WEB const char* dw_writing(){static std::string Now;Now=Me?Bench::Narrow(*Me->Writing):std::string();return Now.c_str();}
+WEB const char* dw_copied(){static std::string Now;Now=Bench::Narrow(*FPlatformApplicationMisc::Board_);FPlatformApplicationMisc::Board_.Reset();return Now.c_str();}
+// A Post with people, badges and a past in it, to look at the pages.
+WEB void dw_posted(int Kind){
+    auto* L=Me?Me->Profile.Get():nullptr;if(!L)return;L->Founded.Reset();L->Given.Reset();L->Roster.Reset();L->Board.Reset();L->Trophies.Reset();L->Ties.Reset();L->TakenBy=L->Wears=0;L->Scrip=1840;if(!Kind)return;
+    auto Of=[&](int Crew,int No,int Who){auto B=Badge::OfCrew(Crew);B.Number=No;B.Owner=ACourierMind::Name(Who);return B.Text();};
+    Badge::FBadge B;B.Look=Badge::FLook::Of(27051338);B.Name=TEXT("LAST TRAM");B.Motto=TEXT("Hold on to something.");L->Founds(B);L->Signs(TEXT("IVES"));if(Kind==1)return;
+    for(int i:{4,1,9,14,6,20})L->Gives(i,ACourierMind::Name(i));L->Gives(0,TEXT("ALEX"));for(int i:{0,1,3}){auto M=Badge::FMember::Of(L->Roster[i]);M.Raids=2+3*i;if(i==3)M.State=Badge::FMember::Taken;L->Roster[i]=M.Text();}
+    L->Board={Of(4,17,11),Of(2,41,18),Of(6,8,23)};for(int i=0;i<9;i++)L->Trophies.Add(Of(1+(i*5)%6,30+i,3+i));L->Ties={0,2,-1,0,3,-3,1};L->Accepts(Of(4,212,7));if(Kind==3)L->TakenBy=5;
+    Me->Told={TEXT("TAMSIN has come home with you for the first time."),TEXT("One badge of somebody else lies on your table: bring it back, or keep it.")};Me->Mates={TEXT("C|11|CORDA|0"),TEXT("C|4|TAMSIN|2")};
+}
 // The preview is there to try things out: a gun that falls in a raid hangs on its rack again afterwards, with everything that was screwed onto it, and the same two are ready.
 namespace {
 struct FKept{TArray<int32> Rack,Fitted;int32 One=-1,Two=-1;bool Out=false;}Kept;

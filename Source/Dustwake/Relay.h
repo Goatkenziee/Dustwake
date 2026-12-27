@@ -12,6 +12,7 @@
 #include "Smith.h"
 #include "Walk.h"
 #include "Raid.h"
+#include "Badge.h"
 #include "Relay.generated.h"
 class USoundWaveProcedural;
 class IVoiceCapture;
@@ -105,6 +106,29 @@ public:
     UPROPERTY() int32 Served=0;                                 // how many of them were filled so far
     UPROPERTY() TArray<int32> Kept;                             // one's own guns that stayed in there. Some of them are handed in
     UPROPERTY() TArray<int32> KeptFor;                          // for how many raids they have been lying at the counter. 0: nobody has found them yet
+    // Founder.cpp. The badges this courier has, whom they gave theirs to, and what they brought home of others.
+    UPROPERTY() FString Founded;                                // their own Post, and they are number 1. Empty: there is none yet
+    UPROPERTY() TArray<FString> Given;                          // badges other founders gave them
+    UPROPERTY() int32 Wears=0;                                  // 0 their own, from 1 on one of those
+    UPROPERTY() int32 Issued=0;                                 // the last number their Post gave out. None is ever given twice
+    UPROPERTY() TArray<FString> Roster;                         // Badge::FMember
+    UPROPERTY() TArray<FString> Board;                          // badges of others that wait for a decision
+    UPROPERTY() TArray<FString> Trophies;                       // and those that were kept
+    UPROPERTY() TArray<int32> Ties;                             // with the six crews, -3 to 3. Place 0 is empty
+    UPROPERTY() int32 TakenBy=0;                                // who has the badge off their coat: 1 to 6 a crew, 7 something in the building
+    UPROPERTY() int32 Settled=0;                                // the last raid whose badges are in the book
+    Badge::FBadge Own() const;                                  // the badge they are entitled to, whether they have it on them or not
+    Badge::FBadge Issue(const Badge::FMember& M) const;         // what one of their people wears
+    bool Founds(const Badge::FBadge& B);                        // the first time, and every change after that. The first one is free
+    int32 Gives(int32 Alias,const FString& Name);               // the next number goes to somebody. 0: that cannot be
+    int32 Accepts(const FString& Text);                          // somebody else's badge, from their hand or out of a code
+    bool Signs(const FString& Name);                                     // how the others read them, on every badge they have
+    bool Strikes();                                                      // a new one for oneself instead of the one that is gone
+    bool Summons(int32 i);                                      // a member comes along from now on, or stays at home
+    void Follow(TArray<FString>& Come,TArray<uint8>& Times,TArray<FString>& Abroad) const;      // who goes along, and what of theirs is still in there
+    int32 Repute() const;                                       // the ties with all six in one number
+    bool Homecoming(int32 Number,bool Alive,const TArray<FString>& Found,const TArray<FString>& Fell,const TArray<FString>& Beside,int32 Taker,int32 Wronged,TArray<FString>& News);
+    bool Decides(int32 i,bool Return);                          // about a badge on the board
     int32 Leaves(bool Key,const FString& Same=FString());                                     // goes into a raid: what one carries is no longer in the house. The number of that raid
     bool Returns(int32 Number,bool Alive);                      // comes back from it, once. False: it is settled already
     bool Pays(const Counter::FHome& H,Counter::FPaid& Out);     // the whole sum at the end of a raid. False: it belongs to no open raid and changes nothing
@@ -161,10 +185,18 @@ public:
     static constexpr int32 Crowd=38;                    // so many guards at once at the most, however many lifts are called
     void Ambush(int32 Way,const FVector& Caller);       // two guards come for whoever called the lift
     // Comeback.cpp: couriers whose player has lost the line, and the sums of those who came to an end meanwhile.
-    struct FSum{FString Pass;TSharedPtr<Counter::FHome> Home;};
+    struct FMarks{TArray<FString> Found,Fell,Beside;int32 Taker=0,Wronged=0;};       // the badges of a run: brought home, lost of one's own people, who walked out alongside, who has one's own, and which crews they broke their word with
+    struct FSum{FString Pass;TSharedPtr<Counter::FHome> Home;FMarks Marks;};
     TArray<FSum> Sums;
     bool Leads(ARunner* Who);                           // false: there is nothing to come back to
     void Knock(class ARelayPilot* Who,int32 Number,const FString& Word);
+    // Founder.cpp: whoever has a Post of their own brings their people along, and what was taken from them is somewhere in there.
+    struct FRegular{int32 Crew=0,Raids=0;FString Crest;};
+    struct FStray{int32 Holder=0;FString Crest;FVector From=FVector::ZeroVector;};
+    TArray<FRegular> Regulars;TArray<FStray> Strays;
+    TArray<FString> Felled;                             // the badges of everybody of a Post who fell in this run
+    TArray<FString> Fetched[ARaidState::Crews+1];       // what the computer's couriers of a crew carried out before the people of that crew
+    float StrayClock=0;void Scatter(float D);
     void Rings(ARunner* Who);void Offends(int32 By,int32 Whom);void PeaceTick(float D);     // Parley.cpp: the bell, whoever breaks its word, and the clocks of both
     void Reinforce(float D);                            // the Choir sends new ones for those that fell, more of them as the run gets later
     int32 Rolling=0;float DrumClock=0;void Perch();void Drums(float D);     // the two that came after the guards: Kettle.h, Diapason.h
@@ -238,6 +270,7 @@ public:
     UPROPERTY(ReplicatedUsing=OnRep_State) TArray<uint8> Meds;   // dressings, needles and cells, Physic.h
     UPROPERTY(ReplicatedUsing=OnRep_State) bool Bare=false;      // nothing left
     UPROPERTY(Replicated) FString Whose;                         // a bag: who carried it
+    UPROPERTY(ReplicatedUsing=OnRep_State) TArray<FString> Medals;  // the badge of whoever fell, and those they had picked up
     TArray<uint8> Hidden;
     bool Touched=false;                                  // somebody has opened it
     int32 Zone=-1;                                       // the gate it lies nearest to, once somebody has asked
@@ -265,6 +298,10 @@ public:
     virtual void Listen(FVector At,float Radius);
     UPROPERTY(Replicated) int32 Grade=0;
     UPROPERTY(Replicated) int32 Mind=0;
+    UPROPERTY(ReplicatedUsing=OnRep_Crest) FString Crest;       // the badge of somebody who fell, and now this one wears it. Founder.cpp
+    UFUNCTION() void OnRep_Crest();Badge::FBadge Emblem;
+    void Sheds();
+    UPROPERTY() TObjectPtr<UStaticMeshComponent> Pin;
     UPROPERTY(Replicated) bool Hollow=false;                    // sent later: nobody left in there to save, so no flare and no jar
     bool Dummy=false;FVector Lane[2]={FVector::ZeroVector,FVector::ZeroVector};int32 Leg=1;      // on the range: it hurts nobody, stands on its mark or walks between two
     void Parade(float D);
@@ -460,6 +497,23 @@ public:
     bool Somebody() const;                              // a person, or one whose line broke less than three minutes ago: the run and the machines go on as if they were here
     bool KeyHere() const;                               // the porters' key is on this hatch, in somebody's pocket of this crew
     bool Mine() const;                                  // the courier of whoever sits at this machine
+    // Founder.cpp: the badge on the coat, and those of the fallen in the pocket.
+    UPROPERTY(ReplicatedUsing=OnRep_Crest) FString Crest;       // Badge::FBadge. Empty: a plain disc of tin
+    UPROPERTY(ReplicatedUsing=OnRep_Medals) TArray<FString> Medals;     // only whoever carries them hears of them
+    Badge::FBadge Emblem;                                       // the same as Crest, read once
+    UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> Pins;
+    int32 MedalsSeen=0,Wronged=0,Repute=0,Loaned=0;bool Tin=false,Rode=false;  // Tin: they had a badge, and somebody has it. Rode: they got out. Loaned: badges their founder gave out in this session
+    Badge::FBadge Papers;                                       // the Post they belong to and their number there, whether they have the badge on them or not. Only the server
+    TArray<FString> Company,Abroad;TArray<uint8> CompanyTimes;  // who comes along with them, and what of theirs is still in there
+    UFUNCTION() void OnRep_Crest();
+    UFUNCTION() void OnRep_Medals();
+    void PinOn(const FString& Text);
+    void Rummage(ABoxCache* Bag);
+    void Musters();                                             // they have a place in the run: their people and their strays go in too
+    ARelayMode::FMarks Homeward(bool Won);
+    void PinTick();
+    int32 Likes(int32 Who) const;                               // how the people of that crew think of this one, -3 to 3
+    UFUNCTION(Server,Reliable) void Introduce(const FString& Text,bool Missing,const TArray<FString>& Come,const TArray<uint8>& Times,const TArray<FString>& Lost,int32 Standing_);
     UPROPERTY(Replicated) uint8 Alias=0;                // the call sign of a computer courier, 0 for a person
     // Lineup.h: before a run the crew stands side by side and waits for each other.
     UPROPERTY(Replicated) bool SaidReady=false;
@@ -795,6 +849,17 @@ public:
     void Inside(const ARunner* R);
     bool Report(const Counter::FHome& H,int32 Count);                             // the end of a run in the book and on the page
     double Knocked=-1e9;
+    // Founder.cpp
+    UFUNCTION(Client,Reliable) void Badges(int32 Number,bool Alive,const TArray<FString>& Found,const TArray<FString>& Fell,const TArray<FString>& Beside,int32 Taker,int32 Wronged);
+    UFUNCTION(Server,Reliable) void Hands(const FString& Text,int32 Whom);         // to another person in the same session. Whom 0: back to whoever lost it
+    UFUNCTION(Client,Reliable) void Offered(const FString& Text);
+    void Posts(int32 Item);                                                        // Pick, 400 to 499
+    bool InputKey(const FInputKeyEventArgs& Args) override;
+    void Types(const FString& What);                                               // letters that come from a keyboard, or a whole text that was pasted
+    void Written(bool Keep);
+    Badge::FBadge Draft;int32 Sheet=0,Typing=0;FString Writing,Slip;               // the badge on the drawing board, the sheet that lies on top, and what is being typed: 1 the name, 2 the motto, 3 a code, 4 one's own name, 5 a friend's. Slip: the last badge in letters
+    TArray<FString> Trove,Mates,Told,Offers;TArray<int32> Awarded;                 // the last run: badges brought home, who walked out alongside, what there is to say about it, who got a badge since
+    FString Medal;float MedalTime=0;                                               // the badge somebody has just picked up, for the screen
     void PostProcessInput(float D,bool Paused) override;
     void PlayerTick(float D) override;
     void Commit();

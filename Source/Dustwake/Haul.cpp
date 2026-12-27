@@ -26,14 +26,14 @@ ABoxCache::ABoxCache(){
 void ABoxCache::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const{
     Super::GetLifetimeReplicatedProps(OutLifetimeProps);
     DOREPLIFETIME(ABoxCache,Tier);DOREPLIFETIME(ABoxCache,Kind);DOREPLIFETIME(ABoxCache,Open);DOREPLIFETIME(ABoxCache,Left);
-    DOREPLIFETIME(ABoxCache,Rounds);DOREPLIFETIME(ABoxCache,Meds);DOREPLIFETIME(ABoxCache,Bare);DOREPLIFETIME(ABoxCache,Whose);
+    DOREPLIFETIME(ABoxCache,Rounds);DOREPLIFETIME(ABoxCache,Meds);DOREPLIFETIME(ABoxCache,Bare);DOREPLIFETIME(ABoxCache,Whose);DOREPLIFETIME(ABoxCache,Medals);
 }
 bool ABoxCache::Own() const{return Kind==Haul::Case||Kind>=Haul::Bag;}
 FVector ABoxCache::Hand() const{return GetActorLocation()+(Person()?FVector(0,0,71):Kind>=Haul::Bag?FVector(0,0,26):Own()?FVector(0,0,60):GetActorForwardVector()*4);}
 FVector ABoxCache::Spot() const{return GetActorLocation()+(Own()||Person()?FVector::ZeroVector:GetActorForwardVector()*62);}
 FString ABoxCache::Label() const{
     if(Person())return FString::Printf(TEXT("Rescue %s"),Reclaim::Identity(Tier-6));
-    return Kind==Haul::Bag&&!Whose.IsEmpty()?Whose+TEXT("'S BAG"):FString(Haul::Kind(Kind).Name);
+    return Kind==Haul::Bag&&!Whose.IsEmpty()?Whose+(Rounds||Open.Num()||Meds.Num()||Left||Medals.Num()!=1?TEXT("'S BAG"):TEXT("'S BADGE")):FString(Haul::Kind(Kind).Name);
 }
 void ABoxCache::Stock(FRandomStream& Dice){
     Haul::Fill(Dice,Kind,Tier,Hidden);Left=uint8(Hidden.Num());
@@ -43,7 +43,7 @@ void ABoxCache::Stock(FRandomStream& Dice){
 void ABoxCache::BeginPlay(){
     using namespace DW;
     Super::BeginPlay();
-    if(HasAuthority()&&!Person()&&!Left&&!Open.Num()&&!Rounds&&!Meds.Num()){FRandomStream Dice(FMath::Rand());Stock(Dice);}
+    if(HasAuthority()&&!Person()&&!Left&&!Open.Num()&&!Rounds&&!Meds.Num()&&!Medals.Num()){FRandomStream Dice(FMath::Rand());Stock(Dice);}
     auto* B=GetRootComponent();
     if(Person()){
         Foundry::Mount(B,TEXT("Case"),{0,0,0},FRotator(0,90,0),FVector(.48));
@@ -76,7 +76,7 @@ void ABoxCache::BeginPlay(){
 }
 void ABoxCache::OnRep_State(){if(Lamp)Lamp->SetVisibility(!Bare);}
 void ABoxCache::Changed(){
-    Left=uint8(Hidden.Num());Bare=Touched&&!Left&&!Open.Num()&&!Rounds&&!Meds.Num();
+    Left=uint8(Hidden.Num());Bare=Touched&&!Left&&!Open.Num()&&!Rounds&&!Meds.Num()&&!Medals.Num();
     OnRep_State();ForceNetUpdate();
 }
 
@@ -91,7 +91,7 @@ bool ARunner::Better(const ABoxCache* C) const{
 // Is there anything in it for this courier? People and the archive weigh nothing. Everything else needs a place in the pack.
 bool ARunner::Fits(const ABoxCache* C) const{
     if(!C||C->Bare)return false;
-    if(C->Person()||C->Left||C->Rounds||Uses(C))return true;
+    if(C->Person()||C->Left||C->Rounds||C->Medals.Num()||Uses(C))return true;
     return C->Open.Num()&&(Room()||C->Open.Contains(uint8(Haul::Archive))||Better(C));
 }
 // Whoever can still take something wants that. With a full pack they want to go home, and once the lift is called there is time to look.
@@ -116,7 +116,7 @@ ABoxCache* ARunner::Near() const{
 void ARunner::StopDigging(){if(Digging){Digging=nullptr;Dig=0;ForceNetUpdate();}}
 void ARunner::StartDigging(ABoxCache* C){
     if(Digging==C)return;
-    if(!C->Left&&!C->Rounds&&!Uses(C)&&C->Touched&&!Room()&&C->Open.Num()&&!C->Open.Contains(uint8(Haul::Archive))){      // the archive needs no room, and it is never changed for anything
+    if(!C->Left&&!C->Rounds&&!C->Medals.Num()&&!Uses(C)&&C->Touched&&!Room()&&C->Open.Num()&&!C->Open.Contains(uint8(Haul::Archive))){      // the archive needs no room, and it is never changed for anything
         // Both have been looked through: change the poorest thing in the pack for the best one in there.
         if(!Better(C)){Message(TEXT("The pack is full, and nothing in here is better."),1);return;}
         const int32 A=Best(C->Open),B=Least(Things);const uint8 In=C->Open[A],Out=Things[B];
@@ -156,6 +156,7 @@ void ARunner::DigTick(float D){
 }
 // Ammunition and patches go straight into the pouches, for every gun they carry.
 void ARunner::Pouch(ABoxCache* C){
+    Rummage(C);
     if(C->Rounds){
         C->Rounds=0;Reserve+=MagSize();
         for(int32 i=0;i<Arsenal::Count;i++)if(i!=Chamber())Stock[i]+=Arsenal::Rounds(i);
@@ -194,7 +195,9 @@ void ARunner::DropBag(){
         if(Kind==Haul::Bag){C->Open=Things;Leaves(C->Open);C->Rounds=1;
             // What is left in the satchel, the good things first.
             for(int32 r=2;r>=0;r--)for(int32 k=Physic::Kinds-1;k>=0;k--)if(Physic::Of(k).Rank==r)for(int32 n=Has(k);n>0&&C->Meds.Num()<4;n--)C->Meds.Add(uint8(k));
-            C->Whose=Alias?FString(ACourierMind::Name(Alias)).ToUpper():FString();}
+            C->Whose=Alias?FString(ACourierMind::Name(Alias)).ToUpper():Emblem.Number>0?Emblem.Owner:FString();
+            // Their badge lies on top, and under it the ones they had picked up themselves. A guest's is only lent.
+            if(Emblem.Real()&&Emblem.Number>0)C->Medals.AddUnique(Crest);for(const auto& M:Medals)C->Medals.AddUnique(M);}
         C->FinishSpawning(At);return C;
     };
     Put(Feet,1,Haul::Bag);

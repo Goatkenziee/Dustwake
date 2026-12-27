@@ -48,8 +48,10 @@ void ARelayMode::Rings(ARunner* Who){
         if(!Again)Tell(GetWorld(),c,TEXT("A bell. Somebody wants no trouble."),-1);
         if(Them.Led||Them.Answer>0)continue;
         // The one who leads thinks about it. The careful ones are glad, the bold ones would rather have the pack.
-        const float Yes=FMath::Lerp(.96f,.42f,Them.Temper)*(Them.Fight>0?.5f:1.f)*(Them.Grudge[W]>0?.2f:1.f);
-        Them.Answer=FMath::FRandRange(.55f,1.35f);Them.Says=FMath::FRand()<Yes;Them.Lies=Them.Says&&Them.Temper>.6f&&FMath::FRand()<.22f;
+        // Badges that came home are remembered, and so is every one that was kept.
+        const int32 Tie=Who->Likes(c);const float Mood=FMath::Lerp(.96f,.42f,Them.Temper),Liked=Tie>=0?FMath::Lerp(Mood,1.f,Tie/3.f):Mood*(1+Tie/3.f);
+        const float Yes=Liked*(Them.Fight>0?.5f:1.f)*(Them.Grudge[W]>0?.2f:1.f);
+        Them.Answer=FMath::FRandRange(.55f,1.35f);Them.Says=FMath::FRand()<Yes;Them.Lies=Them.Says&&Them.Temper>.6f&&FMath::FRand()<.22f*(1-Tie/3.f);
     }
 }
 void ARelayMode::Offends(int32 By,int32 Whom){
@@ -57,6 +59,7 @@ void ARelayMode::Offends(int32 By,int32 Whom){
     auto& Us=Plans[By-1];auto& Them=Plans[Whom-1];Them.Grudge[By]=Parley::Sore;
     if(Them.Peace[By]<=0&&Us.Peace[Whom]<=0&&Them.Asked[By]<=0)return;
     // They had rung, or rung back.
+    for(TActorIterator<ARunner> I(GetWorld());I;++I)if(I->Active&&I->CrewId==By)I->Wronged|=1<<Whom;
     Them.Cross|=uint8(1<<By);Them.Peace[By]=Us.Peace[Whom]=Them.Asked[By]=Us.Asked[Whom]=0;
     Tell(GetWorld(),Whom,TEXT("They rang, and they shot."),1);Tell(GetWorld(),By,TEXT("That was the peace. This crew will not believe you again."),1);
     UE_LOG(LogTemp,Display,TEXT("PARLEY broken by=%d with=%d"),By,Whom);

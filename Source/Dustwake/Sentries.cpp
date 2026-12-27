@@ -22,7 +22,7 @@ ASentry::ASentry(){
 }
 void ASentry::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const{
     Super::GetLifetimeReplicatedProps(OutLifetimeProps);
-    DOREPLIFETIME(ASentry,Mind);DOREPLIFETIME(ASentry,Hollow);
+    DOREPLIFETIME(ASentry,Mind);DOREPLIFETIME(ASentry,Crest);DOREPLIFETIME(ASentry,Hollow);
     DOREPLIFETIME(ASentry,Plume);DOREPLIFETIME(ASentry,Chasing);DOREPLIFETIME(ASentry,TargetPoint);
     DOREPLIFETIME(ASentry,Grade);DOREPLIFETIME(ASentry,Hull);DOREPLIFETIME(ASentry,Charge);DOREPLIFETIME(ASentry,Jam);
     DOREPLIFETIME(ASentry,Mode);DOREPLIFETIME(ASentry,Volley);DOREPLIFETIME(ASentry,Sure);
@@ -65,7 +65,7 @@ void ASentry::Strike(ARunner* Source,float HowMuch){
         Source->Boss|=Grade==3||(Grade==2&&Source->ContractId!=6);
         if(!Hollow)Source->Message(FString::Printf(TEXT("Green light. %s is still in there."),Reclaim::Identity(Mind)),-1);
         Charge=Plume=Jam=0;Volley=0;Wave=-1;Chasing=false;Drift=FVector::ZeroVector;
-        SetActorEnableCollision(false);ForceNetUpdate();SetLifeSpan(Rig?34.f:45.f);
+        SetActorEnableCollision(false);ForceNetUpdate();SetLifeSpan(Rig?34.f:45.f);Sheds();
         if(Hollow){if(Grade==3)Source->Value+=175;return;}
         FVector P=GetActorLocation();
         if(Rig){

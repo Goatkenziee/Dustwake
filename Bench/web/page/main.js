@@ -51,7 +51,7 @@ function show(dt){const M=App.M,S=state();App.S=S;App.R.draw(S,dt);const n=M._dw
 function loop(t){if(!App.running)return;const ms=t-App.last,dt=Math.min(.2,Math.max(.001,ms/1000)),steps=Math.ceil(dt/.05-.01);pace(ms);App.last=t;App.ms+=(Math.min(1000,ms)-App.ms)*.05;const a=performance.now();Touch.pads();
    for(let i=0;i<steps;i++){App.M._dw_tick(dt/steps);if(performance.now()-a>30)break;}   // a slow picture must not slow the game down: the sound would run away from it
    Sound.pump(App.M);const b=performance.now();show(dt);const c=performance.now();App.game=(App.game||0)*.95+(b-a)*.05;App.drawn=(App.drawn||0)*.95+(c-b)*.05;App.frame++;Sound.pump(App.M);if(App.frame%120===0)Keep.look(App.M.FS);
-  const inside=App.inGame();if(inside!==App.inside){App.inside=inside;document.body.classList.toggle('inside',inside);}const waits=App.S.eye[21]===1;if(waits!==App.waits){App.waits=waits;document.body.classList.toggle('waits',waits);}grab(inside);if(Q.has('fps')&&App.frame%20===0)$('#fps').textContent=`${(1000/App.ms).toFixed(0)} fps  game ${App.game.toFixed(1)} ms  drawing ${App.drawn.toFixed(1)} ms  ${App.R.calls} draws  ${(App.R.tris/1e6).toFixed(2)} M triangles  step ${App.R.level||0}  ${App.R.w} x ${App.R.h}  ${App.R.card}`;requestAnimationFrame(loop);}
+  Pen.look();const inside=App.inGame();if(inside!==App.inside){App.inside=inside;document.body.classList.toggle('inside',inside);}const waits=App.S.eye[21]===1;if(waits!==App.waits){App.waits=waits;document.body.classList.toggle('waits',waits);}grab(inside);if(Q.has('fps')&&App.frame%20===0)$('#fps').textContent=`${(1000/App.ms).toFixed(0)} fps  game ${App.game.toFixed(1)} ms  drawing ${App.drawn.toFixed(1)} ms  ${App.R.calls} draws  ${(App.R.tris/1e6).toFixed(2)} M triangles  step ${App.R.level||0}  ${App.R.w} x ${App.R.h}  ${App.R.card}`;requestAnimationFrame(loop);}
 // When the computer cannot keep up, the picture gives up its luxuries one by one (render.js, grade). Points come last, and what is left is drawn up along its edges, so it never turns to fog.
 const Pace={n:0,sum:0,slow:0,good:0,was:0,vain:0,best:0};
 function pace(ms){if(Q.has('scale')||Q.has('aa')||document.hidden||Pace.off||ms>700)return;Pace.sum+=ms;if(++Pace.n<60&&(Pace.sum<2000||Pace.n<12))return;const a=Pace.sum/Pace.n,R=App.R,n=R.level||0;Pace.n=Pace.sum=0;App.fps=1000/a;
@@ -60,6 +60,19 @@ function pace(ms){if(Q.has('scale')||Q.has('aa')||document.hidden||Pace.off||ms>
   if(a>19.5&&App.game+App.drawn<a*.8&&n<5){const hop=a>90?3:a>42?2:1;if(hop<2&&++Pace.slow<2)return;Pace.slow=0;if(!Pace.vain)Pace.best=n;Pace.was=a;Pace.good=0;R.grade(Math.min(5,n+hop));keep();}   // far too slow: do not ask twice
   else{Pace.slow=0;if(a<17.2&&App.game+App.drawn<12&&n>0&&++Pace.good>40){Pace.good=0;R.grade(n-1);keep();}}}
 const locked=()=>document.pointerLockElement===$('#stage');
+// While a name is being written the letters count, not the keys: every keyboard has them in other places. A touch screen gets a line of its own to write in.
+const Pen={
+  on:0,
+  key(e){const on=App.M._dw_typing();if(!on)return false;if(e.ctrlKey||e.metaKey)return true;const n={Enter:'Enter',NumpadEnter:'Enter',Escape:'Escape',Backspace:'BackSpace'}[e.key];
+    if(n){e.preventDefault();App.key(n,true);App.key(n,false);Pen.copy();}else if(e.key.length===1){e.preventDefault();Pen.text(e.key,0);}return true;},
+  text(t,whole){App.M.ccall('dw_text',null,['string','number'],[t,whole]);},
+  // A browser lets a page copy only right after a key or a click.
+  copy(){const t=App.M.ccall('dw_copied','string',[],[]);if(!t)return;const old=()=>{const a=document.createElement('textarea');a.value=t;a.style.cssText='position:fixed;opacity:0';document.body.append(a);a.select();try{document.execCommand('copy');}catch(e){}a.remove();};
+    if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).catch(old);else old();},
+  look(){const on=App.M._dw_typing();if(on===Pen.on)return;Pen.on=on;if(!TOUCH)return;const w=$('#write'),i=$('#write input');w.hidden=!on;if(on){i.value=App.M.ccall('dw_writing','string',[],[]);i.focus();}else i.blur();},
+  start(){addEventListener('paste',e=>{if(App.running&&App.M._dw_typing()&&e.target!==$('#write input')){e.preventDefault();Pen.text((e.clipboardData||{getData:()=>''}).getData('text'),0);Pen.copy();}});
+    const i=$('#write input');i.addEventListener('input',()=>Pen.text(i.value,1));i.addEventListener('keydown',e=>e.stopPropagation());$('#write').addEventListener('submit',e=>{e.preventDefault();App.key('Enter',true);App.key('Enter',false);Pen.copy();});for(const n of ['touchstart','touchend'])$('#write').addEventListener(n,e=>e.stopPropagation());}
+};
 function lock(){const s=$('#stage');if(TOUCH||App.free||locked())return;if(!s.requestPointerLock){App.free=true;return;}App.asked=performance.now();try{const p=s.requestPointerLock();if(p&&p.catch)p.catch(()=>{});}catch(e){}}
 // In the game without the mouse nothing can be aimed at, so it is asked for until it is there. A browser wants a click for that, and says no for a moment after Esc.
 function grab(inside){const need=inside&&!TOUCH&&!App.free&&!locked();if(need!==App.need){App.need=need;App.since=performance.now();}const show=need&&performance.now()-App.since>350;if(show!==App.shown){App.shown=show;$('#grab').hidden=!show;}
@@ -68,8 +81,9 @@ function grab(inside){const need=inside&&!TOUCH&&!App.free&&!locked();if(need!==
 function play(){if(!App.ready)return;$('#cover').hidden=true;document.body.classList.add('on');Sound.start();if(TOUCH){const d=document.documentElement;try{const f=d.requestFullscreen&&d.requestFullscreen();if(f&&f.then)f.then(()=>screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape').catch(()=>{})).catch(()=>{});}catch(e){}}
   if(!App.in){App.in=true;if(TOUCH){Touch.start();App.M._dw_thumbs(1);}}if(!App.running){App.running=true;App.last=performance.now();requestAnimationFrame(loop);}App.wantLock=true;if(App.inGame())lock();}
 function hands(){
+  Pen.start();
   const stage=$('#stage'),soon=()=>{App.wantLock=true;};
-  addEventListener('keydown',e=>{if(!App.running)return;const k=KEYS[e.code];if(!k||e.metaKey)return;e.preventDefault();if(e.repeat)return;if(!App.inGame())soon();App.key(k,true);});addEventListener('keyup',e=>{const k=KEYS[e.code];if(k&&App.running){e.preventDefault();App.key(k,false);}});
+  addEventListener('keydown',e=>{if(!App.running)return;if(Pen.key(e))return;const k=KEYS[e.code];if(!k||e.metaKey)return;e.preventDefault();if(e.repeat)return;if(!App.inGame())soon();App.key(k,true);});addEventListener('keyup',e=>{const k=KEYS[e.code];if(k&&App.running){e.preventDefault();App.key(k,false);}});
   const B=['LeftMouseButton','MiddleMouseButton','RightMouseButton'];if(!TOUCH){
   stage.addEventListener('mousedown',e=>{if(!App.running)return;App.mouse=[e.clientX,e.clientY];if(App.inGame()&&!locked()&&!App.free){App.wantLock=true;lock();return;}if(!App.inGame()){App.M._dw_cursor(e.clientX,e.clientY);soon();}App.key(B[e.button],true);});addEventListener('mouseup',e=>{if(App.running)App.key(B[e.button],false);});
   addEventListener('mousemove',e=>{if(!App.running)return;if(locked()||(App.free&&App.inGame()))App.M._dw_mouse(e.movementX*App.sense,-e.movementY*App.sense);else App.M._dw_cursor(e.clientX,e.clientY);App.mouse=[e.clientX,e.clientY];});addEventListener('mouseout',e=>{if(!e.relatedTarget)App.mouse=null;});

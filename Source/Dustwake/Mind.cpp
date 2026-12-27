@@ -51,7 +51,8 @@ void ACourierMind::Pack(ARunner* R){
     const int32 A=First[FMath::Min(Arsenal::Count-1,int32(FMath::Pow(Dice.FRand(),1.25f)*Arsenal::Count))];int32 Z=Second[Dice.RandRange(0,4)];if(Z==A)Z=A==3?4:3;
     R->Sling(Build(A),Build(Z));
 }
-ACourierMind* ACourierMind::Send(UWorld* World,int32 Crew,int32 Place){
+int32 ACourierMind::Called(const FString& Name){for(int32 i=0;i<int32(UE_ARRAY_COUNT(Names));i++)if(Name==Names[i])return i+1;return 0;}
+ACourierMind* ACourierMind::Send(UWorld* World,int32 Crew,int32 Place,const FString& Crest,int32 Raids){
     static int32 Serial=0;
     FActorSpawnParameters Free;Free.SpawnCollisionHandlingOverride=ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
     // It waits under the floor until the gate has a place for it.
@@ -60,7 +61,18 @@ ACourierMind* ACourierMind::Send(UWorld* World,int32 Crew,int32 Place){
     if(!R||!M){if(R)R->Destroy();if(M)M->Destroy();return nullptr;}
     M->Dice.Initialize(FMath::Rand()*31+Serial);M->Place=Place;
     M->Skill=M->Dice.FRandRange(.2f,.85f);M->Nerve=M->Dice.FRandRange(.1f,.95f);M->Phase=M->Dice.FRandRange(0.f,90.f);M->Next=M->Dice.FRandRange(0.f,.2f);
-    M->Wavers=M->Dice.FRandRange(.35f,1.05f);M->Possess(R);R->Alias=uint8(1+Serial++%UE_ARRAY_COUNT(Names));R->ThirdPerson=false;
+    M->Wavers=M->Dice.FRandRange(.35f,1.05f);M->Possess(R);R->ThirdPerson=false;
+    // Nobody is in there twice, and nobody has the name of somebody who belongs to a Post.
+    const auto Own=Badge::FBadge::Of(Crest);const int32 Many=UE_ARRAY_COUNT(Names);int32 Sign=Own.Real()?Called(Own.Owner):0;
+    if(!Sign){
+        uint32 Known=0;for(TActorIterator<ARunner> I(World);I;++I)if(I->Active&&I->Alias&&I->Alias<=Many)Known|=1u<<(I->Alias-1);
+        if(const auto* Mode=World->GetAuthGameMode<ARelayMode>())for(const auto& X:Mode->Regulars)if(const int32 k=Called(Badge::FBadge::Of(X.Crest).Owner))Known|=1u<<(k-1);
+        for(int32 i=0;i<Many&&!Sign;i++){const int32 k=Serial++%Many;if(!(Known>>k&1))Sign=k+1;}
+        if(!Sign)Sign=1+Serial++%Many;
+    }
+    R->Alias=uint8(Sign);
+    if(Own.Real()){R->PinOn(Own.Text());M->Skill=FMath::Min(.9f,.5f+.06f*Raids);M->Nerve=M->Dice.FRandRange(.35f,.75f);}
+    else if(auto B=Badge::OfCrew(Crew);B.Real()){B.Number=2+(Sign*17+Crew*29)%97;B.Owner=Names[Sign-1];R->PinOn(B.Text());}
     const int32 Good=M->Dice.RandRange(0,2);
     M->Pack(R);
     R->Enter(M->Dice.RandRange(0,2),M->Dice.RandRange(0,2),((Crew-1)%3)|(Good<<2)|(M->Dice.RandRange(0,1)<<4)|(Good<<6)|(Good<<8),Crew,0,false);
@@ -293,8 +305,8 @@ void ACourierMind::Think(ARunner* R,ARelayMode* Mode,const UWalkMap& Map,float D
             W*=1.8f;if(P->RecentShot>0)W*=1.3f;
             if(!Sore){
                 // A careful one rings before anybody has to be afraid.
-                if(!Plan.Led&&Lead==R&&Plan.Temper<.62f&&Plan.Bell<=0&&Plan.Fight<=0&&S.Clear&&L>500&&L<Parley::Reach*.9f&&P->CrewId<8&&!(Plan.Cross>>P->CrewId&1)&&Plan.Grudge[P->CrewId]<=0){
-                    Plan.Bell=Dice.FRandRange(18.f,40.f);if(Dice.FRand()<.78f-.6f*Plan.Temper)R->Ring();
+                if(const int32 Tie=P->Likes(R->CrewId);!Plan.Led&&Lead==R&&(Tie<=-2?false:Tie>=2||Plan.Temper<.62f)&&Plan.Bell<=0&&Plan.Fight<=0&&S.Clear&&L>500&&L<Parley::Reach*.9f&&P->CrewId<8&&!(Plan.Cross>>P->CrewId&1)&&Plan.Grudge[P->CrewId]<=0){
+                    Plan.Bell=Dice.FRandRange(18.f,40.f);if(Dice.FRand()<(Tie>=2?.9f:.78f-.6f*Plan.Temper))R->Ring();
                 }
                 // They keep an eye on strangers, no more. The first shot is not theirs.
                 if(!Free&&L>450){if(S.Clear&&Curious<=.3f){Watch=S.At;Curious=1.1f;}continue;}

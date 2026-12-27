@@ -17,7 +17,9 @@ class ACourierMind : public AController
 public:
     ACourierMind();
     void Tick(float D) override;
-    static ACourierMind* Send(UWorld* World,int32 Crew,int32 Place);
+    // Crest: somebody who belongs to a Post, and how often they have come home already: their hands get steadier. Empty: one of the crew.
+    static ACourierMind* Send(UWorld* World,int32 Crew,int32 Place,const FString& Crest=FString(),int32 Raids=0);
+    static int32 Called(const FString& Name);                // the call sign that belongs to a name. 0: there is none
     static ACourierMind* Lead(ARunner* R);                   // takes a courier over whose player is gone for the moment. Comeback.cpp
     void Pack(ARunner* R);
     static const TCHAR* Name(int32 Alias);

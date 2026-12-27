@@ -7,6 +7,8 @@
 #include "Arsenal.h"
 #include "Smith.h"
 #include "Story.h"
+#include "Badge.h"
+#include "Mind.h"
 using namespace Stage;
 namespace {
 struct FBox{float X0,Y0,X1,Y1;std::string T;};
@@ -32,6 +34,43 @@ void Rich(ARelayPilot* Me){
     P->Store.Init(0,Haul::Count);P->Bank=0;P->Shelf=0;for(int i=0;i<Haul::Count;i++){P->Store[i]=1+i%12;P->Bank+=Haul::Worth(uint8(i))*P->Store[i];P->Shelf|=int64(1)<<i;}
     Me->Brought.Reset();for(int i=0;i<12;i++)Me->Brought.Add(uint8(i*3%Haul::Count));Me->Earned=2412;Me->New=0x555;Me->Fragged=21;
 }
+}
+namespace {
+// How many words leave the window or lie on another one.
+int Astray_(const std::vector<FBox>& All,int Page,int W,int H,const char* What=""){
+    int Bad=0;
+    for(size_t i=0;i<All.size();i++){
+        const auto& A=All[i];if(A.X0<0||A.Y0<0||A.X1>W||A.Y1>H){Bad++;std::printf("page %d%s, %d x %d: \"%s\" leaves the window (%.0f to %.0f, %.0f to %.0f)\n",Page,What,W,H,A.T.c_str(),A.X0,A.X1,A.Y0,A.Y1);}
+        for(size_t k=i+1;k<All.size();k++){
+            const auto& B=All[k];const float U=std::min(A.X1,B.X1)-std::max(A.X0,B.X0),V=std::min(A.Y1,B.Y1)-std::max(A.Y0,B.Y0);
+            if(U>1.5f&&V>1.5f){Bad++;std::printf("page %d%s, %d x %d: \"%s\" lies on \"%s\"\n",Page,What,W,H,A.T.c_str(),B.T.c_str());}
+        }
+    }
+    return Bad;
+}
+// A Post with everything in it, in one of its states.
+void Posted(ARelayPilot* P,int k){
+    auto* L=P->Profile.Get();FRandomStream D(300+k);auto Of=[&](int Crew,int No,const TCHAR* Who){auto B=Badge::OfCrew(Crew);B.Number=No;B.Owner=Who;return B.Text();};
+    L->Founded.Reset();L->Given.Reset();L->Roster.Reset();L->Board.Reset();L->Trophies.Reset();L->Ties.Reset();L->TakenBy=L->Wears=0;P->Offers.Reset();P->Mates.Reset();P->Told.Reset();P->Awarded.Reset();P->Slip.Reset();P->Typing=0;P->Writing.Reset();
+    Badge::FBadge B;B.Look=Badge::Roll(D);B.Name=k%3?TEXT("WMWMWMWMWMWMWMWM"):TEXT("LAST TRAM");B.Motto=k%3?TEXT("WE WALK WHEN NOBODY WALKS HERE"):TEXT("Hold on.");P->Draft=B;if(k==0)return;
+    L->Founds(B);L->Signs(k%2?TEXT("MWMWMWMWMWMWMWMW"):TEXT("IVES"));P->Draft=L->Own();if(k==1)return;
+    for(int i=0;i<12;i++){L->Gives(i<9?i+1:0,i<9?FString(ACourierMind::Name(i+1)):FString::Printf(TEXT("WMWMWMWMWMWMWM%02d"),i));if(i%5==4){auto M=Badge::FMember::Of(L->Roster[i]);M.State=Badge::FMember::Taken;L->Roster[i]=M.Text();}}
+    for(int i=0;i<(k==5?3:11);i++)L->Board.Add(i==6?FString::Printf(TEXT("%u|70001|3|WMWMWMWMWMWMWMWM|x|WMWMWMWMWMWMWMWM"),B.Look.Code()):Of(1+i%6,10+i,ACourierMind::Name(i+3)));
+    for(int i=0;i<(k==5?0:24);i++)L->Trophies.Add(Of(1+i%6,40+i,TEXT("ROOK")));L->Ties={0,3,-3,2,-2,1,-1};L->TakenBy=k==3?7:k==4?2:0;L->Accepts(Of(2,300,TEXT("IVES")));
+    if(k==2)P->Slip=Badge::Spell(L->Issue(Badge::FMember::Of(L->Roster[2])));if(k==4)P->Typing=5;if(k==5)P->Offers.Add(Of(4,120,TEXT("")));
+    const TCHAR* Told[]={TEXT("MARLOW did not come out. Something in there wears that badge now."),TEXT("QUILL fell, but you carried the badge out. They will be back on their feet."),TEXT("11 badges of others lie on your table: bring them back, or keep them."),TEXT("NINTH BELL will remember that you rang, and shot."),TEXT("Your people were close by. They brought your badge home."),TEXT("SABLE has come home with you 25 times.")};
+    for(int i=0;i<(k==2?2:6);i++)P->Told.Add(Told[i]);P->Mates={TEXT("C|3|WMWMWMWMWMWMWMWM|0"),TEXT("C|4|TAMSIN|4"),TEXT("P|7|ALEX|0")};if(k==3)P->Awarded.Add(2);
+}
+}
+TEST(pages_of_a_post_fit_every_window){
+    Raid R(NM_Standalone,true);auto* P=R.Join(true);R.Run(.6);Rich(P);int Bad=0,Seen=0;
+    const int Size[][2]={{1920,1080},{1440,810},{1280,720},{2560,1080},{1024,768},{844,390},{3840,2160},{740,360}};
+    for(int k=0;k<6;k++)for(int Page:{14,2,1,3})for(int Sheet=0;Sheet<(Page==14?3:1);Sheet++)for(const auto& s:Size){
+        if(Page==3&&k)continue;
+        Posted(P,k);P->Success=k%2==0;P->Page(Page);if(k==4&&Page==14)P->Typing=5;P->Sheet=Sheet;for(int n=0;n<7;n++){R.Run(.3,.3);Paint(P,s[0],s[1]);}
+        const auto All=Paint(P,s[0],s[1]);Seen+=int(All.size());EXPECT(All.size()>6);Bad+=Astray_(All,Page,s[0],s[1],Text(" sheet %d state %d",Sheet,k).c_str());
+    }
+    Note=Text("%d words, %d in the wrong place",Seen,Bad);EXPECT(Bad==0);
 }
 TEST(pages_fit_every_window){
     Raid R(NM_Standalone,true);auto* P=R.Join(true);R.Run(.6);

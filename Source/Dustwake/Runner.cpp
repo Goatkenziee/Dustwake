@@ -59,7 +59,7 @@ void ARunner::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeP
     DOREPLIFETIME(ARunner,Truce);
     DOREPLIFETIME(ARunner,Calls);
     DOREPLIFETIME(ARunner,CrewId);
-    DOREPLIFETIME(ARunner,Alias);
+    DOREPLIFETIME(ARunner,Alias);DOREPLIFETIME(ARunner,Crest);DOREPLIFETIME_CONDITION(ARunner,Medals,COND_OwnerOnly);
     DOREPLIFETIME(ARunner,SaidReady);
     DOREPLIFETIME(ARunner,Fading);
     DOREPLIFETIME(ARunner,Recovery);DOREPLIFETIME(ARunner,Rescue);
@@ -671,7 +671,7 @@ void ARunner::Enter_Implementation(int32 Suit,int32 Pack,int32 Color,int32 Crew,
     }
     if(Controller)Controller->SetControlRotation(Face);
     SetActorEnableCollision(true);GetCharacterMovement()->SetMovementMode(MOVE_Walking);
-    Active=true;OnRep_Active();ForceNetUpdate();Arrive(GetActorLocation(),Face.Yaw);
+    Active=true;OnRep_Active();ForceNetUpdate();Arrive(GetActorLocation(),Face.Yaw);Musters();
     UE_LOG(LogTemp,Display,TEXT("DUSTWAKE entered, active couriers %d"),Occupied+1);
 }
 void ARunner::MovementFlags_Implementation(bool Fast,bool Sights){
@@ -701,17 +701,20 @@ void ARunner::Finish(bool Won){
     // One small thing is sewn into the lining. Whoever finds the pack does not find that.
     int32 Sewn=-1;
     if(const int32 k=Won||Yields?-1:Strain::Pocket(Things);k>=0){Sewn=Things[k];Things.RemoveAt(k);Cargo=FMath::Max(0,Cargo-1);Value=FMath::Max(0,Value-Haul::Worth(uint8(Sewn)));}
+    const auto Marks=Homeward(Won);                         // before the bag falls: what is in it is not theirs any more
     if(!Won&&TimeLeft>0&&Site::Within(GetActorLocation()))DropBag();
+    Medals.Reset();
     // Which way out it was, whether they ever fired, and whether anything was at stake: with the whole rack open nobody brought a gun of their own.
     const auto* House=GetWorld()->GetAuthGameMode<ARelayMode>();const int32 Deeds=(Won?LiftHere()&7:0)|(Loosed?0:Counter::Quiet)|(House&&House->EveryGun?Counter::Free:0);
     BreakLink();Fading=Recovery=0;Active=false;Lift=0;if(Rides){Rides=0;SetReplicateMovement(true);}GetCharacterMovement()->DisableMovement();SetActorEnableCollision(false);
     const bool Job=(Won||Tale::Keeps(ContractId))&&MetGoal();auto* Mode=GetWorld()->GetAuthGameMode<ARelayMode>();
     if(Mode&&Pass.Len()&&(Alias==Lineless||(Person()&&!IsLocallyControlled()))){
         // Nobody is there to hear it, or their line is dead and nobody has noticed yet. The host keeps the sum until they knock. The book takes each of them once.
-        ARelayMode::FSum Sum;Sum.Pass=Pass;Sum.Home=MakeShared<Counter::FHome>();auto& H=*Sum.Home;H.Number=Booked;H.Contract=ContractId;H.Alive=Won;H.Job=Job;H.Worth=Value;H.Broken=Kills;H.Signals=Airwave::Count(Stations);H.People=Carried;H.Sewn=Sewn;H.Deeds=Deeds;H.Brought=Things;
+        ARelayMode::FSum Sum;Sum.Pass=Pass;Sum.Marks=Marks;Sum.Home=MakeShared<Counter::FHome>();auto& H=*Sum.Home;H.Number=Booked;H.Contract=ContractId;H.Alive=Won;H.Job=Job;H.Worth=Value;H.Broken=Kills;H.Signals=Airwave::Count(Stations);H.People=Carried;H.Sewn=Sewn;H.Deeds=Deeds;H.Brought=Things;
         Mode->Sums.Add(Sum);if(Mode->Sums.Num()>64)Mode->Sums.RemoveAt(0);
     }
     if(Alias!=Lineless)Debrief(Won,Value,Cargo,Kills,Job,Airwave::Count(Stations),Carried,Things,Sewn,Booked,Deeds);
+    if(auto* PC=Cast<ARelayPilot>(GetController());PC&&Booked&&Alias!=Lineless)PC->Badges(Booked,Won,Marks.Found,Marks.Fell,Marks.Beside,Marks.Taker,Marks.Wronged);
     Booked=0;Pass.Empty();ForceNetUpdate();
     if(Mode&&Alias&&!Won)Mode->Fallen++;
     if(auto* State=ARaidState::Of(this);State&&Won&&State->Home.IsValidIndex(CrewId-1))State->Home[CrewId-1]++;

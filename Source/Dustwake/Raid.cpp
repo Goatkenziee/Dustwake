@@ -58,7 +58,7 @@ bool ARelayMode::Seat(ARunner* R,int32 Wish,int32& Crew,FVector& Start,FRotator&
     int32 In[ARaidState::Crews]={},Humans[ARaidState::Crews]={};
     for(TActorIterator<ARunner> I(GetWorld());I;++I)if(*I!=R&&I->Active&&I->CrewId>=1&&I->CrewId<=ARaidState::Crews){In[I->CrewId-1]++;Humans[I->CrewId-1]+=I->Somebody();}       // whoever has lost the line keeps the place
     if(!S->Running()){
-        S->Clear();Fallen=0;Stood.Reset();if(!Site::Hospital)Came=false;S->Began=S->GetServerWorldTimeSeconds();S->First=uint8(FMath::RandRange(1,2));S->Shift=!Site::Hospital?0:uint8(FirstGate>=0?FirstGate%ARaidState::Crews:FMath::RandRange(0,ARaidState::Crews-1));FirstGate=-1;
+        S->Clear();Fallen=0;Stood.Reset();Regulars.Reset();Strays.Reset();Felled.Reset();for(auto& F:Fetched)F.Reset();for(TActorIterator<ARunner> I(GetWorld());I;++I)I->Rode=false;if(!Site::Hospital)Came=false;S->Began=S->GetServerWorldTimeSeconds();S->First=uint8(FMath::RandRange(1,2));S->Shift=!Site::Hospital?0:uint8(FirstGate>=0?FirstGate%ARaidState::Crews:FMath::RandRange(0,ARaidState::Crews-1));FirstGate=-1;
         // The clock starts when the crew has gathered, not while they still shake hands.
         if(Person&&Gather>0)S->Start(S->Began+Gather);
         LastStart=S->Began+Lineup::Longest;
@@ -132,7 +132,9 @@ void ARelayMode::Fill(float D){
     auto* S=ARaidState::Of(this);const int32 Crew=Muster[0];Muster.RemoveAt(0);MusterClock=S&&S->ToGo(Crew)>0&&S->People[Crew-1]?1.35f:.22f;
     int32 In=0;for(TActorIterator<ARunner> I(GetWorld());I;++I)In+=I->Active&&I->CrewId==Crew;
     if(!S||In>=ARaidState::Full)return;
-    ACourierMind::Send(GetWorld(),Crew,In);
+    // A founder's own people come first, then whoever else goes in with this crew.
+    const int32 k=Regulars.IndexOfByPredicate([Crew](const FRegular& X){return X.Crew==Crew;});FRegular Kin;if(k!=INDEX_NONE){Kin=Regulars[k];Regulars.RemoveAt(k);}
+    ACourierMind::Send(GetWorld(),Crew,In,Kin.Crest,Kin.Raids);
 }
 void ARelayMode::Tick(float D){
     Super::Tick(D);::Loose::Trample(GetWorld(),D);
@@ -161,7 +163,7 @@ void ARelayMode::Tick(float D){
     }
     if(S)for(int32 i=0;i<ARaidState::Crews;i++)if(S->Inside[i]!=In[i]||S->People[i]!=Humans[i]){S->Inside[i]=In[i];S->People[i]=Humans[i];S->ForceNetUpdate();}
     if(Persons&&Range){WasActive=true;EmptyTicks=0;RangeTick(D);return;}
-    if(Persons){WasActive=true;EmptyTicks=0;Fill(D);if(Bots&&S&&S->Age()>0){Reinforce(D);Drums(D);}if(Glance)Loose();}
+    if(Persons){WasActive=true;EmptyTicks=0;Fill(D);if(Strays.Num())Scatter(D);if(Bots&&S&&S->Age()>0){Reinforce(D);Drums(D);}if(Glance)Loose();}
     // Everybody has said that they are ready. No reason to stand around any longer.
     if(const double Soon=S?S->GetServerWorldTimeSeconds()+1.6:0;S&&S->Running()&&S->Began>Soon&&Persons){
         bool All_=true;for(TActorIterator<ARunner> I(GetWorld());I;++I)if(I->Active&&I->CrewId>=1&&I->CrewId<=ARaidState::Crews&&Humans[I->CrewId-1])All_&=I->SaidReady;

@@ -11,6 +11,7 @@
 #include "Reclaim.h"
 #include "Earshot.h"
 #include "WrenTrack.h"
+#include "Badge.h"
 #include "Engine/Canvas.h"
 #include "Engine/Texture2D.h"
 #include "Engine/Font.h"
@@ -26,6 +27,7 @@ struct FFrontFace
     TMap<int32,float> Glow;
     float Bar[Smith::Bars]={};                             // the figures of a gun slide from one to the next
     int32 Sheet=-2;float SheetAge=0;                       // the letter that lies open, and for how long
+    FVector2D Shine=FVector2D(-.45,.6);                    // where the light on the large badge comes from
     TArray<float> Line;double Drawn=0;int32 Held=-1;       // what has just been heard, as a line of bars, and the slider in the hand
 };
 namespace {
@@ -110,6 +112,8 @@ struct FFront
         Pen.Say(Text,X+16,Y,21,C,Strong,-1,.03f);if(!Price.IsEmpty())Pen.Say(Price,X+Wide-16,Y,20,Main?C:Tone(Can?Amber:Muted,(Can?1.f:.6f)*A),Plain,1);
     }
     void Pips(int32 Have,int32 Most,float X,float Y,float Alpha){for(int32 i=0;i<Most;i++){const float A=X+i*15;if(i<Have)Pen.Bar(A,Y-5,11,10,Tone(Verdigris,Alpha));else Pen.Frame(A,Y-5,11,10,1.2f,Tone(Bone,.35f*Alpha));}}
+    // The largest size, up to this one, at which a text has room.
+    static float Fit(const FString& Text,float Size,float Room,int32 Cut,float Air=0){while(Size>9&&Press::Wide(Text,Size,Cut,Air)>Room)Size-=.5f;return Size;}
     void Rule(float X,float Y,float Wide,float Alpha=1){Pen.Fade(X,Y,Wide,1.2f,Tone(Bone,.42f*Alpha),Tone(Bone,0));}
     float Head(const TCHAR* Text,float X,float Y,float Alpha=1){return Pen.Say(Text,X,Y,17,Tone(Amber,Alpha),Strong,-1,.12f);}
     void Title(const FString& Text,const FLinearColor& C,const FString& Under);
@@ -146,6 +150,9 @@ struct FFront
         Pen.Bar(Track,Y-1.5f,Span,3,Tone(Bone,.28f*A));Pen.Bar(Track,Y-1.5f,Span*To*A,3,Tone(Amber,A));Pen.Bar(Track+Span*To*A-3,Y-9,6,18,FMath::Lerp(Tone(Bone,A),Tone(Amber,A),G));
     }
     void Crew();
+    void Badges();
+    void Medal(const FString& Text,float X,float Y,float R,float Alpha);
+    void Field(int32 Id,int32 Kind,const TCHAR* Name,const FString& Text,float X,float Y,float Wide_,const FString& Says,int32 Step,float High);
     void Things(const TArray<FIntVector>& List,float X,float Y,float Wide,int32 Columns,int32 Rows,int32 Step);
     void Draw();
 };
@@ -201,7 +208,7 @@ void FFront::Home(){
 
     const bool Late=State&&State->Shut(),Solo=U->GetNetMode()==NM_Standalone;
     // The list gets closer together the longer it is.
-    const bool Street=Solo&&!Front::Elsewhere().IsEmpty(),Hunt=Solo&&!Site::Hospital;const bool Lost=Solo&&P->MayGoBack();const int32 Lines=6+2*int32(Lost)+int32(Site::Hospital)+int32(Solo)+int32(Street)+int32(Hunt)+int32(!Front::InPage());
+    const bool Street=Solo&&!Front::Elsewhere().IsEmpty(),Hunt=Solo&&!Site::Hospital;const bool Lost=Solo&&P->MayGoBack();const int32 Lines=7+2*int32(Lost)+int32(Site::Hospital)+int32(Solo)+int32(Street)+int32(Hunt)+int32(!Front::InPage());
     float Y=H*.52f;const float Step=FMath::Min(FMath::Clamp(H*.072f,46.f,58.f),(H-74-Y)/(float(Lines)-.78f+.5f)),Small=FMath::Min(Tall?33.f:29.f,Step*.66f);int32 i=2;
     // The line broke in the middle of a run: the courier is still in there, and the way back stands above everything else.
     if(Lost){
@@ -219,6 +226,13 @@ void FFront::Home(){
     const int32 Waits_=P->Calls();if(Waits_)Pen.Diamond(M-20,Y,4.5f,0,Tone(Amber,(.62f+.38f*FMath::Sin(float(Face.Last)*3.4f+1))*A));
     Word(2,TEXT("LOCKER"),M,Y,Small,Waits_?FString(TEXT("What you carried home. The lost property office has something for you.")):FString(TEXT("What you carried home, and what it buys.")),i++);Y+=Step;
     Word(20,TEXT("CREW"),M,Y,Small,TEXT("Who you go in with. Open your door to friends."),i++);Y+=Step;
+    // One's own people, and whatever waits for a decision.
+    if(P->Board.Num()||Me->Offers.Num())Pen.Diamond(M-20,Y,4.5f,0,Tone(Amber,(.62f+.38f*FMath::Sin(float(Face.Last)*3.4f+2))*A));
+    {
+        const auto Mine=P->Own();int32 Gone=P->TakenBy>0;for(const FString& T:P->Roster)Gone+=Badge::FMember::Of(T).State==Badge::FMember::Taken;
+        Word(490,TEXT("YOUR POST"),M,Y,Small,!Mine.Real()?FString(TEXT("Found a community of your own: draw its badge, wear it, give it out.")):P->Board.Num()?FString(TEXT("Badges of others lie on your table.")):Gone?FString::Printf(TEXT("%s. %s still in there."),*Mine.Name,Gone==1?TEXT("One badge is"):*FString::Printf(TEXT("%d badges are"),Gone)):FString::Printf(TEXT("%s. %s"),*Mine.Name,*Mine.Motto),i++);
+        if(Mine.Real())Medal(P->TakenBy?FString():Mine.Text(),M+Wide(TEXT("YOUR POST"),Small,Strong,.02f)+30,Y,Small*.46f,A);Y+=Step;
+    }
     if(Hunt){Word(36,TEXT("HUNT"),M,Y,Small,TEXT("Straight to the Bellmother, alone."),i++);Y+=Step;}
     if(Street){Word(112,Site::Hospital?TEXT("THE STREET"):TEXT("SAINT CECILIA"),M,Y,Small,Site::Hospital?TEXT("The Choir District, where the trams still run by themselves."):TEXT("The hospital on the hill, and the warehouse behind it."),i++);Y+=Step;}
     Word(120,TEXT("SOUND ROOM"),M,Y,Small,TEXT("Every shot, every step, and everything that walks in there."),i++);Y+=Step;
@@ -363,9 +377,31 @@ void FFront::Results(){
     List.Sort([](const FIntVector& A,const FIntVector& B){const int32 a=Haul::Thing(A.X).Worth*A.Y,b=Haul::Thing(B.X).Worth*B.Y;return a!=b?a>b:A.X<B.X;});
     const int32 n=Me->Brought.Num();
     Title(Won?TEXT("HOME"):TEXT("LOST"),Tone(Won?Verdigris:Red),Won?n?FString::Printf(TEXT("%d %s in the locker, good for %s scrip."),n,n==1?TEXT("thing"):TEXT("things"),*Money(Me->Earned)):FString(TEXT("Empty hands, but they are yours.")):n?FString(TEXT("Your pack is still in there. So is whoever found it.")):FString(TEXT("The building keeps you. There was nothing in your pack.")));
-    const float Top=Tall?252:206,Rw=372,X=W-M-Rw,Lw=FMath::Min(X-M-56,470.f);
-    if(List.Num())Things(List,M,Top,Lw,1,FMath::Max(3,int32((H-150-Top)/31)),2);
-    if(!Won&&List.Num())Pen.Bar(M-8,Top-20,Lw+16,FMath::Min(List.Num(),FMath::Max(3,int32((H-150-Top)/31)))*31+8,Tone(Dark,.45f));
+    // Who walked out alongside, and what became of the badges. It stands at the bottom, and the things get the room above it.
+    const float Top=Tall?252:206,Rw=372,X=W-M-Rw,Lw=FMath::Min(X-M-56,470.f),Lr=X-M-40,Ls=Tall?24.f:21.f;const bool Has=!P->Founded.IsEmpty();int32 Beside=0;for(const FString& T:Me->Mates)Beside+=!T.EndsWith(TEXT("|-1"));
+    const bool Held=Me->Offers.Num()>0,Gives=Held||(Won&&Beside>0);const int32 Says=FMath::Min(Me->Told.Num(),Tall?5:3);const float Low=H-(Tall?84.f:70.f)-(Says?Ls*Says+(Tall?14.f:8.f):0.f)-(Gives?(Tall?84.f:70.f):0.f);const int32 Deep=FMath::Max(3,int32((Low-Top)/31));
+    if(List.Num())Things(List,M,Top,Lw,1,Deep,2);
+    if(!Won&&List.Num())Pen.Bar(M-8,Top-20,Lw+16,FMath::Min(List.Num(),Deep)*31+8,Tone(Dark,.45f));
+    {
+        float V=Low+(Tall?20.f:14.f);const float B=In(6);
+        for(int32 k=0;k<Says;k++){Pen.Diamond(M+5,V,4,0,Tone(Amber,B));Pen.Say(Me->Told[k],M+20,V,Fit(Me->Told[k],Tall?18:16,Lr-24,Typed),Tone(Bone,B),Typed);V+=Ls;}
+        if(Says)V+=Tall?14:8;
+        if(Held){
+            // Somebody who is still on the line holds one out.
+            const auto O=Badge::FBadge::Of(Me->Offers[0]);const float Ph=Tall?42:36;Head(TEXT("A BADGE FOR YOU"),M,V,B);V+=Tall?36:30;
+            Badge::Draw(Pen,O.Look,M+Ph*.5f,V,Ph*.52f,B);const FString Words=FString::Printf(TEXT("%s, number %d"),*O.Name,O.Number);const float U_=M+Ph+14+Pen.Say(Words,M+Ph+14,V,Fit(Words,20,Lr-Ph-240,Strong),Tone(Amber,B),Strong)+20;
+            Plate(484,TEXT("TAKE IT"),FString(),U_,V,120,TEXT("You wear it from now on, and go in with their people."),7,true,true,Ph);Plate(485,TEXT("NO"),FString(),U_+130,V,70,TEXT("They will understand."),8,true,false,Ph);
+        }else if(Gives){
+            Head(TEXT("THEY WALKED OUT WITH YOU"),M,V,B);V+=Tall?36:30;float U_=M;const float Ph=Tall?42:36;
+            if(!Has)Plate(490,TEXT("FOUND A POST"),FString(),M,V,FMath::Min(Lr,250.f),TEXT("Draw a badge of your own. Whoever got out with you can have the next number."),7,true,false,Ph);
+            else for(int32 k=0;k<Me->Mates.Num()&&k<4;k++){
+                TArray<FString> F;Me->Mates[k].ParseIntoArray(F,TEXT("|"),false);if(F.Num()!=4||F[3]==TEXT("-1"))continue;
+                const bool Now=Me->Awarded.Contains(k),Kin=Now||F[3]!=TEXT("0");const FString Words=Kin?FString::Printf(TEXT("%s WEARS IT"),*F[2]):FString::Printf(TEXT("GIVE %s YOUR BADGE"),*F[2]);const float Need=FMath::Min(Wide(Words,21,Strong,.03f)+72,Lr);
+                if(U_>M&&U_+Need>M+Lr)break;
+                Plate(476+k,FString(),FString(),U_,V,Need,Kin?FString(TEXT("One of yours.")):FString(TEXT("The next number is theirs. They come along the next time, by name.")),7+k,!Kin,false,Ph);Medal(P->Founded,U_+24,V,Ph*.36f,B);Pen.Say(Words,U_+50,V,21,Tone(Kin?Verdigris:Bone,B),Strong,-1,.03f);U_+=Need+10;
+            }
+        }
+    }
     float Y=Tall?170:128;const float B=In(3);
     auto Line=[&](const TCHAR* Name,const FString& Figure,int32 C){Pen.Say(Name,X,Y,18,Tone(Muted,B),Plain);Pen.Say(Figure,X+Rw,Y,24,Tone(C,B),Strong,1);Rule(X,Y+17,Rw,.6f*B);Y+=Tall?42:36;};
     Head(TEXT("THE RUN"),X,Y,B);Y+=Tall?40:34;
@@ -469,7 +505,8 @@ void FFront::Crew(){
         const float G=Glow(100+i,Over(100+i,U_,V-High*.5f,C,High,T.Motto));
         Pen.Bar(U_,V-High*.5f,C,High,Tone(Dark,.55f*A));if(Mine||G>.01f)Pen.Fade(U_,V-High*.5f,C,High,Tone(T.Color,(Mine?.42f:.24f*G)*A),Tone(T.Color,0));
         Pen.Bar(U_,V-High*.5f,Mine?7:4,High,Tone(T.Color,A));Pen.Frame(U_,V-High*.5f,C,High,1.2f,Tone(Mine?T.Color:Bone,(Mine?.9f:.2f+.4f*G)*A));
-        Pen.Say(T.Name,U_+22,V-9,24,Tone(Bone,A),Strong,-1,.03f);Pen.Say(T.Motto,U_+22,V+15,15,Tone(Muted,A),Typed);
+        const float Mr=High*.36f;Badge::Draw(Pen,Badge::OfCrew(i).Look,U_+20+Mr,V,Mr,A);
+        Pen.Say(T.Name,U_+32+2*Mr,V-9,24,Tone(Bone,A),Strong,-1,.03f);Pen.Say(T.Motto,U_+32+2*Mr,V+15,15,Tone(Muted,A),Typed);
         int32 In_=0;if(State&&State->People.IsValidIndex(i-1))In_=State->People[i-1];if(In_)Pen.Say(FString::Printf(TEXT("%d in there"),In_),U_+C-14,V-9,16,Tone(Amber,A),Plain,1);
     }
     Y+=3*St+6;
@@ -490,9 +527,10 @@ void FFront::Crew(){
 }
 #include "FrontStory.inl"
 #include "FrontCounter.inl"
+#include "FrontPost.inl"
 void FFront::Draw(){
     Ground();if(Me->Screen!=5)Purse();
-    switch(Me->Screen){case 1:Home();break;case 2:Locker();break;case 4:Results();break;case 5:Pause();break;case 9:Sounds();break;case 10:Settings();break;case 11:Armoury();break;case 12:Letters();break;case 13:Office();break;default:Crew();break;}
+    switch(Me->Screen){case 1:Home();break;case 2:Locker();break;case 4:Results();break;case 5:Pause();break;case 9:Sounds();break;case 10:Settings();break;case 11:Armoury();break;case 12:Letters();break;case 13:Office();break;case 14:Badges();break;default:Crew();break;}
     Foot();Pen.Flush();
 }
 }

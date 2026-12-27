@@ -50,8 +50,8 @@ void ARelayMode::Knock(ARelayPilot* Who,int32 Number,const FString& Word){
         return;
     }
     for(int32 i=0;i<Sums.Num();i++)if(Number>0&&Sums[i].Home->Number==Number&&Sums[i].Pass==Word){
-        const Counter::FHome H=*Sums[i].Home;Sums.RemoveAt(i);
-        Who->Later(H.Alive,H.Worth,int32(H.Brought.Num()),H.Broken,H.Job,H.Signals,H.People,H.Brought,H.Sewn,H.Number,H.Deeds,H.Contract);Who->Opens(2);
+        const FMarks Marks=Sums[i].Marks;const Counter::FHome H=*Sums[i].Home;Sums.RemoveAt(i);
+        Who->Later(H.Alive,H.Worth,int32(H.Brought.Num()),H.Broken,H.Job,H.Signals,H.People,H.Brought,H.Sewn,H.Number,H.Deeds,H.Contract);Who->Badges(H.Number,H.Alive,Marks.Found,Marks.Fell,Marks.Beside,Marks.Taker,Marks.Wronged);Who->Opens(2);
         UE_LOG(LogTemp,Display,TEXT("LINE sum raid=%d alive=%d"),Number,int32(H.Alive));
         return;
     }

@@ -164,7 +164,7 @@ void ARelayPilot::Page(int32 Next){
     if(Next==1||Next==4)PingTime=0;
     if(Screen==9&&Next!=9){Ear::Stand(this,-1);if(Hearing)Hearing->Clear(.2f);}
     if(Next==9){Playing=-1;Ear::Stand(this,Booth);}
-    DemoVoice=0;ListenSerial++;Screen=Next;ItemFocus=NavIndex=0;RollBuffer=SlideBuffer=0;WaitInput=.18f;FocusMenu=-1;ShowBag=ShowMap=false;PushToTalk(false);
+    Typing=0;Writing.Reset();DemoVoice=0;ListenSerial++;Screen=Next;ItemFocus=NavIndex=0;RollBuffer=SlideBuffer=0;WaitInput=.18f;FocusMenu=-1;ShowBag=ShowMap=false;PushToTalk(false);
     bShowMouseCursor=Next!=0;
     if(Next){
         FInputModeGameAndUI Mode;Mode.SetHideCursorDuringCapture(false);Mode.SetLockMouseToViewportBehavior(EMouseLockMode::DoNotLock);SetInputMode(Mode);
@@ -231,6 +231,7 @@ void ARelayPilot::Pick(int32 Item){
     if(!Profile||(WaitInput>0&&!LiveSound))return;
     if(Screen&&Item<130)Ear::Ui(this,Answer(Item,*Profile,Deck.Rank));
     if(Item>=Ear::Stands){Playing=Item-Ear::Stands;PlayedTo=GetWorld()->GetRealTimeSeconds()+Ear::Show(this,Playing);WaitInput=.05f;return;}
+    if(Item>=400){Posts(Item);return;}
     if(Item>=300){Mail(Item);return;}
     if(Item>=200){Smithy(Item);return;}
     if(Item>=170)return;                                    // a slider: the page itself moves it
@@ -271,6 +272,8 @@ void ARelayPilot::Pick(int32 Item){
             // What goes in with them leaves the locker now, and that is on the disk before the door falls shut. Whoever pulls the plug in there has not saved anything.
             const bool Key=Site::Hospital&&!Hunt&&Profile->TakesKey&&Profile->Store.IsValidIndex(Haul::Key)&&Profile->Store[Haul::Key]>0;Profile->TimmyRank=Deck.Rank;
             const int32 One=Profile->Build(Profile->GunOne),Two=Profile->Build(Profile->GunTwo);int32 Packed=0;if(!Hunt){Profile->Leaves(Key,Same);Packed=Profile->AlongToo>>1&63;Commit();}
+            // Who they are, who comes along with them, and what of theirs is still in there.
+            {TArray<FString> Come,Lost;TArray<uint8> Times;if(!Hunt)Profile->Follow(Come,Times,Lost);Trove.Reset();Mates.Reset();Told.Reset();Awarded.Reset();R->Introduce(Profile->Own().Text(),Profile->TakenBy>0,Come,Times,Lost,Profile->Repute());}
             R->Sling(One,Two);R->Books(Profile->Raid,Profile->Pass);R->Enter(Profile->Armor,Profile->Pockets,(Profile->Dye&3)|(Deck.Rank<<2)|(Deck.Pack<<4)|((Profile->RushLevel&3)<<6)|((Profile->OxideLevel&3)<<8)|(Key?1024:0)|(Packed<<11),Crew,Site::Hospital?Tale::Next(Profile->Chapter,Profile->Runs):Profile->Story,Hunt);
             if(R->HasAuthority()&&!R->Active)return;}          // the doors were shut, and the page says so
         R->ThirdPerson=Hunt||!Profile->First;Page(0);return;
@@ -626,7 +629,7 @@ void ARelayPilot::PlayerTick(float D){
     if(PendingViewSave>0&&(PendingViewSave-=D)<=0)Commit();
     for(auto& N:Feed)N.Age+=D;
     if(!Case)Case=MakeShared<FShowcase>();Case->Tick(*this,D);
-    PingTime=FMath::Max(0.f,PingTime-D);BellShow=FMath::Max(0.f,BellShow-D);NoticeTime-=D;WaitInput-=D;FireTimer-=D;RadioLamp-=D;MixMusic(D);Ear::Tick(this,D);
+    PingTime=FMath::Max(0.f,PingTime-D);BellShow=FMath::Max(0.f,BellShow-D);MedalTime=FMath::Max(0.f,MedalTime-D);NoticeTime-=D;WaitInput-=D;FireTimer-=D;RadioLamp-=D;MixMusic(D);Ear::Tick(this,D);
     auto* R=Cast<ARunner>(GetPawn());Pace(D,R);Inside(R);
     if(CloseTrack&&CloseTrack->InReload&&Screen!=3&&R&&(!R->Active||R->Tool!=3||R->Reload<=0||R->Fading>0))CloseTrack->CancelReload();
 #if !UE_BUILD_SHIPPING

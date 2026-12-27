@@ -88,7 +88,7 @@ void FSheet::Fallen(){
     }else{
         if(Rise)Hold(*Key(TEXT("F"),TEXT("UP")),TEXT("HOLD: HEART SPIKE"),V,1);
         const ARunner* Near=nullptr;double Best=1e9;for(TActorIterator<ARunner> I(R->GetWorld());I;++I)if(*I!=R&&I->Active&&I->Fading<=0&&R->CrewId&&I->CrewId==R->CrewId){const double L=FVector::Dist(I->GetActorLocation(),At);if(L<Best){Best=L;Near=*I;}}
-        const FString Who=Near?Near->Alias?FString(ACourierMind::Name(Near->Alias)):FString(TEXT("Your mate")):FString();
+        const FString Who=Near?Named(Near,TEXT("Your mate")):FString();
         const FString Line=Near?FString::Printf(TEXT("%s is %d m away."),*Who,FMath::RoundToInt32(float(Best)/100)):Hope?Rise?FString(TEXT("Only once, and only you.")):FString(TEXT("Somebody can still get up.")):FString(TEXT("Nobody is coming."));
         const float V2=V+(Rise?28:0);Pen.Say(R->Steady?TEXT("The bleeding has stopped. ")+Line:Line,X,V2,17,Tone(Bone,.9f),Typed,0);
         if(!Thumbs)Hold(*Key(TEXT("G"),TEXT("DOWN")),TEXT("HOLD: LET GO"),V2+30,.55f);

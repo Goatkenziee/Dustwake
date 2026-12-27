@@ -124,6 +124,7 @@ Interfaces/VoiceCodec.h = IVoiceEncoder IVoiceDecoder
 NiagaraSystem.h = UNiagaraSystem
 NiagaraComponent.h = UNiagaraComponent
 NiagaraFunctionLibrary.h = UNiagaraFunctionLibrary
+HAL/PlatformApplicationMisc.h = FPlatformApplicationMisc
 CanvasItem.h = FCanvasTextItem FCanvasTileItem FCanvasTriangleItem FCanvasLineItem
 CanvasTypes.h = FCanvas
 Styling/CoreStyle.h = FCoreStyle

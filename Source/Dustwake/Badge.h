@@ -26,6 +26,18 @@ struct FBadge
     FString Text() const;                               // what travels and what is kept: look|seal|number|NAME|motto|OWNER
     static FBadge Of(const FString& Text);              // cleans whatever comes. Nothing usable: a badge without a name
 };
+// Somebody who wears the badge of one's own Post.
+struct FMember
+{
+    enum EState:uint8{Along,Stays,Taken,Free};          // goes into the next raid too, stays at home, was taken in there, is a person with a game of their own
+    int32 Number=0,Alias=0,Raids=0;uint8 State=Stays;   // Alias: the call sign of a computer courier, 0 for a person
+    FString Name;
+    FString Text() const;
+    static FMember Of(const FString& Text);             // Number 0: that was nobody
+};
+// A badge in letters, to send to a friend. A slip of the finger is noticed. It does not prove who sent it: for that the online locker is needed.
+FString Spell(const FBadge& B);
+FBadge Unspell(const FString& Code);
 // Loud: a name, in capitals. The rest is dropped: no bars, nothing one cannot print, no more than fits.
 FString Clean(const FString& Text,int32 Most,bool Loud);
 const FBadge& OfCrew(int32 Crew);                       // the six that were there before you. 0: none
