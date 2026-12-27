@@ -53,7 +53,9 @@ Object.assign(Renderer.prototype,{
   while(L.length>most){const o=L.shift();if(o===q.s)continue;for(const k of 'CSE')g.deleteTexture(o.sharp[k]);o.sharp=null;o.asked=false;}},
  irons(cam,S,own){for(const soft of [false,true])this.iron_(cam,S,own,soft);},
  iron_(cam,S,own,soft){const list=(this.iron||[]).filter(j=>!!(j.fl&1)===own&&!!j.m.soft===soft);if(!list.length)return;const g=this.g,D=S.draws,K=S.looks,u=this.use(soft?'soft':'forge'),show=[];this.common(u,cam,false);if(soft)this.tex('bones',this.bones);if(u.lift)g.uniform1f(u.lift,own?.012:.004);this.shoulder(u,cam,own);
-  for(const j of list){const o=j.o,m=j.m,s=Math.max(len3([D[o+8],D[o+9],D[o+10]]),1),far=len3(sub(j.p,cam.p)),size=Math.hypot(m.hi[0]-m.lo[0],m.hi[1]-m.lo[1],m.hi[2]-m.lo[2])*s;if(!own&&(far>9000||size/Math.max(far,1)<.0016||!cam.sees(j.p,size)))continue;
+  for(const j of list){const o=j.o,m=j.m,s=Math.max(len3([D[o+8],D[o+9],D[o+10]]),1),far=len3(sub(j.p,cam.p)),size=Math.hypot(m.hi[0]-m.lo[0],m.hi[1]-m.lo[1],m.hi[2]-m.lo[2])*s;
+   // A part of a body hangs on bones and is measured from the feet: whoever looks somebody in the face does not see those, and still wants to see a head.
+   const mid=soft?[j.p[0],j.p[1],j.p[2]+Math.max(90,(m.hi[2]+m.lo[2])/2)]:j.p;if(!own&&(far>9000||size/Math.max(far,1)<.0016||!cam.sees(mid,soft?Math.max(150,size*.7):size)))continue;
    if(j.room===undefined)j.room=this.roomAt(own?cam.p:soft?[j.p[0],j.p[1],j.p[2]+60]:j.p);if(!own&&j.room>=0&&!this.seen.includes(j.room))continue;const big=this.irons_[m.set].name==='vielle',lv=own?0:far<(big?900:420)?0:far<(big?2300:1100)?1:2;const fine=lv===0&&m.fine&&this.vao['fine_'+this.irons_[m.set].name];show.push([m.set,Math.max(0,j.room),j,fine?m.fine:m.lod[Math.min(lv,m.lod.length-1)],own||far<(big?1500:260),fine||(soft?this.vao.soft:this.vao.forged)]);}
   show.sort((a,b)=>a[0]-b[0]||a[1]-b[1]);
   // One side only, as Unreal draws them: the lining of a hood must not show through its cloth.

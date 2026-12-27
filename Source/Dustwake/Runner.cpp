@@ -526,6 +526,7 @@ void ARunner::Tick(float D){
             Reveal(Active);
             Held->SetVisibility(Active&&!Fading,true);ViewGear->SetVisibility(false,true);Arms->SetVisibility(false);
         }
+        PinTick();
         // Gear follows the final post-IK skeleton in Transit.cpp.
         if(Flare){
             const bool Shield=Fracture>.63f;

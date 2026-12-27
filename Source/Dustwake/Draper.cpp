@@ -16,6 +16,15 @@ static UMaterialInstanceDynamic* Sewn(USkinnedMeshComponent* On){
     const auto* Cut=On?On->GetSkinnedAsset():nullptr;
     return Cut&&(Cut->GetName()==TEXT("SK_Arms_Skin")||Cut->GetName().StartsWith(TEXT("SK_Courier_"))||Cut->GetName().StartsWith(TEXT("SK_Plates_")))?Forged::Skin(On):nullptr;
 }
+void Crew::Dye(UMaterialInstanceDynamic* Skin,int32 Suit,int32 Of){
+    // The forged clothes are painted as waxed olive canvas. The other coats are dyes on it.
+    static const FLinearColor Cloth[]={{1,1,1},{1.15f,1.22f,1.52f},{1.36f,.84f,.76f},{.44f,.48f,.66f},{2.15f,1.95f,1.90f},{.42f,.54f,.98f}};
+    // The colour of the crew is a band round the right arm and a strip across the pack: from afar one can tell who belongs together. Whoever is alone wears plain cloth.
+    static const FLinearColor Flag[]={{1,1,1},{1.42f,.86f,.14f},{1.22f,.20f,.12f},{.20f,.86f,.58f},{.34f,.66f,1.30f},{1.70f,1.66f,1.56f},{.80f,.30f,1.02f}};
+    if(!Skin)return;
+    if(Suit>=0)Skin->SetVectorParameterValue(TEXT("Dye"),Cloth[FMath::Clamp(Suit,0,5)]);
+    Skin->SetVectorParameterValue(TEXT("Band"),Flag[FMath::Clamp(Of,0,6)]);
+}
 // Six uniforms. The far three are the night shift's: darker cloth, same harness.
 void ARunner::OutfitColors(){
     struct FDye {FLinearColor Coat,Cap,Web,Leg;};
@@ -32,12 +41,8 @@ void ARunner::OutfitColors(){
         Crew::Tint(Skin,TEXT("Canvas"),D.Coat);Crew::Tint(Skin,TEXT("Paint"),D.Cap);
         Crew::Tint(Skin,TEXT("Web"),D.Web);Crew::Tint(Skin,TEXT("Trouser"),D.Leg);
     }
-    // The forged clothes are painted as waxed olive canvas. The other coats are dyes on it.
-    static const FLinearColor Cloth[]={{1,1,1},{1.15f,1.22f,1.52f},{1.36f,.84f,.76f},{.44f,.48f,.66f},{2.15f,1.95f,1.90f},{.42f,.54f,.98f}};
-    // The colour of the crew is a band round the right arm and a strip across the pack: from afar one can tell who belongs together. Whoever is alone wears plain cloth.
-    static const FLinearColor Flag[]={{1,1,1},{1.42f,.86f,.14f},{1.22f,.20f,.12f},{.20f,.86f,.58f},{.34f,.66f,1.30f},{1.70f,1.66f,1.56f},{.80f,.30f,1.02f}};
-    for(auto* M:{Sewn(GetMesh()),Sewn(Arms)})if(M){M->SetVectorParameterValue(TEXT("Dye"),Cloth[FMath::Clamp(SuitColor,0,5)]);M->SetVectorParameterValue(TEXT("Band"),Flag[FMath::Clamp(CrewId,0,6)]);}
-    for(auto& Part:Garb)if(Part&&Part->GetMaterial(0)!=GetMesh()->GetMaterial(0))if(auto* M=Sewn(Part))M->SetVectorParameterValue(TEXT("Band"),Flag[FMath::Clamp(CrewId,0,6)]);     // the strip somebody has painted across the plate
+    for(auto* M:{Sewn(GetMesh()),Sewn(Arms)})Crew::Dye(M,SuitColor,CrewId);
+    for(auto& Part:Garb)if(Part&&Part->GetMaterial(0)!=GetMesh()->GetMaterial(0))Crew::Dye(Sewn(Part),-1,CrewId);     // the strip somebody has painted across the plate
 }
 // The pack says how the courier is doing: the jars fill with every mind carried, the tail lamps redden with wounds.
 void ARunner::SuitLights(){

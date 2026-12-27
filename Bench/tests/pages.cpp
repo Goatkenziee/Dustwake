@@ -53,6 +53,8 @@ void Posted(ARelayPilot* P,int k){
     auto* L=P->Profile.Get();FRandomStream D(300+k);auto Of=[&](int Crew,int No,const TCHAR* Who){auto B=Badge::OfCrew(Crew);B.Number=No;B.Owner=Who;return B.Text();};
     L->Founded.Reset();L->Given.Reset();L->Roster.Reset();L->Board.Reset();L->Trophies.Reset();L->Ties.Reset();L->TakenBy=L->Wears=0;P->Offers.Reset();P->Mates.Reset();P->Told.Reset();P->Awarded.Reset();P->Slip.Reset();P->Typing=0;P->Writing.Reset();
     Badge::FBadge B;B.Look=Badge::Roll(D);B.Name=k%3?TEXT("WMWMWMWMWMWMWMWM"):TEXT("LAST TRAM");B.Motto=k%3?TEXT("WE WALK WHEN NOBODY WALKS HERE"):TEXT("Hold on.");P->Draft=B;if(k==0)return;
+    // Somebody who never founded anything and wears what a friend gave them.
+    if(k==6){for(uint32 Seal:{70001u,70002u}){auto G=B;G.Seal=Seal;G.Number=999;G.Owner=TEXT("WMWMWMWMWMWMWMWM");L->Accepts(G.Text());}L->Wears=2;return;}
     L->Founds(B);L->Signs(k%2?TEXT("MWMWMWMWMWMWMWMW"):TEXT("IVES"));P->Draft=L->Own();if(k==1)return;
     for(int i=0;i<12;i++){L->Gives(i<9?i+1:0,i<9?FString(ACourierMind::Name(i+1)):FString::Printf(TEXT("WMWMWMWMWMWMWM%02d"),i));if(i%5==4){auto M=Badge::FMember::Of(L->Roster[i]);M.State=Badge::FMember::Taken;L->Roster[i]=M.Text();}}
     for(int i=0;i<(k==5?3:11);i++)L->Board.Add(i==6?FString::Printf(TEXT("%u|70001|3|WMWMWMWMWMWMWMWM|x|WMWMWMWMWMWMWMWM"),B.Look.Code()):Of(1+i%6,10+i,ACourierMind::Name(i+3)));
@@ -65,12 +67,15 @@ void Posted(ARelayPilot* P,int k){
 TEST(pages_of_a_post_fit_every_window){
     Raid R(NM_Standalone,true);auto* P=R.Join(true);R.Run(.6);Rich(P);int Bad=0,Seen=0;
     const int Size[][2]={{1920,1080},{1440,810},{1280,720},{2560,1080},{1024,768},{844,390},{3840,2160},{740,360}};
-    for(int k=0;k<6;k++)for(int Page:{14,2,1,3})for(int Sheet=0;Sheet<(Page==14?3:1);Sheet++)for(const auto& s:Size){
-        if(Page==3&&k)continue;
+    int Guest=0;
+    for(int k=0;k<7;k++)for(int Page:{14,4,1,8})for(int Sheet=0;Sheet<(Page==14?3:1);Sheet++)for(const auto& s:Size){
+
         Posted(P,k);P->Success=k%2==0;P->Page(Page);if(k==4&&Page==14)P->Typing=5;P->Sheet=Sheet;for(int n=0;n<7;n++){R.Run(.3,.3);Paint(P,s[0],s[1]);}
         const auto All=Paint(P,s[0],s[1]);Seen+=int(All.size());EXPECT(All.size()>6);Bad+=Astray_(All,Page,s[0],s[1],Text(" sheet %d state %d",Sheet,k).c_str());
+        // Whoever wears a friend's badge is told whose it is, and not that they drew it and are number one.
+        if(k==6&&Page==14&&Sheet==1)for(const auto& A:All){Guest+=A.T.find("You are number 999")!=std::string::npos;EXPECT(A.T.find("number one")==std::string::npos);}
     }
-    Note=Text("%d words, %d in the wrong place",Seen,Bad);EXPECT(Bad==0);
+    Note=Text("%d words, %d in the wrong place",Seen,Bad);EXPECT(Bad==0);EXPECT(Guest==8);
 }
 TEST(pages_fit_every_window){
     Raid R(NM_Standalone,true);auto* P=R.Join(true);R.Run(.6);

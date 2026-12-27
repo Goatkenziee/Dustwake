@@ -208,7 +208,7 @@ void ASentry::Tick(float D)
     Super::Tick(D);Phase+=D;GlowTime-=D;VoiceClock-=D;
     const bool Queen=Grade==3;
     if(Rig)Rig->Walk(D);
-    if(GetNetMode()!=NM_DedicatedServer)BodyTick(D);
+    if(GetNetMode()!=NM_DedicatedServer){BodyTick(D);PinTick(D);}
     if(HasAuthority())Waves(D);
     if(Hull<=0){if(GetActorEnableCollision())SetActorEnableCollision(false);return;}
     if(GetNetMode()!=NM_DedicatedServer){

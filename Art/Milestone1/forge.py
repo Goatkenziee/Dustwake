@@ -97,7 +97,7 @@ def masters(p):
     """M_Forge for everything solid, M_ForgeGlass for the glass in it. Built once, and again when the code of a shader has changed."""
     if not BUILT:
         lit = light_pictures()
-        code = [HERE / 'Shaders' / 'forge.hlsl', HERE / 'Shaders' / 'forge_glass.hlsl', HERE / 'forge.py', HERE / 'materials.py'] + ([HERE / 'Shaders' / f'{k}.hlsl' for k in ('light', 'light_here', 'light_give', 'blob')] + [BASE / 'Saved/World/light/out/rooms.json'] if lit else [])
+        code = [HERE / 'Shaders' / 'forge.hlsl', HERE / 'Shaders' / 'forge_glass.hlsl', HERE / 'forge.py', HERE / 'materials.py'] + ([HERE / 'Shaders' / f'{k}.hlsl' for k in ('light', 'light_here', 'light_give', 'blob', 'badge')] + [BASE / 'Saved/World/light/out/rooms.json'] if lit else [])
         fresh = newer(code, f'{ROOT}/M_Forge') or newer(code, f'{ROOT}/M_ForgeGlass')
         BUILT.extend(build(p, lit) if fresh else (load(f'{ROOT}/M_Forge'), load(f'{ROOT}/M_ForgeGlass')))
         made(code, f'{ROOT}/M_Forge', f'{ROOT}/M_ForgeGlass')
@@ -132,12 +132,20 @@ def build(p, lit):
 
 
 def plain():
-    """Only for the hospital. M_Plain: chips, splinters, small parts of one colour (DW::Surface in Palette.h). M_Blob: the soft shadow under people (RoomLight.cpp)."""
+    """Only for the hospital. M_Plain: chips, splinters, small parts of one colour (DW::Surface in Palette.h). M_Badge: the enamel badges people wear (Enamel.cpp).
+    M_Blob: the soft shadow under people (RoomLight.cpp)."""
     g = Graph('M_Plain')
     c, r, m = g.vector('Tint', (.2, .2, .2)), g.scalar('Rough', .7), g.scalar('Metal', 0.)
     for a, prop in ((c, 'COLOR'), (r, 'ROUGH'), (m, 'METAL')):
         g.out(*a, prop)
     g.out(*g.daylight(True, c, g.facing(), r, m), 'GLOW')
+    g.finish('INSTANCED_STATIC_MESHES')
+    g = Graph('M_Badge')
+    paint = g.node('VertexColor')
+    k = g.code('badge.hlsl', {'Paint': (paint, ''), 'Kind': (paint, 'A')}, 3, [('Rough', 1), ('Metal', 1)])
+    for pin, prop in (('return', 'COLOR'), ('Rough', 'ROUGH'), ('Metal', 'METAL')):
+        g.out(k, pin, prop)
+    g.out(*g.daylight(True, (k, 'return'), g.facing(), (k, 'Rough'), (k, 'Metal')), 'GLOW')
     g.finish('INSTANCED_STATIC_MESHES')
     g = Graph('M_Blob', blend_mode=u.BlendMode.BLEND_MODULATE, shading_model=u.MaterialShadingModel.MSM_UNLIT)
     k = g.code('blob.hlsl', {'UV': (g.node('TextureCoordinate'), ''), 'Much': g.scalar('Much', .62)}, 3)

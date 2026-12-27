@@ -110,7 +110,7 @@ void Divide(TArray<FFace>& All,const FVector2D& Heart,int32 Field,double Wire){
         F.Part=On?0:Second(Field,P)?2:1;if(On)for(FCorner& c:F.C)c.Normal=FVector3f(0,0,1);
     }
 }
-constexpr double Table=.050,Rise_=.108;                  // how high the enamel lies, and the metal round it
+constexpr double Table=Low,Rise_=High;
 }
 
 uint32 FLook::Code() const{return uint32(Shape&15)|uint32(Field&15)<<4|uint32(Sign&63)<<8|uint32(Metal&7)<<14|uint32(Ground&15)<<17|uint32(Second&15)<<21|uint32(Figure&31)<<25;}
@@ -223,6 +223,13 @@ TSharedRef<const FRelief> Badge::Relief(const FLook& L,bool Fine){
         else{Band(Out,R->Mark,.020,.044,Rise_-.008,Table);Band(Out,R->Mark,0,.020,.080,Rise_-.008);Fill(Out,Mark,Heart,K,.080,3);}
     }
     Known.Add(Key,R);return R;
+}
+TSharedRef<const FRelief> Badge::Disc(){
+    static TSharedPtr<FRelief> Tin;if(Tin)return Tin.ToSharedRef();
+    TSharedRef<FRelief> R=MakeShared<FRelief>();const FDie& Body=ShapeDie(0,false);R->Rim=Edges(Body,FVector2D(0,0),1);
+    Fill(R->Faces,Body,FVector2D(0,0),1,Table,0,true);Band(R->Faces,R->Rim,-.108,-.078,Table,Rise_);Band(R->Faces,R->Rim,-.078,-.030,Rise_,Rise_);Band(R->Faces,R->Rim,-.030,0,Rise_,.070);
+    for(int32 k=0;k<12;k++){FFace F;F.Part=1;const double a=k*PI/6,b=(k+1)*PI/6;F.C[0]=Corner(FVector2D(0,0),Table+.006,FVector(0,0,1));F.C[1]=Corner(FVector2D(FMath::Cos(b),FMath::Sin(b))*.13,Table+.006,FVector(0,0,1));F.C[2]=Corner(FVector2D(FMath::Cos(a),FMath::Sin(a))*.13,Table+.006,FVector(0,0,1));R->Faces.Add(F);}
+    Tin=R;return R;
 }
 void Badge::Draw(FPen& Pen,const FLook& L,float X,float Y,float R,float Alpha,bool Fine,const FVector2D& Lamp){
     if(Alpha*Pen.Dim<=.01f||R<1)return;

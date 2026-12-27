@@ -275,6 +275,10 @@ public:
     bool Touched=false;                                  // somebody has opened it
     int32 Zone=-1;                                       // the gate it lies nearest to, once somebody has asked
     UPROPERTY() TObjectPtr<UStaticMeshComponent> Lamp;
+    UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> Coins;     // the badges lie beside it
+    UPROPERTY(Replicated) uint8 Cut=0;                   // a bag: the dye of the coat, six times the crew, and forty-two times the size of the pack
+    UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> Hide;          // its canvas, with the lamp in it
+    bool Lays(USceneComponent* On);                      // puts the pack there. False: the clothes have not been brought in yet
     bool Person() const {return Tier>=6;}
     bool Own() const;                                    // it brought its own model and stands on the floor. Everything else is a tag on furniture
     FVector Hand() const;                                // where the hand goes in
@@ -301,7 +305,10 @@ public:
     UPROPERTY(ReplicatedUsing=OnRep_Crest) FString Crest;       // the badge of somebody who fell, and now this one wears it. Founder.cpp
     UFUNCTION() void OnRep_Crest();Badge::FBadge Emblem;
     void Sheds();
+    // Enamel.cpp: it hangs from the pipe across the chest, on a loop of wire, and swings.
     UPROPERTY() TObjectPtr<UStaticMeshComponent> Pin;
+    void PinTick(float D);void PinPlace();
+    int64 Minted=-2;float Dangle=0,DangleRate=0;FVector PipeWas=FVector::ZeroVector,PipeRate=FVector::ZeroVector;
     UPROPERTY(Replicated) bool Hollow=false;                    // sent later: nobody left in there to save, so no flare and no jar
     bool Dummy=false;FVector Lane[2]={FVector::ZeroVector,FVector::ZeroVector};int32 Leg=1;      // on the range: it hurts nobody, stands on its mark or walks between two
     void Parade(float D);
@@ -501,7 +508,8 @@ public:
     UPROPERTY(ReplicatedUsing=OnRep_Crest) FString Crest;       // Badge::FBadge. Empty: a plain disc of tin
     UPROPERTY(ReplicatedUsing=OnRep_Medals) TArray<FString> Medals;     // only whoever carries them hears of them
     Badge::FBadge Emblem;                                       // the same as Crest, read once
-    UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> Pins;
+    UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> Pins;  // Enamel.cpp: hood, shoulder, pack
+    int64 Minted=-2;int32 PinMask=0;                            // which look is on them, and which of the three are in use
     int32 MedalsSeen=0,Wronged=0,Repute=0,Loaned=0;bool Tin=false,Rode=false;  // Tin: they had a badge, and somebody has it. Rode: they got out. Loaned: badges their founder gave out in this session
     Badge::FBadge Papers;                                       // the Post they belong to and their number there, whether they have the badge on them or not. Only the server
     TArray<FString> Company,Abroad;TArray<uint8> CompanyTimes;  // who comes along with them, and what of theirs is still in there
@@ -512,6 +520,8 @@ public:
     void Musters();                                             // they have a place in the run: their people and their strays go in too
     ARelayMode::FMarks Homeward(bool Won);
     void PinTick();
+    void PinPlace();                                            // after the body has found its pose
+    void PinShow(bool On);
     int32 Likes(int32 Who) const;                               // how the people of that crew think of this one, -3 to 3
     UFUNCTION(Server,Reliable) void Introduce(const FString& Text,bool Missing,const TArray<FString>& Come,const TArray<uint8>& Times,const TArray<FString>& Lost,int32 Standing_);
     UPROPERTY(Replicated) uint8 Alias=0;                // the call sign of a computer courier, 0 for a person

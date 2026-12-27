@@ -13,8 +13,9 @@ CUTS = {'courier': [
     ('sleeves', 'left_sleeve right_sleeve left_glove left_strap left_buckle left_keeper right_glove right_strap right_buckle right_keeper'),
     ('trousers', 'trousers gaiters gaiter_'),
     ('boots', 'boots laces soles'),
-    ('harness', 'belt belt_buckle rig mags medicine_ lamp lens mic lead satchel sash'),
-    ('pack', 'pack_straps low_straps chest_strap chest_buckle sack lid strip tie_ pads frame tail tail_glass'),
+    # The straps of the pack go under the hood, and what nobody sees there is cut away. So they stay with the harness: the pack alone is also what lies there when somebody has fallen.
+    ('harness', 'belt belt_buckle rig mags medicine_ lamp lens mic lead satchel sash pack_straps low_straps chest_strap chest_buckle'),
+    ('pack', 'sack lid strip tie_ pads frame tail tail_glass'),
     ('pockets', 'side_'),
     ('roll', 'blanket'),
     ('wireless', 'wireless whip'),

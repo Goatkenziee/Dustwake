@@ -1,5 +1,7 @@
 // Looking for things: what lies where, how long the hands need, and what happens to the pack of somebody who falls.
 #include "stage.h"
+#include <set>
+#include <algorithm>
 #include "Haul.h"
 #include "Strain.h"
 #include "Smith.h"
@@ -62,6 +64,20 @@ TEST(loot_the_fallen_leave_a_bag){
     EXPECT(B->Cargo==2);EXPECT(B->Carried==1<<4);EXPECT(Bag->Bare);EXPECT(B->Value==Haul::Worth(B->Things)+95);
     // whoever got out leaves nothing behind
     const size_t N=R.Find<ABoxCache>().size();B->Finish(true);R.Run(.1);EXPECT(R.Find<ABoxCache>().size()==N);
+}
+// What lies there is their own pack: as large as it was, in the colour of their crew, standing on the floor, with a lamp until it is empty.
+TEST(loot_the_fallen_leave_their_own_pack){
+    Raid R(NM_ListenServer);Quiet(R);std::string All;In(R,6,Yard+FVector(900,1200,0));      // somebody stays, or the house is swept
+    for(int Size=0;Size<4;Size++){
+        auto* A=In(R,1+Size,Yard+FVector(Size*400,0,0));A->Capacity=10+2*Size;A->SuitColor=Size+1;A->CrewId=Size+2;A->Things={25};A->Cargo=1;const FVector Feet=A->GetActorLocation()-FVector(0,0,A->GetCapsuleComponent()->GetScaledCapsuleHalfHeight());
+        auto Was=R.Find<ABoxCache>();A->Finish(false);R.Run(.1);ABoxCache* Bag=nullptr;for(auto* C:R.Find<ABoxCache>())if(C->Kind==Haul::Bag&&std::find(Was.begin(),Was.end(),C)==Was.end())Bag=C;EXPECT(Bag);if(!Bag)return;
+        std::set<std::string> S;TArray<USkeletalMeshComponent*> Parts;Bag->GetComponents(Parts);double Low=1e9;
+        for(auto* P:Parts){S.insert(Bench::Narrow(*P->GetSkeletalMeshAsset()->GetName().Mid(3)));EXPECT(P->GetCollisionEnabled()==ECollisionEnabled::NoCollision);Low=FMath::Min(Low,P->GetComponentTransform().TransformPosition(FVector(0,-22,92.5)).Z);}
+        EXPECT(S.count("Courier_Pack")&&S.count("Courier_Pockets")&&S.count("Courier_Wireless"));EXPECT(S.count("Courier_Roll")==size_t(Size==1));EXPECT(S.count("Plates_Mattress")==size_t(Size>=2));EXPECT(S.count("Plates_Stretcher")==size_t(Size==3));EXPECT(!S.count("Courier_Harness"));
+        EXPECT_NEAR(Low,Feet.Z,3);EXPECT(Bag->Cut==Size+1+6*(Size+2)+42*Size);EXPECT(Bag->Hide);EXPECT(Bag->Lamp&&Bag->Lamp->IsVisible());
+        Bag->Touched=true;Bag->Open.Reset();Bag->Rounds=0;Bag->Meds.Reset();Bag->Medals.Reset();Bag->Changed();EXPECT(Bag->Bare);EXPECT(!Bag->Lamp->IsVisible());All+=Text("%d parts, ",int(S.size()));
+    }
+    Note=All;
 }
 TEST(loot_comes_home_into_the_locker){
     Raid R(NM_Standalone);Quiet(R);auto* M=In(R,1,Yard);auto* P=R.Pilots[0]->Profile.Get();P->Store.Reset();P->Shelf=0;P->Bank=0;P->Asked={-1,-1,-1};P->Leaves(false);M->Booked=P->Raid;const int Was=P->Scrip;

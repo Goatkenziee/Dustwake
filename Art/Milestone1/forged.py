@@ -28,6 +28,7 @@ for s in SETS:
     rows.append('{TEXT("%s"),FLinearColor(%sf),FVector(%s),FVector(%s),FVector(%s),%sParts,%d}'%(name,'f,'.join('%.3f'%c for c in d.get('flame',[1,.4,.07])),f(d.get('eject_at') or d['mouth']),f(d.get('eject_toward') or [1,0,0]),f(d.get('bolt_knob') or [0,0,0]),name,len(parts)))
 out.append('static const FSet Sets[]={\n    %s};\n'%',\n    '.join(rows));(root/'Source/Dustwake/ForgedMarks.inl').write_text('\n'.join(out),'utf-8',newline='\n');print(len(rows),'sets')
 tailor.cut('courier')                                         # one body out of the workshop, ten parts in the game
+import seats;seats.write()                                    # where a badge is worn on them
 later=root/'Bench/later.txt';keep=[l for l in later.read_text('utf-8').splitlines() if not l.startswith('World/Forge/')]
 for s in SETS+['courier','plates','host','stoker','vielle','kettle','diapason']:         # people are all cloth: nothing in them moves by itself. The machines hang themselves together
     p=root/'Saved/Forge'/s/'info.json'
@@ -35,5 +36,5 @@ for s in SETS+['courier','plates','host','stoker','vielle','kettle','diapason']:
     for k,a in json.loads(p.read_text())['parts'].items():
         keep.append('World/Forge/%s_%s_%s'%('SK' if (p.parent/(k+'_0.fms')).exists() else 'SM',s.capitalize(),k.capitalize()))
         if s=='vielle':keep.append(keep[-1]+'_L')               # what she has on both sides, she has twice
-keep.append('World/Forge/IES_Torch')                          # the reflector of the shoulder lamp, forge.py makes it
+keep+=['World/Forge/IES_Torch','World/Forge/M_Badge']         # the reflector of the shoulder lamp and the enamel of the badges, forge.py makes both
 later.write_text('\n'.join(keep)+'\n','utf-8',newline='\n')

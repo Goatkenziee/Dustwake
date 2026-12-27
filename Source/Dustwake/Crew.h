@@ -46,6 +46,8 @@ inline UMaterialInstanceDynamic* Skin(UMeshComponent* Mesh,FName Name){
     auto* Own=Cast<UMaterialInstanceDynamic>(Mesh->GetMaterial(Index));
     return Own?Own:Mesh->CreateDynamicMaterialInstance(Index);
 }
+// The forged clothes: the dye of the coat (0 to 5) and the strip of the crew (0 to 6, 0 is nobody's).
+void Dye(UMaterialInstanceDynamic* Skin,int32 Suit,int32 Of);
 inline void Tint(UMeshComponent* Mesh,FName Name,FLinearColor Color){if(auto* M=Skin(Mesh,Name))M->SetVectorParameterValue(TEXT("Tint"),Color);}
 inline void Glow(UMeshComponent* Mesh,FName Name,FLinearColor Core,FLinearColor Rim,float Power){
     if(auto* M=Skin(Mesh,Name)){M->SetVectorParameterValue(TEXT("Core"),Core);M->SetVectorParameterValue(TEXT("Rim"),Rim);M->SetScalarParameterValue(TEXT("Power"),Power);}

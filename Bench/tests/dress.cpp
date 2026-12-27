@@ -55,8 +55,8 @@ TEST(dress_gear_can_be_seen){
     R.Man(0)->Enter(0,3,0,1,0,false);for(int i=1;i<5;i++)R.Man(i)->Enter(i-1,i-1,0,1+i%3,0,false);R.Run(.5);std::string All;
     for(int i=1;i<5;i++){
         const auto S=Worn(R.Man(i));const int Pack=i-1;EXPECT(R.Man(i)->GetMesh()->IsVisible());
-        for(const char* Always:{"Courier_Head","Courier_Sleeves","Courier_Trousers","Courier_Boots","Courier_Harness","Courier_Pack"})EXPECT(S.count(Always));
-        EXPECT(S.count("Courier_Pockets")==size_t(Pack>=1));EXPECT(S.count("Courier_Roll")==size_t(Pack==1));EXPECT(S.count("Courier_Wireless")==size_t(Pack>=3));
+        for(const char* Always:{"Courier_Head","Courier_Sleeves","Courier_Trousers","Courier_Boots","Courier_Harness","Courier_Pack","Courier_Pockets","Courier_Wireless"})EXPECT(S.count(Always));     // the pouches cover a hole in the sack, and the wireless one in a pouch
+        EXPECT(S.count("Courier_Roll")==size_t(Pack==1));
         EXPECT(S.count("Plates_Mattress")==size_t(Pack>=2));EXPECT(S.count("Plates_Stretcher")==size_t(Pack>=3));       // the blanket makes room for the mattress
         const char* Names[]={"Plates_Light","Plates_Middle","Plates_Heavy","Plates_Bell"};int Plates=0;for(auto* Name:Names)Plates+=int(S.count(Name));EXPECT(Plates==1);EXPECT(S.count(Names[i-1]));
         All+=Text("size %d: %d parts, %d plate; ",Pack,int(S.size()),Plates);

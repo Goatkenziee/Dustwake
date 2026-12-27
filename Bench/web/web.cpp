@@ -37,6 +37,9 @@ int Id(const std::string& s){auto it=Known.find(s);if(it!=Known.end())return it-
 // An asset keeps its name, so it is asked for it once.
 std::unordered_map<const UObject*,int> Called;
 int Asset(const UObject* O){auto it=Called.find(O);if(it!=Called.end())return it->second;return Called[O]=Id(Bench::Narrow(*O->GetName()));}
+// Badges are struck while the game runs: their shape cannot lie in a file. The page asks for each new one, near and far, ten numbers a point: place, direction, colour, how much of it is metal.
+std::unordered_map<int,const UStaticMesh*> Struck;std::vector<float> Coin;
+int Thing(const UStaticMesh* M){const int n=Asset(M);if(M->Shapes_.Num()&&!Struck.count(n)&&Bench::Narrow(*M->GetName()).rfind("SM_Badge",0)==0)Struck[n]=M;return n;}
 struct Paper{int Id=0;bool Sheet=false,Forged=false;};std::unordered_map<const UObject*,Paper> Papers;
 const Paper& Stock(const UObject* O){auto it=Papers.find(O);if(it!=Papers.end())return it->second;Paper p;const std::string n=O?Bench::Narrow(*O->GetName()):std::string();p.Id=Id(n);p.Sheet=n.rfind("S_",0)==0;p.Forged=n.find("_Forge")!=n.npos;return Papers[O]=p;}
 std::unordered_map<const UObject*,std::vector<int>> Orders;   // which of the 19 skins a slot of a mesh built at run time is
@@ -84,6 +87,9 @@ WEB int dw_typing(){return Me&&Me->Screen?Me->Typing:0;}
 WEB void dw_text(const char* T,int Whole){if(!Me||!Me->Typing)return;if(Whole)Me->Writing.Reset();Me->Types(FString(UTF8_TO_TCHAR(T)));}
 WEB const char* dw_writing(){static std::string Now;Now=Me?Bench::Narrow(*Me->Writing):std::string();return Now.c_str();}
 WEB const char* dw_copied(){static std::string Now;Now=Bench::Narrow(*FPlatformApplicationMisc::Board_);FPlatformApplicationMisc::Board_.Reset();return Now.c_str();}
+extern "C" int dw_hud();
+WEB int dw_over(float x,float y){if(!Me)return -1;Me->Cursor_[0]=x;Me->Cursor_[1]=y;Me->FocusMenu=-1;dw_hud();return Me->FocusMenu;}      // what lies under this spot of the page, for tests
+WEB const char* dw_own(){static std::string Now;Now=Me&&Me->Profile?Bench::Narrow(*Me->Profile->Own().Text()):std::string();return Now.c_str();}      // the badge one wears, for tests
 // A Post with people, badges and a past in it, to look at the pages.
 WEB void dw_posted(int Kind){
     auto* L=Me?Me->Profile.Get():nullptr;if(!L)return;L->Founded.Reset();L->Given.Reset();L->Roster.Reset();L->Board.Reset();L->Trophies.Reset();L->Ties.Reset();L->TakenBy=L->Wears=0;L->Scrip=1840;if(!Kind)return;
@@ -136,7 +142,7 @@ WEB int dw_draw(){
                 auto Have=Posed.find(Lead);if(Have==Posed.end()){Have=Posed.emplace(Lead,int(Bones.size()/12)).first;const auto& In=Bench::Unbind(K);for(int i=0;i<Pose.Num();i++)Put(Bones,In[size_t(i)]*Pose[i]*W);}
                 Add(Asset(K),Paint(S),Flag+4,Have->second,Pose.Num(),W);continue;}
             if(auto* I=Cast<UInstancedStaticMeshComponent>(P)){if(!I->GetStaticMesh()||!I->Each_.Num())continue;const FTransform W=I->GetComponentTransform();const int Look=Paint(I);const int N=Asset(I->GetStaticMesh());for(auto& e:I->Each_)Add(N,Look,Flag+8,0,0,e*W);continue;}
-            if(auto* S=Cast<UStaticMeshComponent>(P)){if(!S->GetStaticMesh())continue;const FTransform W=S->GetComponentTransform();if(!Hand&&FVector::Dist(W.GetLocation(),From)>12000)continue;Add(Asset(S->GetStaticMesh()),Paint(S),Flag,0,0,W);}
+            if(auto* S=Cast<UStaticMeshComponent>(P)){if(!S->GetStaticMesh())continue;const FTransform W=S->GetComponentTransform();if(!Hand&&FVector::Dist(W.GetLocation(),From)>12000)continue;Add(Thing(S->GetStaticMesh()),Paint(S),Flag,0,0,W);}
         }}
     if(Me&&Me->PlayerCameraManager){const auto& V=Me->PlayerCameraManager->View_;const FQuat Q=V.Rotation.Quaternion();float* e=Eye.data();auto v=[&](const FVector& p){*e++=float(p.X);*e++=float(p.Y);*e++=float(p.Z);};v(V.Location);v(Q.RotateVector(FVector(1,0,0)));v(Q.RotateVector(FVector(0,1,0)));v(Q.RotateVector(FVector(0,0,1)));*e++=V.FOV;*e++=V.bUseFirstPersonParameters?V.FirstPersonFOV:V.FOV;*e++=V.bUseFirstPersonParameters?V.FirstPersonScale:1.f;*e++=float(Game->W->Time_);
         auto* R=Cast<ARunner>(Me->GetPawn());*e++=float(Me->Screen);*e++=R?float(R->Hp):0;*e++=R?float(R->Maximum):1;*e++=R&&R->Active?1:0;{const auto* r=Site::RoomAt(V.Location);*e++=r?float(r-Site::Rooms):-1.f;}*e++=R&&R->Active&&R->Waits()?1:0;}
@@ -150,8 +156,13 @@ WEB int dw_hud(){
     for(auto& i:C->Ink_){auto p=[&](double v){Hud.push_back(float(v));};p(i.K);for(auto* v:{&i.A,&i.B,&i.C}){p(v->X);p(v->Y);}for(auto* c:{&i.Tint,&i.Tint2,&i.Tint3}){p(c->R);p(c->G);p(c->B);p(c->A);}p(i.Size);p((i.Mid?1:0)+(i.MidY?2:0)+(i.Shadow?4:0)+(i.Add?8:0)+16*(i.Own?Cut(i.Face)+1:0));p(i.Turn);const std::string t=Bench::Narrow(i.Text);p(double(Words.size()));p(double(t.size()));Words+=t;}
     return int(Hud.size()/24);
 }
-WEB const float* dw_floats(int k){switch(k){case 0:return Draws.data();case 1:return Bones.data();case 2:return Looks.data();case 3:return Lamps.data();case 4:return Eye.data();case 5:return Hud.data();case 7:return Loudness;case 8:return Holes.data();default:return Mix.data();}}
-WEB int dw_count(int k){switch(k){case 0:return int(Draws.size());case 1:return int(Bones.size());case 2:return int(Looks.size());case 3:return int(Lamps.size());case 4:return int(Eye.size());case 5:return int(Hud.size());case 8:return int(Holes.size());default:return int(Mix.size());}}
+WEB int dw_coin(int Name,int Level){
+    Coin.clear();auto i=Struck.find(Name);if(i==Struck.end()||!i->second->Shapes_.IsValidIndex(Level))return 0;const FMeshDescription& D=*i->second->Shapes_[Level];
+    for(const auto& t:D.Tris_)for(const auto& c:t.C){const FVector3f P=(*D.Pos_)[D.Of_[size_t(c)]],N=(*D.Nor_)[c];const auto K=(*D.Col_)[c];for(float v:{P.X,P.Y,P.Z,N.X,N.Y,N.Z,K.X,K.Y,K.Z,K.W})Coin.push_back(v);}
+    return int(Coin.size()/10);
+}
+WEB const float* dw_floats(int k){switch(k){case 6:return Coin.data();case 0:return Draws.data();case 1:return Bones.data();case 2:return Looks.data();case 3:return Lamps.data();case 4:return Eye.data();case 5:return Hud.data();case 7:return Loudness;case 8:return Holes.data();default:return Mix.data();}}
+WEB int dw_count(int k){switch(k){case 6:return int(Coin.size());case 0:return int(Draws.size());case 1:return int(Bones.size());case 2:return int(Looks.size());case 3:return int(Lamps.size());case 4:return int(Eye.size());case 5:return int(Hud.size());case 8:return int(Holes.size());default:return int(Mix.size());}}
 WEB const char* dw_words(int k){return k?Table.c_str():Words.c_str();}
 WEB int dw_words_size(int k){return int(k?Table.size():Words.size());}
 // What the game wants to be heard since the last question: plain messages for the mixer in the other thread (thread/mixer.cpp), and the two loudness controls.
@@ -199,6 +210,12 @@ WEB void dw_post(float x,float y,float z,float Yaw,int Grade){if(Game)Game->Mode
 WEB void dw_model(float x,float y,float z,float Yaw,int Plate,int Pack,int Colour,int Crew){
     if(!Game)return;FActorSpawnParameters Free;Free.SpawnCollisionHandlingOverride=ESpawnActorCollisionHandlingMethod::AlwaysSpawn;auto* R=Game->W->SpawnActor<ARunner>(FVector(x,y,z),FRotator(0,Yaw,0),Free);if(!R)return;
     R->Enter(uint8(Plate),uint8(Pack),Colour,uint8(Crew),0,false);R->Landed=9;R->SetActorLocation(FVector(x,y,z));R->SetActorRotation(FRotator(0,Yaw,0));R->GetCharacterMovement()->Velocity=FVector::ZeroVector;
+}
+// Badges for pictures. 1: every guard has one hanging from its pipe. 2: everybody else has lost theirs. 3: what the guards took falls down. 4 to 7: a courier who had picked up two falls, with the smallest to the largest pack.
+WEB void dw_badges(int How){
+    if(!Game)return;auto Of=[](int Seed,const TCHAR* Name,const TCHAR* Whose){FRandomStream D(Seed);Badge::FBadge B;B.Look=Seed<7?Badge::OfCrew(Seed).Look:Badge::Roll(D);B.Seal=4000+Seed;B.Number=3;B.Name=Name;B.Owner=Whose;return B.Text();};
+    if(How==1||How==3)for(TActorIterator<ASentry> I(Game->W);I;++I){if(How==1){I->Crest=Of(27,TEXT("LAST TRAM"),TEXT("TAMSIN"));I->OnRep_Crest();}else I->Sheds();}
+    if(How==2||How>3)for(TActorIterator<ARunner> I(Game->W);I;++I)if(*I!=Hero()&&I->Active){if(How==2){I->Tin=true;I->PinOn(FString());}else{I->Medals={Of(3,TEXT("NINTH BELL"),TEXT("CORDA"))};I->Things.Add(3);I->Cargo=1;I->Capacity=10+2*(How-4);I->PinOn(Of(31,TEXT("LAST TRAM"),TEXT("TAMSIN")));I->Finish(false);break;}}
 }
 WEB void dw_alone(){if(Game)for(TActorIterator<ARunner> I(Game->W);I;++I)if(!I->GetController())I->Destroy();}      // and away with them again
 WEB void dw_clear(){if(Game)for(TActorIterator<ASentry> I(Game->W);I;++I)I->Destroy();}

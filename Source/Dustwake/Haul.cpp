@@ -26,7 +26,7 @@ ABoxCache::ABoxCache(){
 void ABoxCache::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const{
     Super::GetLifetimeReplicatedProps(OutLifetimeProps);
     DOREPLIFETIME(ABoxCache,Tier);DOREPLIFETIME(ABoxCache,Kind);DOREPLIFETIME(ABoxCache,Open);DOREPLIFETIME(ABoxCache,Left);
-    DOREPLIFETIME(ABoxCache,Rounds);DOREPLIFETIME(ABoxCache,Meds);DOREPLIFETIME(ABoxCache,Bare);DOREPLIFETIME(ABoxCache,Whose);DOREPLIFETIME(ABoxCache,Medals);
+    DOREPLIFETIME(ABoxCache,Rounds);DOREPLIFETIME(ABoxCache,Meds);DOREPLIFETIME(ABoxCache,Bare);DOREPLIFETIME(ABoxCache,Whose);DOREPLIFETIME(ABoxCache,Medals);DOREPLIFETIME(ABoxCache,Cut);
 }
 bool ABoxCache::Own() const{return Kind==Haul::Case||Kind>=Haul::Bag;}
 FVector ABoxCache::Hand() const{return GetActorLocation()+(Person()?FVector(0,0,71):Kind>=Haul::Bag?FVector(0,0,26):Own()?FVector(0,0,60):GetActorForwardVector()*4);}
@@ -44,14 +44,16 @@ void ABoxCache::BeginPlay(){
     using namespace DW;
     Super::BeginPlay();
     if(HasAuthority()&&!Person()&&!Left&&!Open.Num()&&!Rounds&&!Meds.Num()&&!Medals.Num()){FRandomStream Dice(FMath::Rand());Stock(Dice);}
-    auto* B=GetRootComponent();
+    auto* B=GetRootComponent();const bool Only=Kind==Haul::Bag&&Medals.Num()==1&&!Left&&!Open.Num()&&!Rounds&&!Meds.Num();
     if(Person()){
         Foundry::Mount(B,TEXT("Case"),{0,0,0},FRotator(0,90,0),FVector(.48));
         for(int i=-1;i<=1;i++)Bit(B,1,{0.,i*6.,27.},{3,3,26.-FMath::Abs(i)*12.},0x63FFC5,true);
+    }else if(Only){
+        // Nothing but a badge, torn off together with the rag it was tied on with. A light beside it, or one would walk past.
+        Bit(B,1,{0,0,.4},{19,16,.8},0x3B2A1D,false,FRotator(0,31,0));Lamp=Bit(B,2,{-11,6,1.2},{1.9,1.9,1.9},Sun,true);
     }else if(Kind==Haul::Bag){
-        // It lies on its back where they fell, and the strap light still burns.
-        Foundry::Mount(B,TEXT("Rucksack"),{0,0,13},FRotator(0,24,82));
-        Lamp=Bit(B,1,{17,9,29},{2.4,2.4,5},Sun,true,FRotator(70,20,0));
+        // Their own pack, where they fell.
+        if(!Lays(B)){Foundry::Mount(B,TEXT("Rucksack"),{0,0,13},FRotator(0,24,82));Lamp=Bit(B,1,{17,9,29},{2.4,2.4,5},Sun,true,FRotator(70,20,0));}
         // Whoever stays there gets a red flare. The whole house sees it, and it says two things: somebody died here, and what they carried lies next to it.
         Bit(B,1,{-21,-15,3.4},{2.6,2.6,17},0x8E2418,false,FRotator(76,218,0));UEmber::Strike(this,GetActorLocation()+GetActorRotation().RotateVector(FVector(-27,-20,8.5)),26);
     }else if(Kind==Haul::Hoard){
@@ -72,9 +74,18 @@ void ABoxCache::BeginPlay(){
         Bit(B,1,{1.2,0,2.9},{1.7,1.7,1.2},0x6B5A3A,false,FRotator(90,0,0));
         Lamp=Bit(B,2,{2.1,0,2.9},{1.35,1.35,1.35},Tier>=3?0xFF7A3C:Sun,true);
     }
+    // Whose badge is in there lies there for everybody to see. In front of the bag, a little larger than it is, or nobody would find it.
+    if(Kind==Haul::Bag&&GetNetMode()!=NM_DedicatedServer)for(int32 i=0;i<Medals.Num()&&i<3;i++){
+        const auto Of=Badge::FBadge::Of(Medals[i]);if(!Of.Real())continue;
+        Coins.Add(Badge::Pinned(B,&Of.Look,FTransform(FRotator(84,Only?12:-20+i*44,0),Only?FVector(0,0,1.9):FVector(31+i*2,-14+i*13,1.6),FVector(.55,1.5,1.5))));
+    }
     OnRep_State();
 }
-void ABoxCache::OnRep_State(){if(Lamp)Lamp->SetVisibility(!Bare);}
+void ABoxCache::OnRep_State(){
+    if(Lamp)Lamp->SetVisibility(!Bare);
+    if(Hide){Hide->SetVectorParameterValue(TEXT("Core"),FLinearColor(1,.05f,.02f));Hide->SetScalarParameterValue(TEXT("Power"),Bare?0.f:1.1f);}
+    for(int32 i=0;i<Coins.Num();i++)if(Coins[i]){Coins[i]->SetVisibility(i<Medals.Num());if(i<Medals.Num())if(const auto Of=Badge::FBadge::Of(Medals[i]);Of.Real())Coins[i]->SetStaticMesh(Badge::Minted(&Of.Look,true));}      // somebody may have taken the first of them
+}
 void ABoxCache::Changed(){
     Left=uint8(Hidden.Num());Bare=Touched&&!Left&&!Open.Num()&&!Rounds&&!Meds.Num()&&!Medals.Num();
     OnRep_State();ForceNetUpdate();
@@ -192,7 +203,7 @@ void ARunner::DropBag(){
         auto* C=GetWorld()->SpawnActorDeferred<ABoxCache>(ABoxCache::StaticClass(),At,nullptr,nullptr,ESpawnActorCollisionHandlingMethod::AlwaysSpawn);
         if(!C)return nullptr;
         C->Tier=Tier;C->Kind=Kind;
-        if(Kind==Haul::Bag){C->Open=Things;Leaves(C->Open);C->Rounds=1;
+        if(Kind==Haul::Bag){C->Cut=uint8(FMath::Clamp(SuitColor,0,5)+6*FMath::Clamp(CrewId,0,6)+42*FMath::Clamp((Capacity-10)/2,0,3));C->Open=Things;Leaves(C->Open);C->Rounds=1;
             // What is left in the satchel, the good things first.
             for(int32 r=2;r>=0;r--)for(int32 k=Physic::Kinds-1;k>=0;k--)if(Physic::Of(k).Rank==r)for(int32 n=Has(k);n>0&&C->Meds.Num()<4;n--)C->Meds.Add(uint8(k));
             C->Whose=Alias?FString(ACourierMind::Name(Alias)).ToUpper():Emblem.Number>0?Emblem.Owner:FString();

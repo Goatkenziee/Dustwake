@@ -9,8 +9,8 @@ void FFront::Field(int32 Id,int32 Kind,const TCHAR* Name,const FString& Text,flo
     if(On&&FMath::Fmod(Face.Last,.9)<.55)Pen.Bar(To+3,Y-Size*.55f,2,Size*1.1f,Tone(Amber,A));
 }
 void FFront::Badges(){
-    const auto Mine=Badge::FBadge::Of(P->Founded),Now=P->Own();const bool Has=Mine.Real(),Draws=Me->Sheet==0;auto& Q=Me->Draft;
-    Title(Has||!Draws?TEXT("YOUR POST"):TEXT("FOUND A POST"),Tone(Bone),Has?FString(TEXT("Everybody who wears it goes in for everybody else who wears it.")):FString(TEXT("A Post is people, and a badge. You draw it, you wear number one, and you give the others out.")));
+    const auto Mine=Badge::FBadge::Of(P->Founded),Now=P->Own();const bool Has=Mine.Real(),Draws=Me->Sheet==0,Guest=!Has&&Now.Real()&&P->Wears>0;auto& Q=Me->Draft;      // Guest: the only badge they have was given to them
+    Title(Has||!Draws?TEXT("YOUR POST"):TEXT("FOUND A POST"),Tone(Bone),Has||(Guest&&!Draws)?FString(TEXT("Everybody who wears it goes in for the others.")):FString(TEXT("People, and a badge. You draw it, and you wear number one.")));
     const float Top=Tall?232:186,Low=H-(Tall?104.f:94.f),Lw=FMath::Min(W*.29f,Tall?400.f:340.f),X=M+Lw+(Tall?56.f:40.f),Rw=FMath::Min(W-M-X,880.f);
     // ---- the badge itself. The light goes where the hand goes, and with nobody there it wanders.
     {
@@ -52,22 +52,25 @@ void FFront::Badges(){
         Field(427,1,TEXT("NAME"),Q.Name,U_,Y,C,TEXT("Up to sixteen letters. Click, and write."),n++,Ph);Y+=St;
         Field(428,2,TEXT("WORDS"),Q.Motto,U_,Y,C,TEXT("What you say when somebody asks who you are."),n++,Ph);Y+=St;
         if(Has)Field(433,4,TEXT("YOU ARE"),Mine.Owner,U_,Y,C,TEXT("How the others read you. It costs nothing."),n++,Ph);
-        else Pen.Say(TEXT("It costs nothing. You can change it later."),U_+2,Y,Tall?16:14,Tone(Muted,In(n)),Typed);
+        else{const FString Free_=Badge::Reads(L)?TEXT("It costs nothing. You can change it later."):TEXT("From afar nobody could read that sign.");Pen.Say(Free_,U_+2,Y,Fit(Free_,Tall?16:14,C-4,Typed),Tone(Badge::Reads(L)?Muted:Red,In(n)),Typed);}
         Y+=St*1.12f;Head(TEXT("DICE"),U_,Y,In(n));Y+=St*.86f;const float Dw=(C-16)/3;
         Plate(424,TEXT("LOOK"),TEXT(""),U_,Y,Dw,TEXT("Another badge, out of nowhere."),n++,true,false,Ph);Plate(425,TEXT("NAME"),TEXT(""),U_+Dw+8,Y,Dw,TEXT("Another name."),n++,true,false,Ph);Plate(426,TEXT("WORDS"),TEXT(""),U_+2*(Dw+8),Y,Dw,TEXT("Other words."),n++,true,false,Ph);
         Y=Y0+St*6.5f;const bool Good=Badge::Reads(L),Same=Has&&L==Mine.Look&&Q.Name==Mine.Name&&Q.Motto==Mine.Motto,Can=Good&&!Same&&(!Has||P->Scrip>=150);
-        if(!Good)Pen.Say(TEXT("From afar nobody could read that sign."),U_+2,Y-St*.80f,Tall?16:14,Tone(Red,In(n)),Typed);
+        // Whoever has none yet may have been given one: the letters from a friend belong here as well.
+        if(!Has)Plate(431,TEXT("I WAS GIVEN ONE"),FString(),U_,Y-St,C,TEXT("Paste the letters somebody sent you."),n++,true,false,Ph);
+        else if(!Good)Pen.Say(TEXT("From afar nobody could read that sign."),U_+2,Y-St*.80f,Tall?16:14,Tone(Red,In(n)),Typed);
         Plate(429,Has?Same?TEXT("STRUCK LIKE THIS"):TEXT("STRIKE IT ANEW"):TEXT("FOUND IT"),Has&&!Same?Money(150):FString(),U_,Y,C,Has?FString(TEXT("For everybody who wears one. The numbers stay.")):FString(TEXT("Number one is yours.")),n++,Can,Can,Ph+4);
     }else if(Me->Sheet==1){
         const float Gap=14,C=(Rw-Gap)*.5f,St=FMath::Min((Low-Y0-(Tall?150.f:104.f))/6,Tall?56.f:42.f),Ph=St-(Tall?8.f:5.f);
-        if(!Has)Pen.Wrap(TEXT("Nobody yet. Draw a badge first, then bring somebody home. Whoever walks out of there with you can have the next number."),X,Y0+20,18,26,Rw*.8f,Tone(Bone,In(n)),Typed);
+        if(Guest)Pen.Wrap(FString::Printf(TEXT("You are number %d of %s. Whoever founded it gives out the numbers. You can still found a Post of your own, on the first sheet."),Now.Number,*Now.Name),X,Y0+20,18,26,Rw*.8f,Tone(Bone,In(n)),Typed);
+        else if(!Has)Pen.Wrap(TEXT("Nobody yet. Draw a badge first, then bring somebody home. Whoever walks out of there with you can have the next number."),X,Y0+20,18,26,Rw*.8f,Tone(Bone,In(n)),Typed);
         else if(!P->Roster.Num())Pen.Wrap(TEXT("Only you, so far. When somebody walks out of there with you, the page at the end lets you give them a badge. They come along the next time, by name."),X,Y0+20,18,26,Rw*.8f,Tone(Bone,In(n)),Typed);
         for(int32 i=0;i<P->Roster.Num()&&i<12;i++){
             const auto F=Badge::FMember::Of(P->Roster[i]);const float Px=X+(i%2)*(C+Gap),Y=Y0+St*(i/2+.5f),A=In(n);const bool Lost=F.State==Badge::FMember::Taken,Along=F.State==Badge::FMember::Along,Self=F.State==Badge::FMember::Free;
             const FString State_=Lost?TEXT("STILL IN THERE"):Along?TEXT("COMES ALONG"):Self?TEXT("A FRIEND"):TEXT("AT HOME"),Says=Lost?FString(TEXT("Something in there wears that badge now. Break it, and bring the badge home.")):Self?FString(TEXT("They have a game of their own. Go in with them through the door of one of you.")):Along?FString::Printf(TEXT("Home with you %d times. Their hands get steadier every time."),F.Raids):FString(TEXT("They wait for a word from you. Two can come along."));
             Plate(440+i,FString(),FString(),Px,Y,C,Says,n,!Lost&&!Self,false,Ph);
             if(Lost)Badge::Blank(Pen,Px+Ph*.5f+4,Y,Ph*.34f,A);else Badge::Draw(Pen,Mine.Look,Px+Ph*.5f+4,Y,Ph*.36f,A);
-            const float Tx=Px+Ph+10;const float Sw=Wide(State_,15,Strong,.05f)+26;Pen.Say(F.Name,Tx,Y-(Tall?8.f:7.f),Fit(F.Name,19,Px+C-Sw-Tx,Strong,.03f),Tone(Lost?Muted:Bone,A),Strong,-1,.03f);Pen.Say(FString::Printf(TEXT("number %d"),F.Number),Tx,Y+(Tall?12.f:10.f),13,Tone(Muted,A),Typed);
+            const float Tx=Px+Ph+10;const float Sw=Wide(State_,15,Strong,.05f)+26;Pen.Say(F.Name,Tx,Y-Ph*.19f,Fit(F.Name,FMath::Min(19.f,Ph*.50f),Px+C-Sw-Tx,Strong,.03f),Tone(Lost?Muted:Bone,A),Strong,-1,.03f);Pen.Say(FString::Printf(TEXT("number %d"),F.Number),Tx,Y+Ph*.25f,FMath::Min(13.f,Ph*.36f),Tone(Muted,A),Typed);
             Pen.Say(State_,Px+C-14,Y,15,Tone(Lost?Red:Along?Amber:Self?Verdigris:Muted,A),Strong,1,.05f);
         }
         const float Pl=Tall?44:36;float Y=Low-Pl*.5f-(Tall?52.f:40.f);

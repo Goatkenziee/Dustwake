@@ -161,6 +161,9 @@ void main(){vec4 q=vec4(p,1.);Q=p;P=vec3(dot(i0,q),dot(i1,q),dot(i2,q));vec3 a=i
 GLSL.bitF=GLSL.head+GLSL.light+`
 in vec3 P,N,Q,A0,A1,A2,A3;in vec4 T,G;out vec4 O;uniform float plain;
 void main(){vec3 n=normalize(N),v=normalize(eye-P);Air q=Air(A0,A1,A2,A3);float metal=T.a,rough=.46+.2*noise(P*.4);vec3 col=T.rgb*(.86+.2*noise(P*.13)),f0=mix(vec3(.04),col,metal);col*=1.-metal;vec3 E=from(q,n);O=vec4(col*E+(plain>.5?f0*E:mirror(P,n,v,rough,E)*fres(f0,dot(n,v),rough))+lamps(P,n,v,col,f0,rough)+G.rgb,1.);}`;
+// A badge: struck metal and enamel, as in badge.hlsl. Each corner brings its own colour and says whether it is metal.
+GLSL.pinV=GLSL.bitV.replace('layout(location=8)','layout(location=2)in vec4 ink;layout(location=8)').replace('T=tint;','T=ink;');
+GLSL.pinF=GLSL.bitF.replace('rough=.46+.2*noise(P*.4)','rough=mix(.15,.46-.2*clamp(dot(T.rgb,vec3(.3,.5,.2))*2.2,0.,1.),T.a)').replace('T.rgb*(.86+.2*noise(P*.13))','T.rgb');
 // Smoke, soot, sparks and flashes: cards that always face the eye, blended by what they are.
 GLSL.puffV=GLSL.head+`
 layout(location=0)in vec2 p;layout(location=8)in vec4 i0;layout(location=9)in vec4 i1;layout(location=10)in vec4 i2;layout(location=11)in vec4 tint;layout(location=12)in vec4 glow;

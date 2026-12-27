@@ -1,6 +1,9 @@
 #pragma once
 #include "CoreMinimal.h"
 struct FPen;
+class UStaticMesh;
+class UStaticMeshComponent;
+class USceneComponent;
 // A community is a Post, and a Post is its badge: a die-struck piece of metal with enamel in it, as wide as two fingers.
 // Whoever founds one draws it, wears number 1 and gives the others out. Badge.cpp knows what a badge is and draws it, Enamel.cpp makes the thing
 // one wears, Founder.cpp keeps the book. The dies are cut by Art/Milestone1/badges.py.
@@ -58,8 +61,14 @@ struct FFace{FCorner C[3];uint8 Part=0;};               // 0 metal, 1 the ground
 struct FEdge{FVector2D P,Q,MP,MQ,NP,NQ;};               // from P to Q; where one step outwards leads from both; how both are lit
 struct FRelief{TArray<FFace> Faces;TArray<FEdge> Rim,Mark;};
 TSharedRef<const FRelief> Relief(const FLook& L,bool Fine);
+TSharedRef<const FRelief> Disc();                       // a badge that nobody has struck yet: tin, with a hole in it
+constexpr float Low=.050f,High=.108f;                   // how high the enamel lies, and the metal round it
 // Light: from where, -1 to 1 to the right and up. Fine: every edge is struck, for the large picture. Otherwise a flat one that is still sharp at the size of a letter.
 void Draw(FPen& Pen,const FLook& L,float X,float Y,float R,float Alpha=1,bool Fine=false,const FVector2D& Light=FVector2D(-.45,.6));
 // The empty place where one could be: a plain tin disc.
 void Blank(FPen& Pen,float X,float Y,float R,float Alpha=1);
+// Enamel.cpp. The thing itself, looking along x, z upwards, as large as it is on a coat. Null: the plain disc. It may answer nothing: one is struck per frame, ask again.
+constexpr float Size=2.7f;
+UStaticMesh* Minted(const FLook* L,bool Now=false);
+UStaticMeshComponent* Pinned(USceneComponent* On,const FLook* L,const FTransform& At);
 }

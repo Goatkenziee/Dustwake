@@ -327,7 +327,7 @@ void ARelayPilot::Posts(int32 Item){
     if(Item==430){if(Does(!Book->Founded.IsEmpty()&&Book->Roster.Num()<Hooks)){Typing=5;Writing.Reset();}return;}
     if(Item==431){
         // What lies on the clipboard, if that is a badge. Otherwise there is a line to paste or type it into.
-        FString T;FPlatformApplicationMisc::ClipboardPaste(T);Does(true);Typing=3;Writing.Reset();if(Unspell(T).Real()){Writing=T;Written(true);}return;
+        FString T;FPlatformApplicationMisc::ClipboardPaste(T);Does(true);Sheet=1;Typing=3;Writing.Reset();if(Unspell(T).Real()){Writing=T;Written(true);}return;
     }
     if(Item==432){if(Does(!Book->TakenBy&&Book->Given.Num()>0)){do Book->Wears=(Book->Wears+1)%(Book->Given.Num()+1);while(!Book->Own().Real());Commit();}return;}
     if(Item==434){if(Does(Book->Strikes(),Ear::Money))Commit();return;}
