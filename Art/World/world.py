@@ -490,4 +490,5 @@ for stage in STAGES:
             print('WORLD trace', line)
         print('WORLD failed', stage)
         break
-print('WORLD complete')
+else:
+    print('WORLD complete')                                             # setup.ps1 waits for this line, so only when every stage went through
