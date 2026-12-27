@@ -341,6 +341,26 @@ Afterwards the stand-in was made as strict as the engine in these points, and it
 
 A small renderer of our own draws the same game code in a browser. Checked with a headless browser **without a graphics card**: starts, walks, turns, pauses, no error, sound without gaps. Speed on a real card is not measured by us.
 
+## Unreal, 27 December 2026: this branch, compiled and packaged for the first time
+
+Same PC as below: Ryzen 5 5500, 16 GB, RX 6500 XT 4 GB, Windows 11, Direct3D 11. Unreal 5.8.3, Development build, hospital and street.
+
+| Check | Result |
+|---|---|
+| Editor and game target | compile, after repairs in the code |
+| Hospital by script | 60 rooms, 3,958 pieces, none missing |
+| Forged models | all sets, 4096 pictures: fourteen guns, arms, courier, plates, guard, stoker, Vielle, kettle, diapason, medicine |
+| Package | builds, no material failed |
+| `route`, `rescue`, `proof`, `net` (host and guest), street, without graphics | all pass, no faults |
+| Whole raid in the hospital with nobody at the keyboard (`-DustwakeRaid`), package before the last one | menu, line-up, loot, fights, down, bled out, results page. No crash |
+| Last package, first 48 seconds of a raid in the hospital | starts, six crews and 22 machines, loot and fights, a save of 22 December loads |
+| 21 rooms, 1920 x 1080 | 10.0 to 16.8 ms |
+| In a raid, 1920 x 1080 | 47 to 69 frames a second while a model was being built beside it. **60 is not held everywhere** |
+
+Repaired on the way: furniture and lifts were black, boots folded at the ball of the foot, a crash without a screen, flames and sight glass had no material.
+
+**Not tested:** riding out of the hospital by a lift in Unreal, how it sounds to a person, `line` and `boss` on this build, two real PCs, a controller. `records` and `boiler` are almost black without the lamp.
+
 ## Unreal, 22 December 2026
 
 PC for all rows: Ryzen 5 5500, 16 GB, RX 6500 XT 4 GB, Windows 11, Direct3D 11. Development builds of the older street map.

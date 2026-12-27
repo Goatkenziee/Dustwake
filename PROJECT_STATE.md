@@ -4,7 +4,7 @@ What was done last, and what is open right now. How to work with the project: [H
 
 ## The most important sentence
 
-The branch `claude/hospital-chain-crews` holds six days of work that **no Unreal has compiled yet**. It was written in a cloud session without Unreal. It compiles with two compilers against our own stand-in, passes 520 tests there, and its import scripts were rehearsed. The first real build on a PC is the next step, and something will come up.
+The branch `claude/hospital-chain-crews` **compiles, packages and runs in Unreal since 27 December 2026** (5.8.3, on the owner's PC). What was checked and what was not: `TEST_RESULTS.md`, "Unreal, 27 December 2026".
 
 ## Newest
 
@@ -29,7 +29,6 @@ The branch `claude/hospital-chain-crews` holds six days of work that **no Unreal
 
 | Part | Where it stands |
 |---|---|
-| First build in Unreal | Not done. `Package/play_new.ps1` does it on the owner's PC and writes `Dustwake report.txt` |
 | Guns of Hosts and Stokers | Still the old models. The bodies are new |
 | Badges and Posts | Built, bench and preview. A founder cannot take a badge back yet. Letters for a friend can be forged until the online locker checks them. Nobody but the tests has founded one |
 | Open microphone | Only the old push-to-talk. Opus, muffling and crew radio are not built |
