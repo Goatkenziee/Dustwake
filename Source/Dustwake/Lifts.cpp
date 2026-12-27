@@ -134,6 +134,7 @@ void ULifts::Look()
 	FActorSpawnParameters Free;Free.SpawnCollisionHandlingOverride=ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
 	Holder=GetWorld()->SpawnActor<AActor>(FVector::ZeroVector,FRotator::ZeroRotator,Free);if(!Holder)return;
 	auto* Root=NewObject<USceneComponent>(Holder);Holder->SetRootComponent(Root);Root->RegisterComponent();
+	Holder->Tags.Add(TEXT("Loose"));                  // its pieces are made of the building's own materials and keep the numbers of their room (RoomLight.cpp)
 	Cage=Part(TEXT("s_hoistcage"),1);Doors[0]=Part(TEXT("s_liftgate_b"),1);Doors[1]=Part(TEXT("s_liftgate_b"),1);
 	Car=Part(TEXT("s_ropecar"),2);Other=Part(TEXT("s_ropecar"),2);
 	for(int32 i=0;i<9;i++)if(const auto C=Part(TEXT("s_patercab"),3);C.Body.IsValid())Cabins.Add(C);

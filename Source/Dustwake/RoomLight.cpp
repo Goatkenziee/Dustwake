@@ -133,7 +133,9 @@ void URoomLight::Census()
 	Lit.RemoveAll([](const FLit& L){return !L.Who.IsValid();});
 	for(TActorIterator<AActor> I(GetWorld());I;++I){
 		const USceneComponent* Root=I->GetRootComponent();if(!Root||Root->Mobility!=EComponentMobility::Movable||I->ActorHasTag(TEXT("Loose")))continue;   // a chair keeps the numbers of its room
-		TArray<UMeshComponent*> Mesh;I->GetComponents(Mesh);if(!Mesh.Num())continue;
+		// Whatever stands still for good keeps the numbers the level gave it. The root says nothing about that: Unreal gives an empty actor made in the editor a movable one,
+		// and the furniture of a whole room hangs on it.
+		TArray<UMeshComponent*> Mesh;I->GetComponents(Mesh);Mesh.RemoveAll([](const UMeshComponent* M){return M->Mobility!=EComponentMobility::Movable;});if(!Mesh.Num())continue;
 		FLit* L=Lit.FindByPredicate([&](const FLit& X){return X.Who.Get()==*I;});if(!L){L=&Lit.AddDefaulted_GetRef();L->Who=*I;}
 		for(UMeshComponent* M:Mesh)if(M!=L->Blob.Get()&&!L->Parts.ContainsByPredicate([&](const TWeakObjectPtr<UPrimitiveComponent>& P){return P.Get()==M;})){L->Parts.Add(M);L->Fresh=true;}
 		L->Parts.RemoveAll([](const TWeakObjectPtr<UPrimitiveComponent>& P){return !P.IsValid();});

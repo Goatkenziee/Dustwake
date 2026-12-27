@@ -57,7 +57,8 @@ UStaticMesh* UWorldKit::Mesh(const FString& Package, const TArray<FString>& File
 
 UStaticMeshComponent* UWorldKit::Stand(AActor* Owner, UStaticMesh* Mesh, const TArray<FTransform>& At, bool Solid, bool Shadow, float Far) {
 #if WITH_EDITOR
-	if (!Owner || !Mesh || !At.Num()) return nullptr; if (!Owner->GetRootComponent()) { USceneComponent* Root = NewObject<USceneComponent>(Owner, TEXT("Root"), RF_Transactional); Root->SetMobility(EComponentMobility::Static); Root->CreationMethod = EComponentCreationMethod::Instance; Owner->SetRootComponent(Root); Owner->AddInstanceComponent(Root); Root->RegisterComponent(); }
+	if (!Owner || !Mesh || !At.Num()) return nullptr; if (USceneComponent* Had = Owner->GetRootComponent(); Had && !Had->GetNumChildrenComponents()) Had->SetMobility(EComponentMobility::Static); // the editor makes it movable
+	if (!Owner->GetRootComponent()) { USceneComponent* Root = NewObject<USceneComponent>(Owner, TEXT("Root"), RF_Transactional); Root->SetMobility(EComponentMobility::Static); Root->CreationMethod = EComponentCreationMethod::Instance; Owner->SetRootComponent(Root); Owner->AddInstanceComponent(Root); Root->RegisterComponent(); }
 	const FName Name = MakeUniqueObjectName(Owner, UActorComponent::StaticClass(), Mesh->GetFName()); UStaticMeshComponent* C; UHierarchicalInstancedStaticMeshComponent* Many = nullptr;
 	if (At.Num() > 1) C = Many = NewObject<UHierarchicalInstancedStaticMeshComponent>(Owner, Name, RF_Transactional); else C = NewObject<UStaticMeshComponent>(Owner, Name, RF_Transactional);
 	C->CreationMethod = EComponentCreationMethod::Instance; C->SetMobility(EComponentMobility::Static); C->SetStaticMesh(Mesh); C->LightmapType = ELightmapType::ForceVolumetric; C->SetCollisionProfileName(Solid ? TEXT("BlockAll") : TEXT("NoCollision")); C->SetCanEverAffectNavigation(Solid); C->SetCastShadow(Shadow);
