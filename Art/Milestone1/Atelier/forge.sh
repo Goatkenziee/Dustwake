@@ -2,7 +2,7 @@
 # forge.sh NAME [words]   compiles NAME.cpp with the forge and runs it from the project root, giving way to everything else on the PC.
 cd "$(dirname "$0")" || exit 1; . ../../env.sh; B=$R/Saved/Forge/bin; mkdir -p "$B"; N=$1; shift
 T=$UE/Source/ThirdParty; M=$T/MikkTSpace; Z=$T/zlib/1.3; [ -f "$R/Saved/Atelier/env.sh" ] || bash ./build.sh bones > /dev/null; . "$R/Saved/Atelier/env.sh"
-C="//nologo //O2 //openmp //fp:fast //arch:AVX2 //std:c++17 //EHsc //utf-8 //DNDEBUG //wd4244 //wd4267 //wd4305"
+C="//nologo //O2 //openmp //fp:fast //arch:AVX2 //std:c++20 //EHsc //utf-8 //DNDEBUG //wd4244 //wd4267 //wd4305"
 start_low(){ [ $HOST = unix ] && return; powershell -NoProfile -Command "(Get-Process -Id $(cat /proc/$$/winpid)).PriorityClass='BelowNormal'" 2>/dev/null; }
 if [ $HOST = unix ]; then
   [ "$B/xatlas.obj" -nt xatlas.cpp ] || g++ -O2 -DNDEBUG -w -std=c++17 -c xatlas.cpp -o "$B/xatlas.obj" || exit 1

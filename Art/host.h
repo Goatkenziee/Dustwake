@@ -16,6 +16,10 @@
 #pragma comment(lib,"psapi.lib")
 #undef far
 #undef near
+#undef FAR   // the art tools use these four as names of their own (IN, OUT: the inside and the outside of a thing)
+#undef NEAR
+#undef IN
+#undef OUT
 namespace host {
 inline void polite(){SetPriorityClass(GetCurrentProcess(),BELOW_NORMAL_PRIORITY_CLASS);} // the PC stays usable while a tool works
 inline bool replace(const char* From,const char* To){return MoveFileExA(From,To,MOVEFILE_REPLACE_EXISTING)!=0;}
