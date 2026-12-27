@@ -78,7 +78,7 @@ bool UHearing::Init(int32& SampleRate){NumChannels=2;SampleRate=48000;PreferredB
 ISoundGeneratorPtr UHearing::CreateSoundGenerator(const FSoundGeneratorInitParams&){
     return Stream.IsValid()&&!(Stream->Bank.IsValid()&&!Stream->Bank->Ways)?ISoundGeneratorPtr(MakeShared<FHearingMix,ESPMode::ThreadSafe>(Stream.ToSharedRef())):nullptr;
 }
-UHearing::UHearing(){bAllowSpatialization=false;}
+UHearing::UHearing(const FObjectInitializer& Init):Super(Init){bAllowSpatialization=false;}
 // For a build whose mixer runs somewhere else: the messages since the last call, as they are, and the two loudness controls.
 int32 UHearing::Drain(TArray<uint8>& Out,float& All,float& Voices){
     if(!Stream.IsValid())return 0;

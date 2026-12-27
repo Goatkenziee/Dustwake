@@ -33,7 +33,7 @@ class UHearing final : public USynthComponent
 {
     GENERATED_BODY()
 public:
-    UHearing();
+    UHearing(const FObjectInitializer& ObjectInitializer);
     bool OpenBank();
     bool Works() const;
     // The answer is the number of the sound, for loops and for things that move. Without a place it is in the listener's own hands.
