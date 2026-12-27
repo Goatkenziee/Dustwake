@@ -78,8 +78,8 @@ struct FHearing
     std::atomic<float> Peak{0},All{1},Talk{1};
 };
 namespace {
-constexpr int32 Chunk=64;                                    // the mixer works in pieces of 1.3 ms
-constexpr float Rate=48000,Turnover=float(Chunk)/Rate;
+constexpr int32 MixStep=64;                                    // the mixer works in pieces of 1.3 ms
+constexpr float Rate=48000,Turnover=float(MixStep)/Rate;
 
 // ---------------------------------------------------------------------------------------------- a room that answers
 // Eight delays that feed each other, behind a handful of first reflections. Long and dark for the warehouse, short and hard for a tiled ward.
@@ -108,7 +108,7 @@ struct FEcho
         int32 Tap[10];for(int k=0;k<10;k++)Tap[k]=FMath::Clamp(int32(When[k]*Large*Rate),24,Size-64);
         const int32 LeadAt=int32(Lead);const float Sway=FMath::Sin(Swing)*5.5f,Sway2=FMath::Cos(Swing*.73f)*4.5f;Swing+=Turnover*2.6f;
         float* M=Mem.GetData();float* P=Pre.GetData();double Sum=0;
-        for(int i=0;i<Chunk;i++){
+        for(int i=0;i<MixStep;i++){
             In+=(InTo-In)*.0018f;
             const float X=Send[i]*In;Dc+=(X-Dc)*.0105f;P[W]=X-Dc;      // no rumble into the room
             float EL=0,ER=0;for(int k=0;k<5;k++){EL+=P[(W-Tap[k])&Mask]*Much[k];ER+=P[(W-Tap[5+k])&Mask]*Much[k];}
@@ -162,7 +162,7 @@ class FHearingMix final : public ISoundGenerator
     TSharedRef<FHearing,ESPMode::ThreadSafe> Data;
     FVoice Voices[96];
     FEcho Echo[3];int32 Here=-1;
-    float Mix[5][2][Chunk],Room[2][Chunk],Send[Chunk],Next[Chunk*2]={},Done[Chunk*2]={};
+    float Mix[5][2][MixStep],Room[2][MixStep],Send[MixStep],Next[MixStep*2]={},Done[MixStep*2]={};
     int32 Left=0;int64 Now=0;
     float Guard=1,PeakWas=0,Blast=0,Air=1,Field=1,Dull=0,DullTo=0,Under[2][2]={},Loud=1,Talk=1;
     struct FLast{uint32 Key=0;int64 At=-1000000;} Last[16];
@@ -220,10 +220,10 @@ class FHearingMix final : public ISoundGenerator
         }
     }
     void Sing(FVoice& V){
-        if(V.Begin>=Now+Chunk)return;
-        const int32 First=V.Begin>Now?int32(V.Begin-Now):0,Long=Chunk-First;
+        if(V.Begin>=Now+MixStep)return;
+        const int32 First=V.Begin>Now?int32(V.Begin-Now):0,Long=MixStep-First;
         if(V.FadeAt<=Now+First&&V.Slope>=0)V.Slope=-1/(V.FadeOut*Rate);
-        constexpr float K=1.f/Chunk,Ease=.085f,Soft=.05f;constexpr int32 Most=1024;
+        constexpr float K=1.f/MixStep,Ease=.085f,Soft=.05f;constexpr int32 Most=1024;
         const float g0=V.Gain,g1=V.Gain+(V.GainTo-V.Gain)*Ease;V.Gain=g1;
         float e0[2],e1[2],l0[2],l1[2];for(int e=0;e<2;e++){e0[e]=V.G[e];V.G[e]+=(V.GTo[e]-V.G[e])*Ease;e1[e]=V.G[e];l0[e]=V.Lag[e];V.Lag[e]+=(V.LagTo[e]-V.Lag[e])*Soft;l1[e]=V.Lag[e];}
         const float s0=V.Send,s1=V.Send+(V.SendTo-V.Send)*Ease,p0=V.Pass,p1=V.Pass+(V.PassTo-V.Pass)*Ease,o0=V.Open,o1=V.Open+(V.OpenTo-V.Open)*Ease;V.Send=s1;V.Pass=p1;V.Open=o1;
@@ -231,7 +231,7 @@ class FHearingMix final : public ISoundGenerator
         // Something that hums at the other end of the building goes on, but nobody works out how.
         const bool Mute=FMath::Max(g0,g1)*FMath::Max(FMath::Max(FMath::Max(e0[0],e1[0]),FMath::Max(e0[1],e1[1])),FMath::Max(s0,s1))<.00012f;
         if(!Mute){
-            float A[Most],B[Most],OL[Chunk],OR[Chunk],Way[Chunk];
+            float A[Most],B[Most],OL[MixStep],OR[MixStep],Way[MixStep];
             const float Lead=V.Placed?FMath::Max(FMath::Max(l0[0],l1[0]),FMath::Max(l0[1],l1[1])):0.f;
             const int64 Base=int64(FMath::FloorToDouble(V.At-Lead))-2;const float X0=float(V.At-double(Base));
             const int32 Need=FMath::Min(Most,int32(X0+Long*FMath::Max(t0,t1))+4);Fetch(V,Base,Need,A,B);
@@ -246,7 +246,7 @@ class FHearingMix final : public ISoundGenerator
             if(p0<.999f||p1<.999f)for(int e=0;e<2;e++){float* Out=e?OR:OL;float z0=V.Z[e][0],z1=V.Z[e][1];for(int i=0;i<Long;i++){const float p=p0+(p1-p0)*(First+i)*K;z0+=(Out[i]-z0)*p;z1+=(z0-z1)*p;Out[i]=z1;}V.Z[e][0]=z0;V.Z[e][1]=z1;}
             else for(int e=0;e<2;e++)V.Z[e][0]=V.Z[e][1]=(e?OR:OL)[Long-1];
             // How loud: the fade of the sound itself, its level, and what each ear and the room get of it.
-            float Lift[Chunk];float f=V.Fade;for(int i=0;i<Long;i++){Lift[i]=f*(g0+(g1-g0)*(First+i)*K);if(V.Slope!=0)f=FMath::Clamp(f+V.Slope,0.f,1.f);}
+            float Lift[MixStep];float f=V.Fade;for(int i=0;i<Long;i++){Lift[i]=f*(g0+(g1-g0)*(First+i)*K);if(V.Slope!=0)f=FMath::Clamp(f+V.Slope,0.f,1.f);}
             float* Hall=Send+First;for(int i=0;i<Long;i++)Hall[i]+=(OL[i]+OR[i])*.5f*Lift[i]*(s0+(s1-s0)*(First+i)*K);
             for(int e=0;e<2;e++){
                 float* Out=e?OR:OL;float* To=Mix[V.Bus][e]+First;
@@ -261,16 +261,16 @@ class FHearingMix final : public ISoundGenerator
     void Render(){
         FMemory::Memzero(Mix,sizeof(Mix));FMemory::Memzero(Send,sizeof(Send));FMemory::Memzero(Room,sizeof(Room));
         for(auto& V:Voices)if(V.Data)Sing(V);
-        for(int i=0;i<3;i++){static const float None[Chunk]={};Echo[i].Run(i==Here?Send:None,Room[0],Room[1]);}
+        for(int i=0;i<3;i++){static const float None[MixStep]={};Echo[i].Run(i==Here?Send:None,Room[0],Room[1]);}
         // A shot pushes the quiet things back for a moment, the way an ear does it.
-        float Top=0;for(int i=0;i<Chunk;i++)Top=FMath::Max(Top,FMath::Max(FMath::Abs(Mix[FTone::Guns][0][i]),FMath::Abs(Mix[FTone::Guns][1][i])));
+        float Top=0;for(int i=0;i<MixStep;i++)Top=FMath::Max(Top,FMath::Max(FMath::Abs(Mix[FTone::Guns][0][i]),FMath::Abs(Mix[FTone::Guns][1][i])));
         Blast=FMath::Max(Top,Blast*.9955f);
         const float AirTo=1/(1+2.6f*Blast),FieldTo=1/(1+.75f*Blast),a0=Air,f0=Field;Air+=(AirTo-Air)*(AirTo<Air?.4f:.02f);Field+=(FieldTo-Field)*(FieldTo<Field?.4f:.02f);
         Dull+=(DullTo-Dull)*.012f;const float Pass=1-FMath::Exp(-2*PI*FMath::Lerp(17000.f,620.f,FMath::Sqrt(FMath::Clamp(Dull,0.f,1.f)))/Rate);
         const float Loud0=Loud;Loud+=(Data->All.load()-Loud)*.03f;Talk+=(Data->Talk.load()-Talk)*.03f;
-        float New[Chunk*2],Peak=0;
-        for(int i=0;i<Chunk;i++){
-            const float t=float(i)/Chunk,A=a0+(Air-a0)*t,F=f0+(Field-f0)*t;
+        float New[MixStep*2],Peak=0;
+        for(int i=0;i<MixStep;i++){
+            const float t=float(i)/MixStep,A=a0+(Air-a0)*t,F=f0+(Field-f0)*t;
             for(int e=0;e<2;e++){
                 float X=Mix[FTone::Guns][e][i]+Room[e][i]+Mix[FTone::World][e][i]*F+Mix[FTone::Air][e][i]*A;
                 if(Dull>.004f){Under[e][0]+=(X-Under[e][0])*Pass;Under[e][1]+=(Under[e][0]-Under[e][1])*Pass;X=FMath::Lerp(X,Under[e][1],FMath::Min(1.f,Dull*6));}
@@ -280,8 +280,8 @@ class FHearingMix final : public ISoundGenerator
         }
         // Nothing gets louder than this. The gain is down before the blow arrives, one piece ahead.
         const float To=FMath::Min(1.f,.89f/FMath::Max(.89f,FMath::Max(Peak,PeakWas))),From=Guard;Guard=To<Guard?To:FMath::Min(To,Guard+Turnover*3.2f);
-        for(int i=0;i<Chunk;i++){const float t=float(i)/Chunk,G=(From+(Guard-From)*t)*(Loud0+(Loud-Loud0)*t);Done[i*2]=Next[i*2]*G;Done[i*2+1]=Next[i*2+1]*G;}
-        FMemory::Memcpy(Next,New,sizeof(New));PeakWas=Peak;Now+=Chunk;
+        for(int i=0;i<MixStep;i++){const float t=float(i)/MixStep,G=(From+(Guard-From)*t)*(Loud0+(Loud-Loud0)*t);Done[i*2]=Next[i*2]*G;Done[i*2+1]=Next[i*2+1]*G;}
+        FMemory::Memcpy(Next,New,sizeof(New));PeakWas=Peak;Now+=MixStep;
         if(Peak>Data->Peak.load())Data->Peak=Peak;
     }
 public:
@@ -290,8 +290,8 @@ public:
         if(!Data->Ready.load()){FMemory::Memzero(Out,N*sizeof(float));return N;}
         FAsk A;while(Data->Asks.Dequeue(A))Take(A);
         for(int32 i=0;i<N;){
-            if(!Left){Render();Left=Chunk*2;}
-            const int32 n=FMath::Min(N-i,Left);FMemory::Memcpy(Out+i,Done+Chunk*2-Left,n*sizeof(float));i+=n;Left-=n;
+            if(!Left){Render();Left=MixStep*2;}
+            const int32 n=FMath::Min(N-i,Left);FMemory::Memcpy(Out+i,Done+MixStep*2-Left,n*sizeof(float));i+=n;Left-=n;
         }
         return N;
     }
