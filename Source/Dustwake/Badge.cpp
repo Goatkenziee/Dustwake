@@ -19,8 +19,8 @@ double Light(const FLinearColor& C){return FMath::Sqrt(.2126*C.R+.7152*C.G+.0722
 
 FVector2D Place(const FDie& D,int32 i){return FVector2D(DiePlaces[(D.Place+i)*2],DiePlaces[(D.Place+i)*2+1])*1e-4;}
 // The outlines of a die, moved and scaled. The metal lies to the left of each edge, so to the right is always outwards, in the holes too.
-TArray<FEdge> Edges(const FDie& D,const FVector2D& Off,double K){
-    TArray<FEdge> Out;int32 At=0;
+TArray<FBevel> Edges(const FDie& D,const FVector2D& Off,double K){
+    TArray<FBevel> Out;int32 At=0;
     for(int32 l=0;l<D.Loops;l++){
         const int32 N=DieLoops[D.Loop+l];
         auto Point=[&](int32 i){return Off+Place(D,At+(i+N)%N)*K;};
@@ -29,7 +29,7 @@ TArray<FEdge> Edges(const FDie& D,const FVector2D& Off,double K){
         for(int32 i=0;i<N;i++){
             const FVector2D n0=Side(i-1),n1=Side(i),n2=Side(i+1);
             // A round edge is lit round, a corner stays a corner.
-            Out.Add(FEdge{Point(i),Point(i+1),Miter(n0,n1),Miter(n1,n2),(n0|n1)>.80?(n0+n1).GetSafeNormal():n1,(n1|n2)>.80?(n1+n2).GetSafeNormal():n1});
+            Out.Add(FBevel{Point(i),Point(i+1),Miter(n0,n1),Miter(n1,n2),(n0|n1)>.80?(n0+n1).GetSafeNormal():n1,(n1|n2)>.80?(n1+n2).GetSafeNormal():n1});
         }
         At+=N;
     }
@@ -37,9 +37,9 @@ TArray<FEdge> Edges(const FDie& D,const FVector2D& Off,double K){
 }
 FCorner Corner(const FVector2D& P,double Z,const FVector& N){return FCorner{FVector3f(float(P.X),float(P.Y),float(Z)),FVector3f(float(N.X),float(N.Y),float(N.Z))};}
 // A strip along an outline, from A outwards to B, and from one height to another.
-void Band(TArray<FFace>& Out,const TArray<FEdge>& Of,double A,double B,double Za,double Zb,uint8 Part=0){
+void Band(TArray<FFace>& Out,const TArray<FBevel>& Of,double A,double B,double Za,double Zb,uint8 Part=0){
     const double W=B-A,Drop=Za-Zb,Long=FMath::Max(1e-6,FMath::Sqrt(W*W+Drop*Drop));
-    for(const FEdge& e:Of){
+    for(const FBevel& e:Of){
         const FVector NP(e.NP.X*Drop/Long,e.NP.Y*Drop/Long,W/Long),NQ(e.NQ.X*Drop/Long,e.NQ.Y*Drop/Long,W/Long);
         const FCorner a=Corner(e.P+e.MP*A,Za,NP),b=Corner(e.Q+e.MQ*A,Za,NQ),c=Corner(e.Q+e.MQ*B,Zb,NQ),d=Corner(e.P+e.MP*B,Zb,NP);
         Out.Add(FFace{{a,b,c},Part});Out.Add(FFace{{a,c,d},Part});
@@ -202,7 +202,7 @@ TSharedRef<const FRelief> Badge::Relief(const FLook& L,bool Fine){
         TArray<FFace> Top;
         if(L.Shape==6)Fill(Top,Body,Heart*.16,.84,Table+.01,1);       // the teeth of a stamp are too small to be moved one by one
         else{
-            TArray<FVector2D> In;for(const FEdge& e:R->Rim)In.Add(e.P-e.MP*.12);
+            TArray<FVector2D> In;for(const FBevel& e:R->Rim)In.Add(e.P-e.MP*.12);
             for(int32 t=0;t<Body.Tris;t++){FFace F;F.Part=1;for(int32 k=0;k<3;k++){const FVector2D P=In[DieTris[Body.Tri+t*3+(k?3-k:0)]];F.C[k]=Corner(P,Table+.01,Poured(P));}Top.Add(F);}
         }
         Divide(Top,Heart,L.Field,0);Out.Append(Top);
@@ -211,8 +211,8 @@ TSharedRef<const FRelief> Badge::Relief(const FLook& L,bool Fine){
     }else{
         TArray<FFace> Top;Fill(Top,Body,O,1,Table,1);Divide(Top,Heart,L.Field,.017);Out.Append(Top);
         if(L.Field==9){
-            TArray<FEdge> Round;const double W=K*1.20;
-            for(int32 k=0;k<36;k++){const double a=k*PI/18,b=(k+1)*PI/18;const FVector2D A(FMath::Cos(a),FMath::Sin(a)),B(FMath::Cos(b),FMath::Sin(b));Round.Add(FEdge{Heart+A*W,Heart+B*W,A,B,A,B});
+            TArray<FBevel> Round;const double W=K*1.20;
+            for(int32 k=0;k<36;k++){const double a=k*PI/18,b=(k+1)*PI/18;const FVector2D A(FMath::Cos(a),FMath::Sin(a)),B(FMath::Cos(b),FMath::Sin(b));Round.Add(FBevel{Heart+A*W,Heart+B*W,A,B,A,B});
                 FFace F;F.Part=2;F.C[0]=Corner(Heart,Table+.004,Poured(Heart));F.C[1]=Corner(Heart+B*W,Table+.004,Poured(Heart+B*W));F.C[2]=Corner(Heart+A*W,Table+.004,Poured(Heart+A*W));Out.Add(F);}
             Band(Out,Round,-.018,0,Table,.085);Band(Out,Round,0,.018,.085,Table);
         }
@@ -252,9 +252,9 @@ void Badge::Draw(FPen& Pen,const FLook& L,float X,float Y,float R,float Alpha,bo
         T.V0_Color=Shade(F.C[0].Normal,F.Part,g0);T.V1_Color=Shade(F.C[1].Normal,F.Part,g1);T.V2_Color=Shade(F.C[2].Normal,F.Part,g2);Pen.Tris.Add(T);
     };
     // A soft edge of one pixel, or it looks as if somebody had cut it out with a saw.
-    auto Soften=[&](const TArray<FEdge>& All,const FLinearColor& c){
+    auto Soften=[&](const TArray<FBevel>& All,const FLinearColor& c){
         const double Wide=1./(S*R);FLinearColor Z=c;Z.A=0;
-        for(const FEdge& e:All){
+        for(const FBevel& e:All){
             T.V0_Pos=At(e.P);T.V1_Pos=At(e.Q);T.V2_Pos=At(e.Q+e.MQ*Wide);T.V0_Color=T.V1_Color=c;T.V2_Color=Z;Pen.Tris.Add(T);
             T.V1_Pos=T.V2_Pos;T.V2_Pos=At(e.P+e.MP*Wide);T.V1_Color=Z;Pen.Tris.Add(T);
         }

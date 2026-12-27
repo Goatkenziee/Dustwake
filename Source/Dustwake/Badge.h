@@ -58,8 +58,8 @@ FLinearColor Paint(int32 i);                            // Bare has no paint: as
 // What is seen of it: little faces with a height and a direction. The radius is 1, z looks at whoever looks. The same for the screen and for the thing itself.
 struct FCorner{FVector3f At,Normal;};
 struct FFace{FCorner C[3];uint8 Part=0;};               // 0 metal, 1 the ground, 2 the second colour, 3 the sign
-struct FEdge{FVector2D P,Q,MP,MQ,NP,NQ;};               // from P to Q; where one step outwards leads from both; how both are lit
-struct FRelief{TArray<FFace> Faces;TArray<FEdge> Rim,Mark;};
+struct FBevel{FVector2D P,Q,MP,MQ,NP,NQ;};               // from P to Q; where one step outwards leads from both; how both are lit
+struct FRelief{TArray<FFace> Faces;TArray<FBevel> Rim,Mark;};
 TSharedRef<const FRelief> Relief(const FLook& L,bool Fine);
 TSharedRef<const FRelief> Disc();                       // a badge that nobody has struck yet: tin, with a hole in it
 constexpr float Low=.050f,High=.108f;                   // how high the enamel lies, and the metal round it

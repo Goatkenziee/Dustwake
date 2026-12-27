@@ -60,7 +60,7 @@ TArray<FSpot> Corners(const Badge::FLook* L,bool Fine){
         All.Add(FSpot{P,F.C[k].Normal,C,F.Part});
     }
     const float Top=Flat?Badge::Low:.070f;const FLinearColor Edge(Iron.R*.5f,Iron.G*.5f,Iron.B*.5f,1);
-    for(const Badge::FEdge& e:Of->Rim){
+    for(const Badge::FBevel& e:Of->Rim){
         auto Spot=[&](const FVector2D& P,const FVector2D& N,float Z){return FSpot{FVector3f(float(P.X),float(P.Y),Z),FVector3f(float(N.X),float(N.Y),0),Edge,4};};
         const FSpot a=Spot(e.P,e.NP,Top),b=Spot(e.Q,e.NQ,Top),c=Spot(e.Q,e.NQ,-Skirt),d=Spot(e.P,e.NP,-Skirt);
         for(const FSpot& s:{a,b,c,a,c,d})All.Add(s);
