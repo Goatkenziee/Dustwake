@@ -85,7 +85,7 @@ void ADistrict::Emit(FVector A,FVector B,int Effect,int Surface)
         static const int Tint[]={0xD99A54,0xB4B9B0,0xE57F45,0xAA9988,0xFFF8BE,0x25FF76,0xFF9D22,0xFF3404,0x443F3A,0x23FF7F,0xFFB456,0xFFAF32,0x3E0605,0x191613,0x9C9488,0x8F8C86,0x7FE6FF,0xFF7E22,0xB9CFC8,0xFFB53C,0xFFE9CC,0x2BFF78,0xFF8426};
         const TCHAR* Cards[]={TEXT("Plume"),TEXT("Plume"),TEXT("Soot"),TEXT("Sunburst"),TEXT("Sunburst"),TEXT("Flake")};
         // 12 dark drops, 13 to 15 what a round leaves in a wall: the hole, the plaster around it, bare metal. 16 and 17 splinters of a plate that holds and of one that breaks. 18 the mist of a healing can. 19 light that stands in the air, and its splinters. 20 dust in the beam of a lamp. 21 the flame of the green flare. 22 fire: tongues that fly, tear and burn out (Art/Milestone1/Shaders/flame.hlsl).
-        auto* Fire=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/World/M_Flame.M_Flame"));
+        auto* Fire=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/World/Forge/M_Flame.M_Flame"));
         for(int k=0;k<23;k++){
             auto* M=Shards[k]=NewObject<UInstancedStaticMeshComponent>(this);
             M->SetupAttachment(RootComponent);
