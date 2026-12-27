@@ -39,7 +39,7 @@ inline bool get(FILE* f, Hull& h) { return get(f, h.p) && get(f, h.t) && get(f, 
 // An 8 bit RGB picture, written as PNG row by row.
 inline bool save_png(const string& path, const uint8_t* px, int w, int h, int level = 4) {
     FILE* f = fopen(path.c_str(), "wb"); if (!f) return false; auto be = [](uint8_t* o, uint32_t v) { o[0] = v >> 24; o[1] = v >> 16; o[2] = v >> 8; o[3] = uint8_t(v); };
-    auto chunk = [&](const char* tag, const uint8_t* d, uint32_t n) { uint8_t b[8]; be(b, n); memcpy(b + 4, tag, 4); fwrite(b, 1, 8, f); if (n) fwrite(d, 1, n, f); uint32_t c = crc32(crc32(0, b + 4, 4), d, n); be(b, c); fwrite(b, 1, 4, f); };
+    auto chunk = [&](const char* tag, const uint8_t* d, uint32_t n) { uint8_t b[8]; be(b, n); memcpy(b + 4, tag, 4); fwrite(b, 1, 8, f); uint32_t c = crc32(0, b + 4, 4); if (n) fwrite(d, 1, n, f), c = crc32(c, d, n); be(b, c); fwrite(b, 1, 4, f); };
     fwrite("\x89PNG\r\n\x1a\n", 1, 8, f); uint8_t head[13] = {}; be(head, w); be(head + 4, h); head[8] = 8; head[9] = 2; chunk("IHDR", head, 13); z_stream z = {}; deflateInit(&z, level); vector<uint8_t> out(1 << 18), row(w * 3 + 1); z.next_out = out.data(); z.avail_out = uint32_t(out.size());
     for (int y = 0; y <= h; y++) {
         if (y < h) { const uint8_t *a = px + size_t(y) * w * 3, *u = y ? a - w * 3 : nullptr; row[0] = 4; for (int i = 0; i < w * 3; i++) { int l = i > 2 ? a[i - 3] : 0, up = u ? u[i] : 0, c = u && i > 2 ? u[i - 3] : 0, p = l + up - c, x = std::abs(p - l), v = std::abs(p - up), q = std::abs(p - c); row[i + 1] = uint8_t(a[i] - (x <= v && x <= q ? l : v <= q ? up : c)); } z.next_in = row.data(); z.avail_in = w * 3 + 1; }
