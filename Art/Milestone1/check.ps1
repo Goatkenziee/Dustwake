@@ -1,7 +1,8 @@
 <#  Runs the game's scripted checks against a packaged build and prints the lines that matter.
     powershell -File Art\Milestone1\check.ps1 -Build Builds\Recovered -Cases route,rescue,proof -Tag recovered
+    The game opens in the hospital, and these checks walk the street, so every one of them names its map. -Map /Game/Cecilia/Cecilia runs them in the hospital.
     'net' starts a host and a guest on this PC. Headless cases run side by side. Cases that render run one at a time so timings stay honest.  #>
-param([string]$Build='Builds\Recovered',[string[]]$Cases=@('route','rescue','proof'),[string]$Tag='run',[int]$Width=1280,[int]$Height=720,[int]$Limit=150,[string]$Extra='',[string]$Rhi='d3d11')
+param([string]$Build='Builds\Recovered',[string[]]$Cases=@('route','rescue','proof'),[string]$Tag='run',[int]$Width=1280,[int]$Height=720,[int]$Limit=150,[string]$Extra='',[string]$Rhi='d3d11',[string]$Map='/Game/Choir')
 $ErrorActionPreference='Stop'
 $Cases=@($Cases|ForEach-Object{$_ -split ','}|ForEach-Object{if($_ -eq 'net'){'host','guest'}else{$_}})
 $repo=(Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
@@ -24,7 +25,8 @@ $table=@{
 function Start-Case($name){
   $log=Join-Path $logs "$name.log";if(Test-Path $log){Remove-Item $log}
   $user=Join-Path $logs "User-$name"
-  $a="$($table[$name].Args) -abslog=`"$log`" -UserDir=`"$user`" $Extra"
+  $first=if($name -in 'host','guest'){''}else{"$Map "}
+  $a="$first$($table[$name].Args) -abslog=`"$log`" -UserDir=`"$user`" $Extra"
   [pscustomobject]@{Name=$name;Log=$log;User=$user;Proc=(Start-Process -FilePath $game -ArgumentList $a -PassThru -WindowStyle Hidden -WorkingDirectory $root);Began=Get-Date}
 }
 function Stop-Case($run){

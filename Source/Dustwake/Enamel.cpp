@@ -78,6 +78,7 @@ TArray<FSpot> Wire(float Radius,float Thick){
     return All;
 }
 UStaticMesh* Make(const FString& Title,const TArray<TArray<FSpot>>& Levels){
+    if(!FApp::CanEverRender())return nullptr;
     TArray<FMeshDescription> Shapes;Shapes.SetNum(Levels.Num());TArray<const FMeshDescription*> Each;for(int32 l=0;l<Levels.Num();l++){Cast(Shapes[l],Levels[l]);Each.Add(&Shapes[l]);}
     auto* New=NewObject<UStaticMesh>(GetTransientPackage(),MakeUniqueObjectName(GetTransientPackage(),UStaticMesh::StaticClass(),FName(*Title)),RF_Public|RF_Transient);
     FStaticMaterial M(LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/World/Forge/M_Badge.M_Badge"),nullptr,LOAD_NoWarn|LOAD_Quiet),FName(TEXT("Badge")));
@@ -120,7 +121,7 @@ UStaticMeshComponent* Hung(USceneComponent* On,UStaticMesh* Mesh){
 UStaticMesh* Badge::Minted(const FLook* L,bool Now){
     static TMap<int64,TWeakObjectPtr<UStaticMesh>> Made;static uint64 Last=0;
     const int64 Key=L?int64(L->Code()):-1;if(const auto* Old=Made.Find(Key))if(auto* Mesh=Old->Get())return Mesh;
-    if(!Now&&Last==GFrameCounter)return nullptr;
+    if(!FApp::CanEverRender()||(!Now&&Last==GFrameCounter))return nullptr;               // without a screen Unreal does not let us build a mesh
     Last=GFrameCounter;if(Made.Num()>200)Made.Reset();
     TArray<TArray<FSpot>> Levels;Levels.Add(Corners(L,true));if(L)Levels.Add(Corners(L,false));
     auto* Mesh=Make(L?FString::Printf(TEXT("SM_Badge_%08x"),L->Code()):FString(TEXT("SM_Badge_Tin")),Levels);Made.Add(Key,Mesh);return Mesh;

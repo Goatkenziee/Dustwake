@@ -75,6 +75,7 @@ void Fill(FMeshDescription& Out,const FPiece& Of,const FLevel& L){
 }
 
 UStaticMesh* Kitbag::Piece(const TCHAR* Name,int32 Level){
+    if(!FApp::CanEverRender())return nullptr;               // a game without a screen needs no shapes, and Unreal stops it when it makes one
     static TMap<FString,UStaticMesh*> Made;                 // they stay for as long as the program runs
     const FString Title=Level<0?FString::Printf(TEXT("SM_%s"),Name):FString::Printf(TEXT("SM_%s_%d"),Name,Level);
     if(auto* Known=Made.Find(Title))return *Known;

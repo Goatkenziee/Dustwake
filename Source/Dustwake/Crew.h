@@ -16,7 +16,7 @@ inline USkeletalMesh* Body(const TCHAR* Name){
 inline UStaticMesh* Piece(const TCHAR* Name){
     auto* Mesh=LoadObject<UStaticMesh>(nullptr,*FString::Printf(TEXT("/Game/World/Cast/SM_%s.SM_%s"),Name,Name),nullptr,LOAD_NoWarn|LOAD_Quiet);
     if(!Mesh)Mesh=Kitbag::Piece(Name);
-    if(!Mesh)UE_LOG(LogTemp,Warning,TEXT("CREW missing piece %s"),Name);
+    if(!Mesh&&FApp::CanEverRender())UE_LOG(LogTemp,Warning,TEXT("CREW missing piece %s"),Name);
     return Mesh;
 }
 // A loose piece with no collision of its own, hung on whatever carries it.
