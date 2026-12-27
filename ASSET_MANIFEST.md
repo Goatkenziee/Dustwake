@@ -16,7 +16,7 @@ Three ledgers say what was downloaded. The scripts beside them fetch exactly the
 |---|---|---|
 | "Decoherence", "Resonance" | Scott Buckley, scottbuckley.com.au | Music. The menu shows `SCORE / SCOTT BUCKLEY CC BY 4.0`; keep it there, and credit it under every video |
 | Hoffmann Lime Kiln impulse responses | Jack Smith, Juan García, Hashim Riaz, Pau Rosell, OpenAIR, University of York | Room echo mixed into several older sounds |
-| Survival Guitar Backpack | Berk Gedik, Sketchfab | Older backpack (`Rucksack`) |
+| Survival Guitar Backpack | Berk Gedik, Sketchfab | Older backpack (`Rucksack`): only shown for the pack of the fallen if the parts of the new one are missing |
 | EMT jacket and trousers, biker boots | elvaerwyn and punkduck, Mindfront, MakeHuman community | Older courier clothing, sources under `Art` |
 | "fps animated smg" | DJMaesen, Sketchfab | Older reload motion, sources under `Art` |
 
@@ -54,6 +54,7 @@ The files come from `github.com/zuujis-cc0`, which mirrors Poly Haven, ambientCG
 | Every sound that is not a recording, and every mix of recordings | Our own sound foundry, 833 takes in 274 groups | `Art/Milestone1/Sound` |
 | Street buildings and older guns | Blender | `Art/Foundry`, `Art/Works`, `Art/Switchyard`, `Art/Reclaim` |
 | Materials and shaders | Our own | `Art/Milestone1/Shaders`, `Art/World/Shaders` |
+| Badges: twelve shapes, 24 signs, the names and words the dice know | Drawn as outlines in Python, struck by the game itself | `Art/Milestone1/badges.py`, `Source/Dustwake/Enamel.cpp` |
 | Letters, notes and names of the story | Written for this game | `Source/Dustwake/Story.cpp` |
 | `Art/cement.png`, `road.png`, `sky.png`, `courier.png` | Generated with ChatGPT for this project (the files carry OpenAI's origin mark). `T_Form_*` and `T_Road_*` are made from two of them | `Content/Relay`, `Content/World/Maps` |
 

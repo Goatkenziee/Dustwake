@@ -85,13 +85,20 @@ The building's hunter. A vielle is a hurdy-gurdy: a wheel that rubs strings unti
 
 ## Badges
 
-A community is a Post, and its badge is who you are: a die-struck enamel badge, 5 cm, worn on the leather patch at the left shoulder and on the pack, shown on the name tag. Shape, symbol, two enamel colours, a rim motto. A fallen courier drops theirs. Bring it back to their Post, or keep it.
+A community is a Post, and its badge is who you are: struck metal and enamel, worn in three places. A brooch of 4.5 cm on the hood, 5.4 cm on the leather patch at the left shoulder, a plate of 10 cm on the pack. Also beside every name, in the line-up, on the page at the end.
+
+- Twelve shapes (from the round one to the bell and the keyhole), ten patterns, 24 signs, four metals, sixteen colours of enamel. Every sign is ours, drawn in `Art/Milestone1/badges.py`. No letters on it: name and words stand under it, where there is room to read them.
+- Metal stands up, enamel lies lower. Edges are worn bright, the ditch between them is dirty, the enamel is glossy and a little yellowed. Nothing on it glows.
+- Whoever lost theirs has a disc of bare tin on the patch. A machine that took one wears it on a wire loop round its organ pipe, and it swings when the thing walks. A fallen courier's badge lies beside the pack.
+- The six crews have one each: LAMPLIGHTERS, SALT ROAD, NINTH BELL, TIN GULLS, OLD FERRY, QUIET HANDS.
+
+**What the fallen leave** is their own pack in the colour of their crew, standing on the floor with everything that was strapped on, a small lamp on the frame until it is empty, a red flare and the badge beside it.
 
 ## Couriers and the borrowed
 
 **Couriers** wear what a postal service issued long ago and nobody has replaced: canvas coat over quilted lining, hood, leather mask with two round glasses, scarf, belts with real buckles, a pack with a wire aerial. Colours are canvas, olive, dead brown. The crew shows as one muted stripe on the hood and the pack.
 
-**Hosts and Stokers** are people, or were. The Choir borrowed their bodies: a patched hospital gown and cowl, a cracked white mask with a violin's f-holes for eyes, organ pipes and a bellows on the back lettered ON LOAN. Stokers carry a boiler, and fire behind the mask. (The new bodies are in the workshop, the game still shows the older ones.)
+**Hosts and Stokers** are people, or were. The Choir borrowed their bodies: a patched hospital gown and cowl, a cracked white mask with a violin's f-holes for eyes, organ pipes and a bellows on the back lettered ON LOAN. Stokers carry a boiler, and fire behind the mask.
 
 ## Sound
 

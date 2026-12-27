@@ -55,6 +55,8 @@ The three-level meshes share the texture layout. Level 1 and 2 drop whole small 
 
 ## People, cloth and soft parts
 A set may hold parts with bones (`.fms`: like `.fmd`, plus bone names and four weights a corner). Used by `crew_arms.cpp` (first-person arms), `crew_courier.cpp`, `crew_plates.cpp`, `crew_host.cpp`. `tailor.py` cuts the finished courier into ten parts; `crew_plates.cpp` builds on that courier (four chest plates, and the mattress and the stretcher of the big packs; `show=heavy+mattress+stretcher` puts several on for a picture), so make it again after the courier changed.
+- **Cloth under a part that can be taken off is not there.** The workshop leaves out what no ray can reach, and it sees all parts at once. That is why pouches and wireless are on every pack: without them one looked through holes in the sack. The straps over the shoulders belong to `harness`, because the hood hides their middle.
+- `seats.py` looks for the four places of a badge (hood, shoulder, pack, the pipe of a guard) on the finished meshes and writes `Source/Dustwake/BadgeSeats.inl`. `forged.py` calls it.
 - `crew.inl` loads the CC0 body (`Art/Milestone1/person.py`) and takes a pose: `stand`, `aimed`, `run`, `rest`, or `hold_<gun>` written by `Bench/tests/pose.cpp`.
 - `crew_cloth.inl` sews: a `Pattern` says which layer lies under the cloth, where it is cut, where it is pinned and how much air it has; `Robe::sew` hangs it with a cloth simulation and keeps the result in `Saved/Crew`. Delete that file when the body or the pattern changes.
 - `Piece::sewn` takes a finished mesh instead of a field, `Piece::apart(group)` a piece in a place of its own.

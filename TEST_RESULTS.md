@@ -2,9 +2,9 @@
 
 **Read this first.** Everything under "Bench" was measured with our own stand-in for Unreal (`Bench/`, no graphics, simulated network). It runs the real game code against real collision, so it proves the rules of the game. It does **not** prove that Unreal agrees, how the game looks, how it sounds or how fast it is. The version of 26 December has **not been compiled or started in Unreal yet**.
 
-## Bench, 26 December 2026
+## Bench, 27 December 2026
 
-489 tests, about seven minutes on four cores: `bash Bench/bench.sh run`. Last full run 26 December, 18:09: **489 passed, 0 failed.** What the short tests did not see, whole raids did: three faults in one evening, all in the computer couriers, all repaired and each with a test of its own now. They are in the table "Raids and rules". The rows below are what they print.
+520 tests, about seven minutes on four cores: `bash Bench/bench.sh run`. Last full run 27 December, 01:52: **520 passed, 0 failed.** Seven names were changed after it for the compiler of Microsoft; the 60 tests around them were run again. What the short tests did not see, whole raids did: three faults in one evening, all in the computer couriers, all repaired and each with a test of its own now. They are in the table "Raids and rules". The rows below are what they print.
 
 ### Damage at a distance
 
@@ -162,10 +162,10 @@ The courier is made of parts on one skeleton (`Garb.cpp`). Seven tests (`dress_*
 
 | Pack | What it carries | At fifty metres, 1920 x 1080 |
 |---|---|---|
-| 1 | The sack alone | 35 pixels tall, 6 wide at the neck |
-| 2 | Side bags, a rolled blanket | The same: from afar the two small packs cannot be told apart |
-| 3 | Side bags, a mattress from the wards across it | 12 pixels wide at the neck, twice as much, from the front and from behind; 9 instead of 5 from the side |
-| 4 | Mattress, a folded stretcher, a wireless | The same, and a pale pole that ends 4 pixels above the head, from every side |
+| 1 | The sack with side bags and wireless | 35 pixels tall, 6 wide at the neck |
+| 2 | The same, a rolled blanket | The same: from afar the two small packs cannot be told apart |
+| 3 | A mattress from the wards across it | 12 pixels wide at the neck, twice as much, from the front and from behind; 9 instead of 5 from the side |
+| 4 | Mattress and a folded stretcher | The same, and a pale pole that ends 4 pixels above the head, from every side |
 
 Measured in the browser preview: the nave of the warehouse, one place, one light, somebody who stands still, only pixels that hang together with the body. Before the mattress and the stretcher existed all four sizes had the same outline from behind. Of the four plates only the ward sign is readable at fifty metres, a white spot on the chest; the ivory shoulder of the heavy plate, the apron and the bell are signs for twenty metres and less. Not done: people judging it, movement, darkness, Unreal.
 
@@ -209,6 +209,25 @@ The locker is a book. What one takes along is written down before the raid under
 | 36 kinds of slips over 400 raids | All 36 came up |
 
 **In the game** the locker still lies on the player's own PC. Whoever can edit a file can edit it.
+
+### Posts and badges
+
+A Post is a community with a badge of its own. These are bench results: the rules run in the real game code, the people are computer couriers.
+
+| Test | Result |
+|---|---|
+| Four hundred throws of the dice in the office | 400 different badges, 293 different names |
+| Ten thousand runs with a badge on the coat | 6,694 times home. The own badge was lost 1,617 times and came back 1,256 times. Never was one badge in two places |
+| Letters for a friend | At most 87 signs. A wrong sign, a missing one or two swapped ones are refused |
+| Own people of the Post | 6 of 6 who were told to come along stood in the line-up under their own name. After five runs they aim at .80 instead of .50 |
+| A badge somebody took | Hangs on a guard's pipe, 68 m to walk on average (6 raids), and pays 30 scrip when it goes back to its owner |
+| Twenty peace bells to another Post | 20 answered by one that got badges back, 8 by a stranger, 0 by one that was kept three |
+| Where it sits on a running, crouching body | Leaves its place on hood, shoulder and pack by 2.2 cm at most in six seconds |
+| On the pipe of a guard | Seen in 299 of 300 pictures, swings between -3 and 8 degrees |
+| The struck badge | 382 to 3,994 triangles close by, at most 880 from afar, about 20 ms for the slowest one, never more than one new badge in a picture |
+| All pages of a Post in eight window sizes, longest names, number 999 | 16,480 words, none cut off or on top of another |
+
+In a headless browser with a simulated mouse, keyboard and clipboard: founded a Post, gave it a name, copied the letters for a friend; a fresh player pasted them and wore number 2. The writing line for touch screens was tried on an emulated phone. **Not tried:** a real phone, two real people, Unreal. The letters are not proof against forgery until the online locker keeps the numbers.
 
 ### The online locker (`Backend/`)
 

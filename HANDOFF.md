@@ -8,7 +8,7 @@ A top-quality extraction shooter with its own style: realistic weapons with one 
 
 ## The very first thing
 
-**Build it and repair what breaks.** The branch `claude/hospital-chain-crews` was written for five days in a cloud session that has no Unreal. The newest `main` is merged into it. It compiles there against a stand-in for the engine, with strict warnings and a second compiler set to Windows sizes, and its 489 tests are in [TEST_RESULTS.md](TEST_RESULTS.md). Epic's own compiler and editor have not seen it.
+**Build it and repair what breaks.** The branch `claude/hospital-chain-crews` was written for five days in a cloud session that has no Unreal. The newest `main` is merged into it. It compiles there against a stand-in for the engine, with strict warnings and a second compiler set to Windows sizes, and its 520 tests are in [TEST_RESULTS.md](TEST_RESULTS.md). Epic's own compiler and editor have not seen it.
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File setup.ps1 -Build
@@ -35,12 +35,13 @@ Send every fix back as its own commit, so the stand-in can learn from it (`Bench
 | Finding one's own courier again after a lost line | Bench |
 | Real fire, green flares, dust in the lamp's beam | Bench and browser preview. `M_Flame` is made by `Art/Milestone1/forge.py`; if the editor refuses it, the game keeps its older flames |
 | Locker, lost property office, book of raids | Bench. Lies on the player's own PC |
+| Posts and badges: founding, wearing, losing, bringing back | Bench and browser preview. `M_Badge` is made by `Art/Milestone1/forge.py` |
 | The same locker on a server (`Backend/`) | Tested against a real Nakama with a real database. The game does not talk to it yet |
 | Sound: 833 takes, rooms, walls, doors | Bench, judged by measurements only |
 
 ## What is missing
 
-Badges and Posts, open microphone, online play for strangers, prediction for joining players, doors that move, a courier whose clothes can be changed piece by piece, new guns for the guards. Details in [PROJECT_STATE.md](PROJECT_STATE.md), order in [DEVELOPMENT_ROADMAP.md](DEVELOPMENT_ROADMAP.md).
+Open microphone, online play for strangers, prediction for joining players, doors that move, a courier whose clothes can be changed piece by piece, new guns for the guards. Details in [PROJECT_STATE.md](PROJECT_STATE.md), order in [DEVELOPMENT_ROADMAP.md](DEVELOPMENT_ROADMAP.md).
 
 ## Where things are
 

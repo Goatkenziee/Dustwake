@@ -1,6 +1,6 @@
 # Technical architecture
 
-Unreal Engine 5.8.3, Windows, one C++ runtime module (`Source/Dustwake`, about 20,500 lines). No Blueprints: maps, characters, screens and rules are C++; assets are written by scripts.
+Unreal Engine 5.8.3, Windows, one C++ runtime module (`Source/Dustwake`, about 25,000 lines). No Blueprints: maps, characters, screens and rules are C++; assets are written by scripts.
 
 ## Who does what at runtime
 
@@ -42,6 +42,9 @@ A courier in detail:
 | Moving parts of guns, kick and sway in the hand | `Works.h/.cpp`, `Weight.h/.cpp`, `Dynamo.cpp`, `Prism.cpp` |
 | Clothes, first-person arms, lamp | `Draper.cpp`, `Lamp.cpp`, `Forged.h/.cpp` |
 | The courier in parts: coat first, all other meshes follow its bones (leader pose), pack sizes and plates | `Garb.cpp`, cut by `Art/Milestone1/tailor.py`; plates, mattress and stretcher from `crew_plates.cpp` |
+| Posts and badges: the look, the book, who has whose badge, the page | `Badge.h/.cpp` (what a badge is and how the screen draws it), `BadgeMarks.inl` (dies, written by `badges.py`), `Founder.cpp`, `FrontPost.inl` |
+| The badge as a thing: mesh, places on the coat, the loop on a pipe | `Enamel.cpp`, `BadgeSeats.inl` (written by `seats.py`), material `Shaders/badge.hlsl` |
+| What the fallen leave | `ABoxCache::Lays` in `Garb.cpp`, `Haul.cpp` |
 | The story | `Story.h/.cpp`, `FieldStory.inl`, `FrontStory.inl` |
 
 Tables worth knowing: `Arsenal.h` (every number of every gun), `Smith.h` (parts and prices), `Strain.h` (what costs breath and how far it is heard), `Physic.h` (medicine), `Haul.h` (61 things), `Site.h` with `CeciliaMarks.inl` (positions per map, written by a tool), `Look.h` (light and colour values, overridable with `-Look=file`).

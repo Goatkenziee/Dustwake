@@ -51,6 +51,7 @@ One writer per folder at a time. Whoever needs a change next door asks for it.
 | `Source/Dustwake/CeciliaMarks.inl` | positions in the building | `Art/World/Cecilia/cecilia.sh export` |
 | `Source/Dustwake/Takes.h` | names of sounds | `Art/Milestone1/Sound/build.sh all` |
 | `Source/Dustwake/ForgedMarks.inl`, `Bench/later.txt` | parts of guns and people | `Art/Milestone1/forged.py` |
+| `Source/Dustwake/BadgeMarks.inl`, `BadgeSeats.inl` | dies of the badges, and where a badge sits | `Art/Milestone1/badges.py`, `Art/Milestone1/forged.py` |
 | `Art/World` | the building, its furniture and light | hand |
 | `Art/Milestone1/Atelier` | guns, people, machines | hand |
 | `Art/Milestone1/Sound` | sounds | hand |

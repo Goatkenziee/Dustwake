@@ -4,7 +4,7 @@ One map, one complete experience, before anything grows. A step is finished when
 
 | # | Step | Done when | State |
 |---|---|---|---|
-| 1 | Hospital and warehouse map | Six gates, two ways out, every room reachable, 60 frames per second at 1080p on an RX 6500 XT | Bench. **Next: first build and frame times on the PC** |
+| 1 | Hospital and warehouse map | Six gates, six ways out, every room reachable, 60 frames per second at 1080p on an RX 6500 XT | Bench. **Next: first build and frame times on the PC** |
 | 2 | Signature guns | Fourteen guns with 4K painted surfaces, clear sights, green light on the copper ones | Bench |
 | 3 | Live chain | Real chain with red voltage, own sound; pulls you, bites everything, shocks machines, drags friends, tears furniture loose | Bench |
 | 4 | The Vielle | Fast hunter with her own body, brain and horror sound | Bench. To do: judge her close up, set her loudness |
@@ -13,9 +13,9 @@ One map, one complete experience, before anything grows. A step is finished when
 | 7 | Six crews | Three per crew, computer couriers fill the gaps, 26 minutes, calm start | Bench. Balance: `TEST_RESULTS.md`, "Greybox" |
 | 8 | Story | Twelve letters, places in the building, an ending that begins again | Bench. To do: voices |
 | 9 | Quiet way out | A hatch that needs a key, radio posts, sewn pocket, courier's bell as a sign of peace | Bench |
-| 10 | Communities and badges | A founder issues badges, badges show on shoulder and name, fallen badges can be returned | Designed |
+| 10 | Communities and badges | A founder issues badges, badges show on shoulder and name, fallen badges can be returned | Bench and preview. To do: people who found one; letters that the online locker checks |
 | 11 | Open microphone | Opus, spatial, muffled by walls, crew radio | Designed |
-| 12 | Two more machines, map events, trader | One that rolls and one that shoots from far; a mail drop; three small requests a day | Ideas |
+| 12 | Two more machines, trader, map events | One that rolls and one that shoots from far; three slips at the counter; a mail drop | Bench: both machines and the lost property office. To do: in 24 raids the two machines killed nobody; the mail drop |
 | 13 | Online | Dedicated servers, accounts, invitations, reconnection, anti-cheat | Needs decisions by the owner, see [Docs/SERVICES.md](Docs/SERVICES.md) |
 
 ## What to do first with a PC that has Unreal
@@ -48,7 +48,7 @@ New ones:
 - Slides, climbs and chain pulls of a joining player start only after the news has been to the server and back.
 - `lens.py` has never run on the PC. Until it has, round sights may be black in first person.
 - There are no doors that move.
-- Hosts and Stokers still wear the old clean robes; the new bodies are in the workshop.
+- Hosts and Stokers have their new bodies, but still carry the old guns.
 - A patch of ground near (−8807, 2989) is not connected with the rest. Nobody should be able to get there; not proven.
 
 ## Ideas for frame time, untested

@@ -11,7 +11,7 @@ First-person extraction shooter. Six crews of three go into the abandoned hospit
 1. **Bring minds home.** Nine named people are held in jars somewhere in the building. A jar is heavy, it glows, it hums, and everybody nearby can hear it. *Built.*
 2. **Find out who C. is.** Somebody types letters to you. Twelve of them, each one is the task of a raid, and the last asks for all nine minds. Then you decide what happens to the jars, and it begins again with a reward. *Built.*
 3. **Build the gun you want.** Fourteen guns, twelve parts, four levels each. A gun you die with is gone; two are lent to you for ever. *Built.*
-4. **Build your Post.** A Post is a community. It has one badge, and its founder issues it. Fallen couriers drop theirs: return it, or keep it. *Designed.*
+4. **Build your Post.** A Post is a community. It has one badge, and its founder issues it. Fallen couriers drop theirs: return it, or keep it. *Built.*
 
 ## One run
 
@@ -45,7 +45,7 @@ First-person extraction shooter. Six crews of three go into the abandoned hospit
 | Heavy | A door of the boiler AGNES, with a cap of boiler plate on the right shoulder | 90 | 52.5 % | 10 % |
 | Bell | A piece sawn out of a cracked bell | 90 | 52.5 % | 5 % |
 
-**What somebody owns can be seen.** The plate on the chest with a strip of paint in the colour of the crew, and the pack. The second size has side bags and a rolled blanket, the third a mattress from the wards across it, wider than the shoulders, the fourth a folded stretcher as well, taller than the head, and a wireless with its aerial. Mattress and stretcher carry a band in the colour of the crew. Nobody has to guess what a fight would bring, or cost.
+**What somebody owns can be seen.** The plate on the chest with a strip of paint in the colour of the crew, and the pack. Every pack has side bags and a wireless with its aerial. The second size has a rolled blanket on top, the third a mattress from the wards, wider than the shoulders, the fourth a folded stretcher as well, taller than the head. Mattress and stretcher carry a band in the colour of the crew. Nobody has to guess what a fight would bring, or cost.
 
 **A fight lasts 1.5 to 3 seconds** at a gun's own distance. Flat numbers, no hidden help, the crosshair shows exactly where rounds can go.
 
@@ -93,6 +93,21 @@ Our own way of saying "do not shoot". A bicycle bell on a strap round the left w
 - A shot ends it. Those who were shot at never believe that crew again.
 - The Choir hears it too, but only from nine metres.
 
+## Posts and badges
+
+A Post is a community of people, and its badge is who they are. Page YOUR POST, from the first menu or from the end of a raid.
+
+- **Founding is free.** Twelve shapes, ten patterns, 24 signs, four metals, sixteen colours, a name and a line of words. The page refuses a sign nobody could read from afar. Striking it anew costs 150 scrip and changes it for everybody who wears one.
+- **The founder is number one.** Twelve others can belong to the Post. A number is never given twice.
+- **How one gets a number.** Whoever walks out of there with you: the page at the end of the raid lets you hand them the next one. A courier of the computer comes along the next time, by their own name, two at the most, and their hands get steadier with every raid they come home from. Somebody who stands on the same line has it at once. A friend somewhere else gets a row of letters and pastes them on the same page.
+- **Where one sees it.** A brooch on the hood, a leather patch on the left shoulder, a plate on the pack, and beside every name. Whoever founded nothing wears the badge of the crew they walk with.
+- **Falling.** The badge stays in there, beside the pack. Whoever brings it out decides: RETURN it for 30 scrip, or KEEP it on the wall. Its people forget neither. If one of your own people still stands within 25 metres when you fall, they carry your badge home by themselves.
+- **Lost.** What nobody took along has a new owner: a crew of the computer, or a machine that lets it hang from its pipe. The page at the end says who has it. In the next raid it walks about in there with the badge on it, and a small sign hangs over it as soon as it comes into sight. Break it and take the badge.
+- **Without it.** A disc of bare tin sits on the shoulder until the badge is back, or until a new one is struck for 60 scrip. The old one then means nothing any more.
+- **The six crews remember**, from friends to never again. Friends answer the bell more often and lie less, and at the top they give you one of their own. Whoever keeps their badges gets an answer less and less, and after the third never again.
+
+Two holes we know: whoever closes the program in the middle of a raid keeps the badge on the coat (nobody gets richer by it), and the letters for a friend can be forged by somebody who reads our code, until the game talks to the online locker.
+
 ## The live chain
 
 Our own answer to every grappling hook. It bites whatever it hits within 22 metres:
@@ -126,4 +141,4 @@ They do not know at once what they see. A guard notices, turns, comes closer, an
 - **Open microphone:** whoever is near hears you, muffled by walls; the crew has a radio.
 - Mail that drops in the middle of the raid.
 
-Needs decisions from the owner: online play for strangers (servers, accounts, a store account), and what a Post costs to run. See `Docs/SERVICES.md`. Money only ever buys looks, never strength.
+Needs decisions from the owner: online play for strangers (servers, accounts, a store account), and whether a large Post pays for anything (founding one is free). See `Docs/SERVICES.md`. Money only ever buys looks, never strength.

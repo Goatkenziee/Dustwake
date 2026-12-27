@@ -1,13 +1,15 @@
-# Project state, 26 December 2026
+# Project state, 27 December 2026
 
 What was done last, and what is open right now. How to work with the project: [HANDOFF.md](HANDOFF.md). Order of work: [DEVELOPMENT_ROADMAP.md](DEVELOPMENT_ROADMAP.md).
 
 ## The most important sentence
 
-The branch `claude/hospital-chain-crews` holds five days of work that **no Unreal has compiled yet**. It was written in a cloud session without Unreal. It compiles with two compilers against our own stand-in, passes 489 tests there, and its import scripts were rehearsed. The first real build on a PC is the next step, and something will come up.
+The branch `claude/hospital-chain-crews` holds six days of work that **no Unreal has compiled yet**. It was written in a cloud session without Unreal. It compiles with two compilers against our own stand-in, passes 520 tests there, and its import scripts were rehearsed. The first real build on a PC is the next step, and something will come up.
 
 ## Newest
 
+- **Posts and badges.** One founds a community, draws its badge, wears number one and hands out the next. The badge sits on hood, shoulder and pack as a small piece of metal and enamel. Whoever falls leaves it in there: beside the pack, then on a crew or on a machine that wears it. Rules in `GAME_BIBLE.md`, tests `post_*` and `badge_*`.
+- What the fallen leave is their own pack in the colour of their crew.
 - The hospital and its warehouse are furnished, lit (by our own calculation, no Lightmass), and playable in code: six gates, four loud ways out that wake in two pairs, two quiet hatches, 181 places to search, guards, a sniper made of an organ pipe, a roller made of a kettledrum, the Vielle asleep in the nursery.
 - Hosts and Stokers wear their new bodies: cracked masks with fire behind them, organ pipes on the back. The ways out move: cage, car, cabin and platform come when somebody calls, and the crew rides out before the results.
 - The courier is made of ten parts on one skeleton. What somebody owns can be seen: four sizes of the pack, the third with a rolled ward mattress, the fourth with a folded stretcher as well, and four chest plates made of hospital things, each with a stripe in the colour of the crew.
@@ -29,7 +31,7 @@ The branch `claude/hospital-chain-crews` holds five days of work that **no Unrea
 |---|---|
 | First build in Unreal | Not done. `Package/play_new.ps1` does it on the owner's PC and writes `Dustwake report.txt` |
 | Guns of Hosts and Stokers | Still the old models. The bodies are new |
-| Badges and Posts | Designed, no code |
+| Badges and Posts | Built, bench and preview. A founder cannot take a badge back yet. Letters for a friend can be forged until the online locker checks them. Nobody but the tests has founded one |
 | Open microphone | Only the old push-to-talk. Opus, muffling and crew radio are not built |
 | Online play for strangers | The online locker exists (`Backend/`), the game does not use it yet. No dedicated server, no matchmaking. See `Docs/SERVICES.md` for what it needs and costs |
 | Joining players | Their hits count by their own picture. Slides, climbs and chain pulls of a remote player begin only after the round trip; prediction is missing |
