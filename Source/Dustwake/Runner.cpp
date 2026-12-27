@@ -1049,8 +1049,8 @@ EVerdict ARunner::Judge(const FRotator& Facing,double Now) const{
 void ARunner::Fired_Implementation(FRotator Facing,FVector From,double Seen,int32 Id,uint8 Side){
     const double Now=GetWorld()->GetTimeSeconds();const bool Told=Person(),Remote=Told&&!IsLocallyControlled();const EVerdict V=Judge(Facing,Now);
     if(Told){
-        if(V==EVerdict::Pass)UE_LOG(LogWeaponDamage,Log,TEXT("SHOT %d server PASS %s rounds=%d picture=%.3fs old"),Id,Arsenal::Name(GunId()),Magazine,Now-Seen);
-        else UE_LOG(LogWeaponDamage,Log,TEXT("SHOT %d server REJECT reason=%s"),Id,Reason(V));
+        if(V==EVerdict::Pass){UE_LOG(LogWeaponDamage,Log,TEXT("SHOT %d server PASS %s rounds=%d picture=%.3fs old"),Id,Arsenal::Name(GunId()),Magazine,Now-Seen);}
+        else{UE_LOG(LogWeaponDamage,Log,TEXT("SHOT %d server REJECT reason=%s"),Id,Reason(V));}
     }
     if(V==EVerdict::Pass||V==EVerdict::GunNotUp||V==EVerdict::TooSoon)FastRun=false;
     if(V==EVerdict::Empty)Act_Implementation(4);
