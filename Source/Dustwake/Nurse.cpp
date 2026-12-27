@@ -41,7 +41,7 @@ struct FWound{
     FVector At(double Far) const{return Wrist+Way*Far;}                       // so far from the wrist
     FVector Out(double Turn) const{return Up*FMath::Cos(Turn)+Off*FMath::Sin(Turn);}      // 0 on top of it, a quarter turn is the far side
 };
-constexpr double Mid=-.61,Swing=1.22,Start=-1.75;                    // the hand cannot turn all the way round: it leans with the roll and comes back underneath
+constexpr double Mid=-.61,Swing=1.22,FirstTurn=-1.75;                    // the hand cannot turn all the way round: it leans with the roll and comes back underneath
 constexpr double ArmR=4.9,RollR=3.1;
 double Place_(double Laid){return 9.2+1.9*Laid;}                                      // from the wrist to the middle of so many turns
 double Wide(double Turn){return 10.4+.9*(1-FMath::Cos(Turn-Mid));}                    // the roll stays so far from the bone: far enough that one sees the cloth it pulls
@@ -82,7 +82,7 @@ FTransform FNurse::Right(bool Own) const{
     else if(Kind==Stim){In=Up_*(1-.34*Carry::Ease(.80,1,T));Jerk=FVector(.7,.2,-1.3)*Pulse(T,Stuck+.022,.02,.12);}
     else{
         const auto W=Wind(Kind);In=Up_*(1-.34*Carry::Ease(.88,1,T));
-        const double On=Carry::Ease(W.From,W.From+.05,T)*(1-Carry::Ease(W.To,W.To+.03,T)),Turn=Start+2*PI*W.Turns*(T-W.From)/(W.To-W.From);
+        const double On=Carry::Ease(W.From,W.From+.05,T)*(1-Carry::Ease(W.To,W.To+.03,T)),Turn=FirstTurn+2*PI*W.Turns*(T-W.From)/(W.To-W.From);
         Jerk=FVector(.42*FMath::Sin(Turn),0,.36*FMath::Cos(Turn))*On+FVector(-1.1,-1.5,.9)*Pulse(T,W.To+.062,.018,.07);Shake=Carry::Ease(W.To+.03,W.To+.06,T)*(1-Carry::Ease(W.To+.09,W.To+.13,T));
     }
     const FVector Down=Own?FVector(24,20,-47):FVector(9,26,-60),There=Own?Kind==Stim?FVector(43,-9,-11.5):Kind==Spray?FVector(40.5,-6,-15.5):FVector(38.9,-8.3,-5.5):FVector(34,-4,-27);
@@ -95,10 +95,10 @@ FTransform FNurse::Hold(bool Own,const FVector& Elbow,const FVector& W_) const{
     const FVector Bag=By(FVector(14,-15,-25),FVector(11,-19,-50)),BagFront(.10,.90,.38),BagTop(.72,-.42,.54);const double S1=Kind==Spray?1:Grab/Of(Kind>=Hands?int32(Spike):Kind).Takes;
     if(Kind<=Field){
         // Out of the satchel, the paper off with the teeth, round and round the arm, tight, and away.
-        const auto G=Wind(Kind);const double Off=Torn(Kind),Span=G.To-G.From;const int32 N=G.Turns;auto Turn=[&](double U){return Start+2*PI*(U-G.From)/Span*N;};
+        const auto G=Wind(Kind);const double Off=Torn(Kind),Span=G.To-G.From;const int32 N=G.Turns;auto Turn=[&](double U){return FirstTurn+2*PI*(U-G.From)/Span*N;};
         if(T>G.From&&T<G.To)return Round(W,Turn(T),First+(T-G.From)/Span*N);
         if(T<=G.From){
-            const FVector Mouth=By(FVector(17.5,-3.5,-9.3),FVector(12,-3,-9.5));const auto A=Round(W,Start,First),B=Round(W,Turn(G.From+.03),First+.03/Span*N);
+            const FVector Mouth=By(FVector(17.5,-3.5,-9.3),FVector(12,-3,-9.5));const auto A=Round(W,FirstTurn,First),B=Round(W,Turn(G.From+.03),First+.03/Span*N);
             const FMoment S[]={{0,Bag,BagFront,BagTop},{S1,Bag+FVector(-1,1,-2),BagFront,BagTop},{Off-.010,Mouth,FVector(.25,.93,-.25),FVector(-.75,.35,.50)},{Off+.026,Mouth+FVector(4.5,-6,-2.5),FVector(.55,.80,-.05),FVector(-.60,.62,.30)},
                 {G.From,A.GetLocation(),A.GetUnitAxis(EAxis::X),A.GetUnitAxis(EAxis::Z)},{G.From+.03,B.GetLocation(),B.GetUnitAxis(EAxis::X),B.GetUnitAxis(EAxis::Z)}};
             return Walk(S,6,T);

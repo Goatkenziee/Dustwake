@@ -68,7 +68,7 @@ void Draw(FPen& Pen,const FLook& L,float X,float Y,float R,float Alpha=1,bool Fi
 // The empty place where one could be: a plain tin disc.
 void Blank(FPen& Pen,float X,float Y,float R,float Alpha=1);
 // Enamel.cpp. The thing itself, looking along x, z upwards, as large as it is on a coat. Null: the plain disc. It may answer nothing: one is struck per frame, ask again.
-constexpr float Size=2.7f;
+constexpr float WornRadius=2.7f;
 UStaticMesh* Minted(const FLook* L,bool Now=false);
 UStaticMeshComponent* Pinned(USceneComponent* On,const FLook* L,const FTransform& At);
 }

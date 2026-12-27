@@ -34,7 +34,7 @@ void Cast(FMeshDescription& Out,const TArray<FSpot>& Of){
     auto Point=[&](const FSpot& S){
         const uint64 Key=Step(S.P.X,1.6f,4095)|Step(S.P.Y,1.6f,4095)<<12|Step(S.P.Z,1.6f,4095)<<24|Step(S.N.X,1,127)<<36|Step(S.N.Y,1,127)<<43|Step(S.N.Z,1,127)<<50|uint64(S.Kind)<<57;
         if(const int32* Old=Known.Find(Key))return *Old;
-        const FVector3f To=FVector3f(S.N.Z,-S.N.X,S.N.Y).GetSafeNormal();const FVertexID V=Out.CreateVertex();Pos[V]=FVector3f(S.P.Z,-S.P.X,S.P.Y)*Badge::Size;
+        const FVector3f To=FVector3f(S.N.Z,-S.N.X,S.N.Y).GetSafeNormal();const FVertexID V=Out.CreateVertex();Pos[V]=FVector3f(S.P.Z,-S.P.X,S.P.Y)*Badge::WornRadius;
         const FVertexInstanceID W=Out.CreateVertexInstance(V);Nor[W]=To;Tan[W]=FVector3f::CrossProduct(FMath::Abs(To.Z)<.8f?FVector3f(0,0,1):FVector3f(1,0,0),To).GetSafeNormal();Sign[W]=1.f;
         Col[W]=FVector4f(S.C.R,S.C.G,S.C.B,S.C.A);UV.Set(W,0,FVector2f(S.P.X*.5f+.5f,.5f-S.P.Y*.5f));
         const int32 New=Id.Add(W);Known.Add(Key,New);return New;
@@ -72,7 +72,7 @@ TArray<FSpot> Wire(float Radius,float Thick){
     TArray<FSpot> All;constexpr int32 N=22,K=6;
     auto At=[&](int32 i,int32 k){
         const float a=i*2*PI/N,b=k*2*PI/K;const FVector3f Way(0,FMath::Sin(a),FMath::Cos(a)),Off=Way*FMath::Cos(b)+FVector3f(FMath::Sin(b),0,0);
-        return FSpot{(Way*Radius+Off*Thick)/Badge::Size,Off,FLinearColor(.12f,.10f,.085f,1),5};
+        return FSpot{(Way*Radius+Off*Thick)/Badge::WornRadius,Off,FLinearColor(.12f,.10f,.085f,1),5};
     };
     for(int32 i=0;i<N;i++)for(int32 k=0;k<K;k++){const FSpot a=At(i,k),b=At(i+1,k),c=At(i+1,k+1),d=At(i,k+1);for(const FSpot& s:{a,b,c,a,c,d})All.Add(s);}
     return All;
@@ -103,7 +103,7 @@ FTransform Where(const USkeletalMeshComponent* Body,int32 Which){
         const FTransform& B=Pose[i];At+=B.TransformPosition(C.At)*C.Share;Out+=B.TransformVectorNoScale(C.Out)*C.Share;Up+=B.TransformVectorNoScale(C.Up)*C.Share;Sum+=C.Share;
     }
     if(Sum<.05||Out.IsNearlyZero())return FTransform(FQuat::Identity,FVector::ZeroVector,FVector::ZeroVector);
-    return FTransform(FRotationMatrix::MakeFromXZ(Out,Up).ToQuat(),At/Sum,FVector(S.Radius/Badge::Size));
+    return FTransform(FRotationMatrix::MakeFromXZ(Out,Up).ToQuat(),At/Sum,FVector(S.Radius/Badge::WornRadius));
 }
 // Is anybody close enough to see what is on it?
 bool Close(const AActor* Whom){
@@ -158,7 +158,7 @@ void ASentry::PinTick(float D){
     if(!Emblem.Real()||!HostBody||!HostBody->IsVisible()){if(Pin&&Pin->IsVisible())Pin->SetVisibility(false,true);return;}
     if(const int64 Want=int64(Emblem.Look.Code());Minted!=Want||!Pin){
         auto* Mesh=Close(this)?Badge::Minted(&Emblem.Look):nullptr;if(!Mesh)return;
-        if(!Pin){Pin=Hung(HostBody,Mesh);auto* Round=Hung(Pin,Loop());Round->SetRelativeTransform(FTransform(FQuat::Identity,FVector(-1.15/.55,0,Badge::Size+1.0),FVector(1/.55,1,1)));}
+        if(!Pin){Pin=Hung(HostBody,Mesh);auto* Round=Hung(Pin,Loop());Round->SetRelativeTransform(FTransform(FQuat::Identity,FVector(-1.15/.55,0,Badge::WornRadius+1.0),FVector(1/.55,1,1)));}
         Pin->SetStaticMesh(Mesh);Minted=Want;PipeWas=FVector::ZeroVector;
     }
     // A pendulum of four and a half centimetres: every step of the thing swings it, and its chest is in the way.
@@ -172,5 +172,5 @@ void ASentry::PinPlace(){
     if(!Pin||!Emblem.Real())return;
     // The loop lies round the pipe, the badge hangs in front of it. Both turn about the pipe.
     FTransform At=Where(HostBody,AtPipe);const FQuat Swing=At.GetRotation()*FQuat(FVector(0,1,0),-Dangle);
-    At.SetLocation(At.GetLocation()+Swing.RotateVector(FVector(1.15,0,-(Badge::Size+1.0))));At.SetRotation(Swing);At.SetScale3D(FVector(.55,1,1)*At.GetScale3D());Pin->SetRelativeTransform(At);
+    At.SetLocation(At.GetLocation()+Swing.RotateVector(FVector(1.15,0,-(Badge::WornRadius+1.0))));At.SetRotation(Swing);At.SetScale3D(FVector(.55,1,1)*At.GetScale3D());Pin->SetRelativeTransform(At);
 }

@@ -13,7 +13,7 @@
 namespace {
 // The measures of the workshop, see Art/World/Kit/s_exits.cpp and s_furnace.cpp.
 constexpr double Pit=-392;                                              // so deep the cage of the hoist waits: then its rope and its roof are under the floor too
-constexpr double Mast=2150,Shoe=1212,Head=357,Wall=5350,Start=282;      // the ropeway: where the lattice mast stands, how high the ropes lie on it and in the station, where they go into the hall, where they begin
+constexpr double Mast=2150,Shoe=1212,Head=357,Wall=5350,RopeStart=282;      // the ropeway: where the lattice mast stands, how high the ropes lie on it and in the station, where they go into the hall, where they begin
 constexpr double Away=2600,Twin=3720;                                   // where its car waits, and where the other one hangs while the first is in the station
 constexpr double Roof=900;                                              // so high the platform of the goods lift goes
 constexpr double Pitch=288,Radius=64,Crest=780,Ring=Pitch*9,Climb=(Ring-2*PI*Radius)/2,Foot=Crest-Climb;      // the chain of the paternoster with its nine cabins
@@ -43,7 +43,7 @@ FVector Ferry::Rope(double X)
 {
 	// Two spans that sag: from the station up to the mast, and from there to the hall. In the station the car hangs on a rail.
 	double Z=Head;
-	if(X>Start&&X<=Mast){const double T=(X-Start)/(Mast-Start);Z=FMath::Lerp(Head,Shoe,T)-58*4*T*(1-T);}
+	if(X>RopeStart&&X<=Mast){const double T=(X-RopeStart)/(Mast-RopeStart);Z=FMath::Lerp(Head,Shoe,T)-58*4*T*(1-T);}
 	else if(X>Mast){const double T=FMath::Min(1.,(X-Mast)/(Wall-Mast));Z=FMath::Lerp(Shoe,1236.,T)-96*4*T*(1-T);}
 	return FVector(X,0,Z);
 }
