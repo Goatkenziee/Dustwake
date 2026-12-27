@@ -79,6 +79,7 @@ if($Build -or $Package){
 # 5. What the workshops made outside of Unreal. Without it the game still runs, with the older guns.
 if(($Build -or $Package) -and (Test-Path 'Saved\Forge\*\info.json')){
   if(-not (Import-Work 'Milestone1/forge.py' 'Bringing in the new guns, the courier and the hunter (5 to 20 minutes the first time)')){Say '  The game will show the older guns instead. Nothing else is affected.' Yellow}
+  if(-not (Test-Path 'Content\World\M_Lens.uasset')){if(-not (Import-Work 'Milestone1/lens.py' 'Making the glass of the sights (1 minute)')){Say '  The sights stay without glass. Nothing else is affected.' Yellow}}
 }
 # The hospital. Its light is already calculated and lies in the pictures, so there is no lighting pass. Without it the game starts on the street, as before.
 $hospital=$false;$level='Content\Cecilia\Cecilia.umap'
