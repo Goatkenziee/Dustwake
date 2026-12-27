@@ -93,6 +93,18 @@ ACourierMind* ACourierMind::Lead(ARunner* R){
     M->LastMag=R->Magazine;M->Goal=Feet(R);M->Watch=R->ViewOrigin()+R->GetActorForwardVector()*900;
     return M;
 }
+TWeakObjectPtr<ARunner> ACourierMind::Skin;
+ACourierMind* ACourierMind::Shadow(ARunner* R){
+#if UE_BUILD_SHIPPING
+    return nullptr;
+#else
+    FActorSpawnParameters Free;Free.SpawnCollisionHandlingOverride=ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+    auto* M=R?R->GetWorld()->SpawnActor<ACourierMind>(FVector::ZeroVector,FRotator::ZeroRotator,Free):nullptr;if(!M)return nullptr;
+    M->Dice.Initialize(FMath::Rand()*31+7);M->Skill=.6f;M->Nerve=.5f;M->Phase=M->Dice.FRandRange(0.f,90.f);M->Next=.2f;
+    M->SetPawn(R);M->SetControlRotation(R->GetControlRotation());M->LastMag=R->Magazine;M->Goal=Feet(R);M->Watch=R->ViewOrigin()+R->GetActorForwardVector()*900;
+    Skin=R;return M;
+#endif
+}
 FVector ACourierMind::Heart(const AActor* A){
     if(const auto* S=Cast<ASentry>(A))return S->Heart();
     if(const auto* R=Cast<ARunner>(A))return R->GetActorLocation()+FVector(0,0,R->Fading>0?-20:26);
@@ -275,7 +287,7 @@ void ACourierMind::Think(ARunner* R,ARelayMode* Mode,const UWalkMap& Map,float D
         if(I->Fading>0&&!I->Person())continue;
         if(!Lead||(I->Person()&&!Lead->Person()))Lead=*I;
     }
-    Plan.Lead=Lead;Plan.Led=Lead&&Lead->Person();
+    Plan.Lead=Lead;Plan.Led=Lead&&Lead->Person()&&Lead!=Skin.Get();
     // In a crew with a person the person decides when it gets loud.
     const double Time=GetWorld()->GetTimeSeconds();if(Plan.Led&&Lead->RecentShot>0)Plan.Free=Time+14;
     const bool Free=!Plan.Led||Time<Plan.Free;

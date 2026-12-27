@@ -21,6 +21,8 @@ public:
     static ACourierMind* Send(UWorld* World,int32 Crew,int32 Place,const FString& Crest=FString(),int32 Raids=0);
     static int32 Called(const FString& Name);                // the call sign that belongs to a name. 0: there is none
     static ACourierMind* Lead(ARunner* R);                   // takes a courier over whose player is gone for the moment. Comeback.cpp
+    static ACourierMind* Shadow(ARunner* R);                 // for a test: leads a player's body without taking it away from them. Autoplay.inl
+    static TWeakObjectPtr<ARunner> Skin;                    // whose body that is. Their crew goes its own way then, like the others
     void Pack(ARunner* R);
     static const TCHAR* Name(int32 Alias);
     void Hear(const FVector& At,float Radius,const ARunner* Who);

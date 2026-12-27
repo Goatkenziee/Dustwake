@@ -22,6 +22,8 @@
 #include "Kismet/KismetSystemLibrary.h"
 #if !UE_BUILD_SHIPPING
 #include "Components/PoseableMeshComponent.h"
+#include "Mind.h"
+#include "Autoplay.inl"
 #include "Plates.inl"
 #endif
 
@@ -406,6 +408,9 @@ void ARelayPilot::PostProcessInput(float D,bool Paused){
         return;
     }
     if(!R->Active)return;
+#if !UE_BUILD_SHIPPING
+    if(R==ACourierMind::Skin.Get())return;                       // a test has the hands
+#endif
     bool Other=North;                                           // the top button: the other gun. Held, it puts this one onto the back
     auto Rack=[&]{
         const bool Rolled=Other||Tap(EKeys::MouseScrollUp)||Tap(EKeys::MouseScrollDown);
@@ -633,6 +638,7 @@ void ARelayPilot::PlayerTick(float D){
     auto* R=Cast<ARunner>(GetPawn());Pace(D,R);Inside(R);
     if(CloseTrack&&CloseTrack->InReload&&Screen!=3&&R&&(!R->Active||R->Tool!=3||R->Reload<=0||R->Fading>0))CloseTrack->CancelReload();
 #if !UE_BUILD_SHIPPING
+    if(R)PlayRaid(this,R,D);
     // Isolated test playback using the ordinary controller input path. Run with -DustwakeTest.
     if(FParse::Param(FCommandLine::Get(),TEXT("DustwakeTest"))&&R){
         DemoElapsed+=D;

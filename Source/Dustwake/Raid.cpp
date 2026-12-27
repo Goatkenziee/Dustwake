@@ -144,7 +144,7 @@ void ARelayMode::Tick(float D){
         if(!I->Active)continue;
         // Somebody who has lost the line may be back in a moment. For three minutes the run waits for them as if they were here.
         const bool Person=I->Somebody();All++;Persons+=Person;
-        if(I->CrewId>=1&&I->CrewId<=ARaidState::Crews){In[I->CrewId-1]++;Humans[I->CrewId-1]+=Person;if(I->Person())Plans[I->CrewId-1].Led=true;}        // also where nobody of the computer goes with them
+        if(I->CrewId>=1&&I->CrewId<=ARaidState::Crews){In[I->CrewId-1]++;Humans[I->CrewId-1]+=Person;if(I->Person()&&*I!=ACourierMind::Skin.Get())Plans[I->CrewId-1].Led=true;}        // also where nobody of the computer goes with them
     }
     // What the crews of the computer remember fades, and they fight differently while a person can see it.
     const bool Glance=(StageClock-=D)<=0;if(Glance)StageClock=.5f;
