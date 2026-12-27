@@ -81,7 +81,7 @@ UStaticMesh* Make(const FString& Title,const TArray<TArray<FSpot>>& Levels){
     if(!FApp::CanEverRender())return nullptr;
     TArray<FMeshDescription> Shapes;Shapes.SetNum(Levels.Num());TArray<const FMeshDescription*> Each;for(int32 l=0;l<Levels.Num();l++){Cast(Shapes[l],Levels[l]);Each.Add(&Shapes[l]);}
     auto* New=NewObject<UStaticMesh>(GetTransientPackage(),MakeUniqueObjectName(GetTransientPackage(),UStaticMesh::StaticClass(),FName(*Title)),RF_Public|RF_Transient);
-    FStaticMaterial M(LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/World/Forge/M_Badge.M_Badge"),nullptr,LOAD_NoWarn|LOAD_Quiet),FName(TEXT("Badge")));
+    FStaticMaterial M(LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/World/Forge/M_Badge.M_Badge"),nullptr,LOAD_NoWarn|LOAD_Quiet),FName(TEXT("Badge")));M.UVChannelData=FMeshUVChannelInfo(100.f);
 #if WITH_EDITORONLY_DATA
     M.ImportedMaterialSlotName=M.MaterialSlotName;
 #endif

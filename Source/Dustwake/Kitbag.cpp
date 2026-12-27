@@ -87,7 +87,7 @@ UStaticMesh* Kitbag::Piece(const TCHAR* Name,int32 Level){
     TArray<FStaticMaterial> Skin;
     for(int32 s:Used){
         const bool Glows=s==8||s==9||s==18;const FString Look=FString::Printf(TEXT("S_%s%s"),Skins[s],Glows?TEXT(""):TEXT("_N"));
-        FStaticMaterial M(LoadObject<UMaterialInterface>(nullptr,*FString::Printf(TEXT("/Game/World/%s.%s"),*Look,*Look)),FName(Skins[s]));
+        FStaticMaterial M(LoadObject<UMaterialInterface>(nullptr,*FString::Printf(TEXT("/Game/World/%s.%s"),*Look,*Look)),FName(Skins[s]));M.UVChannelData=FMeshUVChannelInfo(100.f);      // how fine the pictures lie on it: Unreal asks as soon as it streams them
 #if WITH_EDITORONLY_DATA
         M.ImportedMaterialSlotName=M.MaterialSlotName;
 #endif
