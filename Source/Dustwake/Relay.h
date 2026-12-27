@@ -18,6 +18,7 @@ class USoundWaveProcedural;
 class IVoiceCapture;
 class ARunner;
 class ASentry;
+struct FInputKeyEventArgs;
 class ABoxCache;
 class UAnimSequence;
 class UInstancedStaticMeshComponent;

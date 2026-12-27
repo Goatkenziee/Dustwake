@@ -275,12 +275,12 @@ void ARunner::CalcCamera(float Dt,FMinimalViewInfo& View){
         FVector Swing=ShoulderOffset(false,Lens,FMath::Max(HipDip,SlideBlend*.77f),Feel.Dash);
         const float Dolly=FMath::SmoothStep(.396f,1.f,U);
         const float Cross=FMath::SmoothStep(0.f,.533f,U);
-        const float Crest=Cross*(1-Dolly);
-        Swing.X=Swing.X*Dolly+12.*Crest;
-        Swing.Y=(Swing.Y*Dolly+68.*Crest)*Feel.CameraSide;
+        const float Swell=Cross*(1-Dolly);
+        Swing.X=Swing.X*Dolly+12.*Swell;
+        Swing.Y=(Swing.Y*Dolly+68.*Swell)*Feel.CameraSide;
         // Briefly clear the crown when traversing the centre in ADS.
         const double Crown=FMath::Square(1.f-FMath::Square(Feel.CameraSide));
-        Swing.Z=Swing.Z*Dolly+9.*Crest+(9.+13.*Lens)*Crown*Dolly;
+        Swing.Z=Swing.Z*Dolly+9.*Swell+(9.+13.*Lens)*Crown*Dolly;
         const FVector Arm=Dir.RotateVector(Swing);
         FHitResult Hit;FCollisionQueryParams Q(NAME_None,false,this);
         const bool Blocked=GetWorld()->SweepSingleByChannel(Hit,EyePos,EyePos+Arm,FQuat::Identity,ECC_Camera,FCollisionShape::MakeSphere(12),Q);

@@ -9,6 +9,7 @@
 #include "Earshot.h"
 #include "Parley.h"
 #include "Misc/Crc.h"
+#include "CollisionQueryParams.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
 #include "InputKeyEventArgs.h"

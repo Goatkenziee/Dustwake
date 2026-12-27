@@ -59,16 +59,16 @@ bool ARunner::FindEdge(Flow::FEdge& E) const{
             const bool Hit=W->LineTraceSingleByChannel(H,There+FVector(0,0,Edge+20),There+FVector(0,0,Floor-46),ECC_Pawn,Q);
             // Nothing there to stand on: then one leaves the edge at the height one came from, and falls.
             const FVector Goal(There.X,There.Y,(Hit?FMath::Max(double(H.ImpactPoint.Z),Floor-46):Floor)+96);
-            const double Crest=Edge+40;
-            if(!Fits(Goal)||!Free(FVector(C.X,C.Y,FMath::Max(C.Z,Crest)),Rim-Dir*18+FVector(0,0,Crest),25)||!Free(Rim-Dir*18+FVector(0,0,Crest),FVector(There.X,There.Y,Crest),25)||!Free(FVector(There.X,There.Y,Crest),Goal,25))continue;
+            const double Ridge=Edge+40;
+            if(!Fits(Goal)||!Free(FVector(C.X,C.Y,FMath::Max(C.Z,Ridge)),Rim-Dir*18+FVector(0,0,Ridge),25)||!Free(Rim-Dir*18+FVector(0,0,Ridge),FVector(There.X,There.Y,Ridge),25)||!Free(FVector(There.X,There.Y,Ridge),Goal,25))continue;
             E.Kind=Flow::Across;E.Goal=Goal;E.Span=float(FMath::Clamp(FVector::Dist2D(C,Goal)/FMath::Max(Fast*.96,330.),.36,.66));return true;
         }
     }
     for(double In:{44.,34.,60.}){
         const FVector There=Rim+Dir*(In-8);FHitResult H;
         if(!W->LineTraceSingleByChannel(H,There+FVector(0,0,Edge+44),There+FVector(0,0,Edge-32),ECC_Pawn,Q)||H.bStartPenetrating||H.ImpactNormal.Z<.7)continue;
-        const FVector Goal(There.X,There.Y,H.ImpactPoint.Z+97);const double Crest=FMath::Max(double(H.ImpactPoint.Z),Edge)+66;
-        if(!Fits(Goal)||!Free(C+FVector(0,0,10),FVector(C.X,C.Y,FMath::Max(Crest,C.Z+10)),27)||!Free(FVector(C.X,C.Y,FMath::Max(Crest,C.Z+10)),FVector(There.X,There.Y,FMath::Max(Crest,C.Z+10)),27))continue;
+        const FVector Goal(There.X,There.Y,H.ImpactPoint.Z+97);const double Ridge=FMath::Max(double(H.ImpactPoint.Z),Edge)+66;
+        if(!Fits(Goal)||!Free(C+FVector(0,0,10),FVector(C.X,C.Y,FMath::Max(Ridge,C.Z+10)),27)||!Free(FVector(C.X,C.Y,FMath::Max(Ridge,C.Z+10)),FVector(There.X,There.Y,FMath::Max(Ridge,C.Z+10)),27))continue;
         E.Kind=Flow::Up;E.Goal=Goal;E.Span=float(.27+.00225*Gain);return true;
     }
     return false;

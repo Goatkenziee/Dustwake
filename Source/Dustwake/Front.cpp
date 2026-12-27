@@ -413,7 +413,7 @@ void FFront::Results(){
     if(R&&R->Stations)Line(TEXT("Coils"),FString::FromInt(Airwave::Count(R->Stations)),Won?Verdigris:Red);
     if(Tale::Is(Me->Answered)){
         // What she writes back is why one went in there.
-        const auto& L=Tale::Of(Me->Answered);const float Up=Y-4,Room=H-(Tall?250.f:206.f)-40-Up;const float Size=Room>190?18.f:16.f,Next=Size*1.28f;const int32 Deep=RowsOf(L.After,Size,Rw-28);const float High=Deep*Next+22;
+        const auto& L=Tale::Of(Me->Answered);const float Up=Y-4,Room=H-(Tall?250.f:206.f)-40-Up;const float Size=Room>190?18.f:16.f,Next=Size*1.28f;const int32 Rows_=RowsOf(L.After,Size,Rw-28);const float High=Rows_*Next+22;
         Pen.Fade(X,Up,Rw,High,Tone(0xE4DAC2,.97f*B),Tone(0xCFC3A6,.97f*B),true);Pen.Bar(X,Up,3,High,Tone(0x9A3B22,B));Leaf(L.After,X+16,Up+20,Rw-28,Size,Next,Face.Age-.7f,0x231C13,B);Ear::Types(Me,FString(L.After),FMath::FloorToInt32((Face.Age-D-.7f)*62),FMath::FloorToInt32((Face.Age-.7f)*62),.8f);
         Pen.Say(FString::Printf(TEXT("+%d"),L.Pays),X+Rw-10,Up+High+16,19,Tone(Amber,B),Strong,1);
     }else Pen.Wrap(P->Freed==511?TEXT("All nine are home. The last train has left."):Me->Completed?TEXT("The contract is paid. The next one is on the wire."):TEXT("The contract stays open."),X,Y+6,18,24,Rw,Tone(Me->Completed?Verdigris:Bone,.92f*B));

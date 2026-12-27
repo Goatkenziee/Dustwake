@@ -31,6 +31,8 @@ for f in sorted(x for x in text if x.endswith('.cpp')):
         hits=[m for m in re.finditer(rf'\b{re.escape(t)}\b',used) if not re.search(r'\b(class|struct)\s*$',used[:m.start()][-12:])]
         need=[m for m in hits if not re.match(r'\s*\*\s*(const\s*)?[\w,;)=>{]',used[m.end():m.end()+24]) or re.match(r'\s*\*\s*>?\s*\w*\s*=\s*(NewObject|Cast|LoadObject)',used[m.end():m.end()+60])]
         need=[m for m in need if not re.match(r'\s*[,>]',used[m.end():m.end()+4]) or 'NewObject<' in used[m.start()-12:m.start()] or 'Cast<' in used[m.start()-8:m.start()] or 'LoadObject<' in used[m.start()-14:m.start()] or 'TActorIterator<' in used[m.start()-18:m.start()]]
+        # Announced ahead (struct T;), it can also be handed on by reference.
+        if re.search(rf'\b(class|struct)\s+{re.escape(t)}\s*;',used):need=[m for m in need if not re.match(r'\s*&',used[m.end():m.end()+3])]
         if need:bad.append(f'{f}: uses {t} but never includes {" or ".join(sorted(h))}')
     # Classes the engine only announces, reached through a function: the name of the class stands nowhere in our text.
     for call,t in REACHED.items():
