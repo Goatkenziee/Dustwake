@@ -107,7 +107,7 @@ class Thing:
     def width(self, pin):
         kind = self.kind.replace('MaterialExpression', '')
         if kind == 'Custom':
-            if pin in ('', 'return'):
+            if pin == '' or pin == 'return' and self.set.get('additional_outputs'):   # alone it has no name: the editor finds nothing under return then
                 return int(self.set['output_type'][-1])
             for o in self.set.get('additional_outputs', []):
                 if o.set['output_name'] == pin:

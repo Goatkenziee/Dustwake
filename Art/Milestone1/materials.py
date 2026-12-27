@@ -79,6 +79,11 @@ def light_pictures():
     return True
 
 
+def first(pin):
+    """No name means the first output. Unreal calls it return only when a shader block has others beside it: alone it has no name at all."""
+    return '' if pin == 'return' else pin
+
+
 class Graph:
     def __init__(self, name, **settings):
         self.name = name
@@ -95,11 +100,11 @@ class Graph:
         return put(n, **kw)
 
     def link(self, a, out, b, pin):
-        if not M.connect_material_expressions(a, out, b, pin):
+        if not M.connect_material_expressions(a, first(out), b, pin):
             raise RuntimeError(f'{self.name}: {a.get_class().get_name()}.{out} -> {pin}')
 
     def out(self, a, pin, prop):
-        if not M.connect_material_property(a, pin, getattr(u.MaterialProperty, PIN[prop])):
+        if not M.connect_material_property(a, first(pin), getattr(u.MaterialProperty, PIN[prop])):
             raise RuntimeError(f'{self.name}: {pin} -> {prop}')
 
     def scalar(self, name, value):
