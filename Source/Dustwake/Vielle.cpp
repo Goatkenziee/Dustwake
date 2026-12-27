@@ -92,7 +92,7 @@ void AVielle::Listen(FVector At,float Radius){
 void AVielle::Sense(){
     constexpr float D=.1f;
     const auto* Map=UWalkMap::Of(this);const bool Sleeps=Act==Asleep,Hot=Wound();
-    const FVector Here=GetActorLocation(),Eye=Body?Body->Eyes():Here,View=Body?Body->Look():GetActorForwardVector();
+    const FVector Here=GetActorLocation(),Seeing=Body?Body->Eyes():Here,View=Body?Body->Look():GetActorForwardVector();
     double Close=1e9;
     for(auto& K:Known){K.Gone+=D;if(K.Gone>.15f)K.Sure=FMath::Max(0.f,K.Sure-D*(Hot?.10f:.24f));}
     auto Meet=[&](ARunner* R)->FKnown&{for(auto& K:Known)if(K.Who.Get()==R)return K;auto& K=Known.AddDefaulted_GetRef();K.Who=R;return K;};
@@ -111,13 +111,13 @@ void AVielle::Sense(){
         const auto* Room=Site::Hospital?Site::RoomAt(P):nullptr;
         if(I->LampOn)Reach=FMath::Max(Reach*1.35,1600.);else if(Room&&Room->Dark)Reach*=.55;
         if(I->RecentShot>0)Reach=FMath::Max(Reach,3200.);
-        const FVector To=(P+FVector(0,0,24)-Eye).GetSafeNormal();
+        const FVector To=(P+FVector(0,0,24)-Seeing).GetSafeNormal();
         if(Sleeps){
             // Do not shine into her face.
             if(!I->LampOn||L>850||(I->GetControlRotation().Vector()|-To)<.86)continue;
         }else if(L>Reach*(Hot?1.5:1.))continue;
         FHitResult Hit;
-        if(GetWorld()->LineTraceSingleByChannel(Hit,Eye,P+FVector(0,0,24),ECC_Visibility,FCollisionQueryParams(NAME_None,false,this))&&Hit.GetActor()!=*I)continue;
+        if(GetWorld()->LineTraceSingleByChannel(Hit,Seeing,P+FVector(0,0,24),ECC_Visibility,FCollisionQueryParams(NAME_None,false,this))&&Hit.GetActor()!=*I)continue;
         if(Sleeps){Unrest+=D*.17f;continue;}
         const double Front=View|To,Clear=Hot?1:Front>.5?1:Front>-.1?.55:L<330?.6:.12;
         auto& K=Meet(*I);K.At=P;K.Gone=0;K.Sure=FMath::Min(1.6f,K.Sure+D*float(FMath::Lerp(3.6,.62,FMath::Min(1.,L/Reach))*Clear*(Hot?3:1)*(V>120?1.25:1)));

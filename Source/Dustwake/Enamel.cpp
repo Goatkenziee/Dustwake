@@ -141,10 +141,10 @@ void ARunner::PinTick(){
     }
     const int64 Want=Has?int64(Look.Code()):-1;PinMask=Has?7:Lost?1<<AtShoulder:0;
     if(PinMask&&(Minted!=Want||!Pins.Num())){
-        auto* Mesh=Close(this)?Badge::Minted(Has?&Look:nullptr):nullptr;
-        if(Mesh){
-            while(Pins.Num()<OnCoat)Pins.Add(Hung(GetMesh(),Mesh));
-            for(auto& P:Pins)P->SetStaticMesh(Mesh);
+        auto* Struck=Close(this)?Badge::Minted(Has?&Look:nullptr):nullptr;
+        if(Struck){
+            while(Pins.Num()<OnCoat)Pins.Add(Hung(GetMesh(),Struck));
+            for(auto& P:Pins)P->SetStaticMesh(Struck);
             Minted=Want;PinPlace();
         }else PinMask=0;
     }
