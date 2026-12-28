@@ -1,40 +1,48 @@
-# Project state, 22 December 2026
+# Project state, 27 December 2026
 
-What was done last, and what is open right now. How to work with the project: [HANDOFF.md](HANDOFF.md). Order of work and known defects: [DEVELOPMENT_ROADMAP.md](DEVELOPMENT_ROADMAP.md).
+What was done last, and what is open right now. How to work with the project: [HANDOFF.md](HANDOFF.md). Order of work: [DEVELOPMENT_ROADMAP.md](DEVELOPMENT_ROADMAP.md).
+
+## The most important sentence
+
+The branch `claude/hospital-chain-crews` **compiles, packages and runs in Unreal since 27 December 2026** (5.8.3, on the owner's PC). What was checked and what was not: `TEST_RESULTS.md`, "Unreal, 27 December 2026".
 
 ## Newest
 
-- The game is moving from the street to an indoor map: **Saint Cecilia**, an abandoned hospital with a giant warehouse. The street stays playable and stays the default map until the new one is ready.
-- The whole building is generated and assembled in Unreal as `/Game/Cecilia/Cecilia`: 60 rooms, 2,969 pieces, 365 lights. A quick light bake is through (half density, preview quality). **Nobody has looked at the lit rooms inside Unreal yet**, and the final bake is still to do. The two pictures in the README come from the generator's own preview.
-- `Site.h` and `CeciliaMarks.inl` give the game its positions per map: 24 starts at 6 entrances, 2 ways out, 53 loot places, 27 enemies.
-- The project is on GitHub without Epic's files; `setup.ps1` restores them.
+- **Posts and badges.** One founds a community, draws its badge, wears number one and hands out the next. The badge sits on hood, shoulder and pack as a small piece of metal and enamel. Whoever falls leaves it in there: beside the pack, then on a crew or on a machine that wears it. Rules in `GAME_BIBLE.md`, tests `post_*` and `badge_*`.
+- What the fallen leave is their own pack in the colour of their crew.
+- The hospital and its warehouse are furnished, lit (by our own calculation, no Lightmass), and playable in code: six gates, four loud ways out that wake in two pairs, two quiet hatches, 181 places to search, guards, a sniper made of an organ pipe, a roller made of a kettledrum, the Vielle asleep in the nursery.
+- Hosts and Stokers wear their new bodies: cracked masks with fire behind them, organ pipes on the back. The ways out move: cage, car, cabin and platform come when somebody calls, and the crew rides out before the results.
+- The courier is made of ten parts on one skeleton. What somebody owns can be seen: four sizes of the pack, the third with a rolled ward mattress, the fourth with a folded stretcher as well, and four chest plates made of hospital things, each with a stripe in the colour of the crew.
+- Whoever loses the line to the host finds their own courier again for three minutes.
+- Fire is made of tongues that fly, tear and climb. A guard who had somebody inside leaves a green flare on the floor.
+- Films of the game: a scripted player, the real game code, the real sound, drawn by the preview (`Bench/README.md`, "Films of the game").
+- An online locker for a Nakama server is written and proven against the real program (`Backend/`). The game does not talk to it yet.
+- Six crews of three with computer couriers that search, share, fight, run away and ring for peace, a calm line-up before the start, a raid of 26 minutes.
+- Fourteen guns with flying rounds, honest accuracy, own sounds and own weight. The live chain bites everything, tears furniture loose, and holds its owner under the ceiling.
+- Health, plate, breath; medicine with visible hands; going down and getting up.
+- Twelve letters tell a story. Armoury, shooting range, lost property office, sound room, settings.
+- The locker is a book: every raid has a number, what one takes along is written down before the door opens, and the raid is paid once. A copy is kept while saving.
+- 833 sounds, made from real recordings, in a new player with rooms, walls and doors.
+- Two downloads for the owner's PC (`Package/`), and a browser preview of the same game code.
 
-## Paused in the middle
+## Not finished
 
-None of this is finished or reviewed, and the game does not use any of it yet.
-
-| Part | Where it stopped |
+| Part | Where it stands |
 |---|---|
-| Hospital pieces (`Art/World/Kit/h_*`) | 39 made: doors, windows, radiators, tubes, ward, wash rooms, theatre. Missing: mortuary, reception, statue, piano, X-ray, lift, laundry |
-| Warehouse pieces (`Art/World/Kit/s_*`) | 53 made: columns, trusses, racks, crane. The jars, belts, sorter, railings and the organ are open |
-| Gun surfaces (`Art/Milestone1/Atelier/forge*`, `arms_oxide.cpp`) | The pipeline runs. OXIDE is being painted and is not imported into Unreal |
-| The Vielle (`Art/Milestone1/Atelier/vielle*`) | Sculpt and surfaces exist as offline previews. No game code |
-| New sound bank (`Art/Milestone1/Sound`) | Most takes are cut, five scenes are missing. Not connected to the mixer (`Takes.h` lists the slots) |
-
-## Needed before the hospital can be played
-
-1. Recognise the map at load and switch `Site::Hospital` on, on server and clients (`Dustwake.cpp`).
-2. Player starts, loot and enemies from the tables (`District.cpp`: `InitGame`, `Populate`). `ADistrict::BeginPlay` must skip the street but keep the effects.
-3. Entering at a gate with the right direction (`Runner.cpp`: `Enter`, `Arrive`; `Pilot.cpp` sets the view to zero).
-4. Enemies need the navigation mesh; today they walk straight lines (`Sentries.cpp`: `Pursue`). They also drop their jar at height 6, which is wrong upstairs.
-5. Lamps tagged `Flicker` have to flicker. Step sounds per room (`FieldSound.cpp`). Flares rise through the ceiling.
-6. A floor plan on the map screen (`Display.cpp`), and names for the two ways out.
-7. A test that walks from every entrance to every loot place and way out.
-8. The map in `DefaultGame.ini` (`MapsToCook`), final light bake, frame times.
+| Guns of Hosts and Stokers | Still the old models. The bodies are new |
+| Badges and Posts | Built, bench and preview. A founder cannot take a badge back yet. Letters for a friend can be forged until the online locker checks them. Nobody but the tests has founded one |
+| Open microphone | Only the old push-to-talk. Opus, muffling and crew radio are not built |
+| Online play for strangers | The online locker exists (`Backend/`), the game does not use it yet. No dedicated server, no matchmaking. See `Docs/SERVICES.md` for what it needs and costs |
+| Joining players | Their hits count by their own picture. Slides, climbs and chain pulls of a remote player begin only after the round trip; prediction is missing |
+| Balance | Sixteen whole raids of computer couriers: 62 % get out, half of the losses before 9:34. No people have played one yet |
+| Numbers of the owner's plan | Extract rate, spawn deaths, waiting near ways out: measured with computer couriers (`TEST_RESULTS.md`, "Greybox"). Second-raid rate, queue time, frames, ping, crashes: need people and a PC |
 
 ## Decisions
 
-- Seven guns stay, each with one clear job and one signature part.
+- Our own C++ game stays. Lyra, GAS, ALS and Motion Matching were looked at; switching would have meant starting again.
+- Movement is our own code on top of `UCharacterMovementComponent`.
+- No Lumen, no Nanite: the target PC has 4 GB of graphics memory, and Lumen took about 200 ms a frame there.
+- The hospital's light is calculated once by our own tool and read by the materials. Nothing is baked in Unreal.
 - First person is the main view, third person stays on **V**.
-- Baked light instead of Lumen: Lumen took about 200 ms a frame on the target PC.
-- Epic's template files are never published.
+- The guns that come close to those of ARC Raiders in what they do are our own in name, shape, sound and numbers. Nothing is copied.
+- Everything downloaded is CC0 or named in `CREDITS.txt`. Epic's template files are never published.

@@ -1,5 +1,6 @@
 // Badges, the radio, and the few sounds the screen makes. The screen is a post office: keys, switches, a counter, a till.
 #include "bank.h"
+#include "real.h"
 #include "desk.h"
 #include "spark.h"
 #include "strings.h"
@@ -35,5 +36,6 @@ void counter(Bank& B){
     B.set("UiDeny",1,-14,-13,[](Rng& C,int){Ste O(.42);for(int k=0;k<2;k++){O.add(bump(C,95,460,.013,.0012),k*.112,.8);Buf F(N(.03));clack(C,F,.0003,1,.0006,3,.006);O.add(level(plate(C,Iron,150,90,5,.05,-.5,26,4000).ring(F,.2),1),k*.112,.7);}Buf H=hum(C,.2,3.2,.7,100);shape(H,[](double T){return ease(T,0,.006)*(1-ease(T,.13,.19));});run(H,Bq::bell(700,1.2,6));run(H,Bq::lp(2600));O.add(level(H,1),.004,.26);return O;}); // the bolt does not move, and the coil complains
     // The till: drawer catch, wheels of the counter, coins, one stroke of the bell.
     B.set("UiMoney",2,-13,-12,[](Rng& C,int i){Ste O(.95);O.add(press(C,.7,200),0,.8);for(int k=0;k<5+2*i;k++)O.add(press(C,.05,500),.045+k*.021,.16*C.u(.7,1));Body E;const double Rr[]={1,1.006,2.71,2.73,5.1,8.0};for(int k=0;k<6;k++)E.add((i?2349.3:2093)*Rr[k],k<2?.75:k<4?.38:.18,k<2?1-.3*k:k<4?.5:.3,C.u(-.1,.1),C.u(0,TAU));Buf F(N(.02));knock(F,.0003,1,.00009);O.add(level(E.ring(F,.7),1),.205+.04*i,.42);Buf K(N(.4));bounce(C,K,.0004,1,.00004,.052,.8,6);O.add(level(enamel(C).ring(K,.5),1),.075,.30,.15);return O;});
+    real::lay(B,"RadioOpen",.75,{{"Radio/Burst",.55,.98,1.05,.018}});real::lay(B,"RadioClose",.75,{{"Radio/Burst",.50,.98,1.05,.004}});real::lend(B,"RadioBed",.60,"Radio/Long",.55);
     for(size_t g=First;g<B.G.size();g++)if(B.G[g].Name=="BadgeDrop"||B.G[g].Name=="BadgeTake"){Bank One;One.G.push_back(B.G[g]);walls(One,0,.12);B.G[g]=One.G[0];}
 }

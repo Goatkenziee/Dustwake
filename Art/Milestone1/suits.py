@@ -10,10 +10,10 @@ IRON, RUST, VERD, NONE = (.105, .095, .085), (.16, .070, .030), (.075, .150, .12
 SUITS = {
     'S_Canvas': ('T_Twill', (.074, .122, .132), IRON, NONE, (7.0, .55, .75, 0), (1.0, 0, 0, 1), (.80, .10, .75, .60)),
     'S_Trouser': ('T_Twill', (.108, .094, .078), IRON, NONE, (5.4, .60, .80, 0), (.9, 0, 0, 1), (.88, .08, .80, .75)),
-    'S_Enamel': ('T_Enamel', (.68, .575, .405), IRON, NONE, (36, .55, .15, 0), (0, 1.0, 0, 1), (.34, .26, .85, .50)),
+    'S_Enamel': ('T_Enamel', (.105, .112, .078), IRON, NONE, (36, .85, .30, 0), (0, 1.0, 0, 1), (.34, .26, .85, .50)),
     'S_Paint': ('T_Twill', (.050, .092, .104), IRON, NONE, (6.0, .45, .55, 0), (.9, 0, 0, 1), (.62, .16, .70, .45)),
-    'S_Brass': ('T_Enamel', (.68, .44, .195), IRON, VERD, (17, .60, .10, 0), (0, 0, 1, 1), (.33, .30, .80, .35)),
-    'S_Web': ('T_Webbing', (.62, .170, .034), IRON, NONE, (5.0, .70, .75, 0), (.7, 0, 0, 1), (.78, .10, .80, .50)),
+    'S_Brass': ('T_Enamel', (.23, .175, .105), IRON, VERD, (17, .60, .10, 0), (0, 0, 1, 1), (.33, .30, .80, .35)),
+    'S_Web': ('T_Webbing', (.115, .090, .052), IRON, NONE, (5.0, .70, .75, 0), (.7, 0, 0, 1), (.78, .10, .80, .50)),
     'S_Leather': ('T_Hide', (.128, .062, .031), IRON, NONE, (11, .50, .55, 0), (1.1, 0, 0, 1), (.56, .22, .80, .60)),
     'S_Glove': ('T_Hide', (.050, .043, .037), IRON, NONE, (6.5, .55, .55, 0), (1.2, 0, 0, 1), (.60, .20, .70, .40)),
     'S_Rubber': ('T_Hide', (.028, .027, .026), IRON, NONE, (3.6, .22, .30, 0), (.8, 0, 0, 1), (.66, .16, .70, .60)),
@@ -48,6 +48,8 @@ def main():
     g.out(n, 'return', 'COLOR')
     for a, b in (('NormalW', 'NORMAL'), ('Rough', 'ROUGH'), ('Metal', 'METAL'), ('Occ', 'OCC')):
         g.out(n, a, b)
+    if light_pictures():
+        g.out(*g.daylight(True, (n, 'return'), (n, 'NormalW'), (n, 'Rough'), (n, 'Metal'), (n, 'Occ'), dark=0.), 'GLOW')
     suit = g.finish('SKELETAL_MESH', 'INSTANCED_STATIC_MESHES')
     for k, (tex, tint, under, tarn, grain, kind, fin) in SUITS.items():
         look = {'Tint': tint, 'Under': under, 'Tarnish': tarn, 'Grain': grain, 'Kind': kind, 'Finish': fin}

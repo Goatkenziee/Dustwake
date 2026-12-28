@@ -29,20 +29,21 @@ void UTransitMesh::FinalizeBoneTransform(){
         Super::FinalizeBoneTransform();return;
     }
     const FReferenceSkeleton& Sk=Asset->GetRefSkeleton();
-    const float Dt=FMath::Clamp(GetWorld()->GetDeltaSeconds(),0.f,.066f);
+    const float Dt=FMath::Clamp(GetWorld()->GetDeltaSeconds(),0.f,.066f);Posed=GetWorld()->GetTimeSeconds();
     if(Host){
         Settle(Pose,Sk);HostPose(Host,Pose,Sk,Dt);
-        Super::FinalizeBoneTransform();return;
+        Super::FinalizeBoneTransform();Host->PinPlace();return;
     }
+    Flinch.Step(Dt);
     auto Finish=[&](){
-        HoldGun(Owner,Pose,Sk);
-        Super::FinalizeBoneTransform();
+        Flinch.Pose(Pose,Sk,Owner->TravelPhase);HoldGun(Owner,Pose,Sk);
+        Super::FinalizeBoneTransform();Owner->PinPlace();
         if(Owner->Held)Owner->FitLoadout();
     };
     if(!Owner->Active){
         const auto* LocalPilot=Cast<ARelayPilot>(Owner->GetController());
         if(LocalPilot&&LocalPilot->Screen==7)Finish();
-        else Super::FinalizeBoneTransform();
+        else{Super::FinalizeBoneTransform();Owner->PinPlace();}
         return;
     }
     Settle(Pose,Sk);

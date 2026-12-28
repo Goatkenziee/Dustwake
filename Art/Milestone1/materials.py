@@ -5,12 +5,16 @@
 Imports Maps/*.png to /Game/World/Maps and writes the masters and their variants to /Game/World.
 Safe to run again: it rebuilds the graphs in place.
 """
+import hashlib
+import json
+import os
 import traceback
 from pathlib import Path
 
 import unreal as u
 
-HERE = Path(u.Paths.convert_relative_path_to_full(u.Paths.project_dir())).resolve() / 'Art' / 'Milestone1'
+BASE = Path(u.Paths.convert_relative_path_to_full(u.Paths.project_dir())).resolve()
+HERE = BASE / 'Art' / 'Milestone1'
 ROOT = '/Game/World'
 A = u.EditorAssetLibrary
 T = u.AssetToolsHelpers.get_asset_tools()
@@ -32,6 +36,8 @@ def load(path):
 
 def picture(name, linear=False):
     path = f'{ROOT}/Maps/{name}'
+    if load(path) and os.environ.get('FRESH') != '1':   # the finished picture lies in Git beside its source. FRESH=1 brings a changed source in
+        return load(path)
     src = HERE / 'Maps' / f'{name}.png'
     task = put(u.AssetImportTask(), filename=str(src), destination_path=f'{ROOT}/Maps', destination_name=name, automated=True, save=False, replace_existing=True)
     T.import_asset_tasks([task])
@@ -41,6 +47,41 @@ def picture(name, linear=False):
     put(t, srgb=not linear, compression_settings=u.TextureCompressionSettings.TC_BC7, lod_group=u.TextureGroup.TEXTUREGROUP_WORLD, never_stream=False)
     A.save_loaded_asset(t, False)
     return t
+
+
+# ------------------------------------------------------------------------------------- the finished light of the hospital
+LIGHT, LIGHT_SIZES = '/Game/World/Light', {}
+
+
+def light_pictures():
+    """Brings the packed light (Art/World/light.py) into the project. False when there is none: then materials are made without it, as before."""
+    src = BASE / 'Saved/World/light/out'
+    if not (src / 'rooms.json').exists():
+        return False
+    LIGHT_SIZES.update({k: tuple(v) for k, v in json.loads((src / 'rooms.json').read_text('utf-8'))['sizes'].items()})
+    note = src / 'imported.json'
+    have = json.loads(note.read_text('utf-8')) if note.exists() else {}
+    C = u.TextureCompressionSettings
+    for n, how in (('Light', C.TC_BC7), ('Air', C.TC_VECTOR_DISPLACEMENTMAP), ('Ball', C.TC_BC7)):
+        f, path = src / f'{n}.png', f'{LIGHT}/T_{n}'
+        mark = hashlib.sha256(f.read_bytes()).hexdigest()
+        if have.get(n) == mark and load(path):
+            continue
+        T.import_asset_tasks([put(u.AssetImportTask(), filename=str(f), destination_path=LIGHT, destination_name=f'T_{n}', automated=True, save=False, replace_existing=True)])
+        t = load(path)
+        if not t:
+            raise RuntimeError(f'No light picture {n}')
+        put(t, srgb=False, compression_settings=how, mip_gen_settings=u.TextureMipGenSettings.TMGS_NO_MIPMAPS, lod_group=u.TextureGroup.TEXTUREGROUP_WORLD, never_stream=True, address_x=u.TextureAddress.TA_CLAMP, address_y=u.TextureAddress.TA_CLAMP)
+        A.save_loaded_asset(t, False)
+        have[n] = mark
+        note.write_text(json.dumps(have), 'utf-8')
+        print('WORLD light picture', n)
+    return True
+
+
+def first(pin):
+    """No name means the first output. Unreal calls it return only when a shader block has others beside it: alone it has no name at all."""
+    return '' if pin == 'return' else pin
 
 
 class Graph:
@@ -59,11 +100,11 @@ class Graph:
         return put(n, **kw)
 
     def link(self, a, out, b, pin):
-        if not M.connect_material_expressions(a, out, b, pin):
+        if not M.connect_material_expressions(a, first(out), b, pin):
             raise RuntimeError(f'{self.name}: {a.get_class().get_name()}.{out} -> {pin}')
 
     def out(self, a, pin, prop):
-        if not M.connect_material_property(a, pin, getattr(u.MaterialProperty, PIN[prop])):
+        if not M.connect_material_property(a, first(pin), getattr(u.MaterialProperty, PIN[prop])):
             raise RuntimeError(f'{self.name}: {pin} -> {prop}')
 
     def scalar(self, name, value):
@@ -80,14 +121,52 @@ class Graph:
         kind = u.MaterialSamplerType.SAMPLERTYPE_LINEAR_COLOR if linear else u.MaterialSamplerType.SAMPLERTYPE_COLOR
         return self.node('TextureObjectParameter', parameter_name=name, texture=texture, sampler_type=kind), ''
 
-    def code(self, file, inputs, kind, extra=(), x=-350):
+    def code(self, file, inputs, kind, extra=(), x=-350, on=''):
         n = self.node('Custom', x)
-        put(n, code=(HERE / 'Shaders' / file).read_text('utf-8'), output_type=getattr(OUTS, 'CMOT_FLOAT%d' % kind), description=file.split('.')[0],
+        home = lambda f: next(d for d in (HERE / 'Shaders' / f, BASE / 'Art/Milestone1/Shaders' / f) if d.exists())
+        text = ''.join(home(f).read_text('utf-8') for f in (file if isinstance(file, list) else [file]))
+        text = text.replace(on, '') if on else text   # lines that only some materials need
+        put(n, code=text, output_type=getattr(OUTS, 'CMOT_FLOAT%d' % kind), description=(file[0] if isinstance(file, list) else file).split('.')[0],
             inputs=[put(u.CustomInput(), input_name=k) for k in inputs],
             additional_outputs=[put(u.CustomOutput(), output_name=k, output_type=getattr(OUTS, 'CMOT_FLOAT%d' % v)) for k, v in extra])
         for k, (src, pin) in inputs.items():
             self.link(src, pin, n, k)
         return n
+
+    def own(self, name, index):
+        """Four numbers that belong to the thing itself, not to its material: nothing until the level or the game fills them in."""
+        n = self.params.get(name) or self.node('VectorParameter', -900, parameter_name=name, default_value=u.LinearColor(0., 0., 0., 0.), use_custom_primitive_data=True, primitive_data_index=index)
+        self.params[name] = n
+        return n, 'RGBA'
+
+    def daylight(self, moves, base, normal, rough, metal=None, occ=None, spec=.5, glow=None, wall=None, off=22., dark=.3):
+        """The finished light of the building on this surface (Shaders/light*.hlsl), to go into the glow.
+        moves: the light comes from the game, else from the picture with the points of the room. normal: in the world. wall: (texture coordinate of the light map)."""
+        one = lambda v: self.scalar(('Fixed%g' % v).replace('.', '_'), v)
+        parts = ['light.hlsl', 'light_here.hlsl' if moves else 'light_room.hlsl', 'light_give.hlsl']
+        inputs = {'P': self.place(), 'Ng': self.facing(), 'N': normal, 'V': (self.node('CameraVectorWS'), ''), 'C': base, 'Rough': rough, 'Metal': metal or one(0.), 'Occ': occ or one(1.),
+                  'Spec': spec if isinstance(spec, tuple) else one(spec), 'Glow': glow or self.vector('NoGlow', (0., 0., 0., 1.)), 'Dark': one(dark),
+                  'Ball': self.image('Ball', load(LIGHT + '/T_Ball'), True), 'BallSize': self.vector('BallSize', LIGHT_SIZES['Ball'], True)}
+        for k, i in (('D0', 0), ('D1', 4), ('D2', 8), ('M0', 12), ('M1', 16), ('M2', 20)):
+            if k != 'D2' or moves:
+                inputs[k] = self.own(k, i)
+        if not moves:
+            inputs.update({'Air': self.image('Air', load(LIGHT + '/T_Air'), True), 'AirSize': self.vector('AirSize', LIGHT_SIZES['Air'], True), 'Off': one(off)})
+        if wall:
+            inputs.update({'Bake': self.image('Bake', load(LIGHT + '/T_Light'), True), 'BakeSize': self.vector('BakeSize', LIGHT_SIZES['Light'], True), 'UV1': wall})
+        return self.code(parts, inputs, 3, x=-120, on='//wall ' if wall else ''), 'return'
+
+    def lit_by(self, file, inputs, off=22.):
+        """Code of its own that asks for the finished light at its place: Day.On(direction). Nothing when M2.w is 0."""
+        ask = {'P': self.place(), 'Ng': self.facing(), 'Air': self.image('Air', load(LIGHT + '/T_Air'), True), 'AirSize': self.vector('AirSize', LIGHT_SIZES['Air'], True), 'Off': self.scalar('Fixed%g' % off, off),
+               **{k: self.own(k, i) for k, i in (('D0', 0), ('D1', 4), ('M0', 12), ('M1', 16), ('M2', 20))}}
+        return self.code(['light.hlsl', 'light_room.hlsl', file], {**ask, **inputs}, 3, x=-240), 'return'
+
+    def world(self, normal):
+        """A normal from a normal map, turned into the world."""
+        t = self.node('Transform', -240, transform_source_type=u.MaterialVectorCoordTransformSource.TRANSFORMSOURCE_TANGENT, transform_type=u.MaterialVectorCoordTransform.TRANSFORM_WORLD)
+        self.link(*normal, t, '')
+        return t, ''
 
     def frame(self):
         """Size-true measuring frame, worked out per vertex."""

@@ -1,6 +1,7 @@
-// plan.inl: the building, in metres. x east, y south, z up. The map and its reasons are in LEVEL_SAINT_CECILIA.md
+// plan.inl: the building, in metres. x east, y south, z up. The map and its reasons are in MAP_BIBLE.md
 #pragma once
-const float UP = 4.8f;  // upper floor
+const float UP = 4.8f;    // upper floor
+const float ROOF = 6.0f;  // the terrace over the laundry, and the chapel behind it
 inline float B(int k) { return -64.373f + 4.05333f * k; }  // middle of a bay: the whole house stands on one grid, ribs and columns lie between the bays
 inline void lay_out() {
     // ---- ground floor, west to east
@@ -18,14 +19,14 @@ inline void lay_out() {
     room("Scrub", -66.4f, 2.6f, -60.4f, 21.6f, 0, 4.2f, CLINIC); room("XRay", -43.6f, 2.6f, -32, 12, 0, 4.2f, CLINIC); room("Records", -43.6f, 12.4f, -32, 21.6f, 0, 4.2f, OFFICE);
     room("Dispensary", -31.6f, 2.6f, -13, 21.6f, 0, 4.2f, CLINIC); room("Linen", -12.6f, 2.6f, -5.6f, 12, 0, 4.2f, OFFICE); room("LiftLobby", -12.6f, 12.4f, -5.6f, 21.6f, 0, 4.2f, STAIRS);
     room("SouthWay", -93, 22, -5.6f, 26, 0, 4.2f, DARKWAY, 3.4f); room("Mortuary", -92.6f, 26.4f, -76, 38, 0, 4, MORGUE); room("Autopsy", -75.6f, 26.4f, -65, 38, 0, 4, MORGUE);
-    room("Laundry", -64.6f, 26.4f, -42, 41, 0, 6.4f, WASHROOM); room("Boiler", -41.6f, 26.4f, -16.1f, 41, 0, 10.4f, FURNACE); at("Boiler").texel = 9; room("StairSE", -15.68f, 26.4f, -7.68f, 36.6f, 0, 9, STAIRS);
+    room("Laundry", -64.6f, 26.4f, -42, 41, 0, 5.4f, WASHROOM); room("Boiler", -41.6f, 26.4f, -16.1f, 41, 0, 10.4f, FURNACE); at("Boiler").texel = 9; room("StairSE", -15.68f, 26.4f, -7.68f, 36.6f, 0, 9, STAIRS);
     // ---- upper floor
     room("MiddleUp", -66.4f, -2.2f, -5.6f, 2.2f, UP, 4, UPSTAIRS); at("MiddleUp").bare = 2; room("LinkN", B(-4) - 2, -21.6f, B(-4) + 2, -12.4f, UP, 3.2f, UPSTAIRS); room("LinkS", B(-4) - 2, 12.4f, B(-4) + 2, 21.6f, UP, 3.2f, UPSTAIRS);
     room("NorthUp", -93, -26, -5.6f, -22, UP, 4, UPSTAIRS); room("SouthUp", -93, 22, -5.6f, 26, UP, 4, UPSTAIRS);
     for (int i = 0; i < 12; i++) { float x = -92.6f + 3.4f * i; room(("Cell" + std::to_string(i + 1)).c_str(), x, -31, x + 3, -26.4f, UP, 3.2f, CELL); }
     room("Nursery", -51.6f, -37.4f, -28, -26.4f, UP, 4, NURSERY); room("QuietRoom", -92.6f, 26.4f, -80, 38, UP, 5.6f, QUIET); room("Labs", -79.6f, 26.4f, -65, 36, UP, 4, LAB);
     room("RingN", B(3) - 1, 2.6f, B(3) + 1, 4.95f, UP, 2.4f, PASSAGE); room("RingS", B(3) - 1, 19.85f, B(3) + 1, 21.6f, UP, 2.4f, PASSAGE); at("RingN").open = 8; at("RingS").open = 4;
-    room("Terrace", -64.6f, 26.4f, -42, 41, 7, 3.4f, ROOFTOP); at("Terrace").texel = 13; room("Chapel", -55.6f, 41.4f, -28, 56, 7, 9, CHAPEL);
+    room("Terrace", -64.6f, 26.4f, -42, 41, ROOF, 3.4f, ROOFTOP); at("Terrace").texel = 13; room("Chapel", -55.6f, 41.4f, -28, 56, ROOF, 9, CHAPEL);
     // ---- the halls
     room("Sorting", -5, -28, 25, 28, 0, 13, SORTING); at("Sorting").texel = 13;
     room("Stacks", 25.6f, -38, 105, 38, 0, 12.5f, STACKS); at("Stacks").texel = 16;
@@ -49,11 +50,12 @@ inline void lay_out() {
     door(DOUBLE, B(3), 2.4f, UP, 1.8f, 2.4f); door(DOUBLE, B(3), 21.8f, UP, 1.8f, 2.4f); door(ARCH, -5.3f, 0, UP, 2.6f, 2.8f);
     for (int i = 0; i < 12; i++) { float x = -92.6f + 3.4f * i + 1.5f; door(CELLDOOR, x, -26.2f, UP); door(HATCH, x, -31.3f, UP, .8f, .7f)->sill = 200; }
     door(DOUBLE, B(6), -26.2f, UP); door(DOUBLE, B(13), -26.2f, UP); door(DOUBLE, -93.2f, -24, UP); door(ARCH, -5.3f, -24, UP, 2.6f, 2.8f); for (int i = 0; i < 6; i++) door(WARDWIN, -51.6f + 2.3f + 3.8f * i, -37.7f, UP);
-    door(DOUBLE, B(-5), 26.2f, UP); door(DOUBLE, B(-2), 26.2f, UP); door(DOUBLE, B(13), 26.2f, UP); door(ARCH, -5.3f, 24, UP, 2.6f, 2.8f); for (int i = 0; i < 4; i++) door(WARDWIN, -77.4f + 3.4f * i, 36.3f, UP); door(HATCH, B(2), 26.2f, UP + 2.2f, 2.0f, 2.2f)->sill = 0; door(ARCH, -49, 41.2f, 7, 2.0f, 2.8f);
+    door(DOUBLE, B(-5), 26.2f, UP); door(DOUBLE, B(-2), 26.2f, UP); door(DOUBLE, B(13), 26.2f, UP); door(ARCH, -5.3f, 24, UP, 2.6f, 2.8f); for (int i = 0; i < 4; i++) door(WARDWIN, -77.4f + 3.4f * i, 36.3f, UP); door(DOUBLE, B(2), 26.2f, ROOF, 1.8f, 2.4f); door(ARCH, -49, 41.2f, ROOF, 2.0f, 2.8f);
     door(GOODS, 25.3f, -17); door(GOODS, 25.3f, 0, 0, 6, 6.4f); door(GOODS, 25.3f, 17); door(GOODS, 5, 28.3f, 0, 3.6f, 4); door(GAP, 25.3f, -4, 6, 1.6f, 2.4f); door(GAP, 25.3f, 4, 6, 1.6f, 2.4f);  // halls
     for (float x : {48.f, 62.f, 76.f}) door(GOODS, x, -38.3f); door(GOODS, 105.3f, 34.5f, 0, 4.2f, 4.6f); for (int i = 0; i < 7; i++) { door(HIGHWIN, -3 + 4.f * i, -28.3f); if (i > 4) door(HIGHWIN, -3 + 4.f * i, 28.3f); } for (float y : {-20.f, -14.f, -8.f, 8.f, 14.f, 20.f}) door(HIGHWIN, -5.3f, y, 1.2f);
-    for (float x : {-25.6f, -21.3f, -17.9f}) door(HIGHWIN, x, 41.3f, -2, 1.9f); for (int i = 0; i < 5; i++) door(COURTWIN, -53 + 5.6f * i, 56.3f, 8, 1.5f, 4.2f);
+    for (float x : {-25.6f, -21.3f, -17.9f}) door(HIGHWIN, x, 41.3f, -2, 1.9f); for (int i = 0; i < 5; i++) door(COURTWIN, -53 + 5.6f * i, 56.3f, ROOF + 1, 1.5f, 4.2f);
 
+    for (auto& d : doors) for (const char* n : {"Boiler", "Chapel"}) { bool lo = d.a < 0 && d.b >= 0 && rooms[d.b].name == n, hi = d.b < 0 && d.a >= 0 && rooms[d.a].name == n; if (hi) d.pb = d.pa + 30; if (lo) d.pa = d.pb - 30; }  // these two have thinner walls: other rooms stand close
     // ---- broken floors: middle corridor into the Throat, nursery into ward 3
     auto ragged = [](float x, float y, float a, float b, int seed) { Poly p; for (int i = 0; i < 13; i++) { float t = 2 * PI * i / 13, k = .82f + .30f * Hash(i, seed, 5); p.push_back({(x + a * k * std::cos(t)) * 100, (y + b * k * std::sin(t)) * 100}); } Poly h; for (size_t i = 0; i < p.size(); i++) h.push_back(p[i]); for (bool go = true; go;) { go = false; for (size_t i = 0; i < h.size(); i++) { size_t n = h.size(); if (turnof(h[i] - h[(i + n - 1) % n], h[(i + 1) % n] - h[i]) <= 0) { h.erase(h.begin() + i); go = true; break; } } } return h; };
     holes.push_back({ragged(-46.6f, .2f, 2.0f, 1.45f, 3), 300, 500}); holes.push_back({ragged(-18.4f, -.3f, 1.8f, 1.35f, 8), 300, 500}); holes.push_back({ragged(-33.5f, -32.6f, 3.0f, 2.5f, 12), 300, 500});

@@ -1,5 +1,6 @@
 // The courier: boots on every floor of Saint Cecilia, straps, breath, heart. The boots are recordings, the floors under them are ours.
 #include "bank.h"
+#include "real.h"
 #include "desk.h"
 #include "source.h"
 #include "touch.h"
@@ -54,5 +55,7 @@ void player(Bank& B){
         Buf X=level(V,1);run(X,Bq::lp(3400));sum(X,level(A,1),0,.62);warm(X,1.7,.2);O.add(level(X,1),.004,.80);O.add(level(thump(C,104,.6,.018,.0012,.9),1),0,.62);O.add(level(cloth(C,.22,[](double T){return hump(T,.001,.03);},500,5200),1),0,.40);if(i%2)O.add(buckle(C),.012,.16,.3);return O;});
     B.loop("Heart",1,-25,[](Rng& C,int){const double S=1.6;Ste O(S);Buf X(N(S));for(int b=0;b<2;b++)for(int k=0;k<2;k++){double T=.06+b*.8+k*.235+(b?.006:0),F=k?62:47;Buf P=thump(C,F,.55,k?.028:.042,.007,.5);sum(X,level(P,1),T,k?.62:1);sum(X,level(paint(C,.12,[](double t,double Hz){return hump(t,.005,.018)*band(Hz,60,260,1.5);}),1),T+.003,.34);}warm(X,2.4,.35);run(X,Bq::lp(700));
         return Ste(X,X);}); // two beats, 75 a minute
+    real::lay(B,"StepSnow",.50,{{"StepSnow/Real",1,.92,1.10}},8);real::lay(B,"StepSand",.55,{{"StepSand/Real",1,.90,1.08}},8);real::lay(B,"StepGlass",.60,{{"StepGlass/Real",.85,.85,1.10,.004,500}},8);real::lay(B,"StepGrate",.62,{{"StepGrate/Real",.9,.72,.90}},8);
+    real::lay(B,"Hurt",.45,{{"Hurt/Real",1,.88,.98}},6);
     for(size_t g=First;g<B.G.size();g++){const std::string& N0=B.G[g].Name;if(N0!="StepSnow"&&N0!="StepSand"&&N0!="Breath"){Bank One;One.G.push_back(B.G[g]);walls(One,0,.12);B.G[g]=One.G[0];}} // snow and sand give nothing back, and breath stays in the mask
 }

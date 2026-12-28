@@ -25,6 +25,7 @@ Content/Relay/Foundry/SK_Sparrow*.uasset
 Content/Wardrobe/*
 !Content/Wardrobe/Depot.dws
 !Content/Wardrobe/Station.dws
+!Content/Wardrobe/Kitbag.dwm
 Art/Foundry/Transit.fbx
 Art/Foundry/Fitted.fbx
 Art/Foundry/Gauntlet.fbx
@@ -40,3 +41,8 @@ Content/Cecilia/
 
 # New sound bank, still being made by Art/Milestone1/Sound
 Content/FieldTakes/Foundry.dwpcm
+Content/FieldTakes/Foundry.dwr
+
+# The finished light of the hospital: made by Art/World/light.py, travels in the PC package
+Content/Light/
+Backend/modules/

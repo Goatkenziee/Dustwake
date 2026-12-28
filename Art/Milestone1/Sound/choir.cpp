@@ -1,5 +1,6 @@
 // The Choir: borrowed people who sing, a bell that walks, a furnace that breathes. Everything they do is a little too exact.
 #include "bank.h"
+#include "real.h"
 #include "desk.h"
 #include "spark.h"
 #include "touch.h"
@@ -21,10 +22,6 @@ Ste vertebra(Rng& C){Buf F(N(.03));clack(C,F,.0003,1,.00022,2,.003);Ste O=level(
 Ste gears(Rng& C,double L,double From,double Over,double To,double Size=320){auto Turn=[=](double T){double x=T/L;return x<.5?mix(From,Over,ease(x*2)):mix(Over,To,ease(x*2-1));};Buf F=slips(C,L,Turn,.05,.00022),K=slips(C,L,[&](double T){return Turn(T)*.137;},.02,.0005);sum(F,K,0,1.6);shape(F,[=](double T){return ease(T,0,.05)*(1-ease(T,L-.09,L));});Body B=plate(C,Iron,Size,Size*.6,7,.06,-.35,50,7000);B.add(plate(C,Bronze,Size*.5,Size*.4,5,.05,-.3,30,8000),.6);Ste O=level(B.ring(F,L+.1),1);O.add(level(through(F,{Bq::hp(500),Bq::lp(5200)}),1),0,.35);return level(O,1);}
 
 // Fire: turbulence that swells and tears, a hard jet in the middle of it, and small things bursting.
-template<class F> Ste flame(Rng& C,double L,F Amount,double Jet=.5){
-    Buf A=wander(C,L,7),B=wander(C,L,27),D=wander(C,L,95);auto At=[&](const Buf& X,double T){return double(X[std::min(int(T*SR),int(X.size())-1)]);};
-    Ste O=paint2(C,L,[&](double T,double Hz){double Up=std::exp(.40*At(A,T)*(Hz<900?1:.5));return Amount(T)*Up*(band(Hz,62,430,1.45)+.075*Jet*band(Hz,1500,7200,1.3));},.93,.35,1024);O.draw([&,k=0](double)mutable{int i=std::min(k++,int(B.size())-1);return std::exp(.42*B[i]+.30*D[i]);});
-    Buf G=grit(C,L,[&](double T){return 26*Amount(T);},1.7,.00005,.0004);O=level(O,1);O.add(level(lump(C,Wood,520,.012,-.3,20).ring(G,L),1),0,.13);O.add(level(through(G,{Bq::hp(900),Bq::lp(9000)}),1),0,.10);return level(O,1);}
 Ste leather(Rng& C,double L,double From,double To){Buf F=slips(C,L,[=](double T){return mix(From,To,T/L);},.55,.0009);Buf Q=wander(C,L,9);shape(F,[&](double T){return std::sin(PI*std::min(1.,T/L))*std::exp(.8*Q[std::min(int(T*SR),int(Q.size())-1)]);});Buf X=through(F,{Bq::bp(430,2.2)});sum(X,through(F,{Bq::bp(1150,3)}),0,.6);sum(X,through(F,{Bq::bp(2400,3)}),0,.25);return level(Ste(X,X),1);}
 }
 
@@ -43,7 +40,7 @@ void choir(Bank& B){
         Buf F(N(.8));bounce(C,F,.0003,1,.0002,.13,.62,6);O.add(level(tube(C,Bone,9,3,410,.05,-.4).ring(F,.8),1),At+.10,.42,-.25);O.add(level(shards(C,.7,6,[](double T){return std::exp(-T/.2);},40,.5),1),At+.06,.18);return placed(O,wards(i),.13,.6);}); // the rifle, a long reed of bone
 
     // The bell that walks. Each foot is a tonne of iron, and the bell above it hears every step.
-    B.set("BellStep",5,-5,-3.5,[](Rng& C,int i){Ste O(1.7);O.add(level(thump(C,C.u(44,52),.9,.060,.0025,.9),1),0,.80);O.add(bump(C,60,520,.026,.0012),0,.80);Buf F(N(.12));clack(C,F,.0003,1,.0007,3,.012);O.add(level(plate(C,Iron,820,560,26,.16,-.5,50,5000).ring(F,.7),1),0,.62);O.add(level(crush(C,.7,1800,[](double T){return hump(T,.003,.09);},900,6500,.5),1),.004,.26);O.add(level(bell(C,146.83,.35).ring(through(F,{Bq::lp(900)}),1.6),1),.012,.26);
+    B.set("BellStep",5,-10.5,-9,[](Rng& C,int i){Ste O(1.7);O.add(level(thump(C,C.u(44,52),.9,.060,.0025,.9),1),0,.80);O.add(bump(C,60,520,.026,.0012),0,.80);Buf F(N(.12));clack(C,F,.0003,1,.0007,3,.012);O.add(level(plate(C,Iron,820,560,26,.16,-.5,50,5000).ring(F,.7),1),0,.62);O.add(level(crush(C,.7,1800,[](double T){return hump(T,.003,.09);},900,6500,.5),1),.004,.26);O.add(level(bell(C,146.83,.35).ring(through(F,{Bq::lp(900)}),1.6),1),.012,.26);
         Buf K(N(.2));for(int k=0;k<3;k++)knock(K,.05+k*C.u(.028,.05),std::pow(.6,k),.0003);O.add(level(bar(C,Iron,260,40,18,.07,-.3,20).ring(K,.4),1),0,.14,i&1?.3:-.3);return placed(O,stacks(),.10,.5);});
     B.set("BellServo",4,-13,-11,[](Rng& C,int i){double L=.62+.12*i;Ste O(L+.35);O.add(gears(C,L,70,C.u(260,380),90),0,.85);O.add(leather(C,L,40,70),0,.12);Buf F(N(.2));for(int k=0;k<3;k++)knock(F,.0003+k*.034,1-.25*k,.00025);O.add(level(plate(C,Iron,300,180,9,.07,-.35,40,8000).ring(F,.3),1),L-.02,.75);O.add(bump(C,80,380,.014),L-.02,.5);return O;});
     // A toll you feel. The same bell, struck three ways; the peal walks 0, 1, 2.
@@ -60,5 +57,9 @@ void choir(Bank& B){
     B.set("BellowsOut",2,-10,-8.5,[](Rng& C,int i){const double L=1.35+.15*i;Ste O(L+.2);auto W=[=](double T){return hump(T,.07,.62)*(1-ease(T,L-.35,L))*1.6;};O.add(flame(C,L,W,.7),0,.95);Ste A=paint2(C,L,[&](double T,double Hz){return W(T)*(.6*band(Hz,240,1500-600*T/L,1.7)+.8*peakAt(Hz,760-260*T/L,.2)+.25*peakAt(Hz,1900-600*T/L,.14));},.92,.35,1024);O.add(level(A,1),0,.42);O.add(leather(C,L*.8,60,26),.02,.18);O.add(level(thump(C,54,.5,.07,.02,.8),1),.03,.42);Buf G=slips(C,L,[=](double T){return 31-9*T/L;},.25,.003);shape(G,W);O.add(level(plate(C,Iron,900,700,5,.25,-.6,50,2500).ring(G,L),1),0,.22);return O;}); // the stove door flutters in the draught
     B.set("TorchStart",2,-7,-5.5,[](Rng& C,int i){Ste O(1.15);Buf A(N(.2));discharge(C,A,.004,.8);discharge(C,A,.055+.012*i,1);O.add(level(through(A,{Bq::hp(700)}),1),0,.30);const double At=.068+.012*i;auto W=[=](double T){double t=T-At;return t<0?0:1.7*hump(t,.028,.12)+.62*ease(t,.05,.3)*(1-ease(T,.95,1.13));};O.add(flame(C,1.14,W,.8),0,1);O.add(level(thump(C,62,.9,.055,.014,1),1),At,.72);O.add(bump(C,90,700,.03,.008),At,.35);return O;});
     B.loop("TorchRun",1,-19,[](Rng& C,int){Ste X=flame(C,2.7,[](double){return 1.;},.95);return loopOf(X,2,.35);});
+    // Bones that really broke, a throat that really growled, and iron with weight behind it
+    real::lay(B,"HostTurn",.80,{{"Bone/Crack",.75,.92,1.10,.0,120}});real::lay(B,"HostHurt",.85,{{"Bone/Crack",.50,1.05,1.25,.0,150}});real::lay(B,"HostFall",.85,{{"Bone/Crack",.42,.85,.95,.0,120},{"Weight/Drop",.45,.80,.95,.86,40}});
+    real::lay(B,"BellowsIn",.70,{{"Growl/Long",.55,.58,.68}});real::lay(B,"BellowsOut",.65,{{"Growl/Long",.75,.50,.60}});
+    real::lay(B,"BellStep",.70,{{"Iron/Deep",.42,.80,.95},{"Weight/Drop",.60,.62,.78}});real::lay(B,"BellFall",.75,{{"Weight/Drop",.8,.55,.62,1.02},{"Iron/Fall",.55,.70,.80,1.10},{"Iron/Deep",.5,.62,.70,1.02}});
     for(size_t g=First;g<B.G.size();g++)if(B.G[g].Name=="BellServo"||B.G[g].Name=="BellowsIn"||B.G[g].Name=="BellowsOut"||B.G[g].Name=="TorchStart"){Bank One;One.G.push_back(B.G[g]);walls(One,0,.10);B.G[g]=One.G[0];}
 }

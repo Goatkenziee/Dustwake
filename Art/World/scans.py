@@ -17,7 +17,8 @@ from pathlib import Path
 
 from PIL import Image
 
-ctypes.windll.kernel32.SetPriorityClass(-1, 0x4000)
+if sys.platform == 'win32':
+    ctypes.windll.kernel32.SetPriorityClass(-1, 0x4000)
 ROOT = Path(__file__).resolve().parents[2]
 SCANS, OUT, TEX = ROOT / 'Supply/scans', ROOT / 'Saved/World/scan', ROOT / 'Saved/World/tex'
 SMALL = 512
@@ -39,7 +40,7 @@ PIECES = {
     'duct_3': ('modular_airduct_rectangular_01', 'modular_airduct_rectangular_01_tri', '', H), 'duct_2': ('modular_airduct_rectangular_01', 'modular_airduct_rectangular_01_dou', '', H), 'duct_1': ('modular_airduct_rectangular_01', 'modular_airduct_rectangular_01_sin', '', H),
     'shelf_a': ('steel_frame_shelves_01', '', '', F), 'shelf_b': ('steel_frame_shelves_02', '', '', F), 'shelf_c': ('steel_frame_shelves_03', '', '', F), 'crate_a': ('wooden_crate_01', '', '', F), 'crate_b': ('wooden_crate_02', '', '', F), 'crate_mil': ('wooden_military_crate', '', '', F),
     'crate_c': ('plastic_crate_01', '', '', F), 'crate_d': ('plastic_crate_02', '', '', F), 'tote': ('industrial_pastic_container', '', '', F), 'carton': ('cardboard_box_01', '', '', F), 'barrel_a': ('Barrel_01', '', '', F), 'barrel_b': ('Barrel_02', '', '', F), 'barrel_c': ('barrel_03', '', '', F),
-    'cement': ('cement_bag', '', '', F), 'trolley': ('hand_truck', '', '', F), 'cart': ('industrial_storage_cart', '', '', F), 'toolcart': ('tool_cart', '', '', F), 'drill': ('drill_press_01', '', '', F), 'generator': ('portable_generator', '', '', F),
+    'car': ('covered_car', '', '', F), 'cement': ('cement_bag', '', '', F), 'trolley': ('hand_truck', '', '', F), 'cart': ('industrial_storage_cart', '', '', F), 'toolcart': ('tool_cart', '', '', F), 'drill': ('drill_press_01', '', '', F), 'generator': ('portable_generator', '', '', F),
     'compressor': ('old_military_compressor', '', '', F), 'propane': ('propane_tank', '', '', F), 'ladder': ('ladder_sectioned_01', 'ladder_section_01', '', F), 'stepladder': ('wooden_ladder', '', '', F), 'fusebox': ('power_box_01', '', '', K),
     'switchbox_a': ('utility_box_01', '', '', F), 'switchbox_b': ('utility_box_02', '', '', F), 'barrier': ('concrete_road_barrier', '', '', F), 'shutter_door': ('rollershutter_door', 'rollershutter_door', 'graffiti', F), 'hoist': ('overhead_crane', 'overhead_crane_winch', '', H),
     'beaker_a': ('chemistry_set', 'chemistry_set_beaker_large', '', F), 'beaker_b': ('chemistry_set', 'chemistry_set_beaker_med', '', F), 'chemistry': ('chemistry_set', '', '', F),

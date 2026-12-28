@@ -30,9 +30,16 @@ inline int Paint(int i){return i==1?0x167878:i==2?0xE9AC37:0xE85123;}
 inline const TCHAR* Device(int i){return i==0?TEXT("CINDER"):i==1?TEXT("VESPERS"):i==3?TEXT("WREN"):TEXT("KNELL");}
 inline const TCHAR* Cue(int i){return i==0?TEXT("Cinder"):i==1?TEXT("Knell"):i==3?TEXT("Wren"):TEXT("Vespers");}
 inline int MaxMag(int i){ return i==0?24:i==1?6:i==3?30:8; }
-inline float Period(int i){return i==0?.128f:i==1?.74f:i==3?.064f:.57f;}
+inline float Period(int i){return i==0?.128f:i==1?.74f:i==3?.097f:1.05f;}
 inline const TCHAR* Optic(int i){return i==0?TEXT("HALO"):i==1?TEXT("SPLIT"):TEXT("NEEDLE");}
-inline FVector Exit(int i){if(Site::Hospital)return Site::Ways[i==1?0:1].At();return i==1?FVector(-1900,9300,0):FVector(9750,-7100,0);}
+// The ways out are counted from 1. First the loud ones: they need a current and ten seconds. Behind them the porters' hatches, and only the hospital has those.
+inline int32 Louds(){return Site::Hospital?int32(UE_ARRAY_COUNT(Site::Ways)):2;}
+inline int32 Exits(){return Site::Hospital?int32(UE_ARRAY_COUNT(Site::Ways)+UE_ARRAY_COUNT(Site::Hatches)):2;}
+inline bool Hatch(int32 i){return i>Louds();}
+inline FVector Exit(int32 i){
+    if(!Site::Hospital)return i==1?FVector(-1900,9300,0):FVector(9750,-7100,0);
+    const int32 n=FMath::Clamp(i,1,Exits())-1;return n<Louds()?Site::Ways[n].At():Site::Hatches[n-Louds()].At();
+}
 inline FString Job(int i){
     switch(i){
         case 6:return TEXT("Destroy Bellmother and extract");
@@ -45,11 +52,16 @@ inline FString Job(int i){
     }
 }
 inline float Flat(const AActor* A,const FVector& B){return FVector::Dist2D(A->GetActorLocation(),B);}
+float Headroom(const AActor* Asker,const FVector& From,float Most);   // how far something can rise here, at most Most
 inline UStaticMesh* Shape(int Kind){
     const TCHAR* Names[]={TEXT("Cube"),TEXT("Cylinder"),TEXT("Sphere"),TEXT("Cone"),TEXT("Plane")};
     return LoadObject<UStaticMesh>(nullptr,*FString::Printf(TEXT("/Engine/BasicShapes/%s.%s"),Names[Kind],Names[Kind]));
 }
 inline UMaterialInstanceDynamic* Surface(UObject* Outer,int Color,int Finish=0,float Tile=1.f){
+    // The hospital has no lamps to light a plain part, its light is worked into the materials (Art/Milestone1/forge.py, plain).
+    if(Site::Hospital&&(Finish==0||Finish==2||Finish==3))if(auto* Plain=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/World/Forge/M_Plain.M_Plain"),nullptr,LOAD_NoWarn|LOAD_Quiet)){
+        auto* D=UMaterialInstanceDynamic::Create(Plain,Outer);D->SetVectorParameterValue(TEXT("Tint"),C(Color));D->SetScalarParameterValue(TEXT("Rough"),Finish?.88f:.46f);D->SetScalarParameterValue(TEXT("Metal"),Finish?0.f:.65f);return D;
+    }
     const TCHAR* Names[]={TEXT("Steel"),TEXT("Signal"),TEXT("M_cement"),TEXT("M_road"),TEXT("M_sky")};
     auto* M=LoadObject<UMaterialInterface>(nullptr,*FString::Printf(TEXT("/Game/Relay/%s.%s"),Names[Finish],Names[Finish]));
     if(!M)return nullptr;

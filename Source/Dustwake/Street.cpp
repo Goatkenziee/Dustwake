@@ -1,4 +1,5 @@
 #include "Yard.h"
+#include "Site.h"
 #include "DistrictWind.h"
 #include "Station.inl"
 #include "Foundry.h"
@@ -17,6 +18,16 @@ void ADistrict::StreamDressing(){
         Vol->SetRelativeLocationAndRotation(P,FRotator(0,Yaw,0));Vol->SetCollisionProfileName(TEXT("BlockAll"));
         Vol->SetGenerateOverlapEvents(false);Vol->RegisterComponent();
     };
+    if(Site::Hospital){
+        // The ambulance bay and the loading dock have no wall to the outside. Nobody walks out there, but eyes and rounds pass.
+        for(int k=0;k<2;k++){
+            auto* Stop=NewObject<UBoxComponent>(this,FName(k?TEXT("DockEnd"):TEXT("BayEnd")));Stop->SetupAttachment(RootComponent);Stop->SetNetAddressable();
+            Stop->SetBoxExtent(k?FVector(2520,12,420):FVector(12,1020,420));Stop->SetRelativeLocation(k?FVector(6500,-4716,400):FVector(-10516,0,400));
+            Stop->SetCollisionProfileName(TEXT("BlockAll"));Stop->SetCollisionObjectType(ECC_WorldDynamic);Stop->SetCollisionResponseToAllChannels(ECR_Ignore);Stop->SetCollisionResponseToChannel(ECC_Pawn,ECR_Block);
+            Stop->SetGenerateOverlapEvents(false);Stop->RegisterComponent();
+        }
+    }
+    if(!Site::Hospital){
     // Broken evacuation lane along the approach to the Choir. Keep the firing lane clear.
     Footprint(6,{4940,751,66},{181,81,66},-33);
     Footprint(7,{4570,-966,62},{186,84,62},29);
@@ -30,9 +41,10 @@ void ADistrict::StreamDressing(){
     Footprint(30,{-9640,-585,339},{9,9,339},0);
     Footprint(31,{-8115,863,339},{9,9,339},0);
     Footprint(32,{-5800,-955,339},{9,9,339},0);
+    }
     if(GetNetMode()==NM_DedicatedServer)return;
     TArray<FSoftObjectPath> Files;
-    for(const TCHAR* N:{TEXT("Shroud"),TEXT("Wreck"),TEXT("Post"),TEXT("MeshFence"),TEXT("Cart"),TEXT("Rack"),TEXT("Trash"),TEXT("Return"),
+    if(!Site::Hospital)for(const TCHAR* N:{TEXT("Shroud"),TEXT("Wreck"),TEXT("Post"),TEXT("MeshFence"),TEXT("Cart"),TEXT("Rack"),TEXT("Trash"),TEXT("Return"),
         TEXT("Tyre"),TEXT("Breaker"),TEXT("Tamarisk"),TEXT("Nettle"),TEXT("Gorse"),TEXT("Brush"),TEXT("Reed"),TEXT("Tuft"),
         TEXT("Bush"),TEXT("Boulder"),TEXT("Hydrant"),TEXT("Tin"),TEXT("Case"),TEXT("Pole"),TEXT("Sodium"),TEXT("Riser"),TEXT("Bend"),
         TEXT("Valve"),TEXT("Clerestory"),TEXT("Hopper"),TEXT("HeatPump"),TEXT("Catwalk"),TEXT("Truss"),TEXT("Manifold"),TEXT("Spall"),TEXT("Fixture")})
@@ -44,6 +56,7 @@ void ADistrict::StreamDressing(){
 
 void ADistrict::DressStreet(){
     PrimeVfx();
+    if(Site::Hospital)return;
     Gale=MakeShared<FDistrictWind>();
     SetActorTickEnabled(true);
     DustwakeStation::Load(this);
@@ -175,7 +188,7 @@ void ADistrict::DressStreet(){
     }
     // Each production hall is wrapped in measured facade modules. Its original door and collision remain.
     auto Hall=[&](double X,double Y,double L,double W,double H,int Style){
-        const int Bays=FMath::RoundToInt(L/490.);
+        const int Bays=int(FMath::RoundToInt(L/490.));
         for(int s:{-1,1}){
             for(int j=0;j<Bays;j++){
                 double Q=X-L/2.+(j+.5)*L/Bays;

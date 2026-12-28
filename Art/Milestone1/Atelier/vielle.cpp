@@ -2,7 +2,7 @@
 // vielle_skin.inl, the viewing room in vielle_look.inl. This program only looks at it; vielle_forge.cpp makes the game files.
 #include "atelier.h"
 #include <deque>
-#include <intrin.h>
+#include "../../host.h"
 namespace forge {
 #include "forge_mesh.inl"
 #include "forge_bake.inl"
@@ -13,8 +13,6 @@ using namespace forge;
 #include "vielle_pose.inl"
 #include "vielle_skin.inl"
 #include "vielle_form.inl"
-extern "C" __declspec(dllimport) void* __stdcall GetCurrentProcess();
-extern "C" __declspec(dllimport) int __stdcall SetPriorityClass(void*, unsigned long);
 using view::World; using view::Lens; using view::Studio; using view::Finish; using view::Actor; using view::Painter; using view::expose; using view::outline;
 
 struct Solid { Mesh m; vector<uint16_t> sub; };
@@ -45,7 +43,7 @@ static void build(World& w, const Stance& s, bool ground = true) { for (auto& p 
 static Stance stance(const string& n) { return n == "listening" ? listening() : n == "winding" ? winding() : n == "charging" ? charging() : n == "shredding" ? shredding() : n == "folded" ? folded() : n == "reaching" ? reaching() : creeping(); }
 
 int main(int argc, char** argv) {
-    SetPriorityClass(GetCurrentProcess(), 0x4000); omp_set_num_threads(3); setvbuf(stdout, nullptr, _IONBF, 0); double t0 = omp_get_wtime(); string mode = argc > 1 ? argv[1] : "poses"; auto num = [&](int i, float d) { return argc > i ? float(atof(argv[i])) : d; };
+    host::polite(); omp_set_num_threads(3); setvbuf(stdout, nullptr, _IONBF, 0); double t0 = omp_get_wtime(); string mode = argc > 1 ? argv[1] : "poses"; auto num = [&](int i, float d) { return argc > i ? float(atof(argv[i])) : d; };
     form(); floor_.p = {V(-4000, -4000, 0), V(4000, -4000, 0), V(4000, 4000, 0), V(-4000, 4000, 0)}; floor_.n.assign(4, V(0, 0, 1)); floor_.t = {{0, 1, 2}, {0, 2, 3}};
     Painter paint = [](const Actor& a, int sub, V p, V n, float foot) { if (a.part < 0) { Finish f; float g = .16f + .02f * grit(p * .05f); f.col = V(g, g * .97f, g * .92f); f.rough = .7f; f.n = n; return f; } return show(a, sub, p, n, foot); };
     if (mode == "part") {  // part NAME yaw pitch fov x y z wide high rays: one part close up in plain light

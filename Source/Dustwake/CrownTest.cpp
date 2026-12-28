@@ -1,4 +1,5 @@
 #include "ChoirMix.h"
+#include "Walk.h"
 #include "WrenTrack.h"
 #include "Airwave.h"
 #include "InputKeyEventArgs.h"

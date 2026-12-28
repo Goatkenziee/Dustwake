@@ -21,8 +21,15 @@
 *.npz filter=lfs diff=lfs merge=lfs -text
 *.mhclo filter=lfs diff=lfs merge=lfs -text
 
+# The two typefaces are small and stay ordinary files
+*.ttf -text
+
 *.dws filter=lfs diff=lfs merge=lfs -text
 *.bin filter=lfs diff=lfs merge=lfs -text
 
 # Small pictures shown in the documents stay ordinary files
 Docs/*.jpg -filter -diff -merge -text
+
+# The start picture of the browser preview is small and belongs to the page
+Bench/web/page/*.jpg -filter -diff -merge -text
+*.dwm -text

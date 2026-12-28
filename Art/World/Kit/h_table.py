@@ -6,7 +6,7 @@ ROOT = Path(__file__).resolve().parents[3]
 KIT = ROOT / 'Saved/Kit'
 GROUPS = [
     ('Doors', 'leaf_a leaf_b frame_double ward_leaf ward_frame cell_leaf cell_frame'),
-    ('Windows', 'window_ward window_ward_b window_court sill sill_court'),
+    ('Windows', 'window_ward window_ward_b window_court window_150_420 window_170_440 window_190_420 window_200_360 window_200_440 window_240_420 sill sill_court'),
     ('Radiators', 'radiator_8 radiator_14'),
     ('Theatre', 'oplamp optable tray gas'),
     ('Ward', 'gurney gurney_b drip screen curtain_rail curtain_a curtain_b curtain_c'),

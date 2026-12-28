@@ -1,4 +1,8 @@
 #include "Yard.h"
+#include "Site.h"
+#include "Walk.h"
+#include "Vielle.h"
+#include "Lineup.h"
 #include "Airwave.h"
 #include "Foundry.h"
 #include "GameFramework/PlayerStart.h"
@@ -15,10 +19,19 @@ ARelayMode::ARelayMode(){
     DefaultPawnClass=ARunner::StaticClass();
     PlayerControllerClass=ARelayPilot::StaticClass();
     HUDClass=ARelayHUD::StaticClass();
+    GameStateClass=ARaidState::StaticClass();
     PrimaryActorTick.bCanEverTick=true;
 }
 void ARelayMode::InitGame(const FString& L,const FString& O,FString& Error){
     Super::InitGame(L,O,Error);
+    // The scripted tests measure one courier alone. A host can also ask for a raid without the computer.
+    Bots=!FParse::Param(FCommandLine::Get(),TEXT("DustwakeTest"))&&UGameplayStatics::GetIntOption(O,TEXT("Bots"),1)!=0;
+    FirstGate=UGameplayStatics::GetIntOption(O,TEXT("Gate"),-1);
+    Keen=FParse::Param(FCommandLine::Get(),TEXT("DustwakeTest"));
+    Gather=float(UGameplayStatics::GetIntOption(O,TEXT("Muster"),FParse::Param(FCommandLine::Get(),TEXT("DustwakeTest"))?0:int32(Lineup::Takes)));
+    EveryGun=UGameplayStatics::GetIntOption(O,TEXT("Guns"),FParse::Param(FCommandLine::Get(),TEXT("DustwakeTest"))?1:0)!=0;
+    Huntress=UGameplayStatics::GetIntOption(O,TEXT("Vielle"),FParse::Param(FCommandLine::Get(),TEXT("DustwakeTest"))?0:-1);
+    if(Site::Hospital){for(const auto& P:Site::Starts)GetWorld()->SpawnActor<APlayerStart>(P.At(112),P.Turn());return;}
     for(int i=0;i<8;i++)GetWorld()->SpawnActor<APlayerStart>(FVector(-10400,0,(float)i*2+112)+FVector(0,((i+1)/2)*(i%2?1:-1)*175,0),FRotator::ZeroRotator);
 }
 void ARelayMode::BeginPlay(){
@@ -26,19 +39,31 @@ void ARelayMode::BeginPlay(){
     GetWorld()->SpawnActor<ADistrict>();
     Populate();
 }
-void ARelayMode::Tick(float D){
-    Super::Tick(D);
-    bool Busy=false;
-    for(TActorIterator<ARunner> It(GetWorld());It;++It)Busy|=It->Active;
-    if(Busy){WasActive=true;EmptyTicks=0;}
-    if(!Busy&&WasActive&&++EmptyTicks>=2){
-        WasActive=false;
-        for(TActorIterator<ASentry> It(GetWorld());It;++It)It->Destroy();
-        for(TActorIterator<ABoxCache> It(GetWorld());It;++It)It->Destroy();
-        Populate();
+// Saint Cecilia: the generator says which furniture can hold something and who stands guard. Two pieces in three do, and the good ones always.
+// Around the six gates every one does: some of them have a handful of places and others twenty, and nobody's raid begins with three minutes of nothing.
+void ARelayMode::Furnish(){
+    for(const auto& P:Site::Caches){
+        bool Door=false;for(const auto& S:Site::Starts)Door|=FMath::Abs(S.Z-P.Z)<260&&FVector::Dist2D(S.At(),P.At())<3000;
+        if(P.A<3&&FMath::FRand()<.34f&&!Door)continue;
+        const FTransform At(P.Turn(),P.At(P.B?0:5));
+        auto* Cache=GetWorld()->SpawnActorDeferred<ABoxCache>(ABoxCache::StaticClass(),At);
+        Cache->Kind=uint8(P.B);Cache->Tier=P.A>=5?5:FMath::Min(4,P.A+(FMath::FRand()<.3f?1:0));Cache->FinishSpawning(At);
     }
+    int IdMind=0;
+    for(const auto& P:Site::Guards){
+        // Nobody is received by a guard. Around the six gates it is quiet at first, and whoever is sent later comes from elsewhere.
+        bool Near=false;for(const auto& S:Site::Starts)Near|=P.A<2&&FVector::Dist(S.At(),P.At())<2300;
+        if(Near)continue;
+        const FTransform At(P.Turn(),P.At(P.A==3?165:P.A==2?124:95+P.A*8));
+        auto* B=GetWorld()->SpawnActorDeferred<ASentry>(ASentry::StaticClass(),At);
+        B->Grade=P.A;B->Mind=P.A==3?8:IdMind++%8;B->FinishSpawning(At);
+    }
+    Perch();Rolling=0;DrumClock=0;
+    // She lies between the small beds, with her face to the door.
+    if(Huntress<0){Came=true;Nest(FVector(-3990,-3240,480),64);}
 }
 void ARelayMode::Populate(){
+    if(Site::Hospital){Furnish();return;}
     const FVector Drops[]={{-9600,-175,1},{-7400,570,2},{-5230,-590,1},{-6800,-2400,3},{-7220,2790,1},
         {-3310,2200,2},{-3510,-4990,3},{-8900,7000,1},{-7680,-7000,2},{-2160,7100,1},
         {0,-1400,1},{2670,400,2},{4320,3460,3},{4410,-3290,2},{6380,-5100,1},
@@ -65,7 +90,12 @@ ADistrict::ADistrict(){
     SetRootComponent(CreateDefaultSubobject<USceneComponent>(TEXT("Grid")));
     bReplicates=true;bAlwaysRelevant=true;
 }
-void ADistrict::BeginPlay(){Super::BeginPlay();BuildCity();StreamDressing();}
+void ADistrict::BeginPlay(){
+    Super::BeginPlay();
+    if(!Site::Hospital)BuildCity();   // Saint Cecilia is a finished map, only the effects are ours
+    StreamDressing();
+    if(auto* Ground=UWalkMap::Of(this))Ground->Begin();
+}
 void ADistrict::BuildCity(){
     using namespace DW;
     FRandomStream Rand(13947);

@@ -2,6 +2,7 @@
 #include "Engine/SkeletalMesh.h"
 #include "Engine/StaticMesh.h"
 #include "Materials/MaterialInstanceDynamic.h"
+#include "Kitbag.h"
 #include "Palette.h"
 // Characters, guns and machine parts sculpted in Art/Milestone1/Atelier and imported by Art/Milestone1/cast.py.
 namespace Crew {
@@ -13,8 +14,9 @@ inline USkeletalMesh* Body(const TCHAR* Name){
     return Mesh;
 }
 inline UStaticMesh* Piece(const TCHAR* Name){
-    auto* Mesh=LoadObject<UStaticMesh>(nullptr,*FString::Printf(TEXT("/Game/World/Cast/SM_%s.SM_%s"),Name,Name));
-    if(!Mesh)UE_LOG(LogTemp,Warning,TEXT("CREW missing piece %s"),Name);
+    auto* Mesh=LoadObject<UStaticMesh>(nullptr,*FString::Printf(TEXT("/Game/World/Cast/SM_%s.SM_%s"),Name,Name),nullptr,LOAD_NoWarn|LOAD_Quiet);
+    if(!Mesh)Mesh=Kitbag::Piece(Name);
+    if(!Mesh&&FApp::CanEverRender())UE_LOG(LogTemp,Warning,TEXT("CREW missing piece %s"),Name);
     return Mesh;
 }
 // A loose piece with no collision of its own, hung on whatever carries it.
@@ -44,6 +46,8 @@ inline UMaterialInstanceDynamic* Skin(UMeshComponent* Mesh,FName Name){
     auto* Own=Cast<UMaterialInstanceDynamic>(Mesh->GetMaterial(Index));
     return Own?Own:Mesh->CreateDynamicMaterialInstance(Index);
 }
+// The forged clothes: the dye of the coat (0 to 5) and the strip of the crew (0 to 6, 0 is nobody's).
+void Dye(UMaterialInstanceDynamic* Skin,int32 Suit,int32 Of);
 inline void Tint(UMeshComponent* Mesh,FName Name,FLinearColor Color){if(auto* M=Skin(Mesh,Name))M->SetVectorParameterValue(TEXT("Tint"),Color);}
 inline void Glow(UMeshComponent* Mesh,FName Name,FLinearColor Core,FLinearColor Rim,float Power){
     if(auto* M=Skin(Mesh,Name)){M->SetVectorParameterValue(TEXT("Core"),Core);M->SetVectorParameterValue(TEXT("Rim"),Rim);M->SetScalarParameterValue(TEXT("Power"),Power);}

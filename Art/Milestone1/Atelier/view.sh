@@ -1,6 +1,6 @@
 #!/bin/bash
 # view.sh NAME [args]   builds, runs, and puts the preview where it can be looked at
-. "$(dirname "$0")/../../env.sh"; S="$R/Saved/Look"; mkdir -p "$S"; "$(dirname "$0")/build.sh" "$@" || exit 1
+. "$(dirname "$0")/../../env.sh"; S="$R/Saved/Look"; mkdir -p "$S"; bash "$(dirname "$0")/build.sh" "$@" || exit 1
 cd "$R" && python -c "
 from PIL import Image
 import sys

@@ -2,6 +2,7 @@
 #include "Foundry.h"
 #include "Crew.h"
 #include "ChoirMix.h"
+#include "Earshot.h"
 #include "Components/BoxComponent.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/SphereComponent.h"
@@ -71,6 +72,7 @@ void UCarillonRig::Plant(int Leg){
     F.At=F.To;F.Clock=-1;HubRate-=21*Size;Steps++;
     if(GetNetMode()==NM_DedicatedServer)return;
     const int Id=Steps%4;
+    Ear::Tread(Cast<ASentry>(GetOwner()),F.At,Steps,float(Size));
     ChoirMix::FieldCue(GetOwner(),F.At,175+Id,2500+900*Size,.36f+.2f*Size);
     ChoirMix::FieldCue(GetOwner(),F.At,384+(Id*3)%4,1900,.14f);
     for(TActorIterator<ADistrict> I(GetWorld());I;++I){I->Emit(F.At+FVector(0,0,4),F.At+FVector(0,0,46*Size),7,1);break;}
@@ -137,7 +139,7 @@ void UCarillonRig::Walk(float Dt){
     if(!Alive&&Hub.Z<Goal){
         Hub.Z=Goal;
         if(HubRate<-190&&GetNetMode()!=NM_DedicatedServer){
-            ChoirMix::FieldCue(Me,Hub,194,5200,.62f);ChoirMix::FieldCue(Me,Hub,175+(Steps++%4),4200,.7f);
+            Ear::Clank(Me,Hub,1,true);ChoirMix::FieldCue(Me,Hub,194,5200,.62f);ChoirMix::FieldCue(Me,Hub,175+(Steps++%4),4200,.7f);
             for(TActorIterator<ADistrict> I(GetWorld());I;++I){
                 for(int i=0;i<4;i++)I->Emit(Hub-FVector(0,0,70*Size),Hub+Face.RotateVector(FVector(90*Left(i),90*Ahead(i),-30))*Size,7,1);
                 break;
@@ -175,6 +177,7 @@ void UCarillonRig::Walk(float Dt){
             TongueRate=SwingRate-.38*Hit;
             if(FMath::Abs(Hit)>1.5&&Clank<=0&&GetNetMode()!=NM_DedicatedServer){
                 Clank=.24f;
+                Ear::Clank(Me,Hub,float(FMath::Min(5.,FMath::Abs(Hit)*Size)),false);
                 ChoirMix::FieldCue(Me,Hub,194+int(Size<1),1500+900*FMath::Min(4.,FMath::Abs(Hit)),float(FMath::Min(.5,.05*FMath::Abs(Hit)*Size)));
             }
         }
@@ -226,7 +229,7 @@ void UCarillonRig::Lights(float Dt){
         Coal->SetScalarParameterValue(TEXT("Power"),float(.18+2.1*Heat));
     }
     Throat->SetWorldLocation(Hub+Voice()*(Rim-34)*Size);Throat->SetLightColor(Cut?DW::C(0x6BF9D4):DW::C(0xFF7A2A));
-    Throat->SetIntensity(float(26000*Heat*Heat*Size));
+    Throat->SetIntensity(float(26000*Heat*Heat*Size)*Site::Glow());
     if(Jar)Jar->SetScalarParameterValue(TEXT("Power"),Alive?.9f+.25f*FMath::Sin(Me->Phase*2.1f):.9f);
     const float Beam=!Alive?FMath::Max(0.f,.5f-float(Fall))*(FMath::Sin(Me->Phase*60)>0?1.f:0.f):Cut?.25f:1.f;
     if(Lamp)Lamp->SetScalarParameterValue(TEXT("Power"),.05f+1.3f*Beam);
@@ -236,7 +239,7 @@ void UCarillonRig::Lights(float Dt){
     const FVector Idle=Frame.RotateVector(FRotator(-19+5*FMath::Sin(Sweep*.53),90+46*FMath::Sin(Sweep*.41),0).Vector());
     const FVector Way=Alive&&(Me->Chasing||Me->Charge>0)?(Me->TargetPoint-From).GetSafeNormal():Idle;
     Search->SetWorldLocationAndRotation(From,FMath::RInterpTo(Search->GetComponentRotation(),Way.Rotation(),Dt,5.f));
-    Search->SetIntensity(210000*Beam);Search->SetLightColor(Cut?DW::C(0x8FFFE4):DW::C(Me->Chasing?0xFFB46A:0xFFD9A0));
+    Search->SetIntensity(210000*Beam*Site::Glow());Search->SetLightColor(Cut?DW::C(0x8FFFE4):DW::C(Me->Chasing?0xFFB46A:0xFFD9A0));
 }
 // Shout back into the throat or put out its eye. The shell of the bell only rings, and the jar holds somebody.
 float UCarillonRig::Weak(const UPrimitiveComponent* Part,FVector At,FVector Ray) const{

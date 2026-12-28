@@ -270,9 +270,14 @@ inline Drape hang(float w, float h, P2 cell, const function<V(P2)>& start, const
     c.solid = solid ? solid : [](V) { return 1e6f; }; c.solid_n = [&](V p) { return solid ? Grad(solid, p, .2f) : Z; }; c.rule.steps = steps; c.rule.bend = bend_; c.rule.self_r = self; c.rule.thick = .5f; c.wire([](V, V s) { return len(s); }); c.run(); vector<V> x = c.x, r = c.ref; vector<Tri> t = c.t; loop(t, {&x, &r});
     Drape d; vector<int> id(x.size(), -1); for (auto f : t) { for (int& q : f) { if (id[q] < 0) { id[q] = int(d.m.p.size()); d.m.p.push_back(x[q]); d.lies.push_back({r[q].x, r[q].y}); } q = id[q]; } d.m.t.push_back(f); } d.m.face_normals(); return d;
 }
-inline void cloth_in(Kit& k, const Drape& d, int budget, float thick = .16f) {  // both faces; budget: triangles of one face at level 0
+// A part of a cloth as a cloth of its own: a face needs more triangles than a hem, and thinned together the smooth face would go first.
+inline Drape share(const Drape& d, const function<bool(V)>& mine) {
+    Drape o; vector<int> to(d.m.p.size(), -1); for (auto& f : d.m.t) { if (!mine((d.m.p[f[0]] + d.m.p[f[1]] + d.m.p[f[2]]) / 3.f)) continue; auto g = f; for (int e = 0; e < 3; e++) { int& q = to[f[e]]; if (q < 0) { q = int(o.m.p.size()); o.m.p.push_back(d.m.p[f[e]]); o.m.n.push_back(d.m.n[f[e]]); o.lies.push_back(d.lies[f[e]]); } g[e] = q; } o.m.t.push_back(g); } return o;
+}
+inline void cloth_in(Kit& k, const Drape& d, int budget, float thick = .16f, float inner = 1) {  // both faces; budget: triangles of one face at level 0; inner: the share of it for the face one hardly sees
+    if (inner < 1) { cloth_in(k, d, budget, thick, 2); cloth_in(k, d, int(budget * inner), thick, 3); return; }
     Mesh m = reduce(d.m, max(24, int(budget * (k.level == 0 ? 1.f : k.level == 1 ? .33f : .08f)))); vector<V> n(m.p.size()); vector<P2> q(m.p.size()); Tree tree; tree.build(d.m.p, d.m.t); for (size_t i = 0; i < m.p.size(); i++) { float w[3] = {1, 0, 0}, g = 30; int f = tree.close(m.p[i], g, w); if (f < 0) { n[i] = X; continue; } auto& t = d.m.t[f]; n[i] = unit(d.m.n[t[0]] * w[0] + d.m.n[t[1]] * w[1] + d.m.n[t[2]] * w[2]); q[i] = d.lies[t[0]] * w[0] + d.lies[t[1]] * w[1] + d.lies[t[2]] * w[2]; }
-    for (int s : {1, -1}) { int b = int(k.v.size()); for (size_t i = 0; i < m.p.size(); i++) k.put(m.p[i] + n[i] * (s * thick * .5f), n[i] * float(s), 0, q[i].y, q[i].x); for (auto& f : m.t) { int a = b + f[0], c = b + f[1], e = b + f[2]; V g = cross(m.p[f[2]] - m.p[f[0]], m.p[f[1]] - m.p[f[0]]); if (len2(g) < 1e-9f) continue; if (s < 0) std::swap(c, e); k.t.push_back({a, c, e, k.slot}); } }
+    for (int s : {1, -1}) { if (inner == 2 && s < 0) continue; if (inner == 3 && s > 0) continue; int b = int(k.v.size()); for (size_t i = 0; i < m.p.size(); i++) k.put(m.p[i] + n[i] * (s * thick * .5f), n[i] * float(s), 0, q[i].y, q[i].x); for (auto& f : m.t) { int a = b + f[0], c = b + f[1], e = b + f[2]; V g = cross(m.p[f[2]] - m.p[f[0]], m.p[f[1]] - m.p[f[0]]); if (len2(g) < 1e-9f) continue; if (s < 0) std::swap(c, e); k.t.push_back({a, c, e, k.slot}); } }
 }
 
 // ---- openness from real rays, and dirt that settles where neither hands nor mops reach. Long faces keep a clean middle.

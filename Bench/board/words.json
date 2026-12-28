@@ -1,0 +1,109 @@
+{
+ "head": "{rate} get out alive now. At the start it was {was}",
+ "lead": "The greybox test of our map after eleven rounds of changes: the last {raids} whole raids on the final code, 18 computer couriers each, everybody fighting for real. The goal is 45 to 60 percent, so this is a little too kind. With the eight raids of the afternoon it is 62 percent. The film shows one of them, 24 minutes in 60 seconds.",
+ "filmsay": "The bare building, cut open above the heads, drawn from the collision the game walks on. Six crews in six colours, machines are red diamonds, thin lines are shots. Hollow figures are upstairs. Recorded on the bench with the real game code, not in Unreal.",
+ "heatsay": "Warm: many people for a long time. White crosses fell to another crew, red ones to a machine. The numbers count who left there: five of the six ways out were used. Nobody took the stacks hatch this time, six did in the eight raids before. Rooms nobody entered: {never}.",
+ "lanesay": "The natural ways between the gates, the loot and the ways out. Three corridors carry the hospital, six aisles the warehouse.",
+ "change": [
+  "Every crew ran to the one lift that had power and died there. Now there are four loud ways out, two open at minute 7 and two more at minute 13, far apart, and two quiet hatches for whoever carries a key.",
+  "Broken machines came back within seconds, up to 100 in a raid. Now the building needs time to send new ones.",
+  "Crews fought to the last one. Now a crew that is losing runs, breaks the line of sight and heals.",
+  "A pack was full after three minutes. Now it holds more, weight decides, and searching takes time and can be heard.",
+  "One entrance was unfair: 18 percent of its crews got out, against 34 to 52 from the others. It moved to the south side of the warehouse and now shares second place, counted over sixteen raids.",
+  "Found this evening in whole raids, not by the short tests: computer couriers stood in the open with empty guns, one crew was stuck on a step of the operating theatre for 19 minutes, and one squeezed into a mate. All three are repaired. Of 420 places tried all over the building they now get away from every one.", "Still not right: at minute 10 only 7 of 18 are inside, I want 9. The ambulance bay is the best start: over sixteen raids it gets 42 of 48 people home, the other five gates 23 to 30."
+ ],
+ "dmgsay": "The old fault is gone and stays gone: 40 of 40 tests pass. Ten rounds at the chest and ten at the head for every distance; each cell shows chest and head. Aim and reach are measured without the gun's own scatter. With it, forty single rounds at somebody who stands hit forty times at 50, 100 and 200 metres; a runner at 200 metres is missed by TIMMY II about one time in ten. Server, two clients and the delay of 150 ms are played on the bench, not on real computers.",
+ "gates": [
+  [
+   "G1",
+   "Bible, greybox, team fight",
+   "The bible (rules, game, map, assets) and the greybox: six gates, four loud ways out, two quiet hatches, 181 places to search. Eleven rounds of raids, 90 raids in all, every one recorded and measured. Eighteen pictures of the important places are in the map bible. A ledger with source and licence for every file.",
+   "All raids were played by computer couriers. No people yet, and this version has not been built in Unreal. One old steel plate had no known source: our own is painted, but its three old files stay until a PC has brought the new ones in."
+  ],
+  [
+   "G2",
+   "Damage and RIPSAW-9",
+   "40 of 40 tests, 10 of 10 at every distance inside a gun's reach, every shot logged on both sides with a reason. RIPSAW-9: 6 body, 12 head, 980 a minute, 20 rounds, full to 12 m, a quarter from 45 m. A fight is in the gameplay film.",
+   "Two real computers over a real line."
+  ],
+  [
+   "G3",
+   "Movement",
+   "Sprint, slide, roll, vault, climb, chain. Breath belongs to the server, weight and plates make slow, every step has a noise radius.",
+   "Prediction for people who join: with a bad line a slide starts late. Motion Matching or ALS needs a prototype on your PC first."
+  ],
+  [
+   "G4",
+   "Modular characters",
+   "The courier: 96,000 triangles, 4K, three levels of detail, on the one UE5 skeleton with 87 bones, now made of ten parts that follow one pose. New: what somebody owns can be seen. Four sizes of the pack, and four chest plates with a stripe in the colour of the crew: a lead apron, a ward sign, a boiler door, a piece of a bell. The third size carries a rolled ward mattress, the fourth a folded stretcher as well: at fifty metres the two big ones can be told apart from every side.",
+   "Seen in Unreal. Coats, masks and hoods one can swap. The two small packs look alike from afar."
+  ],
+  [
+   "G5",
+   "Weapons",
+   "Fourteen own guns with moving parts, reload, aim, inspect, an armoury with twelve parts and a shooting range. New: COMPLINE, a quiet pistol. A guard 15 metres away does not hear it.",
+   "Sights cannot be swapped. The sounds were measured, but nobody has listened to them."
+  ],
+  [
+   "G6",
+   "Machines",
+   "Patrols, a fire brute, a walking bell, a giant bell and one fast hunter. New: the KETTLE, a drum in a cage of hoops that rolls over you, and the DIAPASON, an organ pipe on three legs that shoots one note at where you are going to be. All of them warn first and have weak spots.",
+   "Seen inside Unreal. In the last twenty-four raids the two new ones caught nobody, so they may be too easy."
+  ],
+  [
+   "G7",
+   "Loot and extract",
+   "Free kit, furniture to search, weight, one sewn-in thing that survives, stash, building guns, twelve jobs that tell the story, a lost property counter that trades and can hand you back a gun you lost. Every raid has a number and is paid once, even if somebody pulls the plug. New: the same locker for a server, tested against a real Nakama with 24 players at once, 61 tricks and eight crashes: nothing lost, nothing doubled.",
+   "The game itself does not use the server's locker yet. The stash still lies on the player's own PC, so a changed save file is not caught."
+  ],
+  [
+   "G8",
+   "Multiplayer",
+   "The server decides hits, ammunition, breath and loot. Joining over a local network. Whoever loses the line finds their own courier again for three minutes. New: a fresh reviewer found twenty holes in this code, from cheating with gun swaps to a guest who could hold up the start for ever. All twenty are closed, 24 tests guard them.",
+   "Dedicated server (needs Unreal built from its source). The server still believes what a player says about their own kit and money. Epic voice and Easy Anti-Cheat need your Epic account. A really broken line between two PCs was never tried."
+  ],
+  [
+   "G9",
+   "Art and sound",
+   "60 furnished rooms with their own light, 833 own sounds built on real recordings. New: the guards' final bodies, four ways out that come when you call them and carry you off, fire that behaves like fire, a green flare that falls out of a guard, dust in the lamp's beam.",
+   "The eighteen pictures of the map come from the browser preview, not from Unreal. The guards still carry their old guns. The street has no photo scans yet."
+  ],
+  [
+   "G10",
+   "Numbers and speed",
+   "This board. New: a fresh reader compared our code with the engine's own headers before the first build on your PC and found six places that would have stopped it. A sharper check of our own found three more. All nine are repaired, and the check now finds this kind by itself. The PC package of 25 December had at least five of these nine in it, so it would not have built: please delete it and use the new pair of files.",
+   "The first build of the hospital in Unreal: that is the next step, and only your PC can do it. Frames per second there, queue time, and how many play a second raid. That needs your PC and real players."
+  ]
+ ],
+ "cost": "Assets and services: 0 dollars, everything is our own work or free material. Work: the counter of this whole session stood at 21.7 million written tokens when I read it last (26 December, 18:20 UTC) and at about 1,341 US dollars at list price, for everything since 22 December. That is an estimate; what you really pay depends on your plan, and I cannot see that. It is far above the limit of 1 million tokens or 60 dollars per gate that I wrote into the rules. So I stop after this delivery and you decide what comes next.",
+ "more": [
+  [
+   "T5",
+   "How long a round lives",
+   "Each gun ends its rounds exactly at its own range, 55 to 250 m, no more than a fiftieth of a second off, and leaves none in the air."
+  ],
+  [
+   "T6",
+   "Damage is the table",
+   "95 rounds against a table written by hand: 0 wrong, before any rounding."
+  ],
+  [
+   "T7",
+   "Edge and crossing",
+   "One metre before the end of the range 10 of 10, one metre behind it 0 of 10. Somebody who runs across at 6.4 m a second is hit about as often as somebody who stands."
+  ],
+  [
+   "Bodies",
+   "What you see is what you hit",
+   "Standing, walking, running, crouched, sliding, rolling and two kinds of guards: 1,552 of 1,552 looks at a drawn body part meet that body."
+  ],
+  [
+   "PRISM",
+   "Against plates",
+   "Light, middle and heavy plate go down after 3 full shots, 2.2 s up close and 3.2 s as a line at 50 m. Heavy needs a fourth as a line."
+  ]
+ ],
+ "ttksay": "Seconds until somebody with full health and a light plate goes down, and rounds fired for it, misses included. The crosshair is held on the chest of somebody who stands, and the gun spreads as it does in the game. The plan asks for 1.5 to 3 seconds. RIPSAW-9 is quicker up close because its numbers are the ones in your plan, and it needs its whole magazine for it.",
+ "gamesay": "75 seconds with sound: the line-up with the crew, both new guards, the chain, the two new machines, the search and the ride home. It is the real game code with its own sounds, drawn by the browser preview, not by Unreal. A script plays and cannot be hurt, and the guards were put where a scene needs them.",
+ "placesay": "The six ways in, the big rooms and the ways out, each from the height of the eyes with the light the raid has. Drawn by the browser preview from the same models, pictures and light that go into Unreal. Unreal will look different, how much different nobody knows yet."
+}

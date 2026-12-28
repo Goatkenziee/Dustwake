@@ -4,7 +4,7 @@
 #include "WorldKit.generated.h"
 class UStaticMesh; class UStaticMeshComponent; class UMaterialInterface;
 
-// The bridge between the offline workshops (Art/World) and the editor. Reads .room and .kit files and stands pieces in a level.
+// The bridge between the offline workshops (Art/World) and the editor. Reads .room, .kit and .fmd files (rooms, pieces, forged things) and stands pieces in a level.
 // Only the editor has the code behind it; in a finished game these functions do nothing.
 UCLASS()
 class UWorldKit : public UBlueprintFunctionLibrary {

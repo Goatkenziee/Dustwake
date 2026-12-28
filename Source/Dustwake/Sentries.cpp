@@ -1,37 +1,17 @@
 #include "Foundry.h"
 #include "Crew.h"
+#include "Forged.h"
 #include "Carry.h"
 #include "Carillon.h"
 #include "ChoirMix.h"
+#include "Earshot.h"
+#include "Haul.h"
+#include "Site.h"
+#include "CollisionQueryParams.h"
 #include "Components/CapsuleComponent.h"
 #include "Reclaim.h"
 #include "Animation/AnimSequence.h"
 
-ABoxCache::ABoxCache(){
-    SetRootComponent(CreateDefaultSubobject<USceneComponent>(TEXT("Root")));
-    bReplicates=true;bAlwaysRelevant=true;
-}
-void ABoxCache::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const{
-    Super::GetLifetimeReplicatedProps(OutLifetimeProps);DOREPLIFETIME(ABoxCache,Tier);
-}
-int32 ABoxCache::Price()const{if(Tier>=6)return 95;const int V[]={30,35,60,95,135,260};return V[FMath::Clamp(Tier,0,5)];}
-FString ABoxCache::Label()const{
-    if(Tier>=6)return FString::Printf(TEXT("Rescue %s"),Reclaim::Identity(Tier-6));
-    const TCHAR* Labels[]={TEXT("Circuit"),TEXT("Copper spool"),TEXT("Signal tape"),TEXT("Ion cell"),TEXT("Prism"),TEXT("Black archive")};
-    return Labels[FMath::Clamp(Tier,0,5)];
-}
-void ABoxCache::BeginPlay(){
-    using namespace DW;
-    Super::BeginPlay();
-    auto* B=GetRootComponent();
-    if(Tier>=6){
-        Foundry::Mount(B,TEXT("Case"),{0,0,0},FRotator(0,90,0),FVector(.48));
-        for(int i=-1;i<=1;i++)Bit(B,1,{0.,i*6.,27.},{3,3,26.-FMath::Abs(i)*12.},0x63FFC5,true);
-        return;
-    }
-    Foundry::Mount(B,TEXT("Salvage"),{0,0,-3},FRotator(0,90,0),FVector(1.55));
-    Bit(B,0,{0,0,45},{19,4,2},Tier==5?0xF64128:Sun,true);
-}
 ASentry::ASentry(){
     auto* Core=CreateDefaultSubobject<UCapsuleComponent>(TEXT("Resonator"));
     SetRootComponent(Core);Core->InitCapsuleSize(35,92);
@@ -42,16 +22,17 @@ ASentry::ASentry(){
 }
 void ASentry::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const{
     Super::GetLifetimeReplicatedProps(OutLifetimeProps);
-    DOREPLIFETIME(ASentry,Mind);
+    DOREPLIFETIME(ASentry,Mind);DOREPLIFETIME(ASentry,Crest);DOREPLIFETIME(ASentry,Hollow);
     DOREPLIFETIME(ASentry,Plume);DOREPLIFETIME(ASentry,Chasing);DOREPLIFETIME(ASentry,TargetPoint);
     DOREPLIFETIME(ASentry,Grade);DOREPLIFETIME(ASentry,Hull);DOREPLIFETIME(ASentry,Charge);DOREPLIFETIME(ASentry,Jam);
-    DOREPLIFETIME(ASentry,Mode);DOREPLIFETIME(ASentry,Volley);
+    DOREPLIFETIME(ASentry,Mode);DOREPLIFETIME(ASentry,Volley);DOREPLIFETIME(ASentry,Sure);
 }
 void ASentry::BeginPlay(){
     using namespace DW;
-    Super::BeginPlay();Home=GetActorLocation();Phase=FMath::FRandRange(1.f,17.f);
+    Super::BeginPlay();Home=GetActorLocation();Phase=FMath::FRandRange(1.f,17.f);LookClock=FMath::Frac(Phase)*.1f;
     if(HasAuthority())Hull=Grade==3?1080:Grade==2?610:Grade==1?165:78;
     Ground();
+    if(Grade>=4)return;                                     // they build themselves
     if(Grade>=2){
         Rig=NewObject<UCarillonRig>(this);Rig->SetupAttachment(RootComponent);Rig->RegisterComponent();
         Rig->Build(Grade==3?1.25f:.80f,Grade==3);
@@ -60,25 +41,32 @@ void ASentry::BeginPlay(){
 #include "HostArt.inl"
 #include "Host.inl"
 void ASentry::Listen(FVector At,float Radius){
-    if(Hull>0&&DW::Flat(this,At)<Radius){NoisePoint=At;Heard=8;}
+    if(Hull<=0||Dummy||DW::Flat(this,At)>=Radius)return;
+    if(const auto* Map=UWalkMap::Of(this))if(Map->Heard(At,GetActorLocation())>=Radius)return;
+    NoisePoint=At;Heard=8;Seek=34;Looks=3;Pause=0;
 }
 void ASentry::Strike(ARunner* Source,float HowMuch){
     if(!HasAuthority()||Hull<=0)return;
-    Listen(Source->GetActorLocation(),25000);Hull=FMath::Max(0.f,Hull-HowMuch);
-    if(Hull>0)Drift*=.63;
+    Listen(Source->GetActorLocation(),25000);Hunch=1;const float Had=Hull;Hull=FMath::Max(0.f,Hull-HowMuch);if(Dummy)Source->Counted(this,HowMuch);
+    if(Hull>0&&!Rig){
+        // Every round shoves it. A heavy one, or the one that takes the second half of it, costs it its feet and whatever it was about to do.
+        const float Force=FMath::Min(HowMuch/28,3.2f);Drift=Drift*.6+(GetActorLocation()-Source->GetActorLocation()).GetSafeNormal2D()*(105*Force);
+        if(HowMuch>=.42f*Whole()||(Had>.5f*Whole()&&Hull<=.5f*Whole())){Reels=Grade==1?.5f:.68f;Charge=Plume=0;Volley=0;Wait=FMath::Max(Wait,.55f);}
+    }else if(Hull>0)Drift*=.63;
     if(Grade==3&&Hull>0&&Hull<=540&&!Rage){
         Rage=true;Spark(GetActorLocation(),Source->GetActorLocation(),3);
-        Source->Message(TEXT("Bellmother    /    Second call"),-1);
+        Source->Message(TEXT("The Bellmother calls again."),-1);
         Wait=FMath::Max(.31f,Wait*.45f);
         for(TActorIterator<ASentry> It(GetWorld());It;++It)if(*It!=this)It->Listen(Source->GetActorLocation(),4300);
     }
     if(Hull<=0){
-        for(TActorIterator<ADistrict> It(GetWorld());It;++It){It->GreenSignal(GetActorLocation(),Grade==3);break;}
+        if(!Hollow)for(TActorIterator<ADistrict> It(GetWorld());It;++It){It->GreenSignal(GetActorLocation(),Grade==3);break;}
         Source->Kills++;
         Source->Boss|=Grade==3||(Grade==2&&Source->ContractId!=6);
-        Source->Message(FString::Printf(TEXT("Green flare   /   Recover %s"),Reclaim::Identity(Mind)),-1);
+        if(!Hollow)Source->Message(FString::Printf(TEXT("Green light. %s is still in there."),Reclaim::Identity(Mind)),-1);
         Charge=Plume=Jam=0;Volley=0;Wave=-1;Chasing=false;Drift=FVector::ZeroVector;
-        SetActorEnableCollision(false);ForceNetUpdate();SetLifeSpan(Rig?34.f:3.2f);
+        SetActorEnableCollision(false);ForceNetUpdate();SetLifeSpan(Rig?34.f:45.f);Sheds();
+        if(Hollow){if(Grade==3)Source->Value+=175;return;}
         FVector P=GetActorLocation();
         if(Rig){
             // The jar rolls clear of the wreck, toward whoever brought it down.
@@ -86,7 +74,8 @@ void ASentry::Strike(ARunner* Source,float HowMuch){
             FHitResult Wall;
             P+=GetWorld()->LineTraceSingleByChannel(Wall,P,P+Clear,ECC_Visibility,FCollisionQueryParams(NAME_None,false,this))?Clear*FMath::Max(0.,Wall.Time-.2):Clear;
         }
-        P.Z=6;
+        FHitResult Floor;
+        P.Z=GetWorld()->LineTraceSingleByObjectType(Floor,P,P-FVector(0,0,900),FCollisionObjectQueryParams(ECC_WorldStatic),FCollisionQueryParams(NAME_None,false,this))?Floor.ImpactPoint.Z+6:Feet().Z+6;
         if(Grade==3)Source->Value+=175;
         // Broadcast and open the capsule together, even on a dedicated server.
         FTimerHandle Signal;
@@ -100,7 +89,7 @@ void ASentry::Strike(ARunner* Source,float HowMuch){
 }
 void ASentry::Spark_Implementation(FVector From,FVector End,int32 Type){
     if(GetNetMode()==NM_DedicatedServer)return;
-    const bool Queen=Grade==3;
+    const bool Queen=Grade==3,Told=Ear::Spark(this,Type,From,End);
     if(Type==5){
         // The ground toll: a ring of street dust that leaves at the speed of the blow.
         if(Rig)Rig->Toll(17);
@@ -114,6 +103,7 @@ void ASentry::Spark_Implementation(FVector From,FVector End,int32 Type){
         return;
     }
     if(Type==0){RecoilTime=.153f;if(Rig){Rig->Toll(StepCount++%2?-13:13);ChoirMix::FieldCue(this,From,195,4200,.42f);}}
+    if(Told&&Type!=0)return;
     if(Type==2&&Queen&&ChoirMix::FieldCue(this,From,196,2920,.556f))return;
     if(Type==3&&ChoirMix::FieldCue(this,From,Queen?194:195,Queen?4750:2360,Queen?.565f:.36f))return;
     if(Type==4&&Queen&&ChoirMix::FieldCue(this,From,197,3600,.58f))return;
@@ -123,7 +113,7 @@ void ASentry::Spark_Implementation(FVector From,FVector End,int32 Type){
     else if(Type==4)DW::At(this,TEXT("Burn"),From,Queen?2.24f:1.62f,Queen?.84f:1.03f);
     else{
         for(TActorIterator<ADistrict> It(GetWorld());It;++It){It->Emit(From,End,2,0);It->LightAt(End,DW::C(0xFF6428),90000,349,.085f);break;}
-        if(!ChoirMix::FieldCue(this,From,447,3390,.45f))DW::At(this,TEXT("Arc"),From,.55f);
+        if(!Told&&!ChoirMix::FieldCue(this,From,447,3390,.45f))DW::At(this,TEXT("Arc"),From,.55f);
     }
 }
 FVector ASentry::SweepPoint() const{
@@ -133,6 +123,15 @@ FVector ASentry::SweepPoint() const{
     return TargetPoint+Across*Width*(2.*FMath::Clamp(1.f-Plume/Span,0.f,1.f)-1.);
 }
 FVector ASentry::Heart() const{return Rig?Rig->Core():GetActorLocation()+FVector(0,0,30*Height());}
+FVector ASentry::Sight() const{return Rig?Rig->Core():GetActorLocation();}
+void ASentry::Topple(float Weight){if(Hull>0&&Grade<2&&Weight>95){Reels=FMath::Max(Reels,Weight>260?1.25f:.85f);Charge=Plume=0;Volley=0;}}
+// It lies where it broke. Whoever has a moment and no fear of the noise takes out what still works.
+void ASentry::Wreck(TArray<uint8> Parts){
+    const FTransform At(FRotator(0,GetActorRotation().Yaw,0),Feet());
+    if(auto* Drop=GetWorld()->SpawnActorDeferred<ABoxCache>(ABoxCache::StaticClass(),At,nullptr,nullptr,ESpawnActorCollisionHandlingMethod::AlwaysSpawn)){
+        Drop->Kind=Haul::Wreck;Drop->Tier=3;Drop->Open=MoveTemp(Parts);Drop->Rounds=1;Drop->FinishSpawning(At);
+    }
+}
 float ASentry::Weak(const FHitResult& Hit,const FVector& Ray) const{
     if(Rig)return Rig->Weak(Hit.GetComponent(),Hit.ImpactPoint,Ray);
     return Hit.ImpactPoint.Z>GetActorLocation().Z+57.*Height()?1.75f:1.f;
@@ -144,9 +143,9 @@ void ASentry::Bolt(int32 Points){
     const FVector End=Tip+(TargetPoint-Tip).GetSafeNormal()*FMath::Min(5200.,FVector::Distance(Tip,TargetPoint)+360);
     const bool Block=GetWorld()->SweepSingleByChannel(Contact,Tip,End,FQuat::Identity,ECC_Visibility,FCollisionShape::MakeSphere(12),FCollisionQueryParams(NAME_None,false,this));
     Spark(Tip,Block?Contact.ImpactPoint:End,0);
-    if(ARunner* R=Cast<ARunner>(Contact.GetActor()))if(!R->Dodging())R->TakeHit(Points,nullptr);
+    if(ARunner* R=Cast<ARunner>(Contact.GetActor()))R->TakeHit(Points,this);                                 // no roll protects. It takes one out of the way, or it does not
 }
-// The toll travels along the street. Being off the ground, in a roll or behind something solid lets it pass.
+// The toll travels along the street. Being off the ground or behind something solid lets it pass.
 void ASentry::Waves(float D){
     if(Wave<0)return;
     Wave+=D;
@@ -156,11 +155,11 @@ void ASentry::Waves(float D){
         const double Far=FVector::Dist2D(I->GetActorLocation(),WaveAt);
         if(Far>Front)continue;
         Rung.Add(*I);
-        const bool Over=I->GetCharacterMovement()->IsFalling()||I->Dodging()||I->ReelTime>0;
+        const bool Over=I->GetCharacterMovement()->IsFalling()||I->ReelTime>0;
         FHitResult Wall;
         const bool Cover=GetWorld()->LineTraceSingleByChannel(Wall,WaveAt,I->GetActorLocation(),ECC_Visibility,FCollisionQueryParams(NAME_None,false,this))&&Wall.GetActor()!=*I;
         if(Over||Cover)continue;
-        I->TakeHit(Grade==3?31:23,nullptr);
+        I->TakeHit(Grade==3?31:23,this);
         const FVector Away=(I->GetActorLocation()-WaveAt).GetSafeNormal2D();
         I->LaunchCharacter(Away*610+FVector(0,0,265),true,true);
     }
@@ -181,12 +180,12 @@ void ASentry::CastJet(float D)
     if(HasAuthority()&&FireTick<=0){
         FireTick=.145f;
         for(TActorIterator<ARunner> I(GetWorld());I;++I){
-            if(!I->Active||I->Fading||I->Dodging())continue;
+            if(!I->Active||I->Fading)continue;
             const FVector Body=I->GetActorLocation();
             const FVector Near=FMath::ClosestPointOnSegment(Body,Tip,Finish);
             if(FVector::Dist(Body,Near)>(Queen?131.f:107.f))continue;
             if(GetWorld()->LineTraceTestByChannel(Near,Body,ECC_Visibility,Q))continue;
-            I->TakeHit(Queen?8:5,nullptr);
+            I->TakeHit(Queen?8:5,this);
         }
     }
     if(GetNetMode()!=NM_DedicatedServer&&FlightBeat<=0){
@@ -209,7 +208,7 @@ void ASentry::Tick(float D)
     Super::Tick(D);Phase+=D;GlowTime-=D;VoiceClock-=D;
     const bool Queen=Grade==3;
     if(Rig)Rig->Walk(D);
-    if(GetNetMode()!=NM_DedicatedServer)BodyTick(D);
+    if(GetNetMode()!=NM_DedicatedServer){BodyTick(D);PinTick(D);}
     if(HasAuthority())Waves(D);
     if(Hull<=0){if(GetActorEnableCollision())SetActorEnableCollision(false);return;}
     if(GetNetMode()!=NM_DedicatedServer){
@@ -225,35 +224,81 @@ void ASentry::Tick(float D)
         }
     }
     if(Plume>0&&!Jam)CastJet(D);
-    if(HasAuthority())Pursue(D);
+    if(HasAuthority()){if(Dummy)Parade(D);else Pursue(D);}
 }
 
-void ASentry::Pursue(float D)
+// One at the beginning of a run, nothing any more after two and a half minutes.
+float ASentry::Drowsy() const{const auto* S=Site::Hospital?ARaidState::Of(this):nullptr;return S&&S->Running()?1-FMath::SmoothStep(60.f,150.f,S->Age()):0.f;}
+// Far away it takes longer. Whoever runs, shoots or carries a lamp is recognised sooner, whoever ducks or stands behind its back much later. After a noise it is awake.
+float ASentry::Takes(const ARunner* Who,float Gap) const{
+    if(const auto* Mode_=GetWorld()->GetAuthGameMode<ARelayMode>();Mode_&&Mode_->Keen)return .001f;
+    float T=.16f+Gap*.00062f;const double Fast=Who->GetVelocity().Size2D();
+    if(Fast>430)T*=.5f;else if(Fast<60)T*=1.3f;
+    if(Who->RecentShot>0)T*=.3f;
+    if(Who->bIsCrouched)T*=1.8f;
+    if(Who->LampOn)T*=.7f;
+    if(Gap>280&&(GetActorForwardVector()|(Who->GetActorLocation()-GetActorLocation()).GetSafeNormal2D())<-.15)T*=2.4f;
+    if(Seek>0||Heard>0)T*=.36f;
+    // The building wakes slowly. What the computer's couriers do meanwhile hardly disturbs it.
+    T*=1+.8f*Drowsy()*(Who->Somebody()?1:3);
+    return FMath::Max(.12f,Grade>=2?T*.8f:T);
+}
+ARunner* ASentry::LookOut(float D,float& Best,ARunner*& Doubtful)
 {
-    Wait-=D;TollWait-=D;Heard-=D;TurnHold-=D;SearchDelay-=D;
-    if(Jam>0){Jam=FMath::Max(0.f,Jam-D);Charge=Plume=0;Volley=0;Wait=.42f;Drift*=FMath::Exp(-D*7.);return;}
     const bool Queen=Grade==3;
     const auto P=GetActorLocation();
-    const FVector Lookout=Rig?Rig->Core():P;
-    ARunner* Victim=nullptr;float Best=Queen?5400:4700;
-    for(TActorIterator<ARunner> I(GetWorld());I;++I){
-        if(!I->Active||I->Fading>0)continue;
-        float Gap=DW::Flat(this,I->GetActorLocation());
-        if(I->FastRun&&Gap<2510)Listen(I->GetActorLocation(),2510);
-        const float Reach=Queen?4200.f:Heard>0?4100.f:I->bIsCrouched?1150.f:2150.f+Grade*490.f;
+    const FVector Lookout=Sight();
+    ARunner* Victim=nullptr;Best=Queen?5400:4700;Doubtful=nullptr;
+    // Ten looks around in a second are enough for anybody. In between it keeps its eyes on whom it saw last.
+    LookClock-=D;const bool Look_=LookClock<=0;const float Slow_=Look_?Drowsy():0;
+    if(Look_)LookClock=FMath::Max(0.f,LookClock+.1f);
+    else if(auto* R=Eyed.Get();R&&R->Active&&R->Fading<=0){Victim=R;Best=FVector::Dist(P,R->GetActorLocation());}
+    if(Look_)for(TActorIterator<ARunner> I(GetWorld());I;++I){
+        if(!I->Active||I->Fading>0||(!Stage&&I->Alias)||I->Bound())continue;
+        float Gap=FVector::Dist(P,I->GetActorLocation());
+        const float Keen=Grade>=5?0.f:float(Grade);
+        float Reach=Queen?4200.f:Heard>0?3000.f+Keen*300.f:I->bIsCrouched?1150.f:2150.f+Keen*490.f;
+        // A lamp is seen from far away. Without one a dark room hides whoever stands in it.
+        if(I->LampOn)Reach=FMath::Max(Reach*1.34f,I->bIsCrouched?2150.f:0.f);
+        else if(const auto* In=Site::Hospital&&Heard<=0?Site::RoomAt(I->GetActorLocation()):nullptr;In&&In->Dark)Reach*=.58f;
+        if(!Queen&&Heard<=0)Reach*=1-.25f*Slow_;
         if(Gap>Best||Gap>Reach)continue;
         FHitResult H;
         if(GetWorld()->LineTraceSingleByChannel(H,Lookout,I->GetActorLocation(),ECC_Visibility,FCollisionQueryParams(NAME_None,false,this))&&H.GetActor()!=*I)continue;
         Best=Gap;Victim=*I;
     }
+    if(Look_)Eyed=Victim;
+    if(Victim&&!Chasing&&Hunch<1){
+        Hunch=FMath::Min(1.f,Hunch+D/Takes(Victim,Best));Glimpse=Victim->GetActorLocation();
+        if(!Wondered&&Hunch>.22f&&Hunch<.8f){Wondered=true;Spark(P,Glimpse,6);}
+        if(Hunch<1){if(Hunch>.22f)Doubtful=Victim;Victim=nullptr;}
+    }else if(!Victim){
+        // Gone again. If it was half sure it walks over and looks.
+        if(Hunch>.5f&&Hunch<1&&Seek<=0&&!Chasing){NoisePoint=Glimpse;Seek=17;Looks=2+(Hunch>.75f);Pause=.8f;HasMark=false;}
+        Hunch=FMath::Max(0.f,(Chasing?FMath::Min(Hunch,.9f):Hunch)-D*.2f);if(Hunch<=0)Wondered=false;
+    }
+    if(const uint8 Now=uint8(FMath::CeilToInt32(Hunch*20)*10);Now!=Sure)Sure=Now;
     if(Victim){
         if(!Chasing&&SearchDelay<=0){
             Spark(P,Victim->GetActorLocation(),3);
             SearchDelay=Queen?9.f:5.f;Wait=FMath::Max(Wait,Queen?1.95f:.43f);
             if(FParse::Param(FCommandLine::Get(),TEXT("CrownTest")))UE_LOG(LogTemp,Display,TEXT("CROWN pursuit grade=%d"),Grade);
         }
-        Chasing=true;NoisePoint=Victim->GetActorLocation();Heard=6.f;
+        Chasing=true;NoisePoint=Victim->GetActorLocation();Heard=6.f;Seek=34;Looks=3;Pause=0;
     }else if(Heard<3.5f)Chasing=false;
+    return Victim;
+}
+void ASentry::Pursue(float D)
+{
+    Wait-=D;TollWait-=D;Heard-=D;SearchDelay-=D;
+    if(Jam>0){Jam=FMath::Max(0.f,Jam-D);Charge=Plume=0;Volley=0;Wait=.42f;Drift*=FMath::Exp(-D*7.);return;}
+    if(Reels>0){
+        Reels-=D;Charge=Plume=0;Drift*=FMath::Exp(-D*5.);
+        if(Drift.SizeSquared2D()>4)SetActorLocation(TakeStep(GetWorld(),this,Feet(),Drift*D,Girth(),Stand()*2)+FVector(0,0,Stand()+2));
+        return;
+    }
+    const bool Queen=Grade==3;const auto P=GetActorLocation();
+    float Best=0;ARunner* Doubtful=nullptr;ARunner* Victim=LookOut(D,Best,Doubtful);
     const bool Torch=Queen||Grade==1;
     if(Plume>0){
         Plume=FMath::Max(0.f,Plume-D);
@@ -303,51 +348,87 @@ void ASentry::Pursue(float D)
             }
         }
     }
-    const FVector Goal=(Heard>0?NoisePoint:Home+FVector(FMath::Cos(Phase*.27)*525,FMath::Sin(Phase*.27)*548,0));
-    const FVector To=(Goal-P).GetSafeNormal2D(),Side(-To.Y,To.X,0);
-    FVector Wish=To*FMath::Clamp(FVector::Dist2D(Goal,P)/430.,0.,1.);
-    if(Victim){
-        const double Standoff=Queen?1230.:Grade==1?680.:Grade==2?880.:335.;
-        Wish=To*FMath::Clamp((Best-Standoff)/469.,-.75,1.)+Side*FMath::Sin(Phase*.82)*.19;
-    }
-    if(Plume>0||Charge>0||Volley>0)Wish*=.12;
-    FVector V=Wish.GetClampedToMaxSize(1)*(Queen?259.:Victim?394.:Heard>0?306.:137.);
-    V.Z=0;
-    // Probe ahead, then commit to a side to avoid twitching against cover.
-    SteerClock-=D;
-    if(V.Size2D()>75&&SteerClock<=0){
-        FHitResult Ahead;
-        auto Query=FCollisionQueryParams(NAME_None,false,this);
-        const FVector Aim=V.GetSafeNormal2D();
-        const FVector Flank(-Aim.Y,Aim.X,0);
-        auto Room=[&](const FVector& T){
-            return GetWorld()->SweepSingleByChannel(Ahead,P,P+T*(Rig?360.:218.),FQuat::Identity,ECC_Pawn,FCollisionShape::MakeSphere(Girth()*.97f),Query)?Ahead.Time:1.f;
-        };
-        SteerClock=.115f;
-        if(Room(Aim)<.87f){
-            if(TurnHold<=0){
-                const float L=Room((Aim-Flank*1.45).GetSafeNormal()),R=Room((Aim+Flank*1.45).GetSafeNormal());
-                if(FMath::Abs(L-R)>.02f)Turn=R>L?1.f:-1.f;
-                TurnHold=.82f;
-            }
-            LockLife=.285f;AimArc=Flank*Turn;
+    Move(D,Victim,Best,Doubtful);
+}
+void ASentry::Move(float D,ARunner* Victim,float Gap,const ARunner* Doubtful)
+{
+    const bool Queen=Grade==3,Busy=Plume>0||Charge>0||Volley>0;
+    const FVector Here=Feet();
+    const auto* Map=UWalkMap::Of(this);
+    Seek-=D;Pause-=D;
+    FVector V=FVector::ZeroVector,Look=GetActorForwardVector();
+    if(Map&&Map->Ready()){
+        const double Wide=Grade>=2?Girth():34.;   // a host fits wherever a person does
+        if(!Knows){
+            // The place has been measured: stand on it properly and call this home.
+            Knows=true;const int32 n=Map->At(Here+FVector(0,0,24),Wide);
+            if(n>=0&&FVector::Dist2D(Map->Spot(n),Here)<400)Home=Map->Spot(n);
+            if(!Beat.IsZero())Home=Beat;
+            Dice.Initialize(GetUniqueID()*7919+Mind);Mark=Home;HasMark=false;Pause=Dice.FRandRange(0.f,3.f);
         }
+        const FVector Prey=Victim?Victim->GetActorLocation()-FVector(0,0,90):FVector::ZeroVector;
+        if(Victim){
+            HasMark=false;
+            const double Standoff=Queen?1230.:Grade==1?680.:Grade==2?880.:335.,Speed=Queen?259.:394.;
+            const FVector To=(Prey-Here).GetSafeNormal2D(),Side(-To.Y,To.X,0);
+            const double Push=FMath::Clamp((Gap-Standoff)/469.,-.75,1.);
+            // Close enough it circles and gives ground, but never through a wall and never off an edge.
+            V=Push>0?Trail.Steer(*Map,Here,Prey,Wide,D)*Push:To*Push;
+            const FVector Drifting=Side*FMath::Sin(Phase*.82)*.19;
+            if(Map->Straight(Here,Here+(V+Drifting).GetSafeNormal2D()*(Wide+60),Wide))V+=Drifting;
+            else if(Push<=0)V=FVector::ZeroVector;
+            V=V.GetClampedToMaxSize(1)*Speed;Look=Prey-Here;
+        }else{
+            // Follow the noise, look around where it came from, then go home and wander.
+            const bool Alert=Seek>0;
+            if(Alert&&Looks==3){const int32 n=Map->At(NoisePoint,Wide);Mark=n>=0?Map->Spot(n):NoisePoint-FVector(0,0,90);HasMark=true;}
+            if(!HasMark&&Pause<=0){
+                if(Alert&&Looks>0)HasMark=Map->Stroll(NoisePoint,760,Wide,Dice,Mark);
+                else HasMark=Map->Stroll(Home,Grade>=2?1500:820,Wide,Dice,Mark);
+                if(!HasMark)Pause=1.5f;
+            }
+            if(HasMark){
+                const FVector Way=Trail.Steer(*Map,Here,Mark,Wide,D);
+                V=Way*(Queen?Alert?259.:137.:Alert?306.:137.);
+                if(!Way.IsNearlyZero())Look=Way;
+                const bool There=FVector::Dist2D(Here,Mark)<(Alert&&Looks==3?170:46)&&FMath::Abs(Here.Z-Mark.Z)<150;
+                if(There||Trail.Lost){
+                    HasMark=false;Trail.Forget();V=FVector::ZeroVector;
+                    if(Alert){Looks--;Pause=Dice.FRandRange(.8f,1.7f);if(Looks<=0)Seek=0;}
+                    else Pause=Dice.FRandRange(2.f,6.5f);
+                }
+            }
+            // Standing still it lets its head go round.
+            if(V.IsNearlyZero())Look=FRotator(0,GetActorRotation().Yaw+FMath::Sin(Phase*.61)*(Alert?70:24),0).Vector();
+            // Is there somebody? It stands and stares.
+            if(Doubtful){Look=Doubtful->GetActorLocation()-FVector(0,0,90)-Here;V*=Alert?.45:0;}
+        }
+        if(Busy)V*=.12;
+        if(Lame())V*=.62;
+        // Nobody stands inside anybody.
+        FVector Room=FVector::ZeroVector;
+        auto Apart=[&](const FVector& O,double R){
+            const FVector Off=Here-O;const double L=Off.Size2D();
+            if(FMath::Abs(Off.Z)>220||L>=R)return;
+            Room+=(L>1?Off.GetSafeNormal2D():FVector(FMath::Cos(Phase),FMath::Sin(Phase),0))*(1-L/R);
+        };
+        for(TActorIterator<ASentry> I(GetWorld());I;++I)if(*I!=this&&I->Hull>0)Apart(I->Feet(),Girth()+I->Girth()+26);
+        for(TActorIterator<ARunner> I(GetWorld());I;++I)if(I->Active)Apart(I->GetActorLocation()-FVector(0,0,90),Girth()+44);
+        V+=Room*260;
     }
-    LockLife-=D;
-    if(LockLife>0&&V.Size2D()>75)V=(AimArc+V.GetSafeNormal2D()*.35).GetSafeNormal2D()*V.Size2D();
-    Drift=FMath::Lerp(Drift,V,1.-FMath::Exp(-D*(Queen?3.2:6.6)));
-    FHitResult Block;
-    AddActorWorldOffset(Drift*D,true,&Block);
-    if(Block.bBlockingHit){
-        const FVector Normal=Block.Normal;
-        FVector Glide=FVector::VectorPlaneProject(Drift,Normal);
-        if(Glide.Size2D()<91)Glide=FVector::CrossProduct(Normal,FVector::UpVector).GetSafeNormal()*Turn*217.;
-        Glide.Z=0;Drift=Glide;
-        AddActorWorldOffset(Glide*D*(1.-Block.Time),true,&Block);
-        if(Block.bBlockingHit&&TurnHold<=0){Turn*=-1;TurnHold=.66f;}
+    Drift=FMath::Lerp(Drift,V,1.-FMath::Exp(-D*(Queen?3.2:6.6)));Drift.Z=0;
+    if(Drift.SizeSquared2D()>4){
+        FVector Next=TakeStep(GetWorld(),this,Here,Drift*D,Girth(),Stand()*2);
+        if(Map&&Map->Ready()){
+            // It keeps to places it can get back from.
+            const int32 n=Map->At(Next+FVector(0,0,12));
+            if(n>=0&&FVector::Dist2D(Map->Spot(n),Next)>58){const FVector Back=(Map->Spot(n)-Here).GetSafeNormal2D();Next=TakeStep(GetWorld(),this,Here,Back*120*D,Girth(),Stand()*2);Drift=Back*120;}
+        }
+        // The body eases over a step, it does not jump up it.
+        FVector P=Next+FVector(0,0,Stand()+2);P.Z=FMath::Lerp(GetActorLocation().Z,P.Z,1.-FMath::Exp(-D*17.));
+        SetActorLocation(P);
     }
-    FVector Front=Plume>0||Charge>0||Volley>0?TargetPoint-P:Goal-P;
-    auto Pose=Front.Rotation();
-    Pose.Pitch=Pose.Roll=0;
-    if(Front.Size2D()>21)SetActorRotation(FMath::RInterpTo(GetActorRotation(),Pose,D,Queen?3.15f:6.f));
+    if(Busy)Look=TargetPoint-GetActorLocation();
+    FRotator Pose=Look.Rotation();Pose.Pitch=Pose.Roll=0;
+    if(Look.Size2D()>.05)SetActorRotation(FMath::RInterpTo(GetActorRotation(),Pose,D,Queen?3.15f:6.f));
 }

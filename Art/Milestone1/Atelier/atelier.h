@@ -331,7 +331,11 @@ struct Field {
             V q(lo.x + i * h, lo.y + j * h, lo.z + k * h); float w[3], g = reach; int f = tr.close(q, g, w); size_t c = (size_t(k) * n[1] + j) * n[0] + i; d[c] = g; if (f < 0) continue;
             V o = m.p[m.t[f][0]] * w[0] + m.p[m.t[f][1]] * w[1] + m.p[m.t[f][2]] * w[2], no = m.n.size() ? m.n[m.t[f][0]] * w[0] + m.n[m.t[f][1]] * w[1] + m.n[m.t[f][2]] * w[2] : out(m, m.t[f]); face[c] = dot(q - o, no) >= 0;
         }
-        vector<size_t> st; st.push_back(0); air[0] = 1; long long step[3] = {1, n[0], (long long)n[0] * n[1]};
+        vector<size_t> st; { // The filling must begin in the open air. A clipped grid can have its first corner inside a shoulder, so ask the solid angle.
+            size_t from = 0; for (int c = 0; c < 8; c++) { int x = c & 1 ? n[0] - 1 : 0, y = c & 2 ? n[1] - 1 : 0, z = c & 4 ? n[2] - 1 : 0; V q(lo.x + x * h, lo.y + y * h, lo.z + z * h); double all = 0;
+                for (auto& t : m.t) { V e = m.p[t[0]] - q, f = m.p[t[1]] - q, g = m.p[t[2]] - q; double le = len(e), lf = len(f), lg = len(g); all += 2 * std::atan2(double(dot(e, cross(f, g))), le * lf * lg + dot(e, f) * lg + dot(f, g) * le + dot(g, e) * lf); }
+                if (std::fabs(all) < 2 * 3.14159265) { from = (size_t(z) * n[1] + y) * n[0] + x; break; } }
+            st.push_back(from); air[from] = 1; } long long step[3] = {1, n[0], (long long)n[0] * n[1]};
         while (!st.empty()) { size_t c = st.back(); st.pop_back(); int x[3] = {int(c % n[0]), int(c / n[0] % n[1]), int(c / n[0] / n[1])}; for (int k = 0; k < 3; k++) for (int s = -1; s < 2; s += 2) { if (x[k] + s < 0 || x[k] + s >= n[k]) continue; size_t o = size_t((long long)c + s * step[k]); if (!air[o] && d[o] > seal) { air[o] = 1; st.push_back(o); } } }
         for (int r = 0; r < int(seal / h) + 2; r++) { vector<uint8_t> o = air;
 #pragma omp parallel for
@@ -446,7 +450,7 @@ inline void make(vector<Model>& M, const vector<Part>& parts, const string& only
 struct Cloth {
     vector<V> x, v, ref; vector<float> hold; vector<V> pin; vector<Tri> t; struct Link { int a, b; float l, k; }; vector<Link> links, bends;
     struct Rule { float thick = .55f, bend = .25f, drag = .06f, grip = .55f, gravity = 980; int steps = 260, iters = 14; float dt = 1.f / 120; bool self = true; float self_r = .55f; } rule;
-    function<float(V)> solid; function<V(V)> solid_n; function<float(int)> press;  // press: greatest distance from the body, or a big number
+    function<float(V)> solid; function<V(V)> solid_n; function<float(int)> press, least;  // press: greatest distance from the body, or a big number; least: the smallest one, where it is not the same for all
     void wire(const function<float(V, V)>& stretch) {  // stretch(middle, span) = rest length of that span
         std::unordered_map<int64_t, array<int, 2>> e; auto ek = [](int a, int b) { if (a > b) std::swap(a, b); return int64_t(a) << 32 | uint32_t(b); };
         for (auto& f : t) for (int k = 0; k < 3; k++) { int a = f[k], b = f[(k + 1) % 3], c = f[(k + 2) % 3]; auto it = e.find(ek(a, b)); if (it == e.end()) e[ek(a, b)] = {c, -1}; else it->second[1] = c; }
@@ -476,7 +480,7 @@ struct Cloth {
                 if (k % 3 == 2 || k + 1 == rule.iters) {
 #pragma omp parallel for schedule(static)
                     for (int i = 0; i < int(n); i++) {
-                        if (hold[i] > .999f) { x[i] = pin[i]; continue; } if (hold[i] > 0) x[i] = mix(x[i], pin[i], hold[i] * .35f); float d = solid(x[i]), top = press ? press(i) : 1e9f; if (d < rule.thick || d > top) { V g = solid_n(x[i]); float to = d < rule.thick ? rule.thick : top; x[i] += g * (to - d); V slip = x[i] - old[i]; slip -= g * dot(slip, g); x[i] -= slip * (d < rule.thick ? rule.grip * .5f : .2f); }
+                        if (hold[i] > .999f) { x[i] = pin[i]; continue; } if (hold[i] > 0) x[i] = mix(x[i], pin[i], hold[i] * .35f); float d = solid(x[i]), top = press ? press(i) : 1e9f, low = least ? least(i) : rule.thick; if (d < low || d > top) { V g = solid_n(x[i]); float to = d < low ? low : top; x[i] += g * (to - d); V slip = x[i] - old[i]; slip -= g * dot(slip, g); x[i] -= slip * (d < low ? rule.grip * .5f : .2f); }
                     }
                 }
             }

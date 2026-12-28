@@ -34,7 +34,7 @@ inline Mesh mill(const Fn& f, V lo, V hi, float h, float flat = .0011f, float li
         struct Job { int i, j, k, s; } st[64]; int n = 0; st[n++] = {0, 0, 0, 8};
         while (n) {
             Job q = st[--n]; int s = q.s, m = s / 2; if (s > 1 && std::fabs(at(q.i + m, q.j + m, q.k + m)) > .8661f * s * h * lip) continue;
-            float c[8]; int in = 0; bool split = s * h > .11f;
+            float c[8]; int in = 0; bool split = s > 1 && s * h > .11f;
             if (!split) for (int b = 0; b < 8; b++) { c[b] = at(q.i + (b & 1) * s, q.j + (b >> 1 & 1) * s, q.k + (b >> 2) * s); in |= (c[b] < 0) << b; }
             if (!split && s > 1) {
                 float f0 = 0; V d; for (int b = 0; b < 8; b++) { f0 += c[b]; d += V(b & 1 ? c[b] : -c[b], b >> 1 & 1 ? c[b] : -c[b], b >> 2 ? c[b] : -c[b]); } f0 *= .125f; d = d / (4.f * s);

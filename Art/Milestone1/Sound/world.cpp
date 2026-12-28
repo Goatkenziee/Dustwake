@@ -1,5 +1,6 @@
 // The building when nobody fights in it: weather, ducts, tubes, water, doors, lamps, a piano, and the voices in the glass.
 #include "bank.h"
+#include "real.h"
 #include "desk.h"
 #include "source.h"
 #include "spark.h"
@@ -110,12 +111,15 @@ void world(Bank& B){
 
     const size_t First=B.G.size();
     // What you take: a jar, a tool out of a drawer, a tin of pills, a bundle of papers, a handful of brass.
-    B.set("Loot",5,-15,-13,[](Rng& C,int i){Ste O(.62);O.add(level(cloth(C,.34,[](double T){return hump(T,.05,.09);}),1),.05,.30);switch(i){
+    B.set("Loot",5,-20,-12,[](Rng& C,int i){Ste O(.62);O.add(level(cloth(C,.34,[](double T){return hump(T,.05,.09);}),1),.05,.30);switch(i){
         case 0:O.add(jar(C,.22,46),.004,1);O.add(jar(C,.15,44),.09,.4,.1);O.add(level(drops(C,.4,5,1300,.03,.08,.2),1),.03,.16);break;
         case 1:{Buf F(N(.1));clack(C,F,.0003,1,.0001,4,.012);O.add(level(bar(C,Steel,150,12,3,.16,-.15,24).ring(F,.4),1),.004,1);O.add(level(slips(C,.09,[](double T){return 900-3000*T;},.4,.0001),1),.05,.05);O.add(bump(C,160,900,.008),.004,.5);break;}
         case 2:{Buf G=grit(C,.4,[](double T){return 260*std::exp(-T/.10);},1.5,.0001,.0003);Body T=tube(C,Steel,34,1.2,70,.05,-.2);O.add(level(T.ring(G,.45),1),.006,1);O.add(level(through(G,{Bq::hp(1200),Bq::lp(8000)}),1),.006,.35);break;}
         case 3:{Ste P=paint2(C,.42,[](double T,double Hz){return hump(T,.012,.10)*band(Hz,1100,7000,1.4);},.9,.4,256);Buf Q=wander(C,.42,130);P.draw([&](double T){return std::exp(1.1*of(Q,T));});O.add(level(P,1),.004,.9);O.add(bump(C,190,1100,.007,.0006),.21,.55);break;}
         default:{Buf F=grit(C,.36,[](double T){return 120*std::exp(-T/.09);},1.4,.00004,.0001);for(int k=0;k<3;k++)O.add(level(tube(C,Brass,C.u(5,8),.8,C.u(30,55),.12,-.2).ring(F,.45),1),.006+.01*k,.5,C.u(-.3,.3));O.add(bump(C,200,900,.006),.005,.35);}}return O;});
     B.set("Coin",3,-17,-15,[](Rng& C,int i){Ste O(.62);auto Disc=[&](double D){Body B0;double F=5900*std::pow(28/D,1.6);const double R[]={1,1.73,2.33,3.9,4.11};for(int k=0;k<5;k++)for(int d=0;d<2;d++)B0.add(F*R[k]*(1+d*C.u(.002,.008)),C.about(.34/(1+k*.35),.2),C.u(.4,1)/(1+k*.35),C.u(-.15,.15),C.u(0,TAU));return B0;};Body A=Disc(C.u(27,31)),D=Disc(C.u(23,27));Buf F(N(.5)),G(N(.5));clack(C,F,.0003,1,.00004,2,.008);clack(C,G,.0011,.8,.00004,2,.006);if(i==1){bounce(C,F,.09,.6,.00004,.055,.74,7);}if(i==2){knock(F,.085,.7,.00004);knock(G,.148,.5,.00004);}O.add(level(A.ring(F,.55),1),0,1,-.08);O.add(level(D.ring(G,.55),1),0,.8,.08);Buf K=through(F,{Bq::hp(900),Bq::lp(9000)});O.add(level(K,1),0,.35);O.add(bump(C,300,1500,.004,.0005),0,.22);return O;});
+    real::lay(B,"Creak",.50,{{"Creak/Real",1,.62,.82}},5);real::lay(B,"DoorSwing",.50,{{"DoorSwing/Real",.85,.80,1.0},{"DoorSwing/Shut",.7,.9,1.05,1.05}});
+    real::lay(B,"Loot",.55,{{"Loot/Metal",.9,.95,1.1,.004,80,1},{"Loot/Metal",.7,1.1,1.25,.004,150,2},{"Loot/Paper",1,.95,1.1,.004,150,3},{"Loot/Zip",.9,1.05,1.15,.0,250,0}});real::lay(B,"Coin",.55,{{"Coin/Real",.9,.95,1.05,.0,500}},5);
+    real::lend(B,"Wind",.55,"Wind/Real",.85);real::lend(B,"LiftRun",.70,"LiftRun/Real",.45);
     walls(B,First,.10);
 }

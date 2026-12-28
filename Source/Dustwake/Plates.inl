@@ -1,5 +1,6 @@
 // Fixed cameras for matched before and after frames, with frame cost per view.
 // Dustwake.exe -DustwakeTest -DustwakePlates [-PlateOnly=Lane+Yard] [-PlateProfile] [-Look=file]
+// -PlateFile=FILE brings other cameras, for the hospital for instance. One per line: name x y z yaw pitch field-of-view
 // Never compiled into Shipping. Nothing here runs without both switches.
 #include "Camera/CameraActor.h"
 #include "Camera/CameraComponent.h"
@@ -24,6 +25,9 @@ static void ShootPlates(ARelayPilot* P,ARunner* R,float D){
         {TEXT("Host"),{215,120,52},{0,0,18},58,1},
         {TEXT("CourierBack"),{-205,-92,46},{0,0,26},56,2},
         {TEXT("CourierFront"),{208,98,44},{0,0,24},56,2},
+        {TEXT("CourierWhole"),{330,150,20},{0,0,-4},44,2},
+        {TEXT("CourierLegs"),{170,95,-30},{0,0,-56},50,2},
+        {TEXT("CourierBoots"),{-120,120,-50},{0,0,-72},48,2},
         {TEXT("Shoulder"),{},{},0,3},
         {TEXT("First"),{},{},0,3},
         {TEXT("Stoker"),{235,120,48},{0,0,10},58,9},
@@ -35,6 +39,23 @@ static void ShootPlates(ARelayPilot* P,ARunner* R,float D){
         {TEXT("Aim0"),{},{},0,7},{TEXT("Aim1"),{},{},0,7},{TEXT("Aim2"),{},{},0,7},{TEXT("Aim3"),{},{},0,7},{TEXT("Aim4"),{},{},0,7},{TEXT("Aim5"),{},{},0,7},{TEXT("Aim6"),{},{},0,7},
         {TEXT("Over0"),{},{},0,8},{TEXT("Over2"),{},{},0,8},{TEXT("Over3"),{},{},0,8},
     };
+    static TArray<FString> Titles;
+    static TArray<FPlate> Listed;
+    static bool Asked=false;
+    if(!Asked){
+        Asked=true;FString File;TArray<FString> Lines;
+        if(FParse::Value(FCommandLine::Get(),TEXT("PlateFile="),File)&&FFileHelper::LoadFileToStringArray(Lines,*File)){
+            TArray<TArray<FString>> Rows;
+            for(const FString& Line:Lines){TArray<FString> W;if(Line.ParseIntoArrayWS(W)==7)Rows.Add(MoveTemp(W));}
+            for(const TArray<FString>& W:Rows)Titles.Add(W[0]);
+            for(int32 I=0;I<Rows.Num();++I){
+                const TArray<FString>& W=Rows[I];const FVector Eye(FCString::Atof(*W[1]),FCString::Atof(*W[2]),FCString::Atof(*W[3]));
+                Listed.Add({*Titles[I],Eye,Eye+FRotator(FCString::Atof(*W[5]),FCString::Atof(*W[4]),0).Vector()*500.,float(FCString::Atof(*W[6])),0});
+            }
+            UE_LOG(LogTemp,Display,TEXT("PLATE list %d cameras"),Listed.Num());
+        }
+    }
+    const TConstArrayView<FPlate> All=Listed.Num()?TConstArrayView<FPlate>(Listed):TConstArrayView<FPlate>(Views,UE_ARRAY_COUNT(Views));
     auto Press=[P](FKey K,bool On){P->InputKey(FInputKeyEventArgs(nullptr,FInputDeviceId::CreateFromInternalId(0),K,On?IE_Pressed:IE_Released,On?1.f:0.f,false,FPlatformTime::Cycles64()));};
     static bool Aimed=false;
     static ACameraActor* Cam=nullptr;
@@ -53,16 +74,16 @@ static void ShootPlates(ARelayPilot* P,ARunner* R,float D){
         Cam->GetCameraComponent()->SetConstraintAspectRatio(false);
         Index=0;Age=-1.f;
     }
-    if(Index>=UE_ARRAY_COUNT(Views)){
+    if(Index>=All.Num()){
         UE_LOG(LogTemp,Display,TEXT("PLATE finished"));
         FPlatformMisc::RequestExit(false);return;
     }
     FString Only;
     if(FParse::Value(FCommandLine::Get(),TEXT("PlateOnly="),Only)){
         TArray<FString> Keep;Only.ParseIntoArray(Keep,TEXT("+"));
-        if(!Keep.ContainsByPredicate([&](const FString& K){return FString(Views[Index].Name)==K;})){++Index;return;}
+        if(!Keep.ContainsByPredicate([&](const FString& K){return FString(All[Index].Name)==K;})){++Index;return;}
     }
-    const auto& V=Views[Index];
+    const auto& V=All[Index];
     const bool Own=V.Kind==3||(V.Kind>=6&&V.Kind<=8);
     if(V.Kind>=2&&V.Kind!=4&&V.Kind!=5&&V.Kind!=9&&!Entered){Entered=true;P->Pick(0);Age=-2.2f;}
     if(R->Active){R->Invulnerable=5.f;R->Hp=R->Maximum;}
@@ -98,7 +119,7 @@ static void ShootPlates(ARelayPilot* P,ARunner* R,float D){
         if(P->GetViewTarget()!=Cam)P->SetViewTarget(Cam);
         if(V.Kind==2){
             R->Feel.BodyShown=true;
-            R->GetMesh()->SetVisibility(true,false);
+            R->Reveal(true);
             if(R->Held)R->Held->SetVisibility(true,true);
             if(R->ViewGear)R->ViewGear->SetVisibility(false,true);
             if(R->Arms)R->Arms->SetVisibility(false);

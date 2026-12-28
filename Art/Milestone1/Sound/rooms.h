@@ -28,7 +28,7 @@ inline Ste trace(Rng& C,const Space& S,double Seconds,double From,double Split,d
     for(int i=-K[0];i<=K[0];i++)for(int j=-K[1];j<=K[1];j++)for(int k=-K[2];k<=K[2];k++)for(int p=0;p<8;p++){
         int P[3]={p&1,p>>1&1,p>>2&1},M[3]={i,j,k},Hits=0;double D[3],Lo[8]={};for(int a=0;a<3;a++){D[a]=(1-2*P[a])*S.Gun[a]+2*M[a]*S.Size[a]-S.Ear[a];int A=std::abs(M[a]-P[a]),B=std::abs(M[a]);Hits+=A+B;for(int b=0;b<8;b++)Lo[b]+=A*Lg[2*a][b]+B*Lg[2*a+1][b];}
         if(!Hits)continue;double Way=std::sqrt(D[0]*D[0]+D[1]*D[1]+D[2]*D[2]);if(Way>Reach||Way/AIR<From)continue;int Up=std::abs(k);
-        double Time=Way/AIR*C.about(1,.0016*std::min(Hits,6)),Hand=1-ease(Time,Split*.6,Split*1.5),Along=std::abs(M[0]-P[0])+std::abs(M[0]),G0=(Hits==1&&Up==1?S.Focus:Along==1&&Hits<9?S.Ends:1)/std::max(1.,Way);Octaves G;for(int b=0;b<8;b++){G[b]=G0*std::exp(Lo[b])*std::pow(10,-airLoss(Mid[b])*Way/2000);Energy[std::min(Energy.size()-1,size_t(Time/.03))][b]+=G[b]*G[b];G[b]*=std::sqrt(Hand);}
+        double Time=Way/AIR*C.about(1,(.0016+.0085*S.Rough)*std::min(Hits,6)),Hand=1-ease(Time,Split*.6,Split*1.5),Along=std::abs(M[0]-P[0])+std::abs(M[0]),G0=(Hits==1&&Up==1?S.Focus:Along==1&&Hits<9?S.Ends:1)/std::max(1.,Way);Octaves G;for(int b=0;b<8;b++){G[b]=G0*std::exp(Lo[b])*std::pow(10,-airLoss(Mid[b])*Way/2000);Energy[std::min(Energy.size()-1,size_t(Time/.03))][b]+=G[b]*G[b];G[b]*=std::sqrt(Hand);}
         double Whole=std::pow(1-S.Rough,Hits),Side=D[1]/Way;Octaves A=G;for(double& X:A)X*=Whole;T.put(Time,Side,A);
         int Parts=std::min(5,1+Hits);for(int n=0;n<Parts;n++){Octaves B=G;double Q=std::sqrt((1-Whole*Whole)/Parts)*C.sign();for(double& X:B)X*=Q;T.put(Time-std::log(1-C.u()*.98)*.0004*(Hits+2),clamp(Side+C.g()*.25,-1,1),B);}}
     if(Seconds>Split*.6&&Tail>0){ // read level and decay of every band off the images, go on with noise
@@ -38,7 +38,8 @@ inline Ste trace(Rng& C,const Space& S,double Seconds,double From,double Split,d
     return T.join();}
 
 // The Throat and the wards: 60.8 by 4.4 by 4.2 m, vaulted, glazed tile and old plaster. Sound runs up and down it and comes back from the far doors.
-inline Space throat(Rng& C,double Along){return {{60.8,4.4,4.2},{Along,2.2+C.u(-.7,.7),1.5},{Along-.35,2.2+C.u(-.5,.5),1.68},{Doors,Doors,Tile,Tile,Lino,Plaster},.16,1.6,.047,2.4};}
+// Beds, niches and hanging tubes break up two thirds of it. Between bare walls every echo would come 12.8 ms after the last, and that is a drum, not a hall.
+inline Space throat(Rng& C,double Along){return {{60.8,4.4,4.2},{Along,2.2+C.u(-.7,.7),1.5},{Along-.35,2.2+C.u(-.5,.5),1.68},{Doors,Doors,Tile,Tile,Lino,Plaster},.44,1.35,.047,1.7};}
 inline Ste hall(Rng& C,double Seconds,int Take){Ste R=trace(C,throat(C,Take%2?C.u(27,33):C.u(9,13)),Seconds,.004,.42);R.eq({Bq::hp(60)});return R;}
 // The Stacks: 80 by 76 by 21 m, sheet steel over concrete. The roof answers first, the racks only scatter, everything beyond is dark.
 inline Ste nave(Rng& C,double Seconds){

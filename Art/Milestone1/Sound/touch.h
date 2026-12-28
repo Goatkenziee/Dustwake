@@ -34,3 +34,8 @@ inline Ste spring(Rng& C,double L=.12,double F0=1500,double F1=4400){Buf F=slips
 inline Body bell(Rng& C,double Strike=146.83,double Long=1,double Crack=0){
     const double R[]={.5,1,1.2,1.5,2,2.52,2.63,3.01,3.98,4.16,5.05,5.38,6.2,6.9,8.1,9.4,10.9,12.6},T[]={13,7.5,7,3.6,4.2,2.6,2.2,2.4,1.7,1.2,1.1,.8,.7,.6,.45,.36,.3,.22},G[]={.70,.75,1,.50,1.1,.44,.40,.74,.66,.40,.48,.36,.34,.28,.26,.2,.17,.14};
     Body B;for(int k=0;k<18;k++)for(int d=0;d<2;d++){double F=Strike*R[k]*C.about(1,k<5?.0012:.006);B.add(F+(d?C.u(.25,.7)*(1+k*.22+Crack*5):0),T[k]*Long*C.about(1,.12)/(1+Crack*2),G[k]*(d?.72:1)*C.about(1,.12),(d?.22:-.22)*(k?1:0),C.u(0,TAU));}return B;}
+// Burning gas or oil: a roar that never stands still, with a jet in it.
+template<class F> Ste flame(Rng& C,double L,F Amount,double Jet=.5){
+    Buf A=wander(C,L,7),B=wander(C,L,27),D=wander(C,L,95);auto At=[&](const Buf& X,double T){return double(X[std::min(int(T*SR),int(X.size())-1)]);};
+    Ste O=paint2(C,L,[&](double T,double Hz){double Up=std::exp(.40*At(A,T)*(Hz<900?1:.5));return Amount(T)*Up*(band(Hz,62,430,1.45)+.075*Jet*band(Hz,1500,7200,1.3));},.93,.35,1024);O.draw([&,k=0](double)mutable{int i=std::min(k++,int(B.size())-1);return std::exp(.42*B[i]+.30*D[i]);});
+    Buf G=grit(C,L,[&](double T){return 26*Amount(T);},1.7,.00005,.0004);O=level(O,1);O.add(level(lump(C,Wood,520,.012,-.3,20).ring(G,L),1),0,.13);O.add(level(through(G,{Bq::hp(900),Bq::lp(9000)}),1),0,.10);return level(O,1);}

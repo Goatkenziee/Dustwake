@@ -13,7 +13,7 @@ static const Surface SURF[SURFACES] = {
     {"PaintBlue", "peeling_painted_wall", 1.8f, V(.27f, .37f, .40f), .12f, 0, "damaged_plaster", 1.85f, V(.38f, .33f, .27f), .9f, 1.f},
     {"Plaster", "grey_plaster_03", 1.6f, V(.40f, .37f, .31f), .6f, 0, "damaged_plaster", 1.85f, V(.35f, .28f, .22f), 1, 1.f},
     {"BrickWhite", "painted_brick", 1.8f, V(.47f, .45f, .38f), .08f, 0, "large_red_bricks", 2.0f, V(.26f, .13f, .085f), 1, 1.f},
-    {"BrickRed", "large_red_bricks", 2.0f, V(.20f, .098f, .066f), .85f, 0, "worn_plaster_wall", 1.8f, V(.22f, .19f, .16f), 1, 1.f},
+    {"BrickRed", "large_red_bricks", 2.0f, V(.172f, .098f, .074f), .7f, 0, "worn_plaster_wall", 1.8f, V(.22f, .19f, .16f), 1, 1.f},
     {"BrickWorks", "factory_brick", 1.5f, V(.19f, .135f, .10f), .9f, 0, "worn_plaster_wall", 1.8f, V(.24f, .22f, .19f), 1, 1.f},
     {"Check", "floor_tiles_06", 1.75f, V(.20f, .185f, .165f), .75f, 0, "damaged_concrete_floor", 2.6f, V(.105f, .092f, .075f), .8f, .72f},
     {"Terrazzo", "terrazzo_tiles", 2.0f, V(.26f, .225f, .185f), .4f, 0, "damaged_concrete_floor", 2.6f, V(.12f, .105f, .085f), .8f, .8f},

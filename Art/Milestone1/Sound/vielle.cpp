@@ -1,5 +1,6 @@
 // The Vielle: six piano wires over a saw blade white with rosin, a cracked box the size of a cello, a loose bridge, four spikes, and somebody inside.
 #include "bank.h"
+#include "real.h"
 #include "desk.h"
 #include "strings.h"
 #include "tune.h"
@@ -86,4 +87,6 @@ void vielle(Bank& B){
         Ste Fall(1.2);for(int k=0;k<3;k++)Fall.add(level(spike(C,1.3),1),k*C.u(.045,.09),1-.25*k);O.add(level(Fall,1),2.34,.60);Buf Q=sumOf(O);O.add(level(ghosts().ring(Q,4.7),1),0,.10);O.draw([](double T){return 1-.8*ease(T,2.75,2.95);}); // it goes down on the tiles
         O.add(level(turn(C,1,1.2,.30,[](double T){return 1-.012*ease(T,.2,.9);},.8),1),2.98,.34);O.add(level(turn(C,0,1.2,.42,[](double T){return 1-.085*std::pow(ease(T,.25,1.1),1.4);},.7),1),3.52,.27); // the last two notes of the tune
         Buf A=breath(C,1.05,[](double T){return ease(T,0,.12)*std::exp(-std::max(0.,T-.2)/.27);},[](double T){return between(Ah,Oo,ease(T,.1,.9));});for(Bq F:{Bq::lp(2600),Bq::hp(180)})run(A,F);O.add(level(A,1),3.62,.075);return O;}); // and somebody breathes out
+    // Real timber under a load, and real timber giving way
+    real::lay(B,"VielleCreak",.70,{{"Timber/Crack",.75,.80,1.05,.0,90}},6);real::lay(B,"VielleStep",.70,{{"Timber/Snap",.70,.95,1.25,.0,120}},8);real::lay(B,"VielleGallop",.85,{{"Timber/Snap",.45,.95,1.2,.0,120}});
 }
